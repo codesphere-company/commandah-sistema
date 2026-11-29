@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-29-taxa-maquininha', data:'29/11/2026', itens:[
+    { titulo:'Taxa da maquininha em cada forma de pagamento',
+      texto:'Em Formas de Pagamento, cada forma de cartão e Pix da maquininha ganha taxa (%) e prazo para o dinheiro cair. Cada venda guarda a taxa da hora, então mudar a taxa depois não mexe no passado. A Conferência mostra taxa, líquido e dia previsto, e o DRE ganha a linha "(-) Taxas de cartão".',
+      onde:'Financeiro › Formas de Pagamento, Relatórios › DRE e Conferência', perms:['pagamentos','relatorios-gerencia','conferir-pagamentos'] },
+  ] },
   { id:'2026-11-29-notas-compra-clube', data:'29/11/2026', itens:[
     { titulo:'Notas de compra liberadas: lance cada compra na hora',
       texto:'A tela Notas de compra está ligada. Use "Compra sem nota" para o que chega sem nota fiscal (fornecedor, valor, forma de pagamento e foto do recibo) e "Importar XML" para as notas de mercadoria. A compra vira conta em Contas a Pagar e entra no estoque. A busca automática das notas fica para a virada.',
