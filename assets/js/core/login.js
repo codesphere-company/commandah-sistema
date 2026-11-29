@@ -23,6 +23,7 @@ function renderLogin(){
   overlay.classList.remove('hide');
   document.getElementById('app').classList.remove('show');
   ligarBuscaDoLogin();
+  if(typeof controleNaEntrada==='function') controleNaEntrada(); // centro de controle, etapa 2 (28/11): botão/abertura para o operador da plataforma (sistema/controle.js)
 }
 /* Auditoria 11/11: estabelecimento novo na nuvem não ganha mais Administrador com PIN 1234.
    Sem colaborador ativo, a sessão do dono cria o Administrador aqui, já com PIN próprio de

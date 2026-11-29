@@ -76,3 +76,14 @@ end;
 $function$;
 revoke all on function public.controle_resumo() from public, anon;
 grant execute on function public.controle_resumo() to authenticated;
+
+-- Operador só com a sessão completa da conta: dono com verificação em duas etapas ligada precisa do código (aal2),
+-- como em current_tenant_id() (migration 20261115000000_dono_duas_etapas). Sem isso, uma sessão só de senha
+-- leria o painel de todos os clientes.
+create or replace function public.eh_operador_plataforma()
+returns boolean language sql stable security definer set search_path to '' as $function$
+  select public.dono_sessao_ok()
+     and exists (select 1 from public.plataforma_operadores where auth_uid = auth.uid() and ativo);
+$function$;
+revoke all on function public.eh_operador_plataforma() from public, anon;
+grant execute on function public.eh_operador_plataforma() to authenticated;
