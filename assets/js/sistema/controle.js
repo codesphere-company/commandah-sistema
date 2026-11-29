@@ -56,18 +56,47 @@ function abrirControle(){
   controleDesenhar();
   controleLer();
   if(controleTimer) clearInterval(controleTimer);
-  controleTimer = setInterval(()=>{ if(controleAberto && !document.hidden) controleLer(); }, CONTROLE_MS);
+  controleTimer = setInterval(()=>{ if(controleAberto && !document.hidden){ controleLer(); controleLerDetalhe(); } }, CONTROLE_MS);
 }
 function fecharControle(){
   controleAberto = false;
   if(controleTimer){ clearInterval(controleTimer); controleTimer = null; }
   controleDados = null; controleFalhou = false; // reabrir com outra sessão não mostra a leitura anterior
+  controleDetalhe = ''; controleDetalheDados = null; controleDetalheFalhou = false;
   const el = document.getElementById('controleApp'); if(el){ el.hidden = true; el.innerHTML = ''; }
   document.body.classList.remove('controle-aberto');
   // Sem o ?controle na barra: recarregar a página volta para a entrada, não para o painel.
   try{ if(controleQuerAbrir()) history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
 }
-document.addEventListener('visibilitychange', ()=>{ if(controleAberto && !document.hidden && Date.now()-controleLidoEm > 5000) controleLer(); });
+document.addEventListener('visibilitychange', ()=>{ if(controleAberto && !document.hidden && Date.now()-controleLidoEm > 5000){ controleLer(); controleLerDetalhe(); } });
+
+/* ---------- detalhe do cliente (etapa 3) ---------- */
+// Lê controle_cliente (migration 20261201000000_controle_detalhe) junto com o resumo, a cada 15 s, só com a aba visível.
+// O resumo continua sendo lido para o som e as faixas dos críticos de qualquer cliente.
+let controleDetalhe = '', controleDetalheDados = null, controleDetalheLendo = false, controleDetalheFalhou = false;
+function controleAbrirDetalhe(tenant){
+  controleDetalhe = String(tenant||''); controleDetalheDados = null; controleDetalheFalhou = false;
+  controleDesenhar();
+  const el = document.getElementById('controleApp'); if(el) el.scrollTop = 0;
+  controleLerDetalhe();
+}
+function controleVoltarLista(){ controleDetalhe = ''; controleDetalheDados = null; controleDetalheFalhou = false; controleDesenhar(); }
+async function controleLerDetalhe(){
+  if(controleDetalheLendo || !controleAberto || !controleDetalhe) return;
+  const t = controleDetalhe; controleDetalheLendo = true;
+  try{
+    const { data, error } = await supabaseClient.rpc('controle_cliente', { p_tenant: t });
+    if(!controleAberto || controleDetalhe!==t) return;
+    if(error){
+      const msg = String(error.message||'');
+      if(/sem permissao/i.test(msg)){ fecharControle(); toast('O Centro de controle precisa da conta da plataforma. Entre de novo com o e-mail.', 'error'); return; }
+      if(/nao monitorado/i.test(msg)){ controleVoltarLista(); toast('Esse cliente não está com assinatura ativa.'); return; }
+      controleDetalheFalhou = true;
+    } else if(data && data.tenant===t){ controleDetalheDados = data; controleDetalheFalhou = false; }
+  }catch(e){ controleDetalheFalhou = true; }
+  finally{ controleDetalheLendo = false; }
+  controleDesenhar();
+}
 
 async function controleLer(){
   if(controleLendo || !controleAberto) return;
@@ -131,10 +160,7 @@ function controleCiente(id){
   const s = controleCientes(); s.add(id); controleGuardarCientes(s);
   controleDesenhar();
 }
-function controleVerCliente(tenant){
-  const card = document.querySelector(`#controleApp [data-tenant="${CSS.escape(tenant)}"]`);
-  if(card){ card.scrollIntoView({ behavior:'smooth', block:'center' }); card.classList.add('ctl-destaque'); setTimeout(()=>card.classList.remove('ctl-destaque'), 1600); }
-}
+function controleVerCliente(tenant){ controleAbrirDetalhe(tenant); } // etapa 3: "Ver cliente" abre o detalhe
 
 /* ---------- textos ---------- */
 function controleMin(iso){
@@ -197,6 +223,112 @@ function controleChipAgente(g){
   return `<span class="ctl-chip ctl-chip-${vivo ? 'ok' : 'mal'}" title="${h('Agente de impressão' + (g.versao ? ' ' + g.versao : '') + ' · último sinal ' + controleHa(g.vistoEm))}">${ICN.printer}${h(g.nome || 'Agente')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></span>`;
 }
 
+/* ---------- vendas por hora e mais vendidos (etapa 3) ---------- */
+function controleQtd(n){ const v = Number(n)||0; return Number.isInteger(v) ? String(v) : v.toLocaleString('pt-BR', { maximumFractionDigits:2 }); }
+// Horas mostradas no gráfico: das 10h às 23h, esticando para incluir qualquer hora com venda (madrugada, café da manhã).
+function controleFaixaHoras(...listas){
+  let ini = 10, fim = 23;
+  listas.forEach(l=>(Array.isArray(l) ? l : []).forEach((v, hr)=>{ if(Number(v) > 0){ ini = Math.min(ini, hr); fim = Math.max(fim, hr); } }));
+  return [ini, fim];
+}
+function controleResumoHoras(horas){
+  const l = Array.isArray(horas) ? horas.map(Number) : [];
+  const max = Math.max(0, ...l); if(!max) return 'Sem vendas hoje';
+  return `Pico às ${l.indexOf(max)}h, com ${max} venda(s)`;
+}
+function controleMiniHoras(horas){
+  const l = Array.isArray(horas) ? horas.map(v=>Number(v)||0) : [];
+  if(!l.some(v=>v > 0)) return '';
+  const [ini, fim] = controleFaixaHoras(l), vals = l.slice(ini, fim + 1), max = Math.max(1, ...vals);
+  return `<div class="ctl-mini"><span class="ctl-mini-tit">Vendas por hora</span>
+    <div class="ctl-mini-barras" role="img" aria-label="${h(controleResumoHoras(l))}">${vals.map((v, k)=>`<span style="--a:${v ? Math.max(6, Math.round(v/max*100)) : 2}%" title="${ini+k}h: ${v} venda(s)"></span>`).join('')}</div>
+    <div class="ctl-mini-eixo"><span>${ini}h</span><span>${fim}h</span></div></div>`;
+}
+function controleTop3(top){
+  const l = Array.isArray(top) ? top : []; if(!l.length) return '';
+  return `<div><span class="ctl-mini-tit">Mais vendidos hoje</span><ol class="ctl-top3">${l.map(p=>`<li>${h(p.nome)} — ${h(controleQtd(p.qtd))}</li>`).join('')}</ol></div>`;
+}
+// "sexta passada" / "sábado passado" (dia da semana de agora, em São Paulo).
+function controleDiaPassado(iso){
+  const t = Date.parse(iso||''); const dia = (isFinite(t) ? new Date(t) : new Date()).toLocaleDateString('pt-BR', { weekday:'long', timeZone:'America/Sao_Paulo' }).split('-')[0];
+  return dia + (/^(sábado|domingo)$/.test(dia) ? ' passado' : ' passada');
+}
+function controleNoDia(dia){ return (/passado$/.test(dia) ? 'no ' : 'na ') + dia; } // "no sábado passado" / "na sexta passada"
+function controleComparar(hoje, antes, dia, menosRuim){
+  hoje = Number(hoje)||0; antes = Number(antes)||0;
+  if(!antes) return hoje ? `<small class="ctl-comp">sem venda ${h(controleNoDia(dia))} até esta hora</small>` : '';
+  const p = Math.round((hoje - antes) / antes * 100);
+  const cls = p > 0 ? 'ctl-comp-mais' : p < 0 && !menosRuim ? 'ctl-comp-menos' : '';
+  return `<small class="ctl-comp ${cls}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}% vs. ${h(dia)}</small>`;
+}
+function controleDur(ini, fim){
+  const a = Date.parse(ini||''), b = Date.parse(fim||''); if(!isFinite(a) || !isFinite(b)) return '';
+  const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h${m%60 ? ' ' + (m%60) + ' min' : ''}`;
+}
+
+function controleDesenharDetalhe(direita, avisos){
+  const d = controleDetalheDados;
+  const c = ((controleDados && controleDados.clientes) || []).find(x=>x.tenant===controleDetalhe) || null;
+  const s = controleSituacao(c || { incidentes: [], funcionando: d && d.funcionando, caixaAberto: d && d.caixaAberto });
+  const nome = (d && d.nome) || (c && c.nome) || 'Cliente';
+  const topo = `<header class="ctl-topo ctl-${s.tom}">
+      <div class="ctl-det-tit"><button type="button" class="op-btn" onclick="controleVoltarLista()">${ICN.chevLeft}Todos os clientes</button><h1>${h(nome)}</h1><span class="ctl-pill">${s.rotulo}</span></div>
+      <div class="ctl-acoes">${direita}</div></header>`;
+  if(!d) return `<div class="ctl">${topo}${avisos}<div class="cash-empty">${controleDetalheFalhou ? 'Não foi possível ler este cliente agora. Tentando de novo a cada 15 s.' : 'Carregando…'}</div></div>`;
+
+  const dia = controleDiaPassado(d.agora), hj = d.hoje || {}, an = d.antesAteAgora || {}, ab = d.abertas || {};
+  const v = Number(hj.vendas)||0, f = Number(hj.faturamento)||0, va = Number(an.vendas)||0, fa = Number(an.faturamento)||0;
+  const numeros = `<section class="ctl-numeros" aria-label="Números de hoje">
+      <div class="ctl-num"><span>Vendas</span><b>${v}</b>${controleComparar(v, va, dia)}</div>
+      <div class="ctl-num"><span>Faturamento</span><b>${h(fmt(f))}</b>${controleComparar(f, fa, dia)}</div>
+      <div class="ctl-num"><span>Ticket médio</span><b>${v ? h(fmt(f/v)) : '—'}</b>${v && va ? controleComparar(f/v, fa/va, dia) : ''}</div>
+      <div class="ctl-num"><span>Comandas abertas</span><b>${Number(ab.qtd)||0}</b><small class="ctl-comp">${h(fmt(ab.valor))} em aberto</small></div>
+    </section>`;
+
+  const incs = (d.incidentes||[]).map(i=>{
+    const aberto = !i.fechadoEm, cls = aberto ? (i.gravidade==='critico' ? 'ctl-prob-crit' : 'ctl-prob-aten') : 'ctl-prob-ok';
+    const selo = aberto ? `Aberto ${controleHa(controleDesde(i))}` : `Resolvido · ${controleDur(i.abertoEm, i.fechadoEm)}`;
+    const linha = aberto ? controleLinhaWhatsApp(i) : `Das ${controleHora(i.abertoEm)} às ${controleHora(i.fechadoEm)}${i.avisos ? ` · ${i.avisos} WhatsApp(s)` : ''}`;
+    return `<li class="ctl-prob ${cls}"><div><b>${h(controleTextoIncidente(i))}</b><span class="ctl-prob-selo">${h(selo)}</span></div><span>${h(linha)}</span></li>`;
+  }).join('');
+  const quedas = (d.quedas||[]).map(q=>`<li>${h(q.aparelho)} — sem internet ${q.fim ? `das ${h(controleHora(q.inicio))} às ${h(controleHora(q.fim))} (${h(controleDur(q.inicio, q.fim))})` : `desde ${h(controleHora(q.inicio))}`}${Number(q.pendencias) ? ` · ${Number(q.pendencias)} envio(s) esperando ao voltar` : ''}</li>`).join('');
+  const problemas = `<section class="ctl-bloco" aria-label="Problemas de hoje"><h2>Problemas de hoje</h2>
+      ${incs ? `<ul class="ctl-probs">${incs}</ul>` : '<p class="ctl-nota">Nenhum problema hoje.</p>'}
+      ${quedas ? `<h3>Quedas de internet</h3><ul class="ctl-quedas">${quedas}</ul>` : ''}</section>`;
+
+  const hh = (d.horasHoje||[]).map(x=>Number(x)||0), ha = (d.horasAntes||[]).map(x=>Number(x)||0);
+  const [ini, fim] = controleFaixaHoras(hh, ha), max = Math.max(1, ...hh.slice(ini, fim+1), ...ha.slice(ini, fim+1));
+  const alt = x=>x ? Math.max(3, Math.round(x/max*100)) : 1;
+  const cols = []; for(let k = ini; k <= fim; k++) cols.push(`<div class="ctl-gr-col" title="${k}h: ${hh[k]||0} hoje, ${ha[k]||0} ${h(controleNoDia(dia))}"><span class="ctl-gr-antes" style="--a:${alt(ha[k]||0)}%"></span><span class="ctl-gr-hoje" style="--a:${alt(hh[k]||0)}%"></span></div>`);
+  const rots = []; for(let k = ini; k <= fim; k++) rots.push(`<span>${k}h</span>`);
+  const grafico = `<section class="ctl-bloco ctl-bloco-largo" aria-label="Vendas por hora"><div class="ctl-bloco-topo"><h2>Vendas por hora</h2>
+      <div class="ctl-legenda"><span><i class="ctl-gr-hoje"></i>Hoje</span><span><i class="ctl-gr-antes"></i>${h(dia.charAt(0).toUpperCase() + dia.slice(1))}</span></div></div>
+      <div class="ctl-gr" role="img" aria-label="${h('Hoje: ' + controleResumoHoras(hh) + '. ' + dia + ': ' + controleResumoHoras(ha))}">${cols.join('')}</div>
+      <div class="ctl-gr-eixo">${rots.join('')}</div></section>`;
+
+  const top = d.top || [], maxQ = Math.max(1, ...top.map(p=>Number(p.qtd)||0));
+  const maisVendidos = `<section class="ctl-bloco" aria-label="Mais vendidos hoje"><h2>Mais vendidos hoje</h2>
+      ${top.length ? `<ol class="ctl-ranking">${top.map((p, k)=>`<li><span class="ctl-rk-pos">${k+1}.</span><span class="ctl-rk-nome"><span>${h(p.nome)}</span><i style="--a:${Math.round((Number(p.qtd)||0)/maxQ*100)}%"></i></span><b>${h(controleQtd(p.qtd))}</b><span class="ctl-rk-valor">${h(fmt(p.valor))}</span></li>`).join('')}</ol>` : '<p class="ctl-nota">Sem vendas hoje.</p>'}</section>`;
+
+  const versaoAtual = typeof versaoDoSite==='function' ? versaoDoSite() : '';
+  const linhas = (d.aparelhos||[]).map(a=>{
+    const m = controleMin(a.vistoEm), vivo = !a.saiu && m!==null && m < CONTROLE_SINAL_MIN, mal = !vivo && a.caixa && a.caixaAberto && !a.saiu;
+    const espera = [Number(a.pend) ? `${a.pend} envio(s)` : '', Number(a.fichas) ? `${a.fichas} ficha(s)` : ''].filter(Boolean).join(' · ') || '0';
+    return `<tr><td><span class="ctl-ponto ctl-ponto-${vivo ? 'ok' : mal ? 'mal' : 'off'}" aria-hidden="true"></span>${h(a.nome || 'Aparelho')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></td>
+      <td>${h(a.usuario || '—')}${a.saiu ? ' <small>(saiu)</small>' : ''}</td><td>${h(a.tela || '—')}</td>
+      <td class="${mal ? 'ctl-t-crit' : ''}">${h(controleHa(a.vistoEm))}</td><td class="${espera!=='0' ? 'ctl-t-crit' : ''}">${h(espera)}</td>
+      <td>${h(a.versao || '—')}${versaoAtual && a.versao && a.versao!==versaoAtual ? ' <small class="ctl-t-aten">(antiga)</small>' : ''}</td></tr>`;
+  }).concat((d.agentes||[]).map(g=>{
+    const m = controleMin(g.vistoEm), vivo = m!==null && m < CONTROLE_SINAL_MIN;
+    return `<tr><td><span class="ctl-ponto ctl-ponto-${vivo ? 'ok' : 'mal'}" aria-hidden="true"></span>${h(g.nome || 'Agente')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></td>
+      <td>agente de impressão</td><td>—</td><td class="${vivo ? '' : 'ctl-t-crit'}">${h(controleHa(g.vistoEm))}</td><td>—</td><td>${h(g.versao || '—')}</td></tr>`;
+  })).join('');
+  const aparelhos = `<section class="ctl-bloco ctl-bloco-largo" aria-label="Aparelhos"><h2>Aparelhos</h2>
+      ${linhas ? `<div class="hub-tabela"><table class="ctl-tabela"><thead><tr><th>Aparelho</th><th>Quem está</th><th>Tela</th><th>Último sinal</th><th>Esperando enviar</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<p class="ctl-nota">Nenhum aparelho deu sinal nas últimas 24 h.</p>'}</section>`;
+
+  return `<div class="ctl">${topo}${avisos}${numeros}<div class="ctl-det-grade">${problemas}${grafico}${maisVendidos}${aparelhos}</div></div>`;
+}
+
 /* ---------- tela ---------- */
 function controleDesenhar(){
   const el = document.getElementById('controleApp'); if(!el || !controleAberto) return;
@@ -236,6 +368,11 @@ function controleDesenhar(){
       <div class="ctl-faixa-ic" aria-hidden="true">${ICN.bot}</div>
       <div class="ctl-faixa-txt"><b>Os avisos de WhatsApp não estão saindo (${Number(av.presos)} esperando há mais de 3 min)</b>
       <span>Confira se o WhatsApp do estabelecimento que manda os alertas está conectado (Configurações › WhatsApp).${av.ultimoErro ? ' Último erro: ' + h(av.ultimoErro) : ''}</span></div></section>` : '';
+  if(controleDetalhe){
+    const som = `<button type="button" class="op-btn ctl-som" onclick="controleAlternarSom()" aria-pressed="${controleSomLigado()}">${ICN.megaphone}${!controleSomLigado() ? 'Som desligado' : controleSomBloqueado() ? 'Tocar para liberar o som' : 'Som ligado'}</button>`;
+    el.innerHTML = controleDesenharDetalhe(atualizado + som, faixaWhats + faixas);
+    return;
+  }
 
   // Números de hoje, somando todos os clientes.
   const tot = clientes.reduce((t, { c })=>{ const hj = c.hoje || {}; t.v += Number(hj.vendas)||0; t.f += Number(hj.faturamento)||0; return t; }, { v:0, f:0 });
@@ -261,8 +398,10 @@ function controleDesenhar(){
       <div class="ctl-metricas">
         <div><span>Vendas</span><b>${v}</b></div><div><span>Faturamento</span><b>${h(fmt(f))}</b></div><div><span>Ticket</span><b>${v ? h(fmt(f/v)) : '—'}</b></div>
       </div>
+      ${controleMiniHoras(c.horas)}${controleTop3(c.top)}
       <div class="ctl-chips">${chips || '<span class="ctl-nota">Nenhum aparelho deu sinal nas últimas 24 h</span>'}</div>
-      <p class="ctl-rodape">${c.ultimaVenda ? 'Última venda ' + h(controleHa(c.ultimaVenda)) : 'Sem venda nos últimos 7 dias'}</p>
+      <div class="ctl-card-pe"><p class="ctl-rodape">${c.ultimaVenda ? 'Última venda ' + h(controleHa(c.ultimaVenda)) : 'Sem venda nos últimos 7 dias'}</p>
+        <button type="button" class="op-btn ctl-ver" onclick="controleAbrirDetalhe(${jsArg(c.tenant)})">Ver detalhe${ICN.chevRight}</button></div>
     </article>`;
   }).join('') : '<div class="cash-empty">Nenhum cliente com assinatura ativa.</div>';
 
