@@ -115,7 +115,7 @@ Marcações do escritório ficam numa **tabela própria** `escritorio_marcas` (t
   - blocos `app_data` (`cantina2:contas`, `cantina2:cashHistory`, `cantina2:cashMovements`, `cantina2:stockMovements`): gatilho na gravação do bloco compara o array antigo com o novo e recusa se algum elemento com data em mês fechado foi incluído, alterado ou removido.
   - Data contábil (call do Claude): **cada pagamento pela própria data (`p.at`)**, como a Conferência, e não `closedAt||openedAt` da venda. Numa venda, o gatilho recusa só se algum pagamento datado em mês fechado foi incluído, alterado ou removido; comanda aberta em março e paga em abril passa normal, e o parcial pago em março fica protegido. Fiado e caixa pelo lançamento; fechamento de caixa pela hora do fechamento; conta pela data de pagamento; nota de compra pela `emissao`.
   - Exceções que sempre passam: anonimização da LGPD (as funções de `20261119…`/`20261120…` ligam um sinal de sessão que o gatilho respeita) e os campos fiscais da venda (NFC-e emitida depois para venda do mês).
-  - Venda feita sem internet que sincroniza depois do fechamento com pagamento no mês fechado: [PERGUNTA AO DONO].
+  - Venda feita sem internet que sincroniza depois do fechamento com pagamento no mês fechado: **aceita** (decisão do dono, 29/11), marcada "entrou depois do fechamento", com aviso para a dona e na página do escritório. Nenhuma venda real se perde.
 - O aparelho mostra a recusa com texto claro ("Março/2027 está fechado. Peça à conta dona para reabrir.") em vez de erro técnico.
 - Recebimento de fiado antigo num mês aberto continua normal (a data do pagamento é a de hoje).
 
