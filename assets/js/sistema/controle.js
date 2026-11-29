@@ -63,12 +63,97 @@ function fecharControle(){
   if(controleTimer){ clearInterval(controleTimer); controleTimer = null; }
   controleDados = null; controleFalhou = false; // reabrir com outra sessão não mostra a leitura anterior
   controleDetalhe = ''; controleDetalheDados = null; controleDetalheFalhou = false;
+  controleServidores = null; controleServidoresEm = 0;
   const el = document.getElementById('controleApp'); if(el){ el.hidden = true; el.innerHTML = ''; }
   document.body.classList.remove('controle-aberto');
   // Sem o ?controle na barra: recarregar a página volta para a entrada, não para o painel.
   try{ if(controleQuerAbrir()) history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
 }
 document.addEventListener('visibilitychange', ()=>{ if(controleAberto && !document.hidden && Date.now()-controleLidoEm > 5000){ controleLer(); controleLerDetalhe(); } });
+
+/* ---------- servidores (etapa 4) ---------- */
+// Uso do Supabase e da VPS do WhatsApp (controle_servidores, migration 20261202000000_controle_servidores). Lido no
+// máximo a cada 60 s, junto com o resumo. Egress não tem API: o cartão leva à página de uso da organização no Supabase.
+// Problema na VPS só aparece aqui (o WhatsApp de alerta sai da própria VPS).
+let controleServidores = null, controleServidoresEm = 0;
+const CONTROLE_SRV_MS = 60000, CONTROLE_EGRESS_URL = 'https://supabase.com/dashboard/org/vnshlsvnbtiloynzgdqu/usage';
+const CONTROLE_VPS_SEM_SINAL_MIN = 15, CONTROLE_VPS_DISCO_MAX = 85, CONTROLE_SB_MAX = 90;
+async function controleLerServidores(){
+  if(Date.now() - controleServidoresEm < CONTROLE_SRV_MS) return;
+  try{
+    const { data, error } = await supabaseClient.rpc('controle_servidores');
+    if(!error && data && data.supabase){ controleServidores = data; controleServidoresEm = Date.now(); }
+  }catch(e){ /* fica a leitura anterior */ }
+}
+function controlePct(usado, limite){ const u = Number(usado)||0, l = Number(limite)||0; return l > 0 ? Math.round(u / l * 1000) / 10 : 0; }
+function controleBytes(n){
+  const v = Number(n)||0;
+  if(v >= 1073741824) return (v/1073741824).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' GB';
+  if(v >= 1048576) return Math.round(v/1048576).toLocaleString('pt-BR') + ' MB';
+  return Math.round(v/1024).toLocaleString('pt-BR') + ' KB';
+}
+function controleNomeServico(nome){ return String(nome||'').replace(/^evolution-/, '').replace(/-\d+$/, '') || 'serviço'; }
+function controleMinServidores(iso){
+  const t = Date.parse(iso||''), agora = controleServidores ? Date.parse(controleServidores.agora) : Date.now();
+  return isFinite(t) ? Math.max(0, Math.round((agora - t) / 60000)) : null;
+}
+// O que vira faixa amarela no topo.
+function controleServidoresProblemas(){
+  const d = controleServidores; if(!d) return [];
+  const out = [], sb = d.supabase || {}, lim = sb.limites || {};
+  [['banco', 'Banco do Supabase'], ['arquivos', 'Arquivos do Supabase'], ['mau', 'Usuários ativos no mês']].forEach(([k, nome])=>{
+    const p = controlePct(sb[k], lim[k]); if(p > CONTROLE_SB_MAX) out.push(`${nome} em ${p.toLocaleString('pt-BR')}% do plano`);
+  });
+  const pc = controlePct(sb.conexoes, sb.maxConexoes); if(pc > CONTROLE_SB_MAX) out.push(`Conexões do banco em ${pc.toLocaleString('pt-BR')}%`);
+  const v = d.vps;
+  if(v){
+    const m = controleMinServidores(v.vistoEm);
+    if(m!==null && m > CONTROLE_VPS_SEM_SINAL_MIN) out.push(`VPS do WhatsApp sem sinal há ${m} min`);
+    const pd = controlePct(v.discoUsadoGb, v.discoTotalGb); if(pd > CONTROLE_VPS_DISCO_MAX) out.push(`Disco da VPS em ${pd.toLocaleString('pt-BR')}%`);
+    (v.servicos||[]).filter(x=>!x.ok).forEach(x=>out.push(`Serviço ${controleNomeServico(x.nome)} parado na VPS`));
+  }
+  return out;
+}
+function controleFaixaServidores(){
+  const l = controleServidoresProblemas(); if(!l.length) return '';
+  return `<section class="ctl-faixa ctl-faixa-aten" aria-label="Servidores">
+      <div class="ctl-faixa-ic" aria-hidden="true">${ICN.monitor}</div>
+      <div class="ctl-faixa-txt"><b>Servidores: ${h(l[0])}${l.length > 1 ? ` e mais ${l.length-1}` : ''}</b>${l.length > 1 ? `<span>${h(l.join(' · '))}</span>` : ''}</div></section>`;
+}
+function controleCresc(v, fmtV){
+  if(v===null || v===undefined || !isFinite(Number(v))) return '';
+  const n = Number(v); return `<small class="ctl-comp">${n >= 0 ? '+' : '−'}${h(fmtV(Math.abs(n)))} em 7 dias</small>`;
+}
+function controleBarra(rotulo, usado, limite, texto, cresc){
+  const p = controlePct(usado, limite), tom = p > 90 ? 'mal' : p >= 70 ? 'aten' : 'ok';
+  return `<div class="ctl-srv-item"><div class="ctl-srv-lin"><span>${h(rotulo)}</span><b>${texto ? h(texto) + ' · ' : ''}${p.toLocaleString('pt-BR')}%</b></div>
+    <div class="ctl-srv-barra ctl-srv-${tom}" role="progressbar" aria-label="${h(rotulo)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, p)}"><span style="--a:${Math.min(100, Math.max(p, 1))}%"></span></div>${cresc||''}</div>`;
+}
+function controleServidoresHtml(){
+  const d = controleServidores; if(!d) return '';
+  const sb = d.supabase || {}, lim = sb.limites || {}, hi = d.historico || {}, v = d.vps;
+  const hd = k=>(hi[k] ? hi[k].d7 : null);
+  const supa = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>Supabase · plano Pro</h3></div>
+      ${controleBarra('Banco', sb.banco, lim.banco, `${controleBytes(sb.banco)} de ${controleBytes(lim.banco)}`, controleCresc(hd('banco'), controleBytes))}
+      ${controleBarra('Arquivos', sb.arquivos, lim.arquivos, `${controleBytes(sb.arquivos)} de ${controleBytes(lim.arquivos)}`, controleCresc(hd('arquivos'), controleBytes))}
+      ${controleBarra('Usuários ativos no mês', sb.mau, lim.mau, `${(Number(sb.mau)||0).toLocaleString('pt-BR')} de ${(Number(lim.mau)||0).toLocaleString('pt-BR')}`, controleCresc(hd('mau'), x=>x.toLocaleString('pt-BR')))}
+      ${controleBarra('Conexões abertas', sb.conexoes, sb.maxConexoes, `${Number(sb.conexoes)||0} de ${Number(sb.maxConexoes)||0}`)}
+      <p class="ctl-nota">Egress (tráfego de saída) não tem leitura automática. <a href="${CONTROLE_EGRESS_URL}" target="_blank" rel="noopener noreferrer">Ver egress no Supabase</a></p>
+    </article>`;
+  let vps;
+  if(!v) vps = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>VPS do WhatsApp</h3></div><p class="ctl-nota">Sem sinal ainda. O coletor da VPS ainda não mandou nenhum dado.</p></article>`;
+  else {
+    const m = controleMinServidores(v.vistoEm);
+    const serv = (v.servicos||[]).map(x=>`<span class="ctl-chip ctl-chip-${x.ok ? 'ok' : 'mal'}"><span class="ctl-ponto" aria-hidden="true"></span>${h(controleNomeServico(x.nome))}<span class="sr-only"> (${x.ok ? 'no ar' : 'parado'})</span></span>`).join('');
+    vps = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>VPS do WhatsApp</h3></div>
+      ${controleBarra('CPU (média de 5 min)', v.cpu, 100, '')}
+      ${controleBarra('Memória', v.memUsadaMb, v.memTotalMb, `${controleBytes((Number(v.memUsadaMb)||0)*1048576)} de ${controleBytes((Number(v.memTotalMb)||0)*1048576)}`, controleCresc(hd('vps_mem'), x=>controleBytes(x*1048576)))}
+      ${controleBarra('Disco', v.discoUsadoGb, v.discoTotalGb, `${(Number(v.discoUsadoGb)||0).toLocaleString('pt-BR')} GB de ${(Number(v.discoTotalGb)||0).toLocaleString('pt-BR')} GB`, controleCresc(hd('vps_disco'), x=>x.toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' GB'))}
+      <div class="ctl-chips">${serv || '<span class="ctl-nota">Nenhum serviço informado</span>'}</div>
+      <p class="ctl-rodape${m!==null && m > CONTROLE_VPS_SEM_SINAL_MIN ? ' ctl-t-crit' : ''}">Último sinal ${m===null ? '—' : m < 1 ? 'agora' : `há ${m} min`}</p></article>`;
+  }
+  return `<section class="ctl-srv" aria-label="Servidores"><h2>Servidores</h2><div class="ctl-srv-grade">${supa}${vps}</div></section>`;
+}
 
 /* ---------- detalhe do cliente (etapa 3) ---------- */
 // Lê controle_cliente (migration 20261201000000_controle_detalhe) junto com o resumo, a cada 15 s, só com a aba visível.
@@ -111,6 +196,7 @@ async function controleLer(){
     } else if(data && Array.isArray(data.clientes)){
       controleDados = data; controleLidoEm = Date.now(); controleFalhou = false;
       controleAvisarCriticos();
+      await controleLerServidores();
     }
   }catch(e){ controleFalhou = true; }
   finally{ controleLendo = false; }
@@ -364,10 +450,10 @@ function controleDesenhar(){
       </div></section>`;
   }).join('');
   const av = d.avisos || {};
-  const faixaWhats = Number(av.presos) > 0 ? `<section class="ctl-faixa ctl-faixa-aten" aria-label="WhatsApp de alertas">
+  const faixaWhats = (Number(av.presos) > 0 ? `<section class="ctl-faixa ctl-faixa-aten" aria-label="WhatsApp de alertas">
       <div class="ctl-faixa-ic" aria-hidden="true">${ICN.bot}</div>
       <div class="ctl-faixa-txt"><b>Os avisos de WhatsApp não estão saindo (${Number(av.presos)} esperando há mais de 3 min)</b>
-      <span>Confira se o WhatsApp do estabelecimento que manda os alertas está conectado (Configurações › WhatsApp).${av.ultimoErro ? ' Último erro: ' + h(av.ultimoErro) : ''}</span></div></section>` : '';
+      <span>Confira se o WhatsApp do estabelecimento que manda os alertas está conectado (Configurações › WhatsApp).${av.ultimoErro ? ' Último erro: ' + h(av.ultimoErro) : ''}</span></div></section>` : '') + controleFaixaServidores();
   if(controleDetalhe){
     const som = `<button type="button" class="op-btn ctl-som" onclick="controleAlternarSom()" aria-pressed="${controleSomLigado()}">${ICN.megaphone}${!controleSomLigado() ? 'Som desligado' : controleSomBloqueado() ? 'Tocar para liberar o som' : 'Som ligado'}</button>`;
     el.innerHTML = controleDesenharDetalhe(atualizado + som, faixaWhats + faixas);
@@ -405,5 +491,5 @@ function controleDesenhar(){
     </article>`;
   }).join('') : '<div class="cash-empty">Nenhum cliente com assinatura ativa.</div>';
 
-  el.innerHTML = `<div class="ctl">${topo(resumo, atualizado)}${faixaWhats}${faixas}${numeros}<section class="ctl-grade" aria-label="Clientes">${cartoes}</section></div>`;
+  el.innerHTML = `<div class="ctl">${topo(resumo, atualizado)}${faixaWhats}${faixas}${numeros}<section class="ctl-grade" aria-label="Clientes">${cartoes}</section>${controleServidoresHtml()}</div>`;
 }
