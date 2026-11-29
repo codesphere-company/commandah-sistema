@@ -45,6 +45,28 @@ function listaDeFormas(){
   return lista;
 }
 function formaPorMetodo(m){ return listaDeFormas().find(f=>f.method===m) || null; }
+// t-taxa: taxa da maquininha e prazo de repasse ficam na própria forma, para o escritório contábil
+// calcular a taxa por venda. Dinheiro e Fiado não passam por maquininha; "salario" não é forma (taxa 0).
+function formaTemTaxa(tipo){ return tipo!=='dinheiro' && tipo!=='fiado'; }
+function taxaDaForma(method){
+  const f = formaPorMetodo(method);
+  if(!f || !formaTemTaxa(f.tipo)) return { taxaPct:0, prazoDias:0 };
+  const t = Number(f.taxaPct), p = Number(f.prazoDias);
+  return { taxaPct: isFinite(t) && t>0 ? t : 0, prazoDias: isFinite(p) && p>0 ? p : 0 };
+}
+function valorDaTaxa(amount, taxaPct){
+  const a = Number(amount), t = Number(taxaPct);
+  if(!isFinite(a) || !isFinite(t)) return 0;
+  return arredondaCentavos(a*t/100);
+}
+// Aceita "1,99" ou "1.99"; vazio = 0. Fora de 0–20 ou não numérico = null (a tela avisa).
+function lerTaxaDigitada(txt){
+  const s = String(txt==null?'':txt).trim().replace(',','.');
+  if(s==='') return 0;
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const n = Math.round(parseFloat(s)*100)/100;
+  return n>=0 && n<=20 ? n : null;
+}
 function formasNaVenda(){ return listaDeFormas().filter(f=>f.naVenda); }
 function formasNoFiado(){ return listaDeFormas().filter(f=>f.noFiado); }
 // Valor legado ('Dinheiro', 'Pix', 'Cartão') vira a chave minúscula sem acento; 'forma:x' e 'outro:Nome' ficam como estão.

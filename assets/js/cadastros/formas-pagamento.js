@@ -59,7 +59,7 @@ const alternarForma = singleFlight('alternarForma', async function(method, grupo
 // Grava (ou troca) o item completo em state.paymentMethods, sem duplicar. Item antigo só com
 // nome (sem method) vira o item completo com method 'outro:Nome'.
 function gravarForma(forma){
-  const item = { id: forma.id || uid(), method: forma.method, nome: forma.nome, tipo: forma.tipo, naVenda: !!forma.naVenda, noFiado: !!forma.noFiado, confere: forma.confere };
+  const item = { id: forma.id || uid(), method: forma.method, nome: forma.nome, tipo: forma.tipo, naVenda: !!forma.naVenda, noFiado: !!forma.noFiado, confere: forma.confere, taxaPct: Number(forma.taxaPct)||0, prazoDias: Number(forma.prazoDias)||0 };
   const lista = Array.isArray(state.paymentMethods) ? state.paymentMethods : (state.paymentMethods = []);
   const i = lista.findIndex(x=> x && (x.method ? x.method===item.method : ('outro:'+x.nome)===item.method));
   if(i>=0){ item.id = lista[i].id || item.id; lista[i] = { ...lista[i], ...item }; } else lista.push(item);
@@ -102,6 +102,8 @@ function abrirEdicaoForma(method){
       <label class="forma-check"><input type="checkbox" id="formaNaVenda" ${f.naVenda?'checked':''}> Na hora de pagar</label>
       <label class="forma-check" id="formaNoFiadoLinha"><input type="checkbox" id="formaNoFiado" ${f.noFiado?'checked':''}> Ao receber fiado</label>
     </fieldset>
+    <div class="field" id="formaTaxaLinha"><label for="formaTaxa">Taxa da maquininha (%)</label><input id="formaTaxa" inputmode="decimal" value="${h(String(f.taxaPct||''))}" placeholder="0">
+      <label for="formaPrazo" style="margin-top:8px">Cai na conta em (dias)</label><input id="formaPrazo" inputmode="numeric" value="${h(String(f.prazoDias||''))}" placeholder="0"></div>
     <div class="field"><label for="formaConfere">Quem confere</label><select id="formaConfere">${Object.keys(FORMAS_CONFERE).map(k=>`<option value="${k}" ${k===f.confere?'selected':''}>${h(FORMAS_CONFERE[k])}</option>`).join('')}</select></div>
     <div class="forma-acoes">${podeApagar?`<button type="button" class="op-btn danger" id="formaApagar">Apagar</button>`:'<span></span>'}<span><button type="button" class="op-btn" onclick="closeModal()">Cancelar</button> <button type="button" class="op-btn primary" id="formaSalvar">Salvar</button></span></div></div>`);
   const modal = document.querySelector('#modalRoot .modal'); if(modal) modal.classList.add('forma-modal');
@@ -113,6 +115,7 @@ function abrirEdicaoForma(method){
     const sel = document.getElementById('formaConfere'); // 09/11: Fiado não tem o que conferir
     if(tipo==='fiado') sel.value = 'ninguem';
     sel.disabled = tipo==='fiado';
+    document.getElementById('formaTaxaLinha').hidden = !formaTemTaxa(tipo); // t-taxa: só onde há maquininha
   };
   document.getElementById('formaTipo').onchange = ajustaFiado; ajustaFiado();
   document.getElementById('formaSalvar').onclick = ()=>salvarFormaEditada(forma ? forma.method : null);
@@ -134,10 +137,19 @@ const salvarFormaEditada = singleFlight('salvarForma', async function(method){
   const confere = tipo==='fiado' ? 'ninguem' : document.getElementById('formaConfere').value;
   if(!FORMAS_CONFERE[confere]){ toast('Escolha quem confere.'); return; }
   if(!naVenda && formasNaVendaSemFiado(method).length===0){ toast(FORMAS_AVISO_ULTIMA); return; }
+  // t-taxa: taxa 0–20% e prazo inteiro 0–120 dias; tipos sem maquininha gravam 0/0.
+  let taxaPct = 0, prazoDias = 0;
+  if(formaTemTaxa(tipo)){
+    taxaPct = lerTaxaDigitada(document.getElementById('formaTaxa').value);
+    if(taxaPct===null){ toast('A taxa vai de 0 a 20%.'); return; }
+    const txtPrazo = document.getElementById('formaPrazo').value.trim();
+    prazoDias = txtPrazo==='' ? 0 : (/^\d+$/.test(txtPrazo) ? parseInt(txtPrazo,10) : NaN);
+    if(!(prazoDias>=0 && prazoDias<=120)){ toast('O prazo vai de 0 a 120 dias.'); return; }
+  }
   const antes = JSON.stringify(state.paymentMethods);
-  const item = gravarForma({ ...(atual||{}), method: atual ? atual.method : 'forma:'+uid(), nome, tipo, naVenda, noFiado, confere });
+  const item = gravarForma({ ...(atual||{}), method: atual ? atual.method : 'forma:'+uid(), nome, tipo, naVenda, noFiado, confere, taxaPct, prazoDias });
   if(!await save('paymentMethods')){ state.paymentMethods = JSON.parse(antes); return; }
-  logAction((atual?'Alterou':'Criou')+' a forma de pagamento "'+nome+'"'+(atual && atual.nome!==nome?' (antes "'+atual.nome+'")':''));
+  logAction((atual?'Alterou':'Criou')+' a forma de pagamento "'+nome+'"'+(atual && atual.nome!==nome?' (antes "'+atual.nome+'")':'')+(formaTemTaxa(tipo)?' — taxa '+taxaPct+'%, '+prazoDias+' dia(s)':''));
   closeModal();
   toast(atual?'Forma atualizada.':'Forma criada.');
   renderPaymentMethods(document.getElementById('view-pagamentos'));
