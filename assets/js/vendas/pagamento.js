@@ -321,7 +321,7 @@ function splitDebtFromPayments(payments, debt){
 async function recordDebtPaidWithSale(member, debtParts, saleId){
   try{
     for(const part of debtParts){
-      const entryId = await MembersStore.recordDebtEntry(member.id, 'payment', part.amount, { reason:'Pendência paga no fechamento da venda #'+saleId, method:part.method, saleId });
+      const entryId = await MembersStore.recordDebtEntry(member.id, 'payment', part.amount, { reason:'Pendência paga no fechamento da venda #'+saleId, method:part.method, saleId, ...taxaDaForma(part.method) /* t-taxa: cartão pago junto com a venda leva a taxa da hora */ });
       recordFiadoPaymentInCash(member, part.amount, part.method, entryId);
     }
     logAction('Pendência de '+member.name+' paga junto com a venda #'+saleId+' — '+fmt(debtParts.reduce((a,p)=>a+p.amount,0)));
