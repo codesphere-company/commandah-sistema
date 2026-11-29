@@ -111,7 +111,7 @@ function openFiadoEntry(type,preset){if(type==='debt'?!hasPerm('contas'):!(hasPe
   if(type==='payment'&&method!=='salario'&&caixaTravadoAqui()){toast(textoCaixaTravado());return;}
   saveBtn.disabled=true;
   const debtAntes=Number(m.debt)||0; // etapa 4 do WhatsApp: pagamento que zera a conta manda "consumo liberado"
-  try{const savedId=await MembersStore.recordDebtEntry(m.id,type,value,{id:entryId,reason:reason||(method==='salario'?'Descontado do salário':type==='payment'?'Pagamento':''),info:document.getElementById('fiadoInfo').value.trim(),method,at:new Date(at).toISOString()});if(!savedId){toast('Cliente não encontrado. Recarregue a tela.');return;}
+  try{const savedId=await MembersStore.recordDebtEntry(m.id,type,value,{id:entryId,reason:reason||(method==='salario'?'Descontado do salário':type==='payment'?'Pagamento':''),info:document.getElementById('fiadoInfo').value.trim(),method,at:new Date(at).toISOString(),...(type==='payment'&&method!=='salario'?taxaDaForma(method):{})/* t-taxa: taxa e prazo da forma na hora do recebimento */});if(!savedId){toast('Cliente não encontrado. Recarregue a tela.');return;}
     // D4: descontado do salário não é dinheiro recebido: fica só no extrato, fora do caixa.
     if(type==='payment'&&method!=='salario')recordFiadoPaymentInCash(m,value,method,savedId);
   }catch(e){console.error('Falha ao gravar lançamento de fiado',e);toast('Não foi possível gravar agora. Confira a internet e tente de novo.');return;}

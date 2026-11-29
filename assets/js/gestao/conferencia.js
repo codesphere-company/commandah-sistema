@@ -82,7 +82,7 @@ async function conferenciaCarregar(){
   try{
     const inicio = new Date(de+'T00:00:00').toISOString(), fim = new Date(new Date(ate+'T00:00:00').getTime()+86400000).toISOString();
     const [debitos, marcas] = await Promise.all([
-      fetchAllRows(()=>supabaseClient.from('member_debt_entries').select('id,member_id,type,value,method,at,created_by,reversed,sale_id').eq('type','payment').neq('method','salario').gte('at',inicio).lt('at',fim).order('at',{ascending:false}).order('id')),
+      fetchAllRows(()=>supabaseClient.from('member_debt_entries').select('id,member_id,type,value,method,at,created_by,reversed,sale_id,taxa_pct,prazo_dias').eq('type','payment').neq('method','salario').gte('at',inicio).lt('at',fim).order('at',{ascending:false}).order('id')),
       fetchAllRows(()=>supabaseClient.from('payment_checks').select('payment_key,status,note,checked_by,checked_at').order('payment_key'))
     ]);
     // Se o período mudou enquanto carregava, descarta: a tela pede de novo.

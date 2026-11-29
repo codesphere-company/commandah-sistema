@@ -24,8 +24,11 @@ function methodConfig(){
 }
 // Pagamento gravado leva o nome e o código fiscal da forma na hora da venda (o relatório e a NFC-e
 // não dependem de a forma continuar na lista). Forma apagada depois: label cai no método, tPag fica null.
+// t-taxa: taxaPct/prazoDias também ficam gravados aqui, do jeito que a forma estava agora; parcial pago antes
+// já traz os seus (a taxa da hora do recebimento) e não é reescrito se a forma mudar até o fechamento.
 function comDadosDaForma(p){
-  return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method) };
+  const t = Number.isFinite(p.taxaPct) ? { taxaPct:p.taxaPct, prazoDias:Number(p.prazoDias)||0 } : taxaDaForma(p.method);
+  return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method), taxaPct:t.taxaPct, prazoDias:t.prazoDias };
 }
 function openPaymentModal(mode, comandaId){
   // Comanda aberta sem nenhum consumo precisa poder ser fechada mesmo assim
@@ -407,7 +410,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
       currentSaleDraft.items = merged.items;
       // OP-13: os parciais entram nas formas de pagamento da venda (marcados partial, já contados
       // no caixa quando foram recebidos) e o total da venda volta a ser o total cheio.
-      const parts = (cur.partialPayments||[]).filter(p=>!p.reversed).map(p=>({method:p.method, amount:Number(p.amount)||0, partial:true, partialId:p.id, at:p.at, who:p.who||'', operatorName:p.operatorName||''}));
+      const parts = (cur.partialPayments||[]).filter(p=>!p.reversed).map(p=>({method:p.method, amount:Number(p.amount)||0, partial:true, partialId:p.id, at:p.at, taxaPct:p.taxaPct, prazoDias:p.prazoDias, who:p.who||'', operatorName:p.operatorName||''}));
       if(parts.length){ sale.payments=[...parts, ...sale.payments]; total=arredondaCentavos(total+parts.reduce((t,p)=>t+p.amount,0)); sale.total=total; }
     }
   }
