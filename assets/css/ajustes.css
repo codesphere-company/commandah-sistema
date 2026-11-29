@@ -1476,6 +1476,9 @@ p.wa-fiado-auto{cursor:default}
 body.controle-aberto{overflow:hidden}
 .controle-entrada{margin:14px 0 0}
 .controle-entrada .btn svg{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+.controle-entrada-aviso{margin-top:16px;padding:14px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);text-align:left}
+.controle-entrada-aviso p{margin:0 0 10px;font-size:var(--fs-md);color:var(--c-text-2)}
+.controle-entrada-aviso b{color:var(--c-text)}
 .ctl{max-width:1360px;margin:0 auto;padding:24px 20px 48px;display:flex;flex-direction:column;gap:18px}
 .ctl .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ctl-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}

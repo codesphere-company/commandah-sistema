@@ -21,11 +21,15 @@ function controleQuerAbrir(){ try{ return new URLSearchParams(location.search).h
 
 // Chamado no fim de renderLogin (core/login.js): com a sessão da conta dona, pergunta se é operador.
 async function controleNaEntrada(){
-  if(typeof isCloudMode!=='function' || !isCloudMode() || !supabaseClient || !sessionIsOwner || currentUser) return;
+  if(typeof isCloudMode!=='function' || !isCloudMode() || !supabaseClient || currentUser) return;
   let sim = false;
-  try{ const { data, error } = await supabaseClient.rpc('eh_operador_plataforma'); sim = !error && data===true; }catch(e){ sim = false; }
+  if(sessionIsOwner){ try{ const { data, error } = await supabaseClient.rpc('eh_operador_plataforma'); sim = !error && data===true; }catch(e){ sim = false; } }
   controleOperador = sim;
-  if(!sim || currentUser) return;
+  if(currentUser) return;
+  // 28/11 (dono abriu o link num navegador com sessão de colaborador e caiu na entrada normal): com o ?controle e
+  // sem a conta da plataforma, a entrada explica e oferece trocar para o e-mail. changeTenantSetup confirma, sai
+  // e recarrega mantendo o ?controle: depois do e-mail (e do código) o painel abre sozinho.
+  if(!sim){ if(controleQuerAbrir()) controleAvisoEntrada(); return; }
   const box = document.querySelector('#loginOverlay .login-box');
   if(box && !document.getElementById('controleEntrar')){
     const p = document.createElement('p'); p.className = 'controle-entrada';
@@ -33,6 +37,15 @@ async function controleNaEntrada(){
     box.appendChild(p);
   }
   if(controleQuerAbrir() && !controleAberto) abrirControle();
+}
+
+function controleAvisoEntrada(){
+  const box = document.querySelector('#loginOverlay .login-box');
+  if(!box || document.getElementById('controleTrocar')) return;
+  const p = document.createElement('div'); p.className = 'controle-entrada controle-entrada-aviso';
+  p.innerHTML = `<p><b>Centro de controle</b><br>Este aparelho está com a sessão de um colaborador. O painel abre só com a conta da plataforma.</p>
+    <button type="button" id="controleTrocar" class="btn btn-block btn-primary" onclick="changeTenantSetup()">${ICN.pulse}Entrar com o e-mail da conta dona</button>`;
+  box.appendChild(p);
 }
 
 function abrirControle(){
