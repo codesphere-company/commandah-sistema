@@ -57,6 +57,8 @@ function accountantSheets(from, to){
   const moves=(state.cashMovements||[]).filter(mv=>mv.at && inP(localDay(mv.at)));
   const supr=moves.filter(mv=>mv.type==='suprimento').reduce((a,mv)=>a+(Number(mv.amount)||0),0), sang=moves.filter(mv=>mv.type==='sangria').reduce((a,mv)=>a+(Number(mv.amount)||0),0), diaria=moves.filter(ehPagamentoDeFuncionario).reduce((a,mv)=>a+(Number(mv.amount)||0),0); // 08/11: diária de freelancer separada das retiradas
   const diffs=closings.reduce((a,c)=>a+(Number(c.diff)||0),0), dateBR=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
+  // t-taxa: taxa de cartão da venda = soma das taxas do snapshot de cada pagamento (venda antiga = 0).
+  const taxasDaVenda=sl=>(sl.payments||[]).filter(p=>!p.reversed).reduce((a,p)=>a+liquidoDoPagamento(p).taxa,0);
   const cols=colunasDeFormas([tot.m]), rotulo=c=>c.method==='fiado'?'Fiado (a prazo)':c.label;
   const fCols=colunasDeFormas(closings.map(c=>c.fiadoPorForma)).filter(c=>c.method!=='dinheiro');
   const fechPorForma=closings.map(porMetodoDoFechamento), fCol=colunasDeFormas(fechPorForma);
@@ -75,9 +77,9 @@ function accountantSheets(from, to){
     ['Vendas por dia', [['Data','Vendas','Faturamento',...cols.map(c=>c.label),'Descontos','Desconto colaborador','Serviço'],
       ...Object.keys(days).sort().map(d=>{ const x=days[d]; return [dateBR(d), x.n, round(x.fat), ...cols.map(c=>round(x.m[c.method])), round(x.desc), round(x.colab), round(x.serv)]; }),
       ['TOTAL', tot.n, round(tot.fat), ...cols.map(c=>round(tot.m[c.method])), round(tot.desc), round(tot.colab), round(tot.serv)]], [12,8,14,...cols.map(()=>12),12,12,12]],
-    ['Vendas', [['Pedido','Tipo','Aberta em','Fechada em','Sócio / Cliente','Cota','Subtotal','Desconto','Desconto colaborador','Serviço','Total','Pagamento','Operador'],
-      ...sales.slice().sort((a,b)=>new Date(a.openedAt||a.closedAt)-new Date(b.openedAt||b.closedAt)).map(sl=>{ const m=sl.memberId?memberOf(sl.memberId):null; return [sl.orderNumber||sl.id, typeLabel(sl.type), fmtD(sl.openedAt), fmtD(sl.closedAt), m?m.name:(sl.customerName||'Avulso'), m&&m.code||'', round(sl.subtotal!=null?sl.subtotal:sl.total), round(sl.discount), round(sl.staffDiscount), round(sl.serviceCharge), round(sl.total), (sl.payments||[]).map(p=>paymentMethodLabel(p.method)+' '+round(p.amount).toFixed(2).replace('.',',')).join(' + '), sl.operatorName||'']; })],
-      [9,10,19,19,32,8,11,10,12,10,11,30,16]],
+    ['Vendas', [['Pedido','Tipo','Aberta em','Fechada em','Sócio / Cliente','Cota','Subtotal','Desconto','Desconto colaborador','Serviço','Total','Taxas de cartão','Líquido','Pagamento','Operador'],
+      ...sales.slice().sort((a,b)=>new Date(a.openedAt||a.closedAt)-new Date(b.openedAt||b.closedAt)).map(sl=>{ const m=sl.memberId?memberOf(sl.memberId):null; return [sl.orderNumber||sl.id, typeLabel(sl.type), fmtD(sl.openedAt), fmtD(sl.closedAt), m?m.name:(sl.customerName||'Avulso'), m&&m.code||'', round(sl.subtotal!=null?sl.subtotal:sl.total), round(sl.discount), round(sl.staffDiscount), round(sl.serviceCharge), round(sl.total), round(taxasDaVenda(sl)), round((Number(sl.total)||0)-taxasDaVenda(sl)), (sl.payments||[]).map(p=>paymentMethodLabel(p.method)+' '+round(p.amount).toFixed(2).replace('.',',')).join(' + '), sl.operatorName||'']; })],
+      [9,10,19,19,32,8,11,10,12,10,11,12,12,30,16]],
     ['Produtos', [['Produto','Categoria','Quantidade','Valor total'], ...Object.keys(prod).sort((a,b)=>prod[b].v-prod[a].v).map(k=>[k, prod[k].cat, prod[k].q, round(prod[k].v)])], [36,16,12,14]],
     ['Fiado', [['Data','Sócio','Cota','Tipo','Valor','Forma','Motivo','Estornado'], ...debtRows.sort((a,b)=>String(a[0]).localeCompare(String(b[0])))], [19,32,8,11,11,12,34,10]],
     ['Fechamentos de caixa', [['Aberto em','Fechado em','Operador','Troco inicial','Esperado (dinheiro)','Contado (dinheiro)','Diferença',...(temCartaoAntigo?['Cartão esperado','Cartão informado']:[]),'Ficou a receber',...fCol.map(c=>c.label),...fCols.map(c=>c.label+' fiado')],

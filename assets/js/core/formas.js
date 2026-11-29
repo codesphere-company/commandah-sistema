@@ -59,6 +59,19 @@ function valorDaTaxa(amount, taxaPct){
   if(!isFinite(a) || !isFinite(t)) return 0;
   return arredondaCentavos(a*t/100);
 }
+// t-taxa: taxa e líquido de UM pagamento, pelo snapshot gravado nele (nunca pela forma de hoje); sem taxaPct (venda antiga) = taxa 0.
+function liquidoDoPagamento(p){
+  const v = Math.round((Number(p&&(p.amount!=null?p.amount:p.valor))||0)*100)/100;
+  const taxa = valorDaTaxa(v, p&&p.taxaPct);
+  return { taxa, liquido: arredondaCentavos(v-taxa) };
+}
+// t-taxa: dia (aaaa-mm-dd, local) em que o dinheiro cai = dia do pagamento + prazo em dias corridos.
+function dataPrevista(at, prazoDias){
+  const dia = localDay(at); if(!dia) return '';
+  const n = Math.max(0, Math.floor(Number(prazoDias))||0);
+  const d = new Date(dia+'T12:00:00'); d.setDate(d.getDate()+n);
+  return localDay(d);
+}
 // Aceita "1,99" ou "1.99"; vazio = 0. Fora de 0–20 ou não numérico = null (a tela avisa).
 function lerTaxaDigitada(txt){
   const s = String(txt==null?'':txt).trim().replace(',','.');
