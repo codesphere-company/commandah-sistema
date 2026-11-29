@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-29-notas-compra-clube', data:'29/11/2026', itens:[
+    { titulo:'Notas de compra liberadas: lance cada compra na hora',
+      texto:'A tela Notas de compra está ligada. Use "Compra sem nota" para o que chega sem nota fiscal (fornecedor, valor, forma de pagamento e foto do recibo) e "Importar XML" para as notas de mercadoria. A compra vira conta em Contas a Pagar e entra no estoque. A busca automática das notas fica para a virada.',
+      onde:'Produtos › Estoque e Financeiro › Contas a Pagar', perms:['contas','insumos'] },
+  ] },
   { id:'2026-11-28-marketing-financeiro', data:'28/11/2026', itens:[
     { titulo:'Marketing e Financeiro com o menu dos Relatórios',
       texto:'Marketing e Financeiro agora abrem uma página com os itens em grupos, uma descrição curta de cada um e uma busca, igual a Relatórios e Configurações. Dentro de um item, a barra de cima mostra "‹ Marketing" ou "‹ Financeiro" e os outros itens do mesmo grupo.',

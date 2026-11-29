@@ -22,6 +22,10 @@ let notasCompraLidaEm = 0;        // t-notas: entrar e sair da tela em seguida n
 // estoque: "itens novos: N" e "não se aplica"); o da nota aberta vem ao abrir (abrirNotaCompra).
 const NC_CAMPOS = 'chave,origem,modelo,numero,serie,emitente_cnpj,emitente_nome,emissao,valor,situacao,fora,aviso,conferida_em,contabilidade_em,pagamento_em,contabilidade_obs,estoque_em,estoque_deltas,estoque_desfeito_em,criada_em,fornecedor_id'; // t-notas tarefa 5: obs do escritório e deltas (o desfazer registra a saída); t-semnota: fornecedor_id
 const NC_LIMITE = 500;
+// 29/11 (pedido do dono): até a virada (05/01/2027) o Saipos também busca as notas na Brasil NFe, e dois sistemas
+// buscando se bloqueiam. O clube foi liberado só para importar XML e lançar compra sem nota; "Buscar agora" (que só
+// exige a liberação) e a chave "Busca automática" ficam escondidos. Na virada: desligar o Saipos e trocar para true.
+const NC_BUSCA_VISIVEL = false;
 const NC_FORA_DO_AR = 'Não foi possível falar com o servidor das notas agora. Tente de novo em alguns segundos.';
 const NC_ETAPAS = [['conferida','Conferida'],['contabilidade','Contabilidade'],['pagamento','Pagamento'],['estoque','Estoque']];
 const NC_SECOES = { config:'Configuração', arquivo:'Arquivo do mês', semnota:'Compra sem nota' }; // t-semnota (27/11)
@@ -117,7 +121,7 @@ function notasCompraPodeImportar(){ return hasPerm('contas') || hasPerm('insumos
 function notasCompraCasca(corpo){
   const bt = (id, ic, txt, acao) => `<button type="button" class="op-btn" id="${id}" onclick="${acao}"><span class="b-ic" aria-hidden="true">${ICN[ic]||''}</span> ${txt}</button>`;
   const acoes = [
-    isAdminUser() ? bt('ncBuscarAgora','refresh','Buscar agora','notasCompraBuscarAgora()') : '',
+    NC_BUSCA_VISIVEL && isAdminUser() ? bt('ncBuscarAgora','refresh','Buscar agora','notasCompraBuscarAgora()') : '',
     notasCompraPodeImportar() ? bt('ncImportarBtn','fileIn','Importar XML',"document.getElementById('ncXmlArquivo').click()") : '',
     notasCompraPodeImportar() ? bt('ncSemNotaBtn','plus','Compra sem nota','abrirCompraSemNota()') : '', // t-semnota (27/11)
     hasPerm('contas') ? bt('ncArquivoBtn','download','Arquivo do mês',"notasCompraAbrir('arquivo')") : '',
@@ -155,6 +159,7 @@ function ncSituacaoBusca(c){
 }
 function ncStatusHtml(){
   const d = notasCompraDados, c = d.config, pend = d.notas.filter(notasCompraPendente).length, b = ncSituacaoBusca(c);
+  if(!NC_BUSCA_VISIVEL) return `<div class="hub-status"><div><div class="lab">Pendentes</div><div class="big mono" id="ncPendentes">${pend}</div></div></div>`;
   return `<div class="hub-status"><div><div class="lab">Pendentes</div><div class="big mono" id="ncPendentes">${pend}</div></div>
     <div><div class="lab">Busca automática</div><span class="hub-pill nc-pill-${b.cls}">${b.txt}</span></div>
     <div><div class="lab">Última busca</div><b>${c && c.ultima_busca_ok ? h(dataHoraBR(c.ultima_busca_ok)) : '—'}</b></div>
@@ -215,11 +220,11 @@ function ncConfigHtml(){
   const inicio = c.inicio ? String(c.inicio).slice(0,10) : todayStr();
   return `<div class="hub-form nc-config">
     <div class="field"><label for="ncCnpj">CNPJ do estabelecimento</label><input id="ncCnpj" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Só os 14 números" value="${h(cnpj)}"><small class="sub">A busca e o XML importado só aceitam notas emitidas para este CNPJ.</small></div>
-    <div class="field"><span class="hub-rotulo">Busca automática <span class="hub-pill nc-pill-${b.cls}">${b.txt}</span></span>
+    ${NC_BUSCA_VISIVEL ? `<div class="field"><span class="hub-rotulo">Busca automática <span class="hub-pill nc-pill-${b.cls}">${b.txt}</span></span>
       <label class="comp-switch"><input type="checkbox" id="ncBusca" ${c.busca_ligada?'checked':''}><span></span> Buscar as notas na SEFAZ a cada 2 horas</label>
-      <small class="sub">A busca automática só funciona depois que a equipe do Commandah liberar para este estabelecimento${c.liberada?' (já liberada)':''}. Enquanto isso, importe o XML das notas.</small></div>
+      <small class="sub">A busca automática só funciona depois que a equipe do Commandah liberar para este estabelecimento${c.liberada?' (já liberada)':''}. Enquanto isso, importe o XML das notas.</small></div>` : ''}
     <div class="field"><label for="ncInicio">Data de início</label><input id="ncInicio" type="date" value="${h(inicio)}"><small class="sub">Notas emitidas antes desta data ficam como "tratadas fora": só consulta e arquivo do contador, sem conferir, sem estoque e sem contas. Mudar a data reclassifica as notas ainda não tratadas (sem nenhuma etapa feita).</small></div>
-    <p class="sub nc-ultima">Última busca: <b>${c.ultima_busca_ok ? h(dataHoraBR(c.ultima_busca_ok)) : 'nenhuma ainda'}</b>${c.ultimo_erro ? `<br>Último erro: <b class="nc-erro-txt">${h(c.ultimo_erro)}</b>` : ''}</p>
+    ${NC_BUSCA_VISIVEL ? `<p class="sub nc-ultima">Última busca: <b>${c.ultima_busca_ok ? h(dataHoraBR(c.ultima_busca_ok)) : 'nenhuma ainda'}</b>${c.ultimo_erro ? `<br>Último erro: <b class="nc-erro-txt">${h(c.ultimo_erro)}</b>` : ''}</p>` : ''}
     <button type="button" class="btn btn-primary hub-acao" id="ncSalvar" onclick="notasCompraConfigSalvar()">Salvar</button></div>`;
 }
 function ncArquivoHtml(){
@@ -291,6 +296,7 @@ const notasCompraImportar = singleFlight('notasCompraImportar', async function()
 });
 
 const notasCompraBuscarAgora = singleFlight('notasCompraBuscarAgora', async function(){
+  if(!NC_BUSCA_VISIVEL) return;
   if(!isAdminUser()){ toast('Só o administrador busca as notas agora.'); return; }
   const bt = document.getElementById('ncBuscarAgora'); if(bt) bt.disabled = true;
   try {
@@ -331,7 +337,8 @@ const notasCompraConfigSalvar = singleFlight('notasCompraConfigSalvar', async fu
   const cnpj = ncSoDigitos((document.getElementById('ncCnpj')||{}).value);
   if(cnpj && cnpj.length!==14){ toast('O CNPJ precisa ter 14 números.'); const c=document.getElementById('ncCnpj'); if(c) c.focus(); return; }
   const inicio = String((document.getElementById('ncInicio')||{}).value||'') || todayStr();
-  const busca = !!(document.getElementById('ncBusca')||{}).checked;
+  const chaveBusca = document.getElementById('ncBusca');
+  const busca = chaveBusca ? !!chaveBusca.checked : null; // escondida (NC_BUSCA_VISIVEL): null mantém como está no banco
   const { data, error } = await supabaseClient.rpc('notas_entrada_config_salvar', { p_busca_ligada:busca, p_inicio:inicio, p_categorias:null, p_cnpj:cnpj || null });
   if(error || !data){
     const msg = String((error && error.message) || '');
@@ -340,7 +347,7 @@ const notasCompraConfigSalvar = singleFlight('notasCompraConfigSalvar', async fu
   }
   if(document.activeElement && typeof document.activeElement.blur==='function') document.activeElement.blur();
   notasCompraDados.config = { ...(notasCompraDados.config||{}), ...data };
-  logAction(`Notas de compra: busca automática ${busca?'ligada':'desligada'}, início ${inicio.split('-').reverse().join('/')}`);
+  logAction(`Notas de compra: ${busca===null?'configuração salva':'busca automática '+(busca?'ligada':'desligada')}, início ${inicio.split('-').reverse().join('/')}`);
   toast('Configuração das notas de compra salva.');
   notasCompraSecao = '';
   // Revisão final (achado 1): a data de início reclassifica as notas ainda não tratadas no servidor; relê a lista.
