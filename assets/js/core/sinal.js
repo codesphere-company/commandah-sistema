@@ -58,12 +58,15 @@ async function enviarSinalAgora(saindo){
     const p = pendenciasDoAparelho();
     const quedas = sinalQuedas().filter(q=>q && q.fim);
     const cx = typeof caixaDoAparelho==='function' ? caixaDoAparelho() : null;
+    const tempos = sinalTempos();
     const { error } = await supabaseClient.rpc('aparelho_sinal', { p: {
       aparelhoId: aparelhoId(), nome: nomeDoAparelho(), papel: currentUser.role || '', usuario: currentUser.name || '',
       versao: versaoDoSite(), tela: (typeof activeView!=='undefined' && activeView) || '',
       caixaId: cx, caixaAberto: !!(cx && state.cashSession && state.cashSession.status==='open'),
       pendVendas: p.vendas, pendCaixa: p.caixa, pendDesde: p.desde, fichas: p.fichas, fichasDesde: p.fichasDesde,
-      quedas, saindo: !!saindo
+      quedas, saindo: !!saindo,
+      // t-controle-saude: comandas recusadas e tempo de resposta do último minuto
+      comandasRecusadas: sinalRecusas(), respMediaMs: tempos.mediaMs, respPiorMs: tempos.piorMs, respLentas: tempos.lentas, lentoDesde: tempos.lentoDesde
     } });
     if(error){ if(/fetch|network|Failed/i.test(String(error.message||''))) sinalCaiu(); return; }
     sinalVoltou(); // um sinal passou: se havia queda aberta, fecha (o próximo sinal leva)
@@ -84,4 +87,58 @@ async function pararSinalDoAparelho(){
   sinalGeracao++;
   if(sinalTimer){ clearTimeout(sinalTimer); sinalTimer = null; }
   try{ await Promise.race([enviarSinal(true), new Promise(r=>setTimeout(r, 3000))]); }catch(e){}
+}
+
+// ---- t-controle-saude (30/11): comanda que o garçom mandou e o servidor recusou ----
+// sendItemsToKitchen (operacao/cozinha.js) anota aqui cada envio recusado; a lista vai no sinal e o painel abre
+// "comanda não chegou ao servidor". Reenvio do mesmo lote (batchId) que dá certo tira a anotação; sem batchId igual,
+// a anotação sai quando houver um envio bom 30 min ou mais depois dela. Nada aparece na tela do garçom.
+const SINAL_RECUSAS_KEY = 'commandah:recusas', SINAL_RECUSA_OK_KEY = 'commandah:recusaOk';
+function sinalRecusasGuardadas(){ try{ const l = JSON.parse(localStorage.getItem(SINAL_RECUSAS_KEY)||'[]'); return Array.isArray(l) ? l.filter(r=>r && typeof r==='object') : []; }catch(e){ return []; } }
+function sinalGuardarRecusas(l){ try{ localStorage.setItem(SINAL_RECUSAS_KEY, JSON.stringify(l.slice(-20))); }catch(e){} }
+function sinalAnotarRecusa(r){
+  const l = sinalRecusasGuardadas();
+  l.push({ at: new Date().toISOString(), local: String((r&&r.local)||'').slice(0,60), quem: String((r&&r.quem)||'').slice(0,60),
+    itens: Math.max(0, Math.floor(Number(r&&r.itens))||0), erro: String((r&&r.erro)||'').slice(0,120), batchId: String((r&&r.batchId)||'').slice(0,60) });
+  sinalGuardarRecusas(l);
+}
+function sinalLimparRecusa(batchId){
+  try{ localStorage.setItem(SINAL_RECUSA_OK_KEY, new Date().toISOString()); }catch(e){}
+  sinalGuardarRecusas(sinalRecusasGuardadas().filter(r=>!batchId || r.batchId!==batchId));
+}
+function sinalRecusas(){
+  let ok = null; try{ ok = localStorage.getItem(SINAL_RECUSA_OK_KEY); }catch(e){}
+  const okMs = ok ? new Date(ok).getTime() : NaN;
+  const l = sinalRecusasGuardadas();
+  const resto = isFinite(okMs) ? l.filter(r=>{ const t = new Date(r.at).getTime(); return !(isFinite(t) && okMs - t >= 30*60000); }) : l;
+  if(resto.length!==l.length) sinalGuardarRecusas(resto);
+  return resto.slice(-20);
+}
+
+// ---- t-controle-saude (30/11): tempo de resposta do Supabase ----
+// O cliente Supabase usa fetchMedido (core/boot.js, opção global.fetch). Cada resposta entra na janela do minuto;
+// o próprio sinal e o Realtime ficam de fora, e falha de rede (fetch que rejeita) também: sem internet não é
+// "servidor lento". Minuto lento = média acima de 2 s ou 3+ chamadas acima de 5 s; lentoDesde = início da sequência.
+const SINAL_LENTA_MS = 5000, SINAL_MEDIA_LENTA_MS = 2000;
+let sinalRelogio = ()=>performance.now();
+let sinalJanela = { ms: [], inicio: new Date().toISOString() }, sinalLentoDesde = null;
+function fetchMedido(input, init){
+  const url = typeof input==='string' ? input : (input && input.url) || String(input||'');
+  if(/\/rpc\/aparelho_sinal\b|\/realtime\//.test(url)) return window.fetch(input, init);
+  const t0 = sinalRelogio();
+  return window.fetch(input, init).then(resp=>{
+    const ms = Math.max(0, Math.round(sinalRelogio() - t0));
+    if(sinalJanela.ms.length < 2000) sinalJanela.ms.push(ms);
+    return resp;
+  });
+}
+// Fecha a janela do minuto (chamado a cada sinal) e devolve os números dela.
+function sinalTempos(){
+  const j = sinalJanela; sinalJanela = { ms: [], inicio: new Date().toISOString() };
+  if(!j.ms.length) return { mediaMs: null, piorMs: null, lentas: 0, lentoDesde: sinalLentoDesde };
+  const mediaMs = Math.round(j.ms.reduce((a,b)=>a+b,0) / j.ms.length);
+  const piorMs = Math.max(...j.ms), lentas = j.ms.filter(x=>x > SINAL_LENTA_MS).length;
+  if(mediaMs > SINAL_MEDIA_LENTA_MS || lentas >= 3){ if(!sinalLentoDesde) sinalLentoDesde = j.inicio; }
+  else sinalLentoDesde = null;
+  return { mediaMs: Math.min(mediaMs, 120000), piorMs: Math.min(piorMs, 120000), lentas: Math.min(lentas, 1000), lentoDesde: sinalLentoDesde };
 }
