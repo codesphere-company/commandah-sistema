@@ -1,0 +1,136 @@
+// recibo-ler: leitura da foto do recibo pelo Google Gemini, plano grátis do AI Studio (t-recibo, tarefa 1,
+// 29/11/2026; decisão do dono: sem custo, a assinatura Gemini Pro dele não cobre a API).
+//
+// Formato: Interactions API, o que a documentação oficial mostra hoje (lida em 29/11/2026):
+//   https://aistudio.google.com/api-reference/interactions        (POST /v1beta/interactions; steps[].content[].text)
+//   https://aistudio.google.com/docs/image-understanding          (imagem inline: {type:"image", data, mime_type})
+//   https://aistudio.google.com/docs/structured-output            (response_format {type:"text", mime_type, schema})
+// Cabeçalhos x-goog-api-key e Api-Revision: 2026-05-20. A chamada inteira fica em chamarGemini: trocar de
+// formato (ex.: models/{model}:generateContent) é mexer só aqui.
+//
+// O que volta da IA nunca é confiado: normalizar() refaz cada campo (número, unidade, data, documento) e o que
+// não der para ler vira null — dado inventado preenchido como certo é anti-meta do desenho.
+import { numeroBr, unidadePadrao } from "./sefaz.ts";
+
+const REVISAO = "2026-05-20";
+const PRAZO_MS = 30000;
+const TIPOS = new Set(["nfce", "nfe", "recibo", "outro"]);
+
+const PROMPT = [
+  "Você lê fotos de comprovantes de compra de um bar/lanchonete no Brasil (cupom fiscal NFC-e, DANFE de NF-e,",
+  "recibo comum ou escrito à mão). Extraia os dados no esquema JSON pedido.",
+  "Regras: leia só o que está escrito na imagem; não invente nem deduza. Campo que não der para ler com",
+  "segurança fica null (ou de fora). Valores em reais com ponto decimal, sem R$ e sem separador de milhar",
+  "(ex.: 1234.56). Data no formato AAAA-MM-DD. Em cada item, 'valor' é o total da linha e 'unitario' é o preço",
+  "unitário, só se estiver escrito. 'qtd' é a quantidade escrita; 'unidade' como está escrita (kg, un, cx...).",
+  "documento = CNPJ ou CPF do emitente/vendedor como escrito. chave = chave de acesso de 44 dígitos, se houver.",
+  "tipo: 'nfce' para cupom fiscal eletrônico de consumidor (NFC-e, com QR code), 'nfe' para DANFE de nota fiscal",
+  "eletrônica de mercadoria (modelo 55), 'recibo' para recibo/nota comum sem valor fiscal, 'outro' se não for",
+  "comprovante de compra.",
+].join(" ");
+
+const NUM_OU_NULL = { type: ["number", "null"] };
+const TXT_OU_NULL = { type: ["string", "null"] };
+const ESQUEMA = {
+  type: "object",
+  properties: {
+    tipo: { type: "string", enum: ["nfce", "nfe", "recibo", "outro"] },
+    emitente: { type: "object", properties: { nome: TXT_OU_NULL, documento: TXT_OU_NULL } },
+    numero: TXT_OU_NULL,
+    data: TXT_OU_NULL,
+    itens: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { nome: { type: "string" }, unidade: TXT_OU_NULL, qtd: NUM_OU_NULL, valor: NUM_OU_NULL, unitario: NUM_OU_NULL },
+        required: ["nome"],
+      },
+    },
+    total: NUM_OU_NULL,
+    forma_pagamento: TXT_OU_NULL,
+    chave: TXT_OU_NULL,
+  },
+  required: ["tipo", "itens"],
+};
+
+export type LeituraFoto = {
+  origem: "foto"; tipo: string; emitente: { nome: string | null; documento: string | null }; numero: string | null; data: string | null;
+  itens: { nome: string; unidade: string | null; qtd: number | null; valor: number | null; unitario: number | null }[];
+  total: number | null; forma_pagamento: string | null; chave: string | null;
+};
+
+// Chama a API. Devolve o texto gerado ou null (HTTP de erro, 429 de cota, status diferente de completed,
+// sem saída). Não guarda nada: store:false pede ao Google para não guardar a interação para consulta depois.
+export async function chamarGemini(base64: string, mime: string): Promise<string | null> {
+  const chave = Deno.env.get("GEMINI_API_KEY") || "";
+  const modelo = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  const base = (Deno.env.get("GEMINI_API_URL") || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
+  const res = await fetch(`${base}/v1beta/interactions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": chave, "Api-Revision": REVISAO },
+    body: JSON.stringify({
+      model: modelo,
+      input: [{ type: "text", text: PROMPT }, { type: "image", data: base64, mime_type: mime }],
+      response_format: { type: "text", mime_type: "application/json", schema: ESQUEMA },
+      store: false,
+    }),
+    signal: AbortSignal.timeout(PRAZO_MS),
+  });
+  const txt = await res.text();
+  if (!res.ok) { console.error(`[recibo-ler] gemini HTTP ${res.status}: ${txt.slice(0, 200)}`); return null; }
+  let corpo: { status?: string; steps?: { type?: string; content?: { type?: string; text?: string }[] }[] } | null = null;
+  try { corpo = JSON.parse(txt); } catch { console.error("[recibo-ler] gemini: resposta não-JSON"); return null; }
+  if (!corpo || corpo.status !== "completed") { console.error(`[recibo-ler] gemini status ${corpo && corpo.status}`); return null; }
+  const partes: string[] = [];
+  for (const s of corpo.steps || []) {
+    if (s && s.type === "model_output") for (const c of s.content || []) if (c && c.type === "text" && typeof c.text === "string") partes.push(c.text);
+  }
+  return partes.length ? partes.join("") : null;
+}
+
+const txt = (x: unknown, max = 200): string | null => {
+  if (typeof x !== "string" && typeof x !== "number") return null;
+  const s = String(x).replace(/\s+/g, " ").trim();
+  return s ? s.slice(0, max) : null;
+};
+function documento(x: unknown): string | null {
+  const d = typeof x === "string" || typeof x === "number" ? String(x).replace(/\D/g, "") : "";
+  return d.length === 11 || d.length === 14 ? d : null;
+}
+function dataIso(x: unknown): string | null {
+  if (typeof x !== "string") return null;
+  const s = x.trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  let a: number, me: number, d: number;
+  if (m) { a = +m[1]; me = +m[2]; d = +m[3]; } else if ((m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s))) { d = +m[1]; me = +m[2]; a = +m[3]; } else return null;
+  const dt = new Date(Date.UTC(a, me - 1, d));
+  if (dt.getUTCFullYear() !== a || dt.getUTCMonth() !== me - 1 || dt.getUTCDate() !== d || a < 2000 || a > 2100) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+// Texto da IA → resposta da função. null = leitura falhou (texto não-JSON, JSON vazio, formato inesperado).
+export function normalizar(texto: string): LeituraFoto | null {
+  let j: Record<string, unknown>;
+  try { j = JSON.parse(texto.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch { return null; }
+  if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+  const em = (j.emitente && typeof j.emitente === "object" ? j.emitente : {}) as Record<string, unknown>;
+  const itens: LeituraFoto["itens"] = [];
+  for (const i of Array.isArray(j.itens) ? j.itens.slice(0, 200) : []) {
+    if (!i || typeof i !== "object") continue;
+    const o = i as Record<string, unknown>;
+    const nome = txt(o.nome);
+    if (!nome) continue;
+    itens.push({ nome, unidade: unidadePadrao(o.unidade), qtd: numeroBr(o.qtd), valor: numeroBr(o.valor), unitario: numeroBr(o.unitario) });
+  }
+  const tipoLido = typeof j.tipo === "string" && TIPOS.has(j.tipo) ? j.tipo : null;
+  const r: LeituraFoto = {
+    origem: "foto", tipo: tipoLido || "outro",
+    emitente: { nome: txt(em.nome), documento: documento(em.documento) },
+    numero: txt(j.numero, 30), data: dataIso(j.data), itens, total: numeroBr(j.total),
+    forma_pagamento: txt(j.forma_pagamento, 60),
+    chave: (() => { const c = typeof j.chave === "string" ? j.chave.replace(/\D/g, "") : ""; return c.length === 44 ? c : null; })(),
+  };
+  // JSON vazio ("{}" ou só nulos): nada lido = falha ("Não consegui ler. Preencha à mão.").
+  if (!tipoLido && !itens.length && !r.emitente.nome && r.total == null) return null;
+  return r;
+}
