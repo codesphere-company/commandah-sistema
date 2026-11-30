@@ -24,7 +24,8 @@ function memberDependentFromRow(row){
 function debtEntryFromRow(row){
   return { id: row.id, type: row.type, value: Number(row.value)||0, reason: row.reason||'', info: row.info||'',
     method: row.method||'', at: row.at, user: row.created_by||'', reversed: !!row.reversed, saleId: row.sale_id||null,
-    reversedAt: row.reversed_at||undefined, reversedBy: row.reversed_by||undefined };
+    reversedAt: row.reversed_at||undefined, reversedBy: row.reversed_by||undefined,
+    taxaPct: Number(row.taxa_pct)||0, prazoDias: Number(row.prazo_dias)||0 }; // t-taxa: lançamento antigo (null) vale 0
 }
 function memberFieldsToRow(data){
   return {
@@ -194,6 +195,9 @@ const MembersStore = {
         reason: extra.reason||null, info: extra.info||null, method: extra.method||null,
         sale_id: extra.saleId||null, created_by: createdBy, at
       };
+      // t-taxa: só manda taxa_pct/prazo_dias quando há taxa (recebimento em cartão). Se o front sair antes da migration,
+      // o PostgREST recusa coluna desconhecida (PGRST204); assim o estrago fica só nos recebimentos de cartão.
+      if(extra.taxaPct!=null){ row.taxa_pct = Number(extra.taxaPct); row.prazo_dias = extra.prazoDias==null?0:Number(extra.prazoDias); }
       const { error } = await supabaseClient.from('member_debt_entries').insert(row);
       // 23505 = o mesmo id já gravou numa tentativa anterior cuja resposta se perdeu.
       if(error && error.code!=='23505') throw error;
@@ -204,7 +208,7 @@ const MembersStore = {
     }
     const id = extra.id||uid();
     member.debtHistory = Array.isArray(member.debtHistory)?member.debtHistory:[];
-    member.debtHistory.unshift({ id, type, value:Number(value), reason:extra.reason||'', info:extra.info||'', method:extra.method||'', at, user:createdBy, reversed:false, saleId:extra.saleId||null });
+    member.debtHistory.unshift({ id, type, value:Number(value), reason:extra.reason||'', info:extra.info||'', method:extra.method||'', at, user:createdBy, reversed:false, saleId:extra.saleId||null, taxaPct:Number(extra.taxaPct)||0, prazoDias:Number(extra.prazoDias)||0 });
     await save('members');
     recalcMemberDebtLocal(member);
     return id;
