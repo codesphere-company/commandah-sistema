@@ -237,7 +237,8 @@ returns text language sql stable set search_path to '' as $function$
          when 'comanda_nao_chegou' then
            case when public.controle_num(p_det->>'comandas') > 1
                 then public.controle_num(p_det->>'comandas')::int || ' comandas não chegaram ao servidor ('
-                else 'comanda da mesa ' || coalesce(nullif(public.controle_limpo(p_det->'locais'->>0), ''), '?') || ' não chegou ao servidor (' end
+                else 'comanda da ' || case when public.controle_limpo(p_det->'locais'->>0) ~* '^mesa' then '' else 'mesa ' end
+                     || coalesce(nullif(public.controle_limpo(p_det->'locais'->>0), ''), '?') || ' não chegou ao servidor (' end
            || coalesce(nullif(public.controle_limpo(p_det->'quem'->>0), ''), 'garçom') || ', '
            || coalesce(nullif(public.controle_limpo(p_det->'aparelhos'->>0), ''), 'aparelho') || ')'
          when 'sistema_lento' then 'sistema lento (média ' || replace(round(public.controle_num(p_det->>'mediaMs') / 1000, 1)::text, '.', ',') || ' s, '
