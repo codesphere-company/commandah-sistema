@@ -26,6 +26,13 @@ function estoqueDoProduto(p){
   const n = Number(insumoDoProduto(p).stock);
   return isFinite(n) ? n : 0;
 }
+// Revisão final: insumo criado pela nota de compra para um produto novo de revenda vira o insumo daquele produto.
+function marcarInsumoDoProdutoNovo(insumoId, produtoId){
+  const ins = (state.insumos||[]).find(i=>i && i.id===insumoId);
+  if(!ins || (ins.produtoId && ins.produtoId!==produtoId)) return false;
+  ins.produtoId = produtoId; ins.vendeSemEstoque = true; if(ins.active===undefined) ins.active = true;
+  return true;
+}
 function insumoVendeSemEstoque(id){ const i = (state.insumos||[]).find(x=>x && x.id===id); return !!(i && i.vendeSemEstoque); }
 
 // ---- ligar, desligar e sincronizar (só mexem em state; quem chama grava) ----
@@ -80,7 +87,7 @@ function blocoControleEstoque(p){
   return `<div class="est-prod">
     <label class="forma-check"><input type="checkbox" id="pCtlEstoque" ${on?'checked':''} ${pode?'':'disabled'} onchange="document.getElementById('pCtlCampos').hidden=!this.checked"> Controlar estoque deste produto</label>
     ${pode ? '' : '<small class="forma-dica">Para produto com tamanhos, use a ficha técnica de cada tamanho. Combo e venda por peso também ficam fora.</small>'}
-    <div id="pCtlCampos" ${on?'':'hidden'}><div class="field"><label for="pQtdEstoque">Quantidade em estoque</label><input id="pQtdEstoque" inputmode="decimal" value="${h(String(est))}"></div>
+    <div id="pCtlCampos" ${on?'':'hidden'}><div class="field"><label for="pQtdEstoque">Quantidade em estoque</label><input id="pQtdEstoque" inputmode="decimal" value="${h(String(est))}" data-orig="${h(String(est))}"></div>
       <small class="forma-dica">O número digitado vira o estoque agora. Cada venda baixa 1; entradas pelas Notas de compra somam. Sem estoque, vende mesmo assim (fica negativo).</small></div>
   </div>`;
 }

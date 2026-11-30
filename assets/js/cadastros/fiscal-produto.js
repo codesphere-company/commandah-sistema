@@ -216,7 +216,10 @@ function openProductModal(id){
     if(querCtl){ insCtl = ligarControleEstoque(alvo); sincronizarInsumoDoProduto(alvo); save('insumos'); }
     else if(ctlEl && !ctlEl.disabled && eraControlado){ desligarControleEstoque(alvo); }
     else if(insumoDoProduto(alvo)){ sincronizarInsumoDoProduto(alvo); save('insumos'); }
-    if(insCtl && qtdDigitada!==null && qtdDigitada!==(estoqueAntes===null ? 0 : estoqueAntes)){
+    // Revisão final: compara com o número que estava no campo ao abrir (venda feita com a janela aberta não é desfeita).
+    const origTxt = String((document.getElementById('pQtdEstoque')||{}).dataset ? document.getElementById('pQtdEstoque').dataset.orig||'' : '').trim();
+    const qtdMudou = qtdDigitada!==null && (origTxt==='' ? qtdDigitada!==(estoqueAntes===null ? 0 : estoqueAntes) : qtdDigitada!==Number(origTxt));
+    if(insCtl && qtdMudou){
       ajustarEstoques({ [insCtl.id]: qtdDigitada }, 'Cadastro do produto').then(ok=>{ if(!ok) toast('Produto salvo, mas a quantidade não foi gravada. Tente de novo.', 'error'); renderAll(); });
     }
     applyPendingSizeCopies(); // regras copiadas para outros produtos: um único save('products')

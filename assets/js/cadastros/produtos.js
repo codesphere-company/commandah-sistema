@@ -10,8 +10,10 @@ function effectiveProductRecipe(product,seen){
 }
 function productCost(p){ return effectiveProductRecipe(p).reduce((sum,r)=>{ const ins=state.insumos.find(i=>i.id===r.insumoId); return sum + (ins?ins.costPerUnit*r.qty:0); },0); }
 // venda por peso, 05/11: kg disponíveis. Sem ficha técnica = Infinity (a venda nunca bloqueia); com ficha, sem Math.floor.
+// t-estoque (revisão final): insumo de produto controlado (vendeSemEstoque) nunca limita a disponibilidade.
+function receitaQueLimita(r){ return (r||[]).filter(x=>!(typeof insumoVendeSemEstoque==='function' && insumoVendeSemEstoque(x.insumoId))); }
 function weighedAvailableKg(p){
-  const recipe=effectiveProductRecipe(p);if(!recipe.length) return Infinity;
+  const recipe=receitaQueLimita(effectiveProductRecipe(p));if(!recipe.length) return Infinity;
   return Math.min(...recipe.map(r=>{ const ins=state.insumos.find(i=>i.id===r.insumoId); return ins&&Number(r.qty)>0 ? ins.stock / r.qty : 0; }));
 }
 function productAvailable(p){
@@ -22,13 +24,13 @@ function productAvailable(p){
     const ids=Object.keys(p.sizes).filter(id=>p.sizes[id]&&p.sizes[id].active!==false);
     let best=0;
     ids.forEach(id=>{
-      const r=itemRecipe(p,{customization:{v:2,sizeId:id,groups:[]}});
+      const r=receitaQueLimita(itemRecipe(p,{customization:{v:2,sizeId:id,groups:[]}}));
       const n=r.length?Math.floor(Math.min(...r.map(x=>{ const ins=state.insumos.find(i=>i.id===x.insumoId); return ins&&Number(x.qty)>0 ? ins.stock / x.qty : (Number(x.qty)>0?0:Infinity); }))):Infinity;
       if(n>best) best=n;
     });
     return ids.length?best:0;
   }
-  const recipe=effectiveProductRecipe(p);if(!recipe.length) return Infinity;
+  const recipe=receitaQueLimita(effectiveProductRecipe(p));if(!recipe.length) return Infinity;
   return Math.floor(Math.min(...recipe.map(r=>{ const ins=state.insumos.find(i=>i.id===r.insumoId); return ins ? ins.stock / r.qty : 0; })));
 }
 function productAvailability(p){return productAvailable(p);}
@@ -180,7 +182,7 @@ function exportProductsPackage(){
 function refreshProductList(){productOptionsOpen=false;renderProdutos();toast('Lista de produtos atualizada.');}
 // 21/11: próximo Código PDV livre (maior número usado + 1). O Código PDV vai na NFC-e como código do produto.
 function nextPdvCode(){ const max=(state.products||[]).reduce((m,p)=>{ const n=/^\d+$/.test(String(p.pdvCode||'').trim())?Number(p.pdvCode):0; return n>m?n:m; },0); return String(max+1); }
-function duplicateSelectedProduct(){productOptionsOpen=false;const source=state.products.find(p=>p.id===selectedProductId);if(!source){toast('Selecione um produto para duplicar.');return;}const copy=JSON.parse(JSON.stringify(source));copy.id=uid();copy.code='';copy.pdvCode=nextPdvCode();copy.name=source.name+' — Cópia';copy.sortOrder=state.products.length+1;state.products.push(copy);selectedProductId=copy.id;save('products');renderProdutos();toast('Produto duplicado. Revise o cadastro antes de utilizar.');logAction('Produto duplicado: '+source.name);}
+function duplicateSelectedProduct(){productOptionsOpen=false;const source=state.products.find(p=>p.id===selectedProductId);if(!source){toast('Selecione um produto para duplicar.');return;}const copy=JSON.parse(JSON.stringify(source));copy.id=uid();if(typeof produtoControlado==='function'&&produtoControlado(source))copy.recipe=[]; /* revisão final t-estoque: a cópia não divide o estoque do original */copy.code='';copy.pdvCode=nextPdvCode();copy.name=source.name+' — Cópia';copy.sortOrder=state.products.length+1;state.products.push(copy);selectedProductId=copy.id;save('products');renderProdutos();toast('Produto duplicado. Revise o cadastro antes de utilizar.');logAction('Produto duplicado: '+source.name);}
 function openProductOrderModal(){
   productOptionsOpen=false;
   const list=state.products.filter(p=>productKind(p)===produtosTab).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||a.name.localeCompare(b.name,'pt-BR'));
