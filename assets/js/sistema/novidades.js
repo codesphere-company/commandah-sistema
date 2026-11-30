@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-sessao-unica', data:'30/11/2026', itens:[
+    { titulo:'Uma conta, um aparelho',
+      texto:'Se a mesma conta de colaborador entrar em outro aparelho, o aparelho anterior volta para a tela do PIN em até 30 segundos, com o aviso. A conta da Cozinha fica de fora, porque pode abrir o monitor em mais de uma tela.',
+      onde:'Entrada com PIN' },
+  ] },
   { id:'2026-11-30-separar-sabores', data:'30/11/2026', itens:[
     { titulo:'Separar sabores em produtos',
       texto:'Produto com tamanhos e pergunta de sabor (ex.: FANTA) tem o botão "Separar sabores" na lista de Produtos: cria um produto por sabor (FANTA LARANJA, FANTA UVA...) só com os tamanhos marcados, copia preço e cadastro e apaga o original. Depois ligue o estoque e o código de barras em cada tamanho.',
