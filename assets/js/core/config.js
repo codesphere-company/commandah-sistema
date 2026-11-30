@@ -10,7 +10,7 @@ const STORE = {
   requests:'cantina2:requests', scheduled:'cantina2:scheduled', cashSession:'cantina2:cashSession', cashHistory:'cantina2:cashHistory', cashMovements:'cantina2:cashMovements',
   categorias:'cantina2:categorias', complementos:'cantina2:complementos', observacoes:'cantina2:observacoes',
   perguntas:'cantina2:perguntas',
-  fornecedores:'cantina2:fornecedores', paymentMethods:'cantina2:paymentMethods', cardBrands:'cantina2:cardBrands', contaCategorias:'cantina2:contaCategorias',
+  fornecedores:'cantina2:fornecedores', paymentMethods:'cantina2:paymentMethods', maquininhas:'cantina2:maquininhas', cardBrands:'cantina2:cardBrands', contaCategorias:'cantina2:contaCategorias',
   contas:'cantina2:contas', settings:'cantina2:settings', logs:'cantina2:logs', coupons:'cantina2:coupons', orderCounter:'cantina2:orderCounter',
   stockMovements:'cantina2:stockMovements', eventQueue:'cantina2:eventQueue', locais:'cantina2:locais', quemLevou:'cantina2:quemLevou', impressoras:'cantina2:impressoras', estacoes:'cantina2:estacoes', origens:'cantina2:origens'
 };
@@ -281,7 +281,7 @@ function requirePerm(token){
 const UNIT_OPTIONS = ['g','kg','ml','l','un'];
 
 let state = { users:[], insumos:[], products:[], members:[], sales:[], orders:[], requests:[], scheduled:[], cashSession:null, cashHistory:[], cashMovements:[],
-  categorias:[], complementos:[], observacoes:[], perguntas:[], fornecedores:[], paymentMethods:[], cardBrands:[], contaCategorias:[], contas:[], settings:{}, logs:[], coupons:[], orderCounter:0, stockMovements:[], eventQueue:[], locais:[], quemLevou:[], impressoras:[], estacoes:[], origens:[] };
+  categorias:[], complementos:[], observacoes:[], perguntas:[], fornecedores:[], paymentMethods:[], maquininhas:[], cardBrands:[], contaCategorias:[], contas:[], settings:{}, logs:[], coupons:[], orderCounter:0, stockMovements:[], eventQueue:[], locais:[], quemLevou:[], impressoras:[], estacoes:[], origens:[] };
 let currentUser = null;
 let currentSaleDraft = null;
 let cardapioDraft = null;

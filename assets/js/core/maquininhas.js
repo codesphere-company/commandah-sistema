@@ -1,0 +1,78 @@
+/* ============ MAQUININHAS (modelo) ============
+   30/11 (t-maq, pedido do dono): cadastro de maquininhas de cartão de qualquer marca, cada uma com
+   taxa e prazo por tipo (débito, crédito à vista, parcelado 2x–12x, Pix, vale). No recebimento o
+   caixa escolhe em qual maquininha passou; a taxa e o prazo daquela combinação ficam gravados no
+   pagamento (retrato), e mudar ou desativar a maquininha depois não reescreve o passado.
+   Sem nenhuma maquininha ativa para o tipo, vale a taxa da forma (taxaDaForma), como antes.
+   Formato de cada item de state.maquininhas:
+   { id, nome, cnpjCredenciadora|null, ativa,
+     debito|credito|pix|vale: {taxaPct,prazoDias}|null,
+     parcelado: { prazoDias, taxas:{ "2":pct, ..., "12":pct } }|null } */
+
+// Bloco da maquininha usado por cada tipo de forma. Pix estático, dinheiro, fiado e os demais: null.
+function blocoDoTipo(tipo){
+  if(tipo==='debito') return 'debito';
+  if(tipo==='credito') return 'credito';
+  if(tipo==='pix') return 'pix';
+  if(tipo==='vale_alimentacao' || tipo==='vale_refeicao') return 'vale';
+  return null;
+}
+function blocoDoMetodo(method){
+  const f = formaPorMetodo(normalizarMetodo(method)) || formaPorMetodo(method);
+  return f ? blocoDoTipo(f.tipo) : null;
+}
+function taxasDoParcelado(maq){
+  const out = {};
+  const t = maq && maq.parcelado && maq.parcelado.taxas;
+  if(!t || typeof t!=='object') return out;
+  for(let n=2; n<=12; n++){
+    const v = Number(t[String(n)]);
+    if(t[String(n)]!=null && t[String(n)]!=='' && isFinite(v) && v>=0) out[n] = v;
+  }
+  return out;
+}
+function maquininhaFazBloco(maq, bloco){
+  if(!maq || !bloco) return false;
+  if(bloco==='credito') return !!maq.credito || Object.keys(taxasDoParcelado(maq)).length>0;
+  return !!maq[bloco];
+}
+function maquininhasDoMetodo(method){
+  const bloco = blocoDoMetodo(method);
+  if(!bloco) return [];
+  const lista = (typeof state!=='undefined' && state && Array.isArray(state.maquininhas)) ? state.maquininhas : [];
+  return lista.filter(m=>m && m.ativa!==false && maquininhaFazBloco(m, bloco));
+}
+function precisaMaquininha(method){ return maquininhasDoMetodo(method).length>0; }
+// 1 = à vista (se o crédito à vista estiver preenchido), mais os números do parcelado com taxa.
+function opcoesDeParcelas(maq){
+  const out = [];
+  if(maq && maq.credito) out.push(1);
+  Object.keys(taxasDoParcelado(maq)).map(Number).sort((a,b)=>a-b).forEach(n=>out.push(n));
+  return out;
+}
+function numeroOuZero(v){ const n = Number(v); return isFinite(n) && n>0 ? n : 0; }
+// Retrato gravado no pagamento. null = a combinação não existe (maquininha some, desativada, não faz o tipo ou a parcela).
+function retratoMaquininha(method, maquininhaId, parcelas){
+  const bloco = blocoDoMetodo(method);
+  if(!bloco || !maquininhaId) return null;
+  const maq = maquininhasDoMetodo(method).find(m=>m.id===maquininhaId);
+  if(!maq) return null;
+  let n = bloco==='credito' ? Math.floor(Number(parcelas))||1 : 1;
+  let taxaPct, prazoDias;
+  if(bloco==='credito' && n>1){
+    const taxas = taxasDoParcelado(maq);
+    if(!(n in taxas)) return null;
+    taxaPct = taxas[n]; prazoDias = maq.parcelado.prazoDias;
+  } else {
+    const b = maq[bloco];
+    if(!b) return null;
+    n = 1; taxaPct = b.taxaPct; prazoDias = b.prazoDias;
+  }
+  return { maquininhaId: maq.id, maquininhaNome: String(maq.nome||''), parcelas: n, taxaPct: numeroOuZero(taxaPct), prazoDias: Math.floor(numeroOuZero(prazoDias)) };
+}
+function rotuloMaquininha(p){
+  const nome = p && p.maquininhaNome ? String(p.maquininhaNome) : '';
+  if(!nome) return '—';
+  const n = Math.floor(Number(p.parcelas))||1;
+  return n>1 ? nome+' · '+n+'x' : nome;
+}
