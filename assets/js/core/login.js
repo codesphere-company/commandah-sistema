@@ -230,7 +230,42 @@ function updatePinDots(){
   const dots = document.querySelectorAll('#pinDots span');
   dots.forEach((d,i)=> d.classList.toggle('filled', i<pinBuffer.length));
 }
+/* Sessão única (30/11 noite, pedido do dono): quando a mesma conta entra em outro aparelho, a staff-auth encerra as
+   outras sessões. Este aparelho confere a cada 30 s (e ao voltar para a aba) se a sessão ainda existe no servidor; se
+   não existe (session_not_found), volta para a tela do PIN com o aviso. Só sessão de colaborador (PIN), não a do dono;
+   Cozinha fica de fora (mesma conta em várias telas). Falha de rede nunca derruba. */
+const SESSAO_UNICA_MS = 30000;
+let sessaoUnicaTimer = null, sessaoUnicaEmVoo = false;
+function pararSessaoUnica(){ if(sessaoUnicaTimer){ clearInterval(sessaoUnicaTimer); sessaoUnicaTimer = null; } }
+async function conferirSessaoUnica(){
+  if(sessaoUnicaEmVoo || !currentUser || sessionIsOwner || !supabaseClient || currentUser.role==='cozinha') return;
+  sessaoUnicaEmVoo = true;
+  try{
+    const { error } = await supabaseClient.auth.getUser();
+    const caiu = error && (error.code==='session_not_found' || error.code==='refresh_token_not_found' || /session.*(not found|does not exist)/i.test(String(error.message||'')));
+    if(caiu) await derrubadoPorOutroAparelho();
+  }catch(e){ /* sem internet: confere de novo depois */ }
+  finally{ sessaoUnicaEmVoo = false; }
+}
+async function derrubadoPorOutroAparelho(){
+  pararSessaoUnica();
+  const quem = currentUser && currentUser.name;
+  if(typeof sinalGeracao!=='undefined'){ sinalGeracao++; if(sinalTimer){ clearTimeout(sinalTimer); sinalTimer = null; } }
+  currentUser = null;
+  try{ await supabaseClient.auth.signOut({ scope:'local' }); }catch(e){}
+  sessionIsOwner = false;
+  try{ closeModal(); }catch(e){}
+  renderLogin();
+  toast((quem ? quem+': a' : 'A')+' sua conta entrou em outro aparelho. Entre de novo com o seu PIN.', 'error');
+}
+function iniciarSessaoUnica(){
+  pararSessaoUnica();
+  if(!isCloudMode() || sessionIsOwner) return;
+  sessaoUnicaTimer = setInterval(conferirSessaoUnica, SESSAO_UNICA_MS);
+}
+if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) conferirSessaoUnica(); });
 function afterLogin(){
+  iniciarSessaoUnica();
   if(currentUser) lembrarUltimoLogin(currentUser.id); // 08/11: o aparelho lembra quem entrou por último
   if(typeof iniciarSinalDoAparelho==='function') iniciarSinalDoAparelho(); // centro de controle (27/11): sinal a cada ~60 s (core/sinal.js)
   document.getElementById('loginOverlay').classList.add('hide');
@@ -286,6 +321,7 @@ function avisosAoEntrar(){
 document.getElementById('btnLogout').onclick = async ()=>{
   if(currentUser){ logAction('Logout realizado'); }
   if(typeof pararSinalDoAparelho==='function') await pararSinalDoAparelho(); // centro de controle (27/11): sinal de saída
+  pararSessaoUnica();
   currentUser=null;
   try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}
   sessionIsOwner = false;

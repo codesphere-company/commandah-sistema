@@ -230,6 +230,13 @@ Deno.serve(comCors(async (req) => {
         token_hash: hashedToken,
       });
       if (verifyErr || !sessionData?.session) return internalError("Falha ao autenticar", verifyErr);
+      // 30/11 noite (pedido do dono): a mesma conta em dois aparelhos derruba o anterior. Encerra as OUTRAS sessões
+      // deste colaborador (o aparelho antigo percebe pelo getUser e volta para o PIN). Cozinha fica de fora: a mesma
+      // conta costuma abrir o monitor em mais de uma tela. Falha aqui não impede o login.
+      if (String(staff.role) !== "cozinha") {
+        const { error: outrasErr } = await admin.auth.admin.signOut(sessionData.session.access_token, "others");
+        if (outrasErr) console.error("[staff-auth] signOut others:", outrasErr);
+      }
 
       return json({ session: sessionData.session, trocar_pin: pinFraco(pin), opera_caixa: staff.opera_caixa === true });
     }
