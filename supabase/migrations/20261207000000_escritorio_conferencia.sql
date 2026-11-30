@@ -85,7 +85,8 @@ as $function$
   select case
     when public._escritorio_metodo(p_raw) in ('dinheiro', 'fiado', 'salario', '') then false
     else coalesce(
-      (select f->'confere' = '"admin"'::jsonb
+      -- forma sem 'confere' não confere (no site, f.confere==='admin' dá false): nunca null aqui
+      (select coalesce(f->'confere' = '"admin"'::jsonb, false)
               and f->'tipo' is distinct from '"dinheiro"'::jsonb
               and f->'tipo' is distinct from '"fiado"'::jsonb
        from (select coalesce(p_formas->public._escritorio_metodo(p_raw), p_formas->p_raw) as f) x
