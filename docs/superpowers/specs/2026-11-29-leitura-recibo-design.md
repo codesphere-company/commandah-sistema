@@ -36,7 +36,7 @@ Sucesso: a dona tira a foto, confere os campos preenchidos e confirma; digitar v
 
 - Site sem build; scripts clássicos; CSP do `index.html` exige registrar endereço externo novo (a chamada vai para a Edge Function do próprio Supabase, que já está na CSP).
 - Edge Functions em Deno/TS, CORS só das origens oficiais (`_shared/cors.ts`).
-- Chave da API da Anthropic só como secret do Supabase (`ANTHROPIC_API_KEY`), nunca no site nem no repositório público.
+- Chave da API do Gemini só como secret do Supabase (`GEMINI_API_KEY`), gravada pelo dono no terminal dele; nunca no site, no chat nem no repositório público.
 - Banco: compra sem nota já grava pela RPC `notas_entrada_sem_nota_salvar`; a leitura não grava nada, só devolve campos para a tela.
 - Migration, deploy e merge só com "sim" do dono.
 
@@ -62,13 +62,16 @@ Sucesso: a dona tira a foto, confere os campos preenchidos e confirma; digitar v
 ### Função nova `recibo-ler` (Edge Function)
 
 - Publicada com `--no-verify-jwt` e verificação própria dentro, **no mesmo padrão da `notas-entrada`** (`caller()`: `auth.getUser(jwt)` → `tenant_owners`/`tenant_staff`, `donoSessaoOk` para a conta dona com 2FA, e `tem_permissao('contas')` ou `tem_permissao('insumos')` pelo cliente com o JWT). Sem usuário válido do estabelecimento: 401.
-- Limite: 60 leituras por IA por estabelecimento por dia, numa **tabela nova `recibo_leituras`** (tenant_id, dia, quantidade; só a função grava, via service role) — `plataforma_uso_diario` não serve (não tem estabelecimento e só o operador lê). Conta **toda chamada à Anthropic**, inclusive as que falham ou são recusadas. Passou do limite: responde `limite` e a tela pede para preencher à mão. Consulta à SEFAZ não conta.
+- Limite: leituras por IA por estabelecimento por dia abaixo da cota grátis do Gemini (padrão 60; o construtor ajusta à cota real), numa **tabela nova `recibo_leituras`** (tenant_id, dia, quantidade; só a função grava, via service role) — `plataforma_uso_diario` não serve (não tem estabelecimento e só o operador lê). Conta **toda chamada à Anthropic**, inclusive as que falham ou são recusadas. Passou do limite: responde `limite` e a tela pede para preencher à mão. Consulta à SEFAZ não conta.
 - `acao:'sefaz'` (**melhor esforço**: a página da SEFAZ-PR abriu sem captcha num teste de 29/11, mas recusou a nota de homologação; não se sabe ainda se responde a servidor de datacenter nem o formato com itens): busca a URL (allowlist exata do host acima, só caminho `/nfce/qrcode`, timeout 10 s), lê o HTML da consulta do DANFE NFC-e e devolve `{ origem:'sefaz', emitente:{nome,cnpj}, numero, serie, data, itens:[{nome,unidade,qtd,valor}], total, chave }`. Se a página não trouxer itens (nota de homologação, formato inesperado, fora do ar), responde `sem_itens` e a tela cai para `acao:'foto'` com a mesma foto.
-- `acao:'foto'`: manda a imagem para o modelo `claude-opus-5-5` (padrão atual; `output_config.effort: "low"`; `output_config.format` com o esquema JSON abaixo; server-side `fallbacks: "default"` com o beta `server-side-fallback-2026-07-01`), pelo SDK oficial `npm:@anthropic-ai/sdk`. Trata `stop_reason: "refusal"` como falha de leitura. Instrução: ler só o que está escrito, deixar vazio o que não der para ler, valores em reais com ponto decimal, data AAAA-MM-DD, classificar o tipo.
+- `acao:'foto'`: manda a imagem para o **Google Gemini pela API do Google AI Studio, plano grátis** (decisão do dono, 29/11: sem custo; a assinatura Gemini Pro dele não cobre a API). Modelo de visão rápido do plano grátis (o construtor confirma o id e os limites atuais na documentação oficial do Google), com resposta em JSON pelo esquema abaixo (`responseMimeType: application/json` + `responseSchema`). Secret `GEMINI_API_KEY`. Erro de cota (429) ou recusa = falha de leitura → "preencha à mão". Instrução: ler só o que está escrito, deixar vazio o que não der para ler, valores em reais com ponto decimal, data AAAA-MM-DD, classificar o tipo.
 - Esquema da resposta da IA: `{ tipo: 'nfce'|'nfe'|'recibo'|'outro', emitente:{nome?, documento?}, numero?, data?, itens:[{nome, unidade?, qtd?, valor?}], total?, forma_pagamento?, chave? }`.
 - A imagem não é guardada pela função (só passa); a foto fica onde já fica hoje, quando a dona salva a compra.
 
-### Custo (estimativa 29/11, preço de tabela)
+### Custo
+
+Zero: plano grátis do Gemini e consulta da SEFAZ grátis. No plano grátis o Google pode usar as imagens para melhorar os produtos dele (recibos de fornecedor, sem dado de cliente; aceito pelo dono). Texto antigo (Claude pago), mantido só como referência se um dia trocar:
+
 
 Uma foto de recibo ≈ 1.500–2.500 tokens de entrada e ≈ 500–1.000 de saída no `claude-opus-5-5` ($4 / $20 por milhão): ≈ US$ 0,02–0,03 por leitura por IA (≈ R$ 0,12–0,18). Cupom de mercado com QR lido não custa nada. Com o limite de 60/dia, o teto é ≈ US$ 1,80/dia por estabelecimento. Conferir o gasto real pelos `usage` da resposta depois do piloto.
 
@@ -79,11 +82,10 @@ Uma foto de recibo ≈ 1.500–2.500 tokens de entrada e ≈ 500–1.000 de saí
 
 ## Calls do Claude (o dono pode mudar)
 
-- Modelo `claude-opus-5-5` com esforço baixo (padrão recomendado; trocar por um mais barato só se o dono pedir).
+- IA: Gemini plano grátis (decisão do dono).
 - Limite de 60 leituras por IA por estabelecimento por dia.
 - Só PR no caminho do QR.
 - `BarcodeDetector` nativo (sem biblioteca nova); aparelho sem a API vai direto para a IA.
-- Fallback automático de modelo ligado (se o modelo recusar por engano, outro tenta).
 - `valor` do item = total da linha; item sem quantidade entra com 1 e selo "confira".
 - QR lido na imagem original; IA recebe versão de até 2000 px.
 - Limite conta toda chamada à IA (falha e recusa inclusive), numa tabela nova.
@@ -92,9 +94,9 @@ Uma foto de recibo ≈ 1.500–2.500 tokens de entrada e ≈ 500–1.000 de saí
 ## Pré-requisito (do dono)
 
 - Migration da tabela `recibo_leituras` e deploy da função `recibo-ler` (com "sim").
-- Uma conta na Anthropic (Console) com crédito e uma chave de API; a chave é gravada como secret `ANTHROPIC_API_KEY` no Supabase pelo dono (ou pelo Claude com "sim"), nunca colada no chat de um repositório público.
+- Chave do Google AI Studio (aistudio.google.com › Get API key), gravada pelo dono: `npx supabase secrets set GEMINI_API_KEY=...` no terminal dele.
 
 ## Para o construtor decidir
 
 - Parser do HTML da SEFAZ-PR: escrever tolerante (o formato só é confirmado com cupom real); testar com um HTML de exemplo salvo na bancada.
-- Testes: bancada e2e com a função simulada (fakesupa) para a tela; teste da função com a resposta da Anthropic e da SEFAZ simuladas (sem rede).
+- Testes: bancada e2e com a função simulada (fakesupa) para a tela; teste da função com a resposta do Gemini e da SEFAZ simuladas (sem rede).
