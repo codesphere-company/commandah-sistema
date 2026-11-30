@@ -79,7 +79,9 @@ function conferenciaSituacao(chave){ const m = confEstado.marcas[chave]; return 
 function conferenciaTemMaquininha(linhas){ return linhas.some(l=>l.maquininhaId); }
 function conferenciaLinhasFiltradas(){
   const todas = conferenciaLinhasDoPeriodo();
-  const mq = conferenciaTemMaquininha(todas) ? confEstado.maquininha : '';
+  // Revisão final: id de maquininha que não aparece no período (filtro de outro período) vale como "Todas".
+  const sel = confEstado.maquininha;
+  const mq = conferenciaTemMaquininha(todas) && (sel==='__sem' || todas.some(l=>l.maquininhaId===sel)) ? sel : '';
   return todas.filter(l=>(!confEstado.forma || l.method===confEstado.forma) && (!confEstado.situacao || conferenciaSituacao(l.chave)===confEstado.situacao)
     && (!mq || (mq==='__sem' ? !l.maquininhaId : l.maquininhaId===mq)));
 }
