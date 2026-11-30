@@ -18,6 +18,7 @@ function renderLogin(){
     ${semColaboradoresNaNuvem() ? primeiroAcessoHtml() : `<p class="sub">${isDefaultOnly? 'Primeiro acesso — toque em Administrador e troque o PIN padrão em Configurações' : 'Selecione seu usuário para entrar'}</p>
     ${loginEscolhaHtml()}`}
     ${donoProtecaoLinkHtml()}
+    ${typeof escritorioDonoLinkHtml==='function' ? escritorioDonoLinkHtml() : ''}
     <p class="login-privacy"><button type="button" class="link-btn" onclick="openPrivacyNotice()">Aviso de privacidade</button></p>
   </div>`;
   overlay.classList.remove('hide');
