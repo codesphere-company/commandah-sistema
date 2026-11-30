@@ -189,13 +189,14 @@ language sql stable security definer set search_path to '' as $function$
      where r.tenant_id not in (select tenant_id from sem_sinal)
      group by r.tenant_id
     union all
-    -- t-controle-saude: sistema lento há 3 minutos ou mais (atenção); crítico se dura 10 min.
+    -- t-controle-saude: sistema lento em 3 sinais seguidos (lento_desde fica no máximo 60 s antes do fim da 1ª janela
+    -- lenta, então 150 s = o 3º sinal); crítico se dura 10 min. Sem média (aparelho parado) não conta.
     select s.tenant_id, 'sistema_lento', '',
            case when min(s.lento_desde) <= now() - interval '10 minutes' then 'critico' else 'atencao' end,
            jsonb_build_object('aparelhos', jsonb_agg(public.controle_limpo(s.nome) order by s.lento_desde), 'mediaMs', max(s.resp_media_ms),
                               'piorMs', max(s.resp_pior_ms), 'desde', min(s.lento_desde))
       from public.aparelhos_sinal s join mon m on m.tenant_id = s.tenant_id
-     where s.visto_em > now() - interval '5 minutes' and s.lento_desde <= now() - interval '2 minutes'
+     where s.visto_em > now() - interval '5 minutes' and s.lento_desde <= now() - interval '150 seconds' and s.resp_media_ms is not null
        and s.tenant_id not in (select tenant_id from sem_sinal)
      group by s.tenant_id
     union all

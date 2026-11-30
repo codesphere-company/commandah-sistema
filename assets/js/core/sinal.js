@@ -91,7 +91,8 @@ async function pararSinalDoAparelho(){
 
 // ---- t-controle-saude (30/11): comanda que o garçom mandou e o servidor recusou ----
 // sendItemsToKitchen (operacao/cozinha.js) anota aqui cada envio recusado; a lista vai no sinal e o painel abre
-// "comanda não chegou ao servidor". Reenvio do mesmo lote (batchId) que dá certo tira a anotação; sem batchId igual,
+// "comanda não chegou ao servidor". Envio que dá certo na mesma comanda (saleId) ou do mesmo lote (batchId) tira a
+// anotação — o reenvio monta cópias novas dos itens, com batchId novo (revisão final); sem nenhum dos dois igual,
 // a anotação sai quando houver um envio bom 30 min ou mais depois dela. Nada aparece na tela do garçom.
 const SINAL_RECUSAS_KEY = 'commandah:recusas', SINAL_RECUSA_OK_KEY = 'commandah:recusaOk';
 function sinalRecusasGuardadas(){ try{ const l = JSON.parse(localStorage.getItem(SINAL_RECUSAS_KEY)||'[]'); return Array.isArray(l) ? l.filter(r=>r && typeof r==='object') : []; }catch(e){ return []; } }
@@ -99,12 +100,13 @@ function sinalGuardarRecusas(l){ try{ localStorage.setItem(SINAL_RECUSAS_KEY, JS
 function sinalAnotarRecusa(r){
   const l = sinalRecusasGuardadas();
   l.push({ at: new Date().toISOString(), local: String((r&&r.local)||'').slice(0,60), quem: String((r&&r.quem)||'').slice(0,60),
-    itens: Math.max(0, Math.floor(Number(r&&r.itens))||0), erro: String((r&&r.erro)||'').slice(0,120), batchId: String((r&&r.batchId)||'').slice(0,60) });
+    itens: Math.max(0, Math.floor(Number(r&&r.itens))||0), erro: String((r&&r.erro)||'').slice(0,120), batchId: String((r&&r.batchId)||'').slice(0,60),
+    saleId: String((r&&r.saleId)||'').slice(0,60) });
   sinalGuardarRecusas(l);
 }
-function sinalLimparRecusa(batchId){
+function sinalLimparRecusa(batchId, saleId){
   try{ localStorage.setItem(SINAL_RECUSA_OK_KEY, new Date().toISOString()); }catch(e){}
-  sinalGuardarRecusas(sinalRecusasGuardadas().filter(r=>!batchId || r.batchId!==batchId));
+  sinalGuardarRecusas(sinalRecusasGuardadas().filter(r=>!((batchId && r.batchId===batchId) || (saleId && r.saleId===saleId))));
 }
 function sinalRecusas(){
   let ok = null; try{ ok = localStorage.getItem(SINAL_RECUSA_OK_KEY); }catch(e){}
@@ -117,14 +119,16 @@ function sinalRecusas(){
 
 // ---- t-controle-saude (30/11): tempo de resposta do Supabase ----
 // O cliente Supabase usa fetchMedido (core/boot.js, opção global.fetch). Cada resposta entra na janela do minuto;
-// o próprio sinal e o Realtime ficam de fora, e falha de rede (fetch que rejeita) também: sem internet não é
-// "servidor lento". Minuto lento = média acima de 2 s ou 3+ chamadas acima de 5 s; lentoDesde = início da sequência.
+// só contam /rest/v1 e /auth/v1 (Edge Functions esperam SEFAZ/Gemini; Storage é upload), sem o próprio sinal e com
+// a aba visível; falha de rede (fetch que rejeita) não conta: sem internet não é "servidor lento". Minuto lento =
+// média acima de 2 s com 5+ chamadas, ou 3+ chamadas acima de 5 s. Janela aberta por mais de 2 sinais (aba congelada)
+// é descartada; lentoDesde = início da sequência, no máximo 60 s antes do fim da 1ª janela lenta (revisão final).
 const SINAL_LENTA_MS = 5000, SINAL_MEDIA_LENTA_MS = 2000;
 let sinalRelogio = ()=>performance.now();
 let sinalJanela = { ms: [], inicio: new Date().toISOString() }, sinalLentoDesde = null;
 function fetchMedido(input, init){
   const url = typeof input==='string' ? input : (input && input.url) || String(input||'');
-  if(/\/rpc\/aparelho_sinal\b|\/realtime\//.test(url)) return window.fetch(input, init);
+  if(!/\/(rest|auth)\/v1\//.test(url) || /\/rpc\/aparelho_sinal\b/.test(url) || (typeof document!=='undefined' && document.hidden)) return window.fetch(input, init);
   const t0 = sinalRelogio();
   return window.fetch(input, init).then(resp=>{
     const ms = Math.max(0, Math.round(sinalRelogio() - t0));
@@ -134,11 +138,12 @@ function fetchMedido(input, init){
 }
 // Fecha a janela do minuto (chamado a cada sinal) e devolve os números dela.
 function sinalTempos(){
-  const j = sinalJanela; sinalJanela = { ms: [], inicio: new Date().toISOString() };
+  const j = sinalJanela, agora = Date.now(); sinalJanela = { ms: [], inicio: new Date(agora).toISOString() };
+  if(agora - Date.parse(j.inicio) > 2*SINAL_MS){ sinalLentoDesde = null; return { mediaMs: null, piorMs: null, lentas: 0, lentoDesde: null }; }
   if(!j.ms.length) return { mediaMs: null, piorMs: null, lentas: 0, lentoDesde: sinalLentoDesde };
   const mediaMs = Math.round(j.ms.reduce((a,b)=>a+b,0) / j.ms.length);
   const piorMs = Math.max(...j.ms), lentas = j.ms.filter(x=>x > SINAL_LENTA_MS).length;
-  if(mediaMs > SINAL_MEDIA_LENTA_MS || lentas >= 3){ if(!sinalLentoDesde) sinalLentoDesde = j.inicio; }
+  if((mediaMs > SINAL_MEDIA_LENTA_MS && j.ms.length >= 5) || lentas >= 3){ if(!sinalLentoDesde) sinalLentoDesde = new Date(Math.max(Date.parse(j.inicio), agora - 60000)).toISOString(); }
   else sinalLentoDesde = null;
   return { mediaMs: Math.min(mediaMs, 120000), piorMs: Math.min(piorMs, 120000), lentas: Math.min(lentas, 1000), lentoDesde: sinalLentoDesde };
 }

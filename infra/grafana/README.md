@@ -8,6 +8,11 @@ alimentado por um agente **Grafana Alloy** na VPS. Desenho: `docs/superpowers/sp
 (root, `chmod 600`). Para o Grafana Cloud sai só o token de escrita de métricas. Nada disso vai para o GitHub.
 Instalar e mexer na VPS só com o "sim" do dono.
 
+**Risco a decidir pelo dono (revisão final, 30/11):** a chave do Supabase que o Alloy usa (`service_role` ou secreta)
+passa por cima do RLS de todos os clientes; guardada na VPS do Evolution, uma invasão da VPS vira acesso total ao banco.
+Alternativa: a integração hospedada do Grafana Cloud para o endpoint de métricas do Supabase (a chave fica no Grafana,
+não na VPS). O `usermod -aG docker alloy` também dá ao Alloy poder de root na VPS (o cAdvisor lê o socket do Docker).
+
 ## 1. O que o dono cria (uma vez)
 
 1. **Conta Grafana Cloud** (grátis) em grafana.com. Em *My Account › Stack › Prometheus › Details*, anote a
@@ -59,8 +64,8 @@ ssh root@189.24.15.163 'alloy fmt /etc/alloy/config.alloy && systemctl daemon-re
 ## 3. Conferir
 
 - `systemctl status alloy` ativo; `systemctl show alloy -p MemoryCurrent` abaixo de 200 MB.
-- No Grafana *Explore*: `node_cpu_seconds_total`, `container_last_seen{name=~"evolution.*"}`, `probe_success{job=~".*evolution.*"}`,
-  alguma série `pg_*`/`node_*` do Supabase (`job="prometheus.scrape.supabase"`) e `cloudflare_zone_requests_total`.
+- No Grafana *Explore*: `node_cpu_seconds_total`, `container_last_seen{name=~"evolution.*"}`, `probe_success{job="evolution"}`,
+  alguma série `pg_*`/`node_*` do Supabase (`job="supabase"`) e `cloudflare_zone_requests_total`.
 - Importar `painel-servidores.json` (*Dashboards › New › Import*, escolher a fonte Prometheus do stack).
 - Criar os alertas de `alertas.md` e testar um com o botão *Test* da regra.
 - Copiar o endereço do painel para `CONTROLE_GRAFANA_URL` em `assets/js/core/config.js` (bump + checagens).

@@ -3,6 +3,7 @@
 // Supabase (endpoint de métricas do projeto) e Cloudflare (zona commandah.com.br), e manda para o Grafana Cloud.
 // As chaves ficam só em /opt/commandah-alloy/.env (root, chmod 600), lidas por sys.env(); nada de chave neste arquivo.
 // Instalação e conferência: infra/grafana/README.md.
+// Rótulo job fixo por fonte (vps, docker, evolution, supabase, cloudflare): painel e alertas consultam por ele.
 
 logging {
   level = "warn"
@@ -26,7 +27,7 @@ prometheus.exporter.unix "vps" {
 prometheus.scrape "vps" {
   targets         = prometheus.exporter.unix.vps.targets
   scrape_interval = "60s"
-  forward_to      = [prometheus.remote_write.gcloud.receiver]
+  forward_to      = [prometheus.relabel.vps.receiver]
 }
 
 // ---------- contêineres (evolution, caddy, postgres, redis) ----------
@@ -38,7 +39,7 @@ prometheus.exporter.cadvisor "docker" {
 prometheus.scrape "docker" {
   targets         = prometheus.exporter.cadvisor.docker.targets
   scrape_interval = "60s"
-  forward_to      = [prometheus.remote_write.gcloud.receiver]
+  forward_to      = [prometheus.relabel.docker.receiver]
 }
 
 // ---------- WhatsApp: estado da instância na Evolution ----------
@@ -55,11 +56,12 @@ prometheus.exporter.blackbox "evolution" {
 prometheus.scrape "evolution" {
   targets         = prometheus.exporter.blackbox.evolution.targets
   scrape_interval = "60s"
-  forward_to      = [prometheus.remote_write.gcloud.receiver]
+  forward_to      = [prometheus.relabel.evolution.receiver]
 }
 
 // ---------- Supabase: endpoint de métricas do projeto (CPU, memória, disco, IO, conexões) ----------
 prometheus.scrape "supabase" {
+  job_name        = "supabase"
   targets         = [{"__address__" = sys.env("SUPABASE_REF") + ".supabase.co"}]
   scheme          = "https"
   metrics_path    = "/customer/v1/privileged/metrics"
@@ -80,5 +82,37 @@ prometheus.exporter.cloudflare "cf" {
 prometheus.scrape "cloudflare" {
   targets         = prometheus.exporter.cloudflare.cf.targets
   scrape_interval = "60s"
-  forward_to      = [prometheus.remote_write.gcloud.receiver]
+  forward_to      = [prometheus.relabel.cloudflare.receiver]
+}
+
+prometheus.relabel "vps" {
+  rule {
+    target_label = "job"
+    replacement  = "vps"
+  }
+  forward_to = [prometheus.remote_write.gcloud.receiver]
+}
+
+prometheus.relabel "docker" {
+  rule {
+    target_label = "job"
+    replacement  = "docker"
+  }
+  forward_to = [prometheus.remote_write.gcloud.receiver]
+}
+
+prometheus.relabel "evolution" {
+  rule {
+    target_label = "job"
+    replacement  = "evolution"
+  }
+  forward_to = [prometheus.remote_write.gcloud.receiver]
+}
+
+prometheus.relabel "cloudflare" {
+  rule {
+    target_label = "job"
+    replacement  = "cloudflare"
+  }
+  forward_to = [prometheus.remote_write.gcloud.receiver]
 }
