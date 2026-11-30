@@ -72,6 +72,7 @@ async function deleteSelectedProduct(){
   state.products=state.products.filter(x=>x.id!==p.id);
   selectedProductId=null;
   save('products');
+  if(typeof pausarInsumoDoProduto==='function' && pausarInsumoDoProduto(p.id)) save('insumos'); // t-estoque: o insumo do produto fica, pausado (histórico)
   logAction('Produto excluído: '+p.name+(p.code?' (cód. '+p.code+')':''));
   renderAll();
   toast('Produto excluído.');

@@ -1698,3 +1698,8 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .gc-maq-btn,.gc-parc-btn{flex:1 1 calc(33% - 8px);min-width:84px;min-height:48px;padding:6px 10px;border:2px solid var(--c-border);border-radius:10px;background:var(--c-surface);color:var(--c-text);font:inherit;font-weight:700;font-size:var(--fs-md);overflow-wrap:anywhere}
 .gc-maq-btn.active,.gc-parc-btn.active{border-color:var(--gc-green);background:color-mix(in srgb,var(--gc-green) 12%,var(--c-surface))}
 .gc-maq-btn:focus-visible,.gc-parc-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
+
+/* t-estoque (30/11): chave "Controlar estoque deste produto" na aba Estoque do cadastro do produto. */
+.est-prod{margin:0 0 14px;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px}
+.est-prod [hidden]{display:none}
+.est-prod .field{max-width:240px;margin-top:8px}
