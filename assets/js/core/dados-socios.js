@@ -193,9 +193,11 @@ const MembersStore = {
       const row = {
         id: extra.id||uid(), tenant_id: storageApi.tenantId, member_id: memberId, type, value: Number(value),
         reason: extra.reason||null, info: extra.info||null, method: extra.method||null,
-        sale_id: extra.saleId||null, created_by: createdBy, at,
-        taxa_pct: extra.taxaPct==null?null:Number(extra.taxaPct), prazo_dias: extra.prazoDias==null?null:Number(extra.prazoDias) // t-taxa
+        sale_id: extra.saleId||null, created_by: createdBy, at
       };
+      // t-taxa: só manda taxa_pct/prazo_dias quando há taxa (recebimento em cartão). Se o front sair antes da migration,
+      // o PostgREST recusa coluna desconhecida (PGRST204); assim o estrago fica só nos recebimentos de cartão.
+      if(extra.taxaPct!=null){ row.taxa_pct = Number(extra.taxaPct); row.prazo_dias = extra.prazoDias==null?0:Number(extra.prazoDias); }
       const { error } = await supabaseClient.from('member_debt_entries').insert(row);
       // 23505 = o mesmo id já gravou numa tentativa anterior cuja resposta se perdeu.
       if(error && error.code!=='23505') throw error;

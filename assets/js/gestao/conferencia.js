@@ -216,7 +216,7 @@ async function conferenciaNaoRecebido(){
 async function conferenciaExportar(){
   try{
     const XL = await loadXlsx(), wb = XL.utils.book_new(), ws = XL.utils.aoa_to_sheet(conferenciaPlanilha());
-    ws['!cols'] = [12,8,12,18,26,18,14,30].map(w=>({wch:w}));
+    ws['!cols'] = [12,8,12,10,12,10,18,26,18,14,30].map(w=>({wch:w}));
     XL.utils.book_append_sheet(wb, ws, 'Conferência');
     XL.writeFile(wb, 'conferencia-'+confEstado.de+'-a-'+confEstado.ate+'.xlsx');
   }catch(e){ toast('Não foi possível gerar a planilha: '+(e.message||'erro'), 'error'); }
