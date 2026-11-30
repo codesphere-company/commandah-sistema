@@ -6,7 +6,7 @@
    Só produto simples: sem tamanhos, combo, venda por peso ou ficha de receita. */
 function insumoDoProduto(p){
   if(!p || !p.id) return null;
-  return (state.insumos||[]).find(i=>i && i.produtoId===p.id) || null;
+  return (state.insumos||[]).find(i=>i && i.produtoId===p.id && !i.tamanhoId) || null;
 }
 function produtoControlado(p){
   const ins = insumoDoProduto(p);
@@ -14,14 +14,15 @@ function produtoControlado(p){
   return !!ins && r.length===1 && r[0].insumoId===ins.id && Number(r[0].qty)===1;
 }
 function produtoPodeControlar(p){
-  if(!p || productKind(p)!=='produto') return false;
+  if(!p || !['produto','tamanho'].includes(productKind(p))) return false; // 30/11 noite: 'tamanho' = produto com grade
   if(typeof isWeighedProduct==='function' && isWeighedProduct(p)) return false;
-  if(p.gradeId || (p.sizes && Object.keys(p.sizes).length)) return false;
   if(Array.isArray(p.comboProductIds) && p.comboProductIds.length) return false;
+  if(produtoTemTamanhos(p)) return tamanhosPodemControlar(p).length>0;
   const r = Array.isArray(p.recipe) ? p.recipe : [];
   return !r.length || produtoControlado(p);
 }
 function estoqueDoProduto(p){
+  if(produtoTemTamanhos(p)){ const t = tamanhosControlados(p); return t.length ? t.reduce((a,x)=>a+estoqueDoTamanho(p,x.id),0) : null; }
   if(!produtoControlado(p)) return null;
   const n = Number(insumoDoProduto(p).stock);
   return isFinite(n) ? n : 0;
@@ -49,10 +50,65 @@ function ligarControleEstoque(p){
 }
 function desligarControleEstoque(p){ if(produtoControlado(p)) p.recipe = []; }
 function sincronizarInsumoDoProduto(p){
+  tamanhosDoProduto(p).forEach(t=>{ const it = insumoDoTamanho(p, t.id); if(it) it.name = p.name+' — '+t.nome; });
   const ins = insumoDoProduto(p); if(!ins) return;
   ins.name = p.name; ins.minStock = Number(p.minStock)||0; ins.costPerUnit = Number(p.manualCost)||0;
 }
-function pausarInsumoDoProduto(produtoId){ const ins = (state.insumos||[]).find(i=>i && i.produtoId===produtoId); if(ins) ins.active = false; return !!ins; }
+function pausarInsumoDoProduto(produtoId){ let achou = false; (state.insumos||[]).forEach(i=>{ if(i && i.produtoId===produtoId){ i.active = false; achou = true; } }); return achou; }
+
+/* ---- Estoque por tamanho (30/11 noite, pedido do dono: "Fanta com tamanho e sabor"; jeito 1 = um produto por
+   sabor, com os tamanhos dentro). Cada tamanho controlado ganha o próprio insumo 1:1 (produtoId + tamanhoId,
+   vendeSemEstoque) ligado pela ficha do tamanho (sizes[id].recipe = [{insumoId, qty:1}]). A venda já baixa a ficha do
+   tamanho escolhido (itemRecipe), no aparelho e no servidor (consume_insumos aceita negativo nesses insumos). ---- */
+function produtoTemTamanhos(p){ return !!(p && (p.gradeId || (p.sizes && Object.keys(p.sizes).length))); }
+// Tamanhos da grade que existem no produto: [{id, nome, sigla, ativo}].
+function tamanhosDoProduto(p){
+  if(!p || !p.sizes) return [];
+  const g = p.gradeId ? (state.complementos||[]).find(c=>c && c.id===p.gradeId && c.recordKind==='grade') : null;
+  return ((g && g.sizes) || []).filter(s=>s && p.sizes[s.id]).map(s=>({ id:s.id, nome:s.nome||s.sigla||'', sigla:s.sigla||'', ativo:p.sizes[s.id].active!==false }));
+}
+function insumoDoTamanho(p, sizeId){
+  if(!p || !p.id || !sizeId) return null;
+  return (state.insumos||[]).find(i=>i && i.produtoId===p.id && i.tamanhoId===sizeId) || null;
+}
+function tamanhoControlado(p, sizeId){
+  const ins = insumoDoTamanho(p, sizeId), sz = p && p.sizes && p.sizes[sizeId];
+  const r = sz && Array.isArray(sz.recipe) ? sz.recipe : [];
+  return !!ins && r.length===1 && r[0].insumoId===ins.id && Number(r[0].qty)===1;
+}
+function tamanhoPodeControlar(p, sizeId){
+  const sz = p && p.sizes && p.sizes[sizeId]; if(!sz) return false;
+  const r = Array.isArray(sz.recipe) ? sz.recipe : [];
+  return !r.length || tamanhoControlado(p, sizeId);
+}
+function tamanhosPodemControlar(p){ return tamanhosDoProduto(p).filter(t=>tamanhoPodeControlar(p, t.id)); }
+function tamanhosControlados(p){ return tamanhosDoProduto(p).filter(t=>tamanhoControlado(p, t.id)); }
+function estoqueDoTamanho(p, sizeId){
+  if(!tamanhoControlado(p, sizeId)) return null;
+  const n = Number(insumoDoTamanho(p, sizeId).stock);
+  return isFinite(n) ? n : 0;
+}
+function ligarControleTamanho(p, sizeId){
+  const sz = p && p.sizes && p.sizes[sizeId]; if(!sz) return null;
+  const t = tamanhosDoProduto(p).find(x=>x.id===sizeId), nome = p.name+' — '+(t ? t.nome : sizeId);
+  let ins = insumoDoTamanho(p, sizeId);
+  if(!ins){
+    ins = { id: uid(), name: nome, unit: 'un', stock: 0, minStock: 0, costPerUnit: Number(sz.cost)||0,
+      produtoId: p.id, tamanhoId: sizeId, vendeSemEstoque: true, active: true };
+    (state.insumos = Array.isArray(state.insumos) ? state.insumos : []).push(ins);
+  }
+  ins.name = nome; ins.vendeSemEstoque = true; ins.active = true;
+  sz.recipe = [{ insumoId: ins.id, qty: 1 }];
+  return ins;
+}
+function desligarControleTamanho(p, sizeId){ if(tamanhoControlado(p, sizeId)) p.sizes[sizeId].recipe = []; }
+// Liga o controle em todos os tamanhos que podem (sem ficha própria). Devolve quantos ligou.
+function ligarControleTodosTamanhos(p){ let n = 0; tamanhosPodemControlar(p).forEach(t=>{ if(!tamanhoControlado(p, t.id)){ ligarControleTamanho(p, t.id); n++; } }); return n; }
+// Algum tamanho ainda pode ser ligado (para o "Controlar estoque por categoria").
+function produtoTemAlgoParaLigar(p){
+  if(!produtoPodeControlar(p)) return false;
+  return produtoTemTamanhos(p) ? tamanhosPodemControlar(p).some(t=>!tamanhoControlado(p, t.id)) : !produtoControlado(p);
+}
 
 // Grava o estoque contado (valor absoluto) de vários insumos de uma vez: RPC ajustar_insumos na nuvem (linha travada,
 // tudo ou nada), direto no state no modo local. Cada mudança vira um movimento "Ajuste de inventário".
@@ -81,12 +137,15 @@ async function ajustarEstoques(mapa, motivo){
 // Bloco da aba Estoque do cadastro do produto. Produto com ficha de receita: não aparece; tamanhos/combo/peso: desabilitado.
 function blocoControleEstoque(p){
   const prod = p || { kind:'produto', recipe:[] };
+  // 30/11 noite: produto com tamanhos controla em cada tamanho (aba Tamanhos).
+  if(produtoTemTamanhos(prod) || (typeof productSizesDraft!=='undefined' && productSizesDraft && productSizesDraft.gradeId))
+    return '<div class="est-prod"><small class="forma-dica">Produto com tamanhos: o estoque é de cada tamanho. Na aba Tamanhos, escolha o tamanho e ligue "Controlar estoque deste tamanho".</small></div>';
   const r = Array.isArray(prod.recipe) ? prod.recipe : [];
   if(r.length && !produtoControlado(prod)) return '';
   const pode = produtoPodeControlar(prod), on = pode && produtoControlado(prod), est = on ? estoqueDoProduto(prod) : '';
   return `<div class="est-prod">
     <label class="forma-check"><input type="checkbox" id="pCtlEstoque" ${on?'checked':''} ${pode?'':'disabled'} onchange="document.getElementById('pCtlCampos').hidden=!this.checked"> Controlar estoque deste produto</label>
-    ${pode ? '' : '<small class="forma-dica">Para produto com tamanhos, use a ficha técnica de cada tamanho. Combo e venda por peso também ficam fora.</small>'}
+    ${pode ? '' : '<small class="forma-dica">Combo e venda por peso ficam fora.</small>'}
     <div id="pCtlCampos" ${on?'':'hidden'}><div class="field"><label for="pQtdEstoque">Quantidade em estoque</label><input id="pQtdEstoque" inputmode="decimal" value="${h(String(est))}" data-orig="${h(String(est))}"></div>
       <small class="forma-dica">O número digitado vira o estoque agora. Cada venda baixa 1; entradas pelas Notas de compra somam. Sem estoque, vende mesmo assim (fica negativo).</small></div>
   </div>`;

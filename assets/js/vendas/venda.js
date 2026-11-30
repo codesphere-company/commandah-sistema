@@ -318,19 +318,34 @@ function finalizeSelectedPdvSale(){ editSelectedPdvSale(); }
 
 /* ---------- Leitor de código de barras no caixa (30/11, pedido do dono: bipar o sorvete) ----------
    O leitor USB "digita" o código muito rápido e termina com Enter (alguns com Tab). Quando a sequência
-   chega nesse ritmo, procura o produto pelo "Código do sistema" (p.code) ou pelo Código PDV e lança:
+   chega nesse ritmo, procura o produto pelo código de barras (do tamanho ou do produto), "Código do sistema" ou Código PDV e lança:
    no Novo pedido aberto, na busca rápida da comanda aberta ou na Ficha. Funciona com o cursor na busca
    ou fora de qualquer campo; num outro campo (preço, nome...) o leitor digita como teclado, sem lançar. */
 const BIPE_INTERVALO_MS = 60, BIPE_MIN = 3;
 let bipeBuf = '', bipeUltimo = 0;
+// 30/11 noite: procura primeiro o código de barras (do tamanho ou do produto, qualquer texto), depois o Código do
+// sistema e o Código PDV. Devolve { p, sizeId } (sizeId só quando o código é de um tamanho) ou null.
 function produtoPeloCodigo(cod){
   const c = String(cod||'').trim(); if(!c) return null;
+  const igual = (a, b) => String(a||'').trim().toLowerCase()===b.toLowerCase();
   const semZeros = s => String(s||'').trim().replace(/^0+/, '');
   const ativos = (state.products||[]).filter(p=>p.active!==false);
-  return ativos.find(p=>String(p.code||'').trim()===c)
-    || ativos.find(p=>String(p.pdvCode||'').trim()===c)
-    || (c.length>=8 ? ativos.find(p=>semZeros(p.code)===semZeros(c) || semZeros(p.pdvCode)===semZeros(c)) : null)
-    || null;
+  for(const p of ativos){ for(const id of Object.keys(p.sizes||{})){ const sz = p.sizes[id]; if(sz && sz.active!==false && sz.barcode && igual(sz.barcode, c)) return { p, sizeId:id }; } }
+  const p = ativos.find(x=>x.barcode && igual(x.barcode, c))
+    || ativos.find(x=>igual(x.code, c))
+    || ativos.find(x=>igual(x.pdvCode, c))
+    || (c.length>=8 ? ativos.find(x=>(x.barcode && semZeros(x.barcode)===semZeros(c)) || (x.code && semZeros(x.code)===semZeros(c)) || (x.pdvCode && semZeros(x.pdvCode)===semZeros(c))) : null);
+  return p ? { p, sizeId:null } : null;
+}
+// Cadastro: de quem é este código de barras (nome do produto/tamanho), fora o produto exceto. null = livre.
+function produtoPeloCodigoDeBarras(cod, excetoId){
+  const c = String(cod||'').trim().toLowerCase(); if(!c) return null;
+  for(const p of (state.products||[])){
+    if(p.id===excetoId) continue;
+    if(String(p.barcode||'').trim().toLowerCase()===c) return p.name;
+    for(const id of Object.keys(p.sizes||{})){ const sz = p.sizes[id]; if(sz && String(sz.barcode||'').trim().toLowerCase()===c) return p.name+' (tamanho)'; }
+  }
+  return null;
 }
 function destinoDoBipe(){
   const modal = document.getElementById('modalRoot'), modalAberto = !!(modal && modal.innerHTML.trim());
@@ -356,7 +371,7 @@ if(typeof document.addEventListener==='function') document.addEventListener('key
   const dest = destinoDoBipe(); if(!dest) return;
   const alvo = e.target, emCampo = alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName||'');
   if(emCampo && alvo!==dest.campo) return;
-  const p = produtoPeloCodigo(cod);
+  const achado = produtoPeloCodigo(cod), p = achado && achado.p;
   if(!p && cod.length<6) return; // digitação rápida comum: deixa como está
   e.preventDefault(); e.stopPropagation();
   // O leitor digitou o código na busca: tira e volta a lista ao normal.
@@ -364,6 +379,7 @@ if(typeof document.addEventListener==='function') document.addEventListener('key
     dest.campo.value = dest.campo.value.slice(0, -cod.length);
     dest.campo.dispatchEvent(new Event('input', { bubbles:true }));
   }
-  if(!p){ toast('Código '+cod+' não encontrado. Confira o "Código do sistema" do produto.', 'error'); return; }
-  dest.add(p.id);
+  if(!p){ toast('Código '+cod+' não encontrado. Cadastre no "Código de barras" do produto ou do tamanho.', 'error'); return; }
+  itemChoiceTamanhoFixo = achado.sizeId || null; // o tamanho do código já vem escolhido
+  try{ dest.add(p.id); } finally { itemChoiceTamanhoFixo = null; }
 }, true);

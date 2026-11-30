@@ -138,16 +138,19 @@ const RIBBON_TABS = [
       // 25/11 (WhatsApp etapa 2): conversas do número da lanchonete (operacao/whatsapp.js). Some para quem não tem a permissão.
       { label:'Atendimento', items:[ {label:'WhatsApp', icon:ICN.bot, view:'whatsapp', perm:'whatsapp', escondeSemPerm:true} ] }
   ]},
-  { id:'produtos', label:'Produtos', groups:[
-      { label:'Produtos', items:[ {label:'Produtos', icon:ICN.burger, view:'produtos'} ] },
+  // 30/11 noite (dono: "o menu dos produtos difere dos demais"): Produtos também abre a central, como Relatórios,
+  // Financeiro e Configurações. desc: uma linha do que cada item faz.
+  { id:'produtos', label:'Produtos', central:true, busca:'Buscar em produtos', vazio:'Nada em produtos', groups:[
+      { label:'Produtos', items:[ {label:'Produtos', desc:'Cadastro dos produtos, preços, tamanhos e código de barras.', icon:ICN.burger, view:'produtos'} ] },
       { label:'Organização de Produtos', items:[
-          {label:'Grupos de opções', icon:ICN.plus, perm:'complementos', action:'openOptionGroupsView'}, {label:'Observações', icon:ICN.doc, view:'observacoes'},
-          {label:'Categorias', icon:ICN.tag, view:'categorias'}, {label:'Grades de tamanho', icon:ICN.resize, perm:'complementos', action:'openGradesView'}
+          {label:'Grupos de opções', desc:'Perguntas da venda: sabor, ponto da carne, adicionais.', icon:ICN.plus, perm:'complementos', action:'openOptionGroupsView'}, {label:'Observações', desc:'Observações rápidas que o garçom marca no item.', icon:ICN.doc, view:'observacoes'},
+          {label:'Categorias', desc:'Categorias que organizam o cardápio.', icon:ICN.tag, view:'categorias'}, {label:'Grades de tamanho', desc:'Tamanhos usados pelos produtos (lata, 600 ml, 2 L...).', icon:ICN.resize, perm:'complementos', action:'openGradesView'}
       ]},
-      { label:'Insumos', items:[ {label:'Insumos', icon:ICN.box, view:'insumos'}, {label:'Estoque dos produtos', desc:'Quanto tem de cada produto; ligar o controle por categoria.', icon:ICN.layers, perm:'insumos', view:'contagem'} /* t-estoque (30/11) */ ] },
-      { label:'Estoque', items:[ {label:'Alterar em Lote', icon:ICN.editlist, perm:'produtos', action:'openBulkPriceModal'}, {label:'Alterar com NFe', icon:ICN.fileIn, perm:'insumos', action:'openNfeStockWindow'},
+      { label:'Estoque', items:[ {label:'Estoque dos produtos', desc:'Quanto tem de cada produto e de cada tamanho; contagem por categoria.', icon:ICN.layers, perm:'insumos', view:'contagem'} /* t-estoque (30/11) */,
+          {label:'Insumos', desc:'Ingredientes e porções usados nas fichas técnicas.', icon:ICN.box, view:'insumos'},
+          {label:'Alterar em Lote', desc:'Mudar preço e dados de vários produtos de uma vez.', icon:ICN.editlist, perm:'produtos', action:'openBulkPriceModal'}, {label:'Alterar com NFe', desc:'Dar entrada no estoque pelo XML da nota.', icon:ICN.fileIn, perm:'insumos', action:'openNfeStockWindow'},
           // t-notas (27/11): Notas de compra aparece aqui para quem tem insumos e no Financeiro para quem tem contas (escondida para quem não tem).
-          {label:'Notas de compra', icon:ICN.receipt, view:'notascompra', perm:'insumos', escondeSemPerm:true} ] }
+          {label:'Notas de compra', desc:'Notas e compras sem nota que entram no estoque.', icon:ICN.receipt, view:'notascompra', perm:'insumos', escondeSemPerm:true} ] }
   ]},
   // 27/11 (pedido do dono: "marketing e financeiro precisa acompanhar o menu dos relatorios no design"): Marketing e
   // Financeiro também abrem a central (sistema/central-config.js), com grupos, descrição e busca, em vez da faixa.
@@ -280,7 +283,8 @@ function requirePerm(token){
   toast('Sem permissão para o seu perfil. Fale com um administrador.');
   return false;
 }
-const UNIT_OPTIONS = ['g','kg','ml','l','un'];
+// 30/11 noite (dono): 'porção' para insumo contado em porções prontas (ex.: carne moída do talharim).
+const UNIT_OPTIONS = ['g','kg','ml','l','un','porção'];
 
 let state = { users:[], insumos:[], products:[], members:[], sales:[], orders:[], requests:[], scheduled:[], cashSession:null, cashHistory:[], cashMovements:[],
   categorias:[], complementos:[], observacoes:[], perguntas:[], fornecedores:[], paymentMethods:[], maquininhas:[], cardBrands:[], contaCategorias:[], contas:[], settings:{}, logs:[], coupons:[], orderCounter:0, stockMovements:[], eventQueue:[], locais:[], quemLevou:[], impressoras:[], estacoes:[], origens:[] };

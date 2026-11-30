@@ -24,8 +24,20 @@ function psdSizeDraft(s, ativoPadrao){
     active: s.active==null ? ativoPadrao : s.active!==false,
     channels: { pdv:ch.pdv!==false, mobile:ch.mobile!==false, qr:ch.qr!==false, online:ch.online!==false },
     recipe: (s.recipe||[]).map(r=>({insumoId:r.insumoId, qty:Number(r.qty)||0})),
-    groups: (s.groups||[]).map(psdRuleDraft)
+    groups: (s.groups||[]).map(psdRuleDraft),
+    barcode: String(s.barcode||'') // 30/11 noite: código de barras do tamanho (qualquer texto que o leitor mandar)
   };
+}
+// 30/11 noite: estoque por tamanho no rascunho (ctl, qtd digitada e a de partida). Só para produto já salvo.
+function psdEstoqueInit(p){
+  const d = productSizesDraft; if(!d || !p) return;
+  Object.keys(d.sizes).forEach(id=>{
+    const e = d.sizes[id], on = typeof tamanhoControlado==='function' && tamanhoControlado(p, id);
+    e.ctl = on; e.ctlAntes = on;
+    const est = on ? estoqueDoTamanho(p, id) : '';
+    e.qtd = String(est); e.qtdOrig = String(est);
+    if(on) e.recipe = [];
+  });
 }
 // Garante uma entrada de rascunho para cada tamanho da grade escolhida.
 function psdEnsureSizes(ativoNovo){
@@ -48,6 +60,7 @@ function initProductSizesDraft(p){
     copyOpen: false
   };
   psdEnsureSizes(false);
+  psdEstoqueInit(p);
 }
 
 // ---------- Principal: escolha da grade ----------
@@ -193,6 +206,7 @@ function toggleSizeActive(sizeId, on){
 }
 function setSizeField(field, value){
   const d = productSizesDraft, e = d&&d.sizes[d.sel]; if(!e) return;
+  if(field==='ctl'){ e.ctl = !!value; if(e.ctl) e.recipe = []; renderProductSizesPane(); return; } // 30/11 noite
   e[field] = String(value);
   if(field==='price'){
     const sp = document.querySelector('[data-size-price="'+d.sel+'"]');
@@ -241,10 +255,14 @@ function renderProductSizesPane(product){
       ${e.active?'':'<p class="sub">Tamanho desligado: não aparece na venda. Ligue a caixinha do cartão para oferecê-lo.</p>'}
       <p class="tam-subtitulo">Disponível em</p>
       <div class="channel-checks">${chk('pdv','PDV Desktop')}${chk('mobile','Comanda Mobile')}${chk('qr','Cardápio Digital (cliente)')}${chk('online','Totem de Autoatendimento')}</div>
-      <p class="tam-subtitulo">Ficha técnica do tamanho</p>
+      <div class="row tam-row-fim"><div class="field"><label>Código de barras</label><input value="${h(e.barcode||'')}" placeholder="Bipe aqui ou digite" onchange="setSizeField('barcode',this.value.trim())" onkeydown="if(event.key==='Enter')event.preventDefault()"></div></div>
+      <p class="tam-subtitulo">Estoque</p>
+      ${e.recipe.length && !e.ctl ? '<p class="sub">Este tamanho usa ficha técnica: o estoque é dos insumos dela.</p>' : `<label class="forma-check"><input type="checkbox" ${e.ctl?'checked':''} onchange="setSizeField('ctl',this.checked)"> Controlar estoque deste tamanho</label>
+      ${e.ctl ? `<div class="field"><label>Quantidade em estoque</label><input inputmode="decimal" value="${h(e.qtd||'')}" onchange="setSizeField('qtd',this.value)"></div><small class="forma-dica">O número digitado vira o estoque agora. Cada venda deste tamanho baixa 1. Sem estoque, vende mesmo assim (fica negativo).</small>` : ''}`}
+      ${e.ctl ? '' : `<p class="tam-subtitulo">Ficha técnica do tamanho</p>
       ${e.recipe.map((r,idx)=>`<div class="recipe-row"><select onchange="setSizeRecipe(${idx},'insumoId',this.value)">${state.insumos.map(i=>`<option value="${h(i.id)}" ${r.insumoId===i.id?'selected':''}>${h(i.name)} (${h(i.unit)})</option>`).join('')}</select>
         <input type="number" step="0.01" value="${h(r.qty)}" onchange="setSizeRecipe(${idx},'qty',this.value)"><button type="button" class="btn btn-sm btn-danger" onclick="removeSizeRecipeRow(${idx})">Remover</button></div>`).join('')||'<p class="empty tam-vazio-curto">Sem insumos próprios neste tamanho.</p>'}
-      <button type="button" class="btn btn-sm" onclick="addSizeRecipeRow()">+ Adicionar insumo</button>
+      <button type="button" class="btn btn-sm" onclick="addSizeRecipeRow()">+ Adicionar insumo</button>`}
       <p class="tam-subtitulo tam-subtitulo-grupos">Grupos de opções deste tamanho</p>
       ${psdRulesHtml('size')}
       ${psdCopyHtml()}
@@ -376,5 +394,6 @@ function psdSizeOut(e, price, rules){
   const cost = parseFloat(e.cost);
   return { price, cost:Number.isFinite(cost)&&cost>0?cost:0, active:e.active!==false,
     channels:{ pdv:!!e.channels.pdv, mobile:!!e.channels.mobile, qr:!!e.channels.qr, online:!!e.channels.online },
-    recipe:e.recipe.filter(r=>r.insumoId&&Number(r.qty)>0).map(r=>({insumoId:r.insumoId, qty:Number(r.qty)})), groups:rules };
+    recipe:e.ctl ? [] : e.recipe.filter(r=>r.insumoId&&Number(r.qty)>0).map(r=>({insumoId:r.insumoId, qty:Number(r.qty)})), groups:rules,
+    ...(String(e.barcode||'').trim() ? { barcode:String(e.barcode).trim().slice(0,60) } : {}) };
 }
