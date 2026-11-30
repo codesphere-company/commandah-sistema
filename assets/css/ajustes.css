@@ -1606,3 +1606,6 @@ body.controle-aberto{overflow:hidden}
 .ctl-srv-mal span{background:var(--c-danger)}
 .ctl-srv-card a{color:var(--c-primary-text);font-weight:600}
 @media (max-width:560px){.ctl-srv-grade{grid-template-columns:1fr}}
+/* t-recibo (29/11/2026): selo de origem do campo lido do recibo e aviso da leitura */
+.csn-selo{height:20px;margin-left:6px;padding:0 8px;font-size:var(--fs-xs);vertical-align:middle}
+.csn-aviso{margin:0;padding:8px 12px;border-radius:var(--r-md,8px);background:var(--c-warning-soft,#FFF4DF);color:var(--c-warning);font-weight:700}
