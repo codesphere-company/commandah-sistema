@@ -138,7 +138,7 @@ async function savePartialPayment(saleId){
   if(!Number.isFinite(amount)||amount<=0){ toast('Informe o valor recebido.'); return; }
   if(!state.cashSession){ toast('Abra o caixa para receber pagamento.'); return; }
   if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return; }
-  const pay = { id:uid(), method, amount, who, at:new Date().toISOString(), operatorId:currentUser.id, operatorName:currentUser.name, cashSessionId:state.cashSession.id };
+  const pay = { id:uid(), method, amount, who, ...taxaDaForma(method), /* t-taxa: taxa e prazo da hora do recebimento */ at:new Date().toISOString(), operatorId:currentUser.id, operatorName:currentUser.name, cashSessionId:state.cashSession.id };
   let refused = '';
   const cur = await commitSaleChange(saleId, c=>{
     if(c.status!=='open'||c.canceled){ refused='Esta comanda já foi fechada ou cancelada em outro aparelho.'; return false; }

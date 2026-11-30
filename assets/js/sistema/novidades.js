@@ -10,6 +10,11 @@ const NOVIDADES = [
       texto:'Em "Compra sem nota" há o botão "Ler recibo": tire a foto do recibo ou do cupom e o sistema preenche fornecedor, data, itens, quantidades e valores. Se o cupom tiver QR Code, ele é lido também. Confira tudo antes de salvar: a leitura pode errar e nada é gravado sem o seu Confirmar. Há um limite de leituras por dia.',
       onde:'Produtos › Estoque e Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
   ] },
+  { id:'2026-11-29-taxa-maquininha', data:'29/11/2026', itens:[
+    { titulo:'Taxa da maquininha em cada forma de pagamento',
+      texto:'Em Formas de Pagamento, cada forma de cartão e Pix da maquininha ganha taxa (%) e prazo para o dinheiro cair. Cada venda guarda a taxa da hora, então mudar a taxa depois não mexe no passado. A Conferência mostra taxa, líquido e dia previsto, e o DRE ganha a linha "(-) Taxas de cartão".',
+      onde:'Financeiro › Formas de Pagamento, Relatórios › DRE e Conferência', perms:['pagamentos','relatorios-gerencia','conferir-pagamentos'] },
+  ] },
   { id:'2026-11-29-notas-compra-clube', data:'29/11/2026', itens:[
     { titulo:'Notas de compra liberadas: lance cada compra na hora',
       texto:'A tela Notas de compra está ligada. Use "Compra sem nota" para o que chega sem nota fiscal (fornecedor, valor, forma de pagamento e foto do recibo) e "Importar XML" para as notas de mercadoria. A compra vira conta em Contas a Pagar e entra no estoque. A busca automática das notas fica para a virada.',
