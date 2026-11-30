@@ -256,15 +256,19 @@ async function sendItemsToKitchen(saleId, items, who, source, local, opts){
   if(!monitorItems.length) return true;
   const order = { id:uid(), saleId, who, local: local||'', items: monitorItems.map(i=>({productId:i.productId,batchId:i.batchId||null,name:i.name,qty:i.qty,price:i.price,notes:i.notes||'',copos:i.copos,levarJunto:!!i.levarJunto,levarJuntoCom:i.levarJuntoCom||'',customization:i.customization?JSON.parse(JSON.stringify(i.customization)):null})),
     status:'pendente', statusHistory:[], createdAt:new Date().toISOString(), source };
+  const loteId = (monitorItems[0] && monitorItems[0].batchId) || batchId;
   try{
     await OrdersStore.create(order);
   }catch(e){
     // consume_insumos ja descontou: sem estorno, o retry do operador baixaria o estoque de novo.
     console.error('Falha ao criar pedido da cozinha', e);
+    // t-controle-saude (30/11): anota em silêncio para o painel ver "comanda não chegou ao servidor".
+    if(typeof sinalAnotarRecusa==='function') sinalAnotarRecusa({ local: local||who||'', quem: (currentUser&&currentUser.name)||'', itens: monitorItems.length, erro: String((e&&e.message)||e||'erro'), batchId: loteId, saleId: saleId||'' });
     try{ await restoreInsumosForItems(items); }catch(_){}
     toast('Não foi possível enviar o pedido agora. Tente de novo.');
     return false;
   }
+  if(typeof sinalLimparRecusa==='function') sinalLimparRecusa(loteId, saleId); // t-controle-saude: envio que passou na mesma comanda tira a anotação
   return true;
 }
 function kOrderAgeMin(createdAt){ return Math.max(0, Math.floor((Date.now()-new Date(createdAt).getTime())/60000)); }

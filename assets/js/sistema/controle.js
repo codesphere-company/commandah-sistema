@@ -63,7 +63,6 @@ function fecharControle(){
   if(controleTimer){ clearInterval(controleTimer); controleTimer = null; }
   controleDados = null; controleFalhou = false; // reabrir com outra sessão não mostra a leitura anterior
   controleDetalhe = ''; controleDetalheDados = null; controleDetalheFalhou = false;
-  controleServidores = null; controleServidoresEm = 0;
   const el = document.getElementById('controleApp'); if(el){ el.hidden = true; el.innerHTML = ''; }
   document.body.classList.remove('controle-aberto');
   // Sem o ?controle na barra: recarregar a página volta para a entrada, não para o painel.
@@ -71,88 +70,13 @@ function fecharControle(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(controleAberto && !document.hidden && Date.now()-controleLidoEm > 5000){ controleLer(); controleLerDetalhe(); } });
 
-/* ---------- servidores (etapa 4) ---------- */
-// Uso do Supabase e da VPS do WhatsApp (controle_servidores, migration 20261202000000_controle_servidores). Lido no
-// máximo a cada 60 s, junto com o resumo. Egress não tem API: o cartão leva à página de uso da organização no Supabase.
-// Problema na VPS só aparece aqui (o WhatsApp de alerta sai da própria VPS).
-let controleServidores = null, controleServidoresEm = 0;
-const CONTROLE_SRV_MS = 60000, CONTROLE_EGRESS_URL = 'https://supabase.com/dashboard/org/vnshlsvnbtiloynzgdqu/usage';
-const CONTROLE_VPS_SEM_SINAL_MIN = 15, CONTROLE_VPS_DISCO_MAX = 85, CONTROLE_SB_MAX = 90;
-async function controleLerServidores(){
-  if(Date.now() - controleServidoresEm < CONTROLE_SRV_MS) return;
-  try{
-    const { data, error } = await supabaseClient.rpc('controle_servidores');
-    if(!error && data && data.supabase){ controleServidores = data; controleServidoresEm = Date.now(); }
-  }catch(e){ /* fica a leitura anterior */ }
-}
-function controlePct(usado, limite){ const u = Number(usado)||0, l = Number(limite)||0; return l > 0 ? Math.round(u / l * 1000) / 10 : 0; }
-function controleBytes(n){
-  const v = Number(n)||0;
-  if(v >= 1073741824) return (v/1073741824).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' GB';
-  if(v >= 1048576) return Math.round(v/1048576).toLocaleString('pt-BR') + ' MB';
-  return Math.round(v/1024).toLocaleString('pt-BR') + ' KB';
-}
-function controleNomeServico(nome){ return String(nome||'').replace(/^evolution-/, '').replace(/-\d+$/, '') || 'serviço'; }
-function controleMinServidores(iso){
-  const t = Date.parse(iso||''), agora = controleServidores ? Date.parse(controleServidores.agora) : Date.now();
-  return isFinite(t) ? Math.max(0, Math.round((agora - t) / 60000)) : null;
-}
-// O que vira faixa amarela no topo.
-function controleServidoresProblemas(){
-  const d = controleServidores; if(!d) return [];
-  const out = [], sb = d.supabase || {}, lim = sb.limites || {};
-  [['banco', 'Banco do Supabase'], ['arquivos', 'Arquivos do Supabase'], ['mau', 'Usuários ativos no mês']].forEach(([k, nome])=>{
-    const p = controlePct(sb[k], lim[k]); if(p > CONTROLE_SB_MAX) out.push(`${nome} em ${p.toLocaleString('pt-BR')}% do plano`);
-  });
-  const pc = controlePct(sb.conexoes, sb.maxConexoes); if(pc > CONTROLE_SB_MAX) out.push(`Conexões do banco em ${pc.toLocaleString('pt-BR')}%`);
-  const v = d.vps;
-  if(v){
-    const m = controleMinServidores(v.vistoEm);
-    if(m!==null && m > CONTROLE_VPS_SEM_SINAL_MIN) out.push(`VPS do WhatsApp sem sinal há ${m} min`);
-    const pd = controlePct(v.discoUsadoGb, v.discoTotalGb); if(pd > CONTROLE_VPS_DISCO_MAX) out.push(`Disco da VPS em ${pd.toLocaleString('pt-BR')}%`);
-    (v.servicos||[]).filter(x=>!x.ok).forEach(x=>out.push(`Serviço ${controleNomeServico(x.nome)} parado na VPS`));
-  }
-  return out;
-}
-function controleFaixaServidores(){
-  const l = controleServidoresProblemas(); if(!l.length) return '';
-  return `<section class="ctl-faixa ctl-faixa-aten" aria-label="Servidores">
-      <div class="ctl-faixa-ic" aria-hidden="true">${ICN.monitor}</div>
-      <div class="ctl-faixa-txt"><b>Servidores: ${h(l[0])}${l.length > 1 ? ` e mais ${l.length-1}` : ''}</b>${l.length > 1 ? `<span>${h(l.join(' · '))}</span>` : ''}</div></section>`;
-}
-function controleCresc(v, fmtV){
-  if(v===null || v===undefined || !isFinite(Number(v))) return '';
-  const n = Number(v); return `<small class="ctl-comp">${n >= 0 ? '+' : '−'}${h(fmtV(Math.abs(n)))} em 7 dias</small>`;
-}
-function controleBarra(rotulo, usado, limite, texto, cresc){
-  const p = controlePct(usado, limite), tom = p > 90 ? 'mal' : p >= 70 ? 'aten' : 'ok';
-  return `<div class="ctl-srv-item"><div class="ctl-srv-lin"><span>${h(rotulo)}</span><b>${texto ? h(texto) + ' · ' : ''}${p.toLocaleString('pt-BR')}%</b></div>
-    <div class="ctl-srv-barra ctl-srv-${tom}" role="progressbar" aria-label="${h(rotulo)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, p)}"><span style="--a:${Math.min(100, Math.max(p, 1))}%"></span></div>${cresc||''}</div>`;
-}
+/* ---------- servidores ---------- */
+// t-controle-saude (30/11): os servidores (Supabase, VPS/Evolution, Cloudflare) ficam no Grafana Cloud, alimentado pelo
+// agente Alloy da VPS (infra/grafana). Aqui só o botão que abre o painel em outra aba; sem endereço, o bloco some.
 function controleServidoresHtml(){
-  const d = controleServidores; if(!d) return '';
-  const sb = d.supabase || {}, lim = sb.limites || {}, hi = d.historico || {}, v = d.vps;
-  const hd = k=>(hi[k] ? hi[k].d7 : null);
-  const supa = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>Supabase · plano Pro</h3></div>
-      ${controleBarra('Banco', sb.banco, lim.banco, `${controleBytes(sb.banco)} de ${controleBytes(lim.banco)}`, controleCresc(hd('banco'), controleBytes))}
-      ${controleBarra('Arquivos', sb.arquivos, lim.arquivos, `${controleBytes(sb.arquivos)} de ${controleBytes(lim.arquivos)}`, controleCresc(hd('arquivos'), controleBytes))}
-      ${controleBarra('Usuários ativos no mês', sb.mau, lim.mau, `${(Number(sb.mau)||0).toLocaleString('pt-BR')} de ${(Number(lim.mau)||0).toLocaleString('pt-BR')}`, controleCresc(hd('mau'), x=>x.toLocaleString('pt-BR')))}
-      ${controleBarra('Conexões abertas', sb.conexoes, sb.maxConexoes, `${Number(sb.conexoes)||0} de ${Number(sb.maxConexoes)||0}`)}
-      <p class="ctl-nota">Egress (tráfego de saída) não tem leitura automática. <a href="${CONTROLE_EGRESS_URL}" target="_blank" rel="noopener noreferrer">Ver egress no Supabase</a></p>
-    </article>`;
-  let vps;
-  if(!v) vps = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>VPS do WhatsApp</h3></div><p class="ctl-nota">Sem sinal ainda. O coletor da VPS ainda não mandou nenhum dado.</p></article>`;
-  else {
-    const m = controleMinServidores(v.vistoEm);
-    const serv = (v.servicos||[]).map(x=>`<span class="ctl-chip ctl-chip-${x.ok ? 'ok' : 'mal'}"><span class="ctl-ponto" aria-hidden="true"></span>${h(controleNomeServico(x.nome))}<span class="sr-only"> (${x.ok ? 'no ar' : 'parado'})</span></span>`).join('');
-    vps = `<article class="ctl-srv-card"><div class="ctl-card-topo"><h3>VPS do WhatsApp</h3></div>
-      ${controleBarra('CPU (média de 5 min)', v.cpu, 100, '')}
-      ${controleBarra('Memória', v.memUsadaMb, v.memTotalMb, `${controleBytes((Number(v.memUsadaMb)||0)*1048576)} de ${controleBytes((Number(v.memTotalMb)||0)*1048576)}`, controleCresc(hd('vps_mem'), x=>controleBytes(x*1048576)))}
-      ${controleBarra('Disco', v.discoUsadoGb, v.discoTotalGb, `${(Number(v.discoUsadoGb)||0).toLocaleString('pt-BR')} GB de ${(Number(v.discoTotalGb)||0).toLocaleString('pt-BR')} GB`, controleCresc(hd('vps_disco'), x=>x.toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' GB'))}
-      <div class="ctl-chips">${serv || '<span class="ctl-nota">Nenhum serviço informado</span>'}</div>
-      <p class="ctl-rodape${m!==null && m > CONTROLE_VPS_SEM_SINAL_MIN ? ' ctl-t-crit' : ''}">Último sinal ${m===null ? '—' : m < 1 ? 'agora' : `há ${m} min`}</p></article>`;
-  }
-  return `<section class="ctl-srv" aria-label="Servidores"><h2>Servidores</h2><div class="ctl-srv-grade">${supa}${vps}</div></section>`;
+  const url = typeof CONTROLE_GRAFANA_URL==='string' ? CONTROLE_GRAFANA_URL : '';
+  if(!/^https:\/\//.test(url)) return '';
+  return `<section class="ctl-srv" aria-label="Servidores"><a class="op-btn ctl-grafana" href="${h(url)}" target="_blank" rel="noopener noreferrer">${ICN.monitor}Servidores (Grafana)</a></section>`;
 }
 
 /* ---------- detalhe do cliente (etapa 3) ---------- */
@@ -196,7 +120,6 @@ async function controleLer(){
     } else if(data && Array.isArray(data.clientes)){
       controleDados = data; controleLidoEm = Date.now(); controleFalhou = false;
       controleAvisarCriticos();
-      await controleLerServidores();
     }
   }catch(e){ controleFalhou = true; }
   finally{ controleLendo = false; }
@@ -267,7 +190,12 @@ function controleTextoIncidente(i){
     case 'ficha_nao_enviada': return `${d.fichas||1} ficha(s) não foram para a impressora (${controleLista(d.aparelhos)})`;
     case 'impressao_parada': return `Impressora ${d.impressora||''} parada · ${d.qtd||'?'} ficha(s) esperando`;
     case 'agente_sem_sinal': return `Agente de impressão ${d.agente||''} sem sinal`;
-    case 'venda_nao_subiu': return `Venda que não subiu ao servidor (${controleLista(d.aparelhos)})`;
+    case 'venda_nao_subiu': return `Comanda/venda parada no aparelho (${controleLista(d.aparelhos)})`;
+    // t-controle-saude (30/11)
+    case 'comanda_nao_chegou': return Number(d.comandas) > 1
+      ? `${Number(d.comandas)} comandas não chegaram ao servidor (${controleLista(d.quem)}, ${controleLista(d.aparelhos)})`
+      : `Comanda ${/^mesa\b/i.test(controleLista(d.locais)) ? 'da' : 'da mesa'} ${controleLista(d.locais)} não chegou ao servidor (${controleLista(d.quem)}, ${controleLista(d.aparelhos)})`;
+    case 'sistema_lento': return `Sistema lento (média ${controleSeg(d.mediaMs)}, ${controleLista(d.aparelhos)})`;
     case 'aparelho_sumiu': return `${controleLista(d.aparelhos)} parou de dar sinal com o caixa aberto`;
     case 'caixa_travado': return `Caixa ${d.caixa||''} travado na abertura ou no fechamento`;
     case 'nfce_rejeitada': return `${d.qtd||1} nota(s) fiscal(is) rejeitada(s)${d.motivo ? ' · ' + String(d.motivo).slice(0, 90) : ''}`;
@@ -275,6 +203,11 @@ function controleTextoIncidente(i){
     default: return i.codigo;
   }
 }
+// t-controle-saude: "2,5 s" a partir de milissegundos.
+function controleSeg(ms){ const v = Number(ms); return isFinite(v) && ms!==null ? (v/1000).toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' s' : '—'; }
+// Ordem dos problemas no cartão: comandas, impressão, lentidão, aparelhos e o resto.
+const CONTROLE_ORDEM = { comanda_nao_chegou:0, venda_nao_subiu:0, ficha_nao_enviada:1, impressao_parada:1, agente_sem_sinal:1, sistema_lento:2, estabelecimento_sem_sinal:3, aparelho_sumiu:3 };
+function controleOrdemInc(a, b){ const oa = CONTROLE_ORDEM[a.codigo], ob = CONTROLE_ORDEM[b.codigo]; return (oa===undefined ? 9 : oa) - (ob===undefined ? 9 : ob) || (b.gravidade==='critico') - (a.gravidade==='critico'); }
 function controleDesde(i){ const d = i.detalhe || {}; return d.desde || i.abertoEm; }
 function controleLinhaWhatsApp(i){
   if(i.gravidade!=='critico') return 'Só no painel (sem WhatsApp)';
@@ -301,52 +234,15 @@ function controleChipAparelho(a, versaoAtual){
   if(a.pend > 0) extras.push(`${a.pend} pendente(s)`);
   if(a.fichas > 0) extras.push(`${a.fichas} ficha(s) sem imprimir`);
   if(versaoAtual && a.versao && a.versao!==versaoAtual) extras.push('versão antiga');
+  if(a.mediaMs!==null && a.mediaMs!==undefined) extras.push('média ' + controleSeg(a.mediaMs)); // t-controle-saude
   const titulo = [a.usuario, a.versao ? 'versão ' + a.versao : '', a.saiu ? 'saiu para a tela de PIN' : '', 'último sinal ' + controleHa(a.vistoEm)].filter(Boolean).join(' · ');
-  return `<span class="ctl-chip ctl-chip-${tom}" title="${h(titulo)}"><span class="ctl-ponto" aria-hidden="true"></span>${h(a.nome || 'Aparelho')}${extras.length ? ` · ${h(extras.join(' · '))}` : ''}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></span>`;
+  return `<span class="ctl-chip ctl-chip-${tom}${a.lento ? ' ctl-chip-lento' : ''}" title="${h(titulo)}"><span class="ctl-ponto" aria-hidden="true"></span>${h(a.nome || 'Aparelho')}${extras.length ? ` · ${h(extras.join(' · '))}` : ''}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></span>`;
 }
 function controleChipAgente(g){
   const m = controleMin(g.vistoEm), vivo = m!==null && m < CONTROLE_SINAL_MIN;
   return `<span class="ctl-chip ctl-chip-${vivo ? 'ok' : 'mal'}" title="${h('Agente de impressão' + (g.versao ? ' ' + g.versao : '') + ' · último sinal ' + controleHa(g.vistoEm))}">${ICN.printer}${h(g.nome || 'Agente')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></span>`;
 }
 
-/* ---------- vendas por hora e mais vendidos (etapa 3) ---------- */
-function controleQtd(n){ const v = Number(n)||0; return Number.isInteger(v) ? String(v) : v.toLocaleString('pt-BR', { maximumFractionDigits:2 }); }
-// Horas mostradas no gráfico: das 10h às 23h, esticando para incluir qualquer hora com venda (madrugada, café da manhã).
-function controleFaixaHoras(...listas){
-  let ini = 10, fim = 23;
-  listas.forEach(l=>(Array.isArray(l) ? l : []).forEach((v, hr)=>{ if(Number(v) > 0){ ini = Math.min(ini, hr); fim = Math.max(fim, hr); } }));
-  return [ini, fim];
-}
-function controleResumoHoras(horas){
-  const l = Array.isArray(horas) ? horas.map(Number) : [];
-  const max = Math.max(0, ...l); if(!max) return 'Sem vendas hoje';
-  return `Pico às ${l.indexOf(max)}h, com ${max} venda(s)`;
-}
-function controleMiniHoras(horas){
-  const l = Array.isArray(horas) ? horas.map(v=>Number(v)||0) : [];
-  if(!l.some(v=>v > 0)) return '';
-  const [ini, fim] = controleFaixaHoras(l), vals = l.slice(ini, fim + 1), max = Math.max(1, ...vals);
-  return `<div class="ctl-mini"><span class="ctl-mini-tit">Vendas por hora</span>
-    <div class="ctl-mini-barras" role="img" aria-label="${h(controleResumoHoras(l))}">${vals.map((v, k)=>`<span style="--a:${v ? Math.max(6, Math.round(v/max*100)) : 2}%" title="${ini+k}h: ${v} venda(s)"></span>`).join('')}</div>
-    <div class="ctl-mini-eixo"><span>${ini}h</span><span>${fim}h</span></div></div>`;
-}
-function controleTop3(top){
-  const l = Array.isArray(top) ? top : []; if(!l.length) return '';
-  return `<div><span class="ctl-mini-tit">Mais vendidos hoje</span><ol class="ctl-top3">${l.map(p=>`<li>${h(p.nome)} — ${h(controleQtd(p.qtd))}</li>`).join('')}</ol></div>`;
-}
-// "sexta passada" / "sábado passado" (dia da semana de agora, em São Paulo).
-function controleDiaPassado(iso){
-  const t = Date.parse(iso||''); const dia = (isFinite(t) ? new Date(t) : new Date()).toLocaleDateString('pt-BR', { weekday:'long', timeZone:'America/Sao_Paulo' }).split('-')[0];
-  return dia + (/^(sábado|domingo)$/.test(dia) ? ' passado' : ' passada');
-}
-function controleNoDia(dia){ return (/passado$/.test(dia) ? 'no ' : 'na ') + dia; } // "no sábado passado" / "na sexta passada"
-function controleComparar(hoje, antes, dia, menosRuim){
-  hoje = Number(hoje)||0; antes = Number(antes)||0;
-  if(!antes) return hoje ? `<small class="ctl-comp">sem venda ${h(controleNoDia(dia))} até esta hora</small>` : '';
-  const p = Math.round((hoje - antes) / antes * 100);
-  const cls = p > 0 ? 'ctl-comp-mais' : p < 0 && !menosRuim ? 'ctl-comp-menos' : '';
-  return `<small class="ctl-comp ${cls}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}% vs. ${h(dia)}</small>`;
-}
 function controleDur(ini, fim){
   const a = Date.parse(ini||''), b = Date.parse(fim||''); if(!isFinite(a) || !isFinite(b)) return '';
   const m = Math.max(1, Math.round((b - a) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m/60)} h${m%60 ? ' ' + (m%60) + ' min' : ''}`;
@@ -362,13 +258,16 @@ function controleDesenharDetalhe(direita, avisos){
       <div class="ctl-acoes">${direita}</div></header>`;
   if(!d) return `<div class="ctl">${topo}${avisos}<div class="cash-empty">${controleDetalheFalhou ? 'Não foi possível ler este cliente agora. Tentando de novo a cada 15 s.' : 'Carregando…'}</div></div>`;
 
-  const dia = controleDiaPassado(d.agora), hj = d.hoje || {}, an = d.antesAteAgora || {}, ab = d.abertas || {};
-  const v = Number(hj.vendas)||0, f = Number(hj.faturamento)||0, va = Number(an.vendas)||0, fa = Number(an.faturamento)||0;
-  const numeros = `<section class="ctl-numeros" aria-label="Números de hoje">
-      <div class="ctl-num"><span>Vendas</span><b>${v}</b>${controleComparar(v, va, dia)}</div>
-      <div class="ctl-num"><span>Faturamento</span><b>${h(fmt(f))}</b>${controleComparar(f, fa, dia)}</div>
-      <div class="ctl-num"><span>Ticket médio</span><b>${v ? h(fmt(f/v)) : '—'}</b>${v && va ? controleComparar(f/v, fa/va, dia) : ''}</div>
-      <div class="ctl-num"><span>Comandas abertas</span><b>${Number(ab.qtd)||0}</b><small class="ctl-comp">${h(fmt(ab.valor))} em aberto</small></div>
+  // t-controle-saude (30/11): sem vendas; só saúde.
+  const ab = d.abertas || {}, apsD = (d.aparelhos||[]).filter(a=>!a.saiu);
+  const vivosD = apsD.filter(a=>{ const m = controleMin(a.vistoEm); return m!==null && m < CONTROLE_SINAL_MIN; });
+  const medias = vivosD.map(a=>Number(a.mediaMs)).filter(x=>isFinite(x) && x > 0);
+  const abertosD = (d.incidentes||[]).filter(i=>!i.fechadoEm).length;
+  const numeros = `<section class="ctl-numeros" aria-label="Saúde agora">
+      <div class="ctl-num"><span>Problemas abertos</span><b>${abertosD}</b></div>
+      <div class="ctl-num"><span>Aparelhos com sinal</span><b>${vivosD.length} <small>de ${apsD.length}</small></b></div>
+      <div class="ctl-num"><span>Tempo de resposta</span><b>${medias.length ? h(controleSeg(Math.round(medias.reduce((x,y)=>x+y,0)/medias.length))) : '—'}</b></div>
+      <div class="ctl-num"><span>Comandas abertas</span><b>${Number(ab.qtd)||0}</b></div>
     </section>`;
 
   const incs = (d.incidentes||[]).map(i=>{
@@ -382,20 +281,6 @@ function controleDesenharDetalhe(direita, avisos){
       ${incs ? `<ul class="ctl-probs">${incs}</ul>` : '<p class="ctl-nota">Nenhum problema hoje.</p>'}
       ${quedas ? `<h3>Quedas de internet</h3><ul class="ctl-quedas">${quedas}</ul>` : ''}</section>`;
 
-  const hh = (d.horasHoje||[]).map(x=>Number(x)||0), ha = (d.horasAntes||[]).map(x=>Number(x)||0);
-  const [ini, fim] = controleFaixaHoras(hh, ha), max = Math.max(1, ...hh.slice(ini, fim+1), ...ha.slice(ini, fim+1));
-  const alt = x=>x ? Math.max(3, Math.round(x/max*100)) : 1;
-  const cols = []; for(let k = ini; k <= fim; k++) cols.push(`<div class="ctl-gr-col" title="${k}h: ${hh[k]||0} hoje, ${ha[k]||0} ${h(controleNoDia(dia))}"><span class="ctl-gr-antes" style="--a:${alt(ha[k]||0)}%"></span><span class="ctl-gr-hoje" style="--a:${alt(hh[k]||0)}%"></span></div>`);
-  const rots = []; for(let k = ini; k <= fim; k++) rots.push(`<span>${k}h</span>`);
-  const grafico = `<section class="ctl-bloco ctl-bloco-largo" aria-label="Vendas por hora"><div class="ctl-bloco-topo"><h2>Vendas por hora</h2>
-      <div class="ctl-legenda"><span><i class="ctl-gr-hoje"></i>Hoje</span><span><i class="ctl-gr-antes"></i>${h(dia.charAt(0).toUpperCase() + dia.slice(1))}</span></div></div>
-      <div class="ctl-gr" role="img" aria-label="${h('Hoje: ' + controleResumoHoras(hh) + '. ' + dia + ': ' + controleResumoHoras(ha))}">${cols.join('')}</div>
-      <div class="ctl-gr-eixo">${rots.join('')}</div></section>`;
-
-  const top = d.top || [], maxQ = Math.max(1, ...top.map(p=>Number(p.qtd)||0));
-  const maisVendidos = `<section class="ctl-bloco" aria-label="Mais vendidos hoje"><h2>Mais vendidos hoje</h2>
-      ${top.length ? `<ol class="ctl-ranking">${top.map((p, k)=>`<li><span class="ctl-rk-pos">${k+1}.</span><span class="ctl-rk-nome"><span>${h(p.nome)}</span><i style="--a:${Math.round((Number(p.qtd)||0)/maxQ*100)}%"></i></span><b>${h(controleQtd(p.qtd))}</b><span class="ctl-rk-valor">${h(fmt(p.valor))}</span></li>`).join('')}</ol>` : '<p class="ctl-nota">Sem vendas hoje.</p>'}</section>`;
-
   const versaoAtual = typeof versaoDoSite==='function' ? versaoDoSite() : '';
   const linhas = (d.aparelhos||[]).map(a=>{
     const m = controleMin(a.vistoEm), vivo = !a.saiu && m!==null && m < CONTROLE_SINAL_MIN, mal = !vivo && a.caixa && a.caixaAberto && !a.saiu;
@@ -403,16 +288,17 @@ function controleDesenharDetalhe(direita, avisos){
     return `<tr><td><span class="ctl-ponto ctl-ponto-${vivo ? 'ok' : mal ? 'mal' : 'off'}" aria-hidden="true"></span>${h(a.nome || 'Aparelho')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></td>
       <td>${h(a.usuario || '—')}${a.saiu ? ' <small>(saiu)</small>' : ''}</td><td>${h(a.tela || '—')}</td>
       <td class="${mal ? 'ctl-t-crit' : ''}">${h(controleHa(a.vistoEm))}</td><td class="${espera!=='0' ? 'ctl-t-crit' : ''}">${h(espera)}</td>
+      <td class="${a.lento ? 'ctl-t-aten' : ''}">${a.mediaMs!==null && a.mediaMs!==undefined ? h('média ' + controleSeg(a.mediaMs) + ' · pior ' + controleSeg(a.piorMs)) : '—'}</td>
       <td>${h(a.versao || '—')}${versaoAtual && a.versao && a.versao!==versaoAtual ? ' <small class="ctl-t-aten">(antiga)</small>' : ''}</td></tr>`;
   }).concat((d.agentes||[]).map(g=>{
     const m = controleMin(g.vistoEm), vivo = m!==null && m < CONTROLE_SINAL_MIN;
     return `<tr><td><span class="ctl-ponto ctl-ponto-${vivo ? 'ok' : 'mal'}" aria-hidden="true"></span>${h(g.nome || 'Agente')}<span class="sr-only"> (${vivo ? 'com sinal' : 'sem sinal'})</span></td>
-      <td>agente de impressão</td><td>—</td><td class="${vivo ? '' : 'ctl-t-crit'}">${h(controleHa(g.vistoEm))}</td><td>—</td><td>${h(g.versao || '—')}</td></tr>`;
+      <td>agente de impressão</td><td>—</td><td class="${vivo ? '' : 'ctl-t-crit'}">${h(controleHa(g.vistoEm))}</td><td>—</td><td>—</td><td>${h(g.versao || '—')}</td></tr>`;
   })).join('');
   const aparelhos = `<section class="ctl-bloco ctl-bloco-largo" aria-label="Aparelhos"><h2>Aparelhos</h2>
-      ${linhas ? `<div class="hub-tabela"><table class="ctl-tabela"><thead><tr><th>Aparelho</th><th>Quem está</th><th>Tela</th><th>Último sinal</th><th>Esperando enviar</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<p class="ctl-nota">Nenhum aparelho deu sinal nas últimas 24 h.</p>'}</section>`;
+      ${linhas ? `<div class="hub-tabela"><table class="ctl-tabela"><thead><tr><th>Aparelho</th><th>Quem está</th><th>Tela</th><th>Último sinal</th><th>Esperando enviar</th><th>Resposta</th><th>Versão</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '<p class="ctl-nota">Nenhum aparelho deu sinal nas últimas 24 h.</p>'}</section>`;
 
-  return `<div class="ctl">${topo}${avisos}${numeros}<div class="ctl-det-grade">${problemas}${grafico}${maisVendidos}${aparelhos}</div></div>`;
+  return `<div class="ctl">${topo}${avisos}${numeros}<div class="ctl-det-grade">${problemas}${aparelhos}</div></div>`;
 }
 
 /* ---------- tela ---------- */
@@ -453,27 +339,31 @@ function controleDesenhar(){
   const faixaWhats = (Number(av.presos) > 0 ? `<section class="ctl-faixa ctl-faixa-aten" aria-label="WhatsApp de alertas">
       <div class="ctl-faixa-ic" aria-hidden="true">${ICN.bot}</div>
       <div class="ctl-faixa-txt"><b>Os avisos de WhatsApp não estão saindo (${Number(av.presos)} esperando há mais de 3 min)</b>
-      <span>Confira se o WhatsApp do estabelecimento que manda os alertas está conectado (Configurações › WhatsApp).${av.ultimoErro ? ' Último erro: ' + h(av.ultimoErro) : ''}</span></div></section>` : '') + controleFaixaServidores();
+      <span>Confira se o WhatsApp do estabelecimento que manda os alertas está conectado (Configurações › WhatsApp).${av.ultimoErro ? ' Último erro: ' + h(av.ultimoErro) : ''}</span></div></section>` : '')
+    // t-controle-saude: dois ou mais clientes lentos ao mesmo tempo = provável servidor (o Grafana mostra qual).
+    + (d.lentidaoGeral ? `<section class="ctl-faixa ctl-faixa-aten ctl-faixa-lenta" aria-label="Lentidão geral">
+      <div class="ctl-faixa-ic" aria-hidden="true">${ICN.monitor}</div>
+      <div class="ctl-faixa-txt"><b>Lentidão geral — provável servidor</b><span>Vários clientes com o sistema lento ao mesmo tempo. Confira o Supabase no painel dos servidores.</span></div></section>` : '');
   if(controleDetalhe){
     const som = `<button type="button" class="op-btn ctl-som" onclick="controleAlternarSom()" aria-pressed="${controleSomLigado()}">${ICN.megaphone}${!controleSomLigado() ? 'Som desligado' : controleSomBloqueado() ? 'Tocar para liberar o som' : 'Som ligado'}</button>`;
     el.innerHTML = controleDesenharDetalhe(atualizado + som, faixaWhats + faixas);
     return;
   }
 
-  // Números de hoje, somando todos os clientes.
-  const tot = clientes.reduce((t, { c })=>{ const hj = c.hoje || {}; t.v += Number(hj.vendas)||0; t.f += Number(hj.faturamento)||0; return t; }, { v:0, f:0 });
+  // t-controle-saude (30/11): números da saúde agora, somando todos os clientes (sem vendas).
+  const contaInc = cods=>clientes.reduce((n, { c })=>n + (c.incidentes||[]).filter(i=>cods.includes(i.codigo)).length, 0);
+  const nLentos = clientes.filter(({ c })=>(c.incidentes||[]).some(i=>i.codigo==='sistema_lento')).length;
   let apVivos = 0, apTotal = 0;
   clientes.forEach(({ c })=>(c.aparelhos||[]).forEach(a=>{ if(a.saiu) return; apTotal++; const m = controleMin(a.vistoEm); if(m!==null && m < CONTROLE_SINAL_MIN) apVivos++; }));
-  const numeros = `<section class="ctl-numeros" aria-label="Hoje, todos os clientes">
-      <div class="ctl-num"><span>Vendas hoje</span><b>${tot.v}</b></div>
-      <div class="ctl-num"><span>Faturamento hoje</span><b>${h(fmt(tot.f))}</b></div>
-      <div class="ctl-num"><span>Ticket médio</span><b>${tot.v ? h(fmt(tot.f/tot.v)) : '—'}</b></div>
+  const numeros = `<section class="ctl-numeros" aria-label="Saúde agora, todos os clientes">
+      <div class="ctl-num"><span>Comandas que não chegaram</span><b>${contaInc(['comanda_nao_chegou','venda_nao_subiu'])}</b></div>
+      <div class="ctl-num"><span>Problemas de impressão</span><b>${contaInc(['ficha_nao_enviada','impressao_parada','agente_sem_sinal'])}</b></div>
+      <div class="ctl-num"><span>Clientes lentos</span><b>${nLentos}</b></div>
       <div class="ctl-num"><span>Aparelhos com sinal</span><b>${apVivos} <small>de ${apTotal}</small></b></div>
     </section>`;
 
   const cartoes = clientes.length ? clientes.map(({ c, s })=>{
-    const hj = c.hoje || {}, v = Number(hj.vendas)||0, f = Number(hj.faturamento)||0;
-    const inc = (c.incidentes||[]).map(i=>`<li class="ctl-inc ctl-inc-${i.gravidade==='critico' ? 'crit' : 'aten'}">${h(controleTextoIncidente(i))} <span>${h(controleHa(controleDesde(i)))}</span></li>`).join('');
+    const inc = (c.incidentes||[]).slice().sort(controleOrdemInc).map(i=>`<li class="ctl-inc ctl-inc-${i.gravidade==='critico' ? 'crit' : 'aten'}">${h(controleTextoIncidente(i))} <span>${h(controleHa(controleDesde(i)))}</span></li>`).join('');
     const pisca = (c.incidentes||[]).some(i=>i.gravidade==='critico' && !cientes.has(i.id));
     const aps = (c.aparelhos||[]).filter(a=>!a.saiu || (controleMin(a.vistoEm)||0) < 12*60);
     const chips = aps.slice(0, 12).map(a=>controleChipAparelho(a, versaoAtual)).join('') + (aps.length > 12 ? `<span class="ctl-chip ctl-chip-off">+${aps.length-12}</span>` : '')
@@ -481,10 +371,6 @@ function controleDesenhar(){
     return `<article class="ctl-card ctl-${s.tom}${pisca ? ' ctl-pisca' : ''}" data-tenant="${h(c.tenant)}">
       <div class="ctl-card-topo"><h2>${h(c.nome)}</h2><span class="ctl-pill">${s.rotulo}</span></div>
       ${inc ? `<ul class="ctl-incs">${inc}</ul>` : (s.nota ? `<p class="ctl-nota">${h(s.nota)}</p>` : '')}
-      <div class="ctl-metricas">
-        <div><span>Vendas</span><b>${v}</b></div><div><span>Faturamento</span><b>${h(fmt(f))}</b></div><div><span>Ticket</span><b>${v ? h(fmt(f/v)) : '—'}</b></div>
-      </div>
-      ${controleMiniHoras(c.horas)}${controleTop3(c.top)}
       <div class="ctl-chips">${chips || '<span class="ctl-nota">Nenhum aparelho deu sinal nas últimas 24 h</span>'}</div>
       <div class="ctl-card-pe"><p class="ctl-rodape">${c.ultimaVenda ? 'Última venda ' + h(controleHa(c.ultimaVenda)) : 'Sem venda nos últimos 7 dias'}</p>
         <button type="button" class="op-btn ctl-ver" onclick="controleAbrirDetalhe(${jsArg(c.tenant)})">Ver detalhe${ICN.chevRight}</button></div>
