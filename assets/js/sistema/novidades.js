@@ -7,7 +7,7 @@
 const NOVIDADES = [
   { id:'2026-11-29-ler-recibo', data:'29/11/2026', itens:[
     { titulo:'Ler recibo: a foto preenche a compra sem nota',
-      texto:'Em "Compra sem nota" há o botão "Ler recibo": tire a foto do recibo ou do cupom e o sistema preenche fornecedor, data, itens, quantidades e valores. Se o cupom tiver QR Code, ele é lido também. Confira tudo antes de salvar: a leitura pode errar e nada é gravado sem o seu Confirmar. Há um limite de leituras por dia.',
+      texto:'Em "Compra sem nota" há o botão "Ler recibo": tire a foto do recibo ou do cupom e o sistema preenche fornecedor, data, itens, quantidades e valores. Se o cupom tiver QR Code, ele é lido também. Confira tudo antes de salvar: a leitura pode errar e nada é gravado antes de você tocar em Salvar. Há um limite de leituras por dia.',
       onde:'Produtos › Estoque e Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
   ] },
   { id:'2026-11-29-taxa-maquininha', data:'29/11/2026', itens:[

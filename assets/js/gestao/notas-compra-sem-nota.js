@@ -17,14 +17,15 @@ const csnNum = v => { let t = String(v==null?'':v).trim().replace(/[R$\s]/g,'');
 const csnNumSimples = v => { const x = parseFloat(String(v==null?'':v).replace(',','.')); return isFinite(x) ? x : 0; };
 // Código do item no vínculo: o nome sem acento, minúsculo e com um espaço só ("Tomate  Italiano" = "tomate italiano").
 function csnCodigo(nome){ return String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim().slice(0,120); }
-// t-recibo (29/11/2026): selo de onde veio cada campo preenchido pela leitura do recibo ("da SEFAZ", "lido da foto —
-// confira", "confira"). Some do campo assim que a pessoa mexe nele. id = o que csnLimpaSelo recebe (fornecedor, numero,
-// data, nome-<i>, qtd-<i>).
-const CSN_SELOS = { sefaz:['on','da SEFAZ'], foto:['alerta','lido da foto — confira'], confira:['alerta','confira'] };
+// t-recibo (29/11/2026): selo de onde veio cada campo preenchido pela leitura do recibo ("da SEFAZ", "da foto",
+// "confira"). Texto curto de propósito: em 390 px o rótulo do campo não pode quebrar; o "confira tudo" geral fica no
+// aviso. Some do campo assim que a pessoa mexe nele. id = o que csnLimpaSelo recebe (fornecedor, numero, data,
+// nome-<i>, qtd-<i>, valor-<i>).
+const CSN_SELOS = { sefaz:['on','da SEFAZ'], foto:['alerta','da foto'], confira:['alerta','confira'] };
 function csnSelo(tipo, id){ const s = CSN_SELOS[tipo]; return s ? `<span class="hub-pill ${s[0]} csn-selo" data-selo="${h(id)}">${s[1]}</span>` : ''; }
 function csnLimpaSelo(id){
   const C = compraSemNota; if(!C) return;
-  const m = /^(nome|qtd)-(\d+)$/.exec(id);
+  const m = /^(nome|qtd|valor)-(\d+)$/.exec(id);
   if(m){ const it = C.itens[+m[2]]; if(it && it.origem) delete it.origem[m[1]]; } else if(C.origem) delete C.origem[id];
   const el = document.querySelector(`#view-notascompra .csn-selo[data-selo="${id}"]`); if(el) el.remove();
 }
@@ -75,7 +76,7 @@ function compraSemNotaHtml(){
       <div class="field csn-nome"><label for="csnNome-${i}">Item${csnSelo((it.origem||{}).nome,'nome-'+i)}</label><input id="csnNome-${i}" maxlength="120" autocomplete="off" list="csnSugestoes" value="${h(it.nome)}" placeholder="ex.: Tomate" oninput="csnItem(${i},'nome',this.value)"></div>
       <div class="field csn-qtd"><label for="csnQtd-${i}">Quantidade${csnSelo((it.origem||{}).qtd,'qtd-'+i)}</label><input id="csnQtd-${i}" inputmode="decimal" autocomplete="off" value="${h(it.qtd)}" placeholder="0" oninput="csnItem(${i},'qtd',this.value)"></div>
       <div class="field csn-un"><label for="csnUn-${i}">Unidade</label><select id="csnUn-${i}" onchange="csnItem(${i},'unidade',this.value)">${CSN_UNIDADES.map(u=>`<option ${u===it.unidade?'selected':''}>${u}</option>`).join('')}</select></div>
-      <div class="field csn-valor"><label for="csnValor-${i}">Valor total (R$)</label><input id="csnValor-${i}" inputmode="decimal" autocomplete="off" value="${h(it.valor)}" placeholder="0,00" oninput="csnItem(${i},'valor',this.value)"></div>
+      <div class="field csn-valor"><label for="csnValor-${i}">Valor total (R$)${csnSelo((it.origem||{}).valor,'valor-'+i)}</label><input id="csnValor-${i}" inputmode="decimal" autocomplete="off" value="${h(it.valor)}" placeholder="0,00" oninput="csnItem(${i},'valor',this.value)"></div>
       <button type="button" class="op-btn csn-tirar" aria-label="Tirar o item ${i+1}" title="Tirar este item" onclick="csnTirarItem(${i})"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div>`).join('');
   // Sugestões de nome: itens já lançados para este fornecedor e os insumos cadastrados.
   const sugestoes = [...new Set([...((notasCompraDados && notasCompraDados.notas) || []).filter(n=>ncSemNota(n) && n.fornecedor_id===C.fornecedorId && n.dados)
@@ -118,7 +119,7 @@ function csnFornecedor(v){
 function csnItem(i, campo, valor){
   const it = compraSemNota && compraSemNota.itens[i]; if(!it) return;
   it[campo] = String(valor==null?'':valor);
-  if(campo==='nome'||campo==='qtd') csnLimpaSelo(campo+'-'+i);
+  if(campo==='nome'||campo==='qtd'||campo==='valor') csnLimpaSelo(campo+'-'+i); // t-recibo: mexeu, o selo some
   if(campo==='valor'){ const t = document.getElementById('csnTotal'); if(t) t.textContent = fmt(csnTotal()); }
 }
 function csnMaisItem(){
@@ -206,11 +207,12 @@ async function csnLerQr(arquivo){
   } catch(e){ return null; }
   finally { if(bmp && bmp.close) bmp.close(); }
 }
-// Chama a função; devolve { r } com a resposta, ou { erro:'permissao'|'falha' }.
+// Chama a função; devolve { r } com a resposta, ou { erro:'permissao'|'sessao'|'falha' }.
 async function csnChamarRecibo(body){
   try {
     const { data, error } = await supabaseClient.functions.invoke('recibo-ler', { body });
-    if(error){ const st = error.context && error.context.status; return { erro: st===401||st===403 ? 'permissao' : 'falha' }; }
+    // t-recibo: 401 = sessão vencida (entrar de novo), 403 = perfil sem permissão (mensagens diferentes).
+    if(error){ const st = error.context && error.context.status; return { erro: st===403 ? 'permissao' : st===401 ? 'sessao' : 'falha' }; }
     return { r: data || {} };
   } catch(e){ return { erro:'falha' }; }
 }
@@ -245,6 +247,9 @@ const csnLerRecibo = singleFlight('csnLerRecibo', async function(input){
   input.value = '';
   if(compraSemNota !== C) return; // saiu da tela enquanto lia
   if(resp.erro==='permissao') csnAviso('Seu perfil não pode ler recibo.');
+  else if(resp.erro==='sessao') csnAviso('Entre de novo e tente outra vez.');
+  // t-recibo: 'limite' é o único erro que o dono resolve esperando até amanhã; dizer isso evita ele tentar de novo à toa.
+  else if(resp.r && resp.r.erro==='limite') csnAviso('Acabaram as leituras de hoje. Preencha à mão.');
   else if(resp.erro || !resp.r || resp.r.erro) csnAviso(CSN_AVISO_NAO_LEU);
   else await csnAplicarLeitura(resp.r);
   notasCompraDesenhar();
@@ -260,6 +265,10 @@ async function csnAplicarLeitura(r){
     const origem = { nome:tipo };
     let qtd = csnVirgula(it.qtd, 3); if(qtd.includes(',')) qtd = qtd.replace(/0+$/,'').replace(/,$/,'');
     if(!qtd || !(csnNumSimples(qtd)>0)){ qtd = '1'; origem.qtd = 'confira'; }
+    // t-recibo: valor também leva selo; se a foto traz qtd e unitário e a conta não fecha com o valor, a IA leu algo errado.
+    origem.valor = tipo;
+    const q = Number(it.qtd), u = Number(it.unitario), v = Number(it.valor);
+    if(it.qtd!=null && it.unitario!=null && isFinite(q) && isFinite(u) && isFinite(v) && Math.abs(q*u - v) > 0.01) origem.valor = 'confira';
     return { nome:String(it.nome||'').trim().slice(0,120), unidade:CSN_UNIDADES.includes(it.unidade) ? it.unidade : 'UN', qtd, valor:csnVirgula(it.valor, 2), origem };
   }).slice(0,200);
   const em = r.emitente || {}, doc = ncSoDigitos(em.documento), nomeEm = String(em.nome||'').trim();
@@ -267,7 +276,7 @@ async function csnAplicarLeitura(r){
   const numero = String(r.numero||'').trim().slice(0,30);
   if(!itens.length && !nomeEm && !doc && !numero && !data){ csnAviso(CSN_AVISO_NAO_LEU); return; }
   if(csnTemDigitado()){
-    const sim = await confirmarAcao('Substituir o que você já preencheu?', { message:'O recibo lido troca o fornecedor, o número, a data e os itens do formulário.', confirmLabel:'Substituir', cancelLabel:'Manter o meu', danger:false });
+    const sim = await confirmarAcao('Substituir o que você já preencheu?', { message:'O que for lido do recibo substitui o que está no formulário.', confirmLabel:'Substituir', cancelLabel:'Manter o meu', danger:false });
     if(!sim){ csnAviso('Mantive o que você preencheu. A foto continua anexada.'); return; }
   }
   C.origem = {};

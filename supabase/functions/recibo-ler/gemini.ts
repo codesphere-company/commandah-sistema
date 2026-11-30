@@ -65,27 +65,59 @@ export async function chamarGemini(base64: string, mime: string): Promise<string
   const chave = Deno.env.get("GEMINI_API_KEY") || "";
   const modelo = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
   const base = (Deno.env.get("GEMINI_API_URL") || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
-  const res = await fetch(`${base}/v1beta/interactions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": chave, "Api-Revision": REVISAO },
-    body: JSON.stringify({
-      model: modelo,
-      input: [{ type: "text", text: PROMPT }, { type: "image", data: base64, mime_type: mime }],
-      response_format: { type: "text", mime_type: "application/json", schema: ESQUEMA },
-      store: false,
-    }),
-    signal: AbortSignal.timeout(PRAZO_MS),
-  });
+  // t-recibo: GEMINI_FORMATO=generate troca para models/{modelo}:generateContent (formato estável, caso a Interactions
+  // API mude); GEMINI_API_REVISION muda o Api-Revision sem novo deploy. O padrão continua a Interactions.
+  const generate = (Deno.env.get("GEMINI_FORMATO") || "") === "generate";
+  const revisao = Deno.env.get("GEMINI_API_REVISION") || REVISAO;
+  const res = generate
+    ? await fetch(`${base}/v1beta/models/${modelo}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+      body: JSON.stringify({
+        contents: [{ parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: PROMPT }] }],
+        generationConfig: { responseMimeType: "application/json", responseJsonSchema: ESQUEMA },
+      }),
+      signal: AbortSignal.timeout(PRAZO_MS),
+    })
+    : await fetch(`${base}/v1beta/interactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": chave, "Api-Revision": revisao },
+      body: JSON.stringify({
+        model: modelo,
+        input: [{ type: "text", text: PROMPT }, { type: "image", data: base64, mime_type: mime }],
+        response_format: { type: "text", mime_type: "application/json", schema: ESQUEMA },
+        store: false,
+      }),
+      signal: AbortSignal.timeout(PRAZO_MS),
+    });
   const txt = await res.text();
   if (!res.ok) { console.error(`[recibo-ler] gemini HTTP ${res.status}: ${txt.slice(0, 200)}`); return null; }
-  let corpo: { status?: string; steps?: { type?: string; content?: { type?: string; text?: string }[] }[] } | null = null;
+  // deno-lint-ignore no-explicit-any
+  let corpo: any = null;
   try { corpo = JSON.parse(txt); } catch { console.error("[recibo-ler] gemini: resposta não-JSON"); return null; }
-  if (!corpo || corpo.status !== "completed") { console.error(`[recibo-ler] gemini status ${corpo && corpo.status}`); return null; }
+  if (!corpo || typeof corpo !== "object") { console.error("[recibo-ler] gemini: corpo vazio"); return null; }
   const partes: string[] = [];
-  for (const s of corpo.steps || []) {
-    if (s && s.type === "model_output") for (const c of s.content || []) if (c && c.type === "text" && typeof c.text === "string") partes.push(c.text);
+  if (generate) {
+    for (const p of corpo.candidates?.[0]?.content?.parts || []) if (p && typeof p.text === "string") partes.push(p.text);
+  } else {
+    if (corpo.status !== "completed") { console.error(`[recibo-ler] gemini status ${corpo.status}`); return null; }
+    for (const s of corpo.steps || []) {
+      if (s && s.type === "model_output") for (const c of s.content || []) if (c && c.type === "text" && typeof c.text === "string") partes.push(c.text);
+    }
+    // t-recibo: a documentação também mostra a saída em outputs[] (texto direto ou em content[]).
+    if (!partes.length) {
+      for (const o of corpo.outputs || []) {
+        if (o && typeof o.text === "string") partes.push(o.text);
+        else if (o) for (const c of o.content || []) if (c && typeof c.text === "string") partes.push(c.text);
+      }
+    }
   }
-  return partes.length ? partes.join("") : null;
+  if (!partes.length) {
+    // Só os nomes dos campos (nunca a imagem nem a chave): é o que permite ajustar o leitor ao formato real.
+    console.error(`[recibo-ler] gemini: 200 sem texto; formato=${generate ? "generate" : "interactions"} chaves=${Object.keys(corpo).join(",")} steps[0]=${Object.keys(corpo.steps?.[0] || {}).join(",")} outputs[0]=${Object.keys(corpo.outputs?.[0] || {}).join(",")}`);
+    return null;
+  }
+  return partes.join("");
 }
 
 const txt = (x: unknown, max = 200): string | null => {
