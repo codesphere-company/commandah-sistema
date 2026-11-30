@@ -24,6 +24,10 @@ const PROMPT = [
   "(ex.: 1234.56). Data no formato AAAA-MM-DD. Em cada item, 'valor' é o total da linha e 'unitario' é o preço",
   "unitário, só se estiver escrito. 'qtd' é a quantidade escrita; 'unidade' como está escrita (kg, un, cx...).",
   "documento = CNPJ ou CPF do emitente/vendedor como escrito. chave = chave de acesso de 44 dígitos, se houver.",
+  "emitente = QUEM VENDEU. Em pedido de venda, orçamento ou recibo, os campos 'Razão Social', 'Fantasia', 'Cliente',",
+  "'Destinatário' ou 'Comprador' costumam ser de QUEM COMPROU (o próprio bar): nunca use esses dados como emitente.",
+  "Se o nome de quem vendeu não estiver escrito, emitente.nome = null. Uma chave Pix com CNPJ/CPF impressa no",
+  "comprovante é de quem vendeu: use em documento quando não houver outro documento do vendedor.",
   "tipo: 'nfce' para cupom fiscal eletrônico de consumidor (NFC-e, com QR code), 'nfe' para DANFE de nota fiscal",
   "eletrônica de mercadoria (modelo 55), 'recibo' para recibo/nota comum sem valor fiscal, 'outro' se não for",
   "comprovante de compra.",
@@ -61,7 +65,16 @@ export type LeituraFoto = {
 
 // Chama a API. Devolve o texto gerado ou null (HTTP de erro, 429 de cota, status diferente de completed,
 // sem saída). Não guarda nada: store:false pede ao Google para não guardar a interação para consulta depois.
-export async function chamarGemini(base64: string, mime: string): Promise<string | null> {
+// t-recibo-comprador (30/11/2026): a primeira foto real (pedido de venda) veio com o clube como fornecedor, porque o
+// papel só trazia a "Razão Social" do comprador. O prompt ganha o nome do comprador e semComprador() limpa o resto.
+export type Comprador = { nomes: string[]; cnpj: string | null };
+function promptCom(c?: Comprador): string {
+  if (!c || (!c.nomes.length && !c.cnpj)) return PROMPT;
+  const quem = [c.nomes.map((n) => `"${n}"`).join(" / "), c.cnpj ? `CNPJ ${c.cnpj}` : ""].filter(Boolean).join(", ");
+  return `${PROMPT} O comprador desta compra é ${quem}: ele NUNCA é o emitente.`;
+}
+export async function chamarGemini(base64: string, mime: string, comprador?: Comprador): Promise<string | null> {
+  const prompt = promptCom(comprador);
   const chave = Deno.env.get("GEMINI_API_KEY") || "";
   const modelo = Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite";
   const base = (Deno.env.get("GEMINI_API_URL") || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
@@ -74,7 +87,7 @@ export async function chamarGemini(base64: string, mime: string): Promise<string
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
       body: JSON.stringify({
-        contents: [{ parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: PROMPT }] }],
+        contents: [{ parts: [{ inline_data: { mime_type: mime, data: base64 } }, { text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", responseJsonSchema: ESQUEMA },
       }),
       signal: AbortSignal.timeout(PRAZO_MS),
@@ -84,7 +97,7 @@ export async function chamarGemini(base64: string, mime: string): Promise<string
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave, "Api-Revision": revisao },
       body: JSON.stringify({
         model: modelo,
-        input: [{ type: "text", text: PROMPT }, { type: "image", data: base64, mime_type: mime }],
+        input: [{ type: "text", text: prompt }, { type: "image", data: base64, mime_type: mime }],
         response_format: { type: "text", mime_type: "application/json", schema: ESQUEMA },
         store: false,
       }),
@@ -165,4 +178,17 @@ export function normalizar(texto: string): LeituraFoto | null {
   // JSON vazio ("{}" ou só nulos): nada lido = falha ("Não consegui ler. Preencha à mão.").
   if (!tipoLido && !itens.length && !r.emitente.nome && r.total == null) return null;
   return r;
+}
+
+// t-recibo-comprador: se a IA ainda devolver o próprio estabelecimento como emitente (mesmo CNPJ, ou o nome igual /
+// contido no nome do estabelecimento), o fornecedor volta vazio para a dona escolher. Comparação sem acento e sem
+// pontuação; nomes com menos de 5 letras não contam (evita casar "BAR" com qualquer coisa).
+const chaveNome = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function semComprador(r: LeituraFoto, c?: Comprador): LeituraFoto {
+  if (!c) return r;
+  const doc = r.emitente.documento, nome = r.emitente.nome ? chaveNome(r.emitente.nome) : "";
+  const mesmoDoc = !!doc && !!c.cnpj && doc === c.cnpj;
+  const mesmoNome = nome.length >= 5 && c.nomes.map(chaveNome).some((n) => n.length >= 5 && (n === nome || n.includes(nome) || nome.includes(n)));
+  if (!mesmoDoc && !mesmoNome) return r;
+  return { ...r, emitente: { nome: null, documento: mesmoDoc ? null : doc } };
 }
