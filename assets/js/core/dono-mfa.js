@@ -39,6 +39,7 @@ async function donoVerificar(factorId, code){
 // Depois da senha (ou ao reabrir com sessão só de senha): pede o código. true = sessão virou aal2.
 // opts.semSair (liberação do caixa pelo dono, 13/11): Cancelar só fecha a janela e NÃO encerra a sessão do aparelho;
 // quem chamou restaura a sessão anterior. Sem a opção (entrada normal) Cancelar continua saindo da conta.
+// opts.texto (escritório contábil, t-escritorio): troca o texto da conta do dono; sem ele, nada muda.
 function pedirCodigoDoDono(opts){
   const semSair = !!(opts && opts.semSair);
   return new Promise(async (resolve)=>{
@@ -46,7 +47,7 @@ function pedirCodigoDoDono(opts){
     try{ const { data } = await supabaseClient.auth.mfa.listFactors(); fator = data && data.totp && data.totp[0]; }catch(e){}
     if(!fator){ resolve(false); return; }
     donoCamada(`<h1>Código de verificação</h1>
-      <p class="sub">A conta do dono tem verificação em duas etapas. Abra o aplicativo autenticador no celular e digite o código de 6 números.</p>
+      <p class="sub">${opts && opts.texto ? h(opts.texto) : 'A conta do dono tem verificação em duas etapas. Abra o aplicativo autenticador no celular e digite o código de 6 números.'}</p>
       <div class="field" style="text-align:left"><label for="donoCodigoInput">Código</label><input id="donoCodigoInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div>
       <p id="donoCodigoErro" class="dono-erro" role="alert"></p>
       <button type="button" class="btn btn-primary btn-block" id="donoCodigoOk">Entrar</button>

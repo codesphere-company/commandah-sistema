@@ -51,6 +51,8 @@ async function boot(){
   }
   if(bootRetryTimer!==null) hideBootNetworkError();
   if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Escritório contábil (t-escritorio, 30/11): ?escritorio abre a página do escritório e nunca chega ao PIN.
+  if(typeof escritorioQuerAbrir==='function' && escritorioQuerAbrir()){ abrirEscritorio(); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if(session){
     // Auditoria 11/11, item 3: sessão só de senha de um dono com duas etapas ligada pede o código ao reabrir.

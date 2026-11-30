@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-escritorio-contabilidade', data:'30/11/2026', itens:[
+    { titulo:'Escritório de contabilidade: acesso só de leitura',
+      texto:'Na tela do PIN, só com a conta dona, o botão "Escritório de contabilidade" gera um código de uso único (vale 7 dias) para você mandar ao escritório. Com ele o escritório abre commandah.com.br/?escritorio, cria a conta e passa a ver o dia a dia, compras, contas, saídas do caixa, vendas, funcionários e a Conferência do estabelecimento. Ele só lê, nunca altera. No mesmo botão você vê os escritórios ligados e pode remover o acesso a qualquer hora.',
+      onde:'Tela do PIN › Escritório de contabilidade (conta dona)' },
+  ] },
   { id:'2026-11-29-ler-recibo', data:'29/11/2026', itens:[
     { titulo:'Ler recibo: a foto preenche a compra sem nota',
       texto:'Em "Compra sem nota" há o botão "Ler recibo": tire a foto do recibo ou do cupom e o sistema preenche fornecedor, data, itens, quantidades e valores. Se o cupom tiver QR Code, ele é lido também. Confira tudo antes de salvar: a leitura pode errar e nada é gravado antes de você tocar em Salvar. Há um limite de leituras por dia.',
