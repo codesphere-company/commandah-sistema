@@ -23,6 +23,7 @@ function requiredInsumosForItems(items){
 function canFulfillItems(items){
   return Object.entries(requiredInsumosForItems(items)).every(([id,qty])=>{
     const ins=state.insumos.find(x=>x.id===id);
+    if(ins && ins.vendeSemEstoque) return true; // t-estoque: produto controlado vende mesmo sem estoque (fica negativo)
     return ins && Number(ins.stock)>=qty-1e-9;
   });
 }
