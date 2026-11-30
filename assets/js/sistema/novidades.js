@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-separar-sabores', data:'30/11/2026', itens:[
+    { titulo:'Separar sabores em produtos',
+      texto:'Produto com tamanhos e pergunta de sabor (ex.: FANTA) tem o botão "Separar sabores" na lista de Produtos: cria um produto por sabor (FANTA LARANJA, FANTA UVA...) só com os tamanhos marcados, copia preço e cadastro e apaga o original. Depois ligue o estoque e o código de barras em cada tamanho.',
+      onde:'Produtos › selecionar o produto › Separar sabores', perms:['produtos'] },
+  ] },
   { id:'2026-11-30-estoque-tamanho', data:'30/11/2026', itens:[
     { titulo:'Estoque por tamanho',
       texto:'Produto com tamanhos (refrigerante lata, 600 ml, 2 L...) agora controla o estoque de cada tamanho. No cadastro, aba Tamanhos, escolha o tamanho e ligue "Controlar estoque deste tamanho". Para sabores, cadastre um produto por sabor (Fanta Laranja, Fanta Uva), cada um com os tamanhos dentro.',
