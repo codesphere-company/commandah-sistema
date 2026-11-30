@@ -1722,3 +1722,13 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .maq-parcela{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--c-text-2)}
 .maq-parcela span{min-width:26px}
 .maq-form .maq-parcela input{width:100%;min-width:0}
+/* t-maq (30/11): escolha da maquininha e das parcelas no pagamento do caixa (vendas/pagamento.js). */
+.pay-maq{display:grid;gap:6px;margin-top:10px;padding:8px 10px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface-2)}
+.pay-maq[hidden]{display:none}
+.pay-maq-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pay-maq-rotulo{font-size:var(--fs-sm);font-weight:600;color:var(--c-text-2);min-width:84px}
+.pay-maq-btn,.pay-parc-btn{min-height:40px;padding:6px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-md);font-weight:600;cursor:pointer}
+.pay-maq-btn:hover,.pay-parc-btn:hover{border-color:var(--c-primary)}
+.pay-maq-btn.active,.pay-parc-btn.active{background:var(--c-primary-soft);border:2px solid var(--c-primary);color:var(--c-primary-text)}
+.pay-maq-btn:focus-visible,.pay-parc-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
+.pay-maq-parte{color:var(--c-text-3);font-size:var(--fs-xs);margin-left:4px}
