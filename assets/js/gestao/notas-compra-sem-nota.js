@@ -102,9 +102,9 @@ function compraSemNotaHtml(){
           <span class="csn-total">Total <b class="mono" id="csnTotal">${fmt(csnTotal())}</b></span></div>
       </section>
       <section class="csn-bloco"><h3>Foto do recibo (opcional)</h3>
-        <p class="sub">Tem o cupom ou o recibo à mão? Tire a foto e toque em Ler recibo: o que for lido entra no formulário para você conferir. Nada é salvo antes de você tocar em Salvar.</p>
+        <p class="sub">Tem o cupom ou o recibo à mão? Toque em Ler recibo e escolha a foto ou o PDF: o que for lido entra no formulário para você conferir. Nada é salvo antes de você tocar em Salvar.</p>
         ${C.aviso ? `<p class="csn-aviso" role="status">${h(C.aviso)}</p>` : ''}
-        <div class="csn-recibo"><label class="op-btn csn-foto"><input type="file" id="csnLer" accept="image/*" capture="environment" hidden onchange="csnLerRecibo(this)">Ler recibo</label><label class="op-btn csn-foto"><input type="file" id="csnFoto" accept="image/*" capture="environment" hidden onchange="csnEscolherFoto(this)">${C.recibo || C.temReciboAntigo ? 'Trocar a foto' : 'Tirar ou escolher a foto'}</label>${recibo}</div>
+        <div class="csn-recibo"><label class="op-btn csn-foto"><input type="file" id="csnLer" accept="image/*,application/pdf" hidden onchange="csnLerRecibo(this)">Ler recibo</label><label class="op-btn csn-foto"><input type="file" id="csnFoto" accept="image/*" capture="environment" hidden onchange="csnEscolherFoto(this)">${C.recibo || C.temReciboAntigo ? 'Trocar a foto' : 'Tirar ou escolher a foto'}</label>${recibo}</div>
       </section>
       <div class="ncn-acoes"><button type="button" class="btn btn-primary hub-acao" id="csnSalvar" onclick="compraSemNotaSalvar()">${C.chave ? 'Salvar correção' : 'Salvar e conferir'}</button></div>
     </div>`;
@@ -226,9 +226,12 @@ function csnAviso(txt){ compraSemNota.aviso = txt || ''; }
 
 const csnLerRecibo = singleFlight('csnLerRecibo', async function(input){
   const f = input && input.files && input.files[0]; if(!f) return;
-  if(!/^image\//.test(f.type)){ toast('Escolha uma foto (imagem).'); input.value=''; return; }
+  // 30/11 (pedido do dono): PDF também. O PDF vai inteiro para a leitura e não vira a foto anexada.
+  const pdf = f.type==='application/pdf' || /\.pdf$/i.test(f.name||'');
+  if(!pdf && !/^image\//.test(f.type)){ toast('Escolha uma foto ou um PDF.'); input.value=''; return; }
   const C = compraSemNota; if(!C) return;
   csnAviso('');
+  if(pdf) return csnLerReciboPdf(input, f, C);
   let anexo;
   try { anexo = await csnReduzirFoto(f); } catch(e){ toast('Não foi possível usar esta foto. Tente outra.', 'error'); input.value=''; return; }
   // A foto fica anexada de qualquer jeito (se a leitura falhar, a pessoa preenche olhando para ela).
@@ -256,6 +259,27 @@ const csnLerRecibo = singleFlight('csnLerRecibo', async function(input){
   if(C.aviso) toast(C.aviso);
 });
 
+const CSN_PDF_MAX = 6*1024*1024;
+async function csnLerReciboPdf(input, f, C){
+  if(f.size > CSN_PDF_MAX){ toast('PDF grande demais (máximo 6 MB).'); input.value=''; return; }
+  let url;
+  try {
+    url = await new Promise((ok, falha)=>{ const l = new FileReader(); l.onerror = ()=>falha(new Error('leitura')); l.onload = ()=>ok(String(l.result||'')); l.readAsDataURL(f); });
+  } catch(e){ toast('Não foi possível abrir este PDF.', 'error'); input.value=''; return; }
+  url = url.replace(/^data:[^;,]*;base64,/, 'data:application/pdf;base64,');
+  toast('Lendo o PDF...');
+  const resp = await csnChamarRecibo({ acao:'foto', imagem:url });
+  input.value = '';
+  if(compraSemNota !== C) return;
+  if(resp.erro==='permissao') csnAviso('Seu perfil não pode ler recibo.');
+  else if(resp.erro==='sessao') csnAviso('Entre de novo e tente outra vez.');
+  else if(resp.r && resp.r.erro==='limite') csnAviso('Acabaram as leituras de hoje. Preencha à mão.');
+  else if(resp.erro || !resp.r || resp.r.erro) csnAviso(CSN_AVISO_NAO_LEU);
+  else await csnAplicarLeitura({ ...resp.r, pdf:true });
+  notasCompraDesenhar();
+  if(C.aviso) toast(C.aviso);
+}
+
 // Preenche o formulário com o que foi lido. Campo não lido fica como está (vazio), exceto item sem quantidade, que
 // entra com 1 e selo "confira". Antes de trocar o que a pessoa já digitou, pergunta.
 async function csnAplicarLeitura(r){
@@ -277,7 +301,7 @@ async function csnAplicarLeitura(r){
   if(!itens.length && !nomeEm && !doc && !numero && !data){ csnAviso(CSN_AVISO_NAO_LEU); return; }
   if(csnTemDigitado()){
     const sim = await confirmarAcao('Substituir o que você já preencheu?', { message:'O que for lido do recibo substitui o que está no formulário.', confirmLabel:'Substituir', cancelLabel:'Manter o meu', danger:false });
-    if(!sim){ csnAviso('Mantive o que você preencheu. A foto continua anexada.'); return; }
+    if(!sim){ csnAviso(r.pdf ? 'Mantive o que você preencheu.' : 'Mantive o que você preencheu. A foto continua anexada.'); return; }
   }
   C.origem = {};
   if(nomeEm || doc){

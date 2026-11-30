@@ -17,7 +17,7 @@ const PRAZO_MS = 30000;
 const TIPOS = new Set(["nfce", "nfe", "recibo", "outro"]);
 
 const PROMPT = [
-  "Você lê fotos de comprovantes de compra de um bar/lanchonete no Brasil (cupom fiscal NFC-e, DANFE de NF-e,",
+  "Você lê fotos ou PDFs de comprovantes de compra de um bar/lanchonete no Brasil (cupom fiscal NFC-e, DANFE de NF-e,",
   "recibo comum ou escrito à mão). Extraia os dados no esquema JSON pedido.",
   "Regras: leia só o que está escrito na imagem; não invente nem deduza. Campo que não der para ler com",
   "segurança fica null (ou de fora). Valores em reais com ponto decimal, sem R$ e sem separador de milhar",
@@ -80,7 +80,8 @@ export async function chamarGemini(base64: string, mime: string, comprador?: Com
   const base = (Deno.env.get("GEMINI_API_URL") || "https://generativelanguage.googleapis.com").replace(/\/+$/, "");
   // t-recibo: GEMINI_FORMATO=generate troca para models/{modelo}:generateContent (formato estável, caso a Interactions
   // API mude); GEMINI_API_REVISION muda o Api-Revision sem novo deploy. O padrão continua a Interactions.
-  const generate = (Deno.env.get("GEMINI_FORMATO") || "") === "generate";
+  // 30/11: PDF vai sempre pelo generateContent (inline_data application/pdf, formato documentado e estável).
+  const generate = (Deno.env.get("GEMINI_FORMATO") || "") === "generate" || mime === "application/pdf";
   const revisao = Deno.env.get("GEMINI_API_REVISION") || REVISAO;
   const res = generate
     ? await fetch(`${base}/v1beta/models/${modelo}:generateContent`, {
