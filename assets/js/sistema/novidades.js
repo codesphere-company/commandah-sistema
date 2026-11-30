@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-29-ler-recibo', data:'29/11/2026', itens:[
+    { titulo:'Ler recibo: a foto preenche a compra sem nota',
+      texto:'Em "Compra sem nota" há o botão "Ler recibo": tire a foto do recibo ou do cupom e o sistema preenche fornecedor, data, itens, quantidades e valores. Se o cupom tiver QR Code, ele é lido também. Confira tudo antes de salvar: a leitura pode errar e nada é gravado antes de você tocar em Salvar. Há um limite de leituras por dia.',
+      onde:'Produtos › Estoque e Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
+  ] },
   { id:'2026-11-29-taxa-maquininha', data:'29/11/2026', itens:[
     { titulo:'Taxa da maquininha em cada forma de pagamento',
       texto:'Em Formas de Pagamento, cada forma de cartão e Pix da maquininha ganha taxa (%) e prazo para o dinheiro cair. Cada venda guarda a taxa da hora, então mudar a taxa depois não mexe no passado. A Conferência mostra taxa, líquido e dia previsto, e o DRE ganha a linha "(-) Taxas de cartão".',
