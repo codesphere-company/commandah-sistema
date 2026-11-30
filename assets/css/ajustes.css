@@ -1732,3 +1732,11 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .pay-maq-btn.active,.pay-parc-btn.active{background:var(--c-primary-soft);border:2px solid var(--c-primary);color:var(--c-primary-text)}
 .pay-maq-btn:focus-visible,.pay-parc-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
 .pay-maq-parte{color:var(--c-text-3);font-size:var(--fs-xs);margin-left:4px}
+/* t-maq (30/11): escolha da maquininha e das parcelas no app do garçom (operacao/garcom.js), no padrão dos botões de forma. */
+.gc-maq{margin-top:14px}
+.gc-maq[hidden]{display:none}
+.gc-maq .np-label{display:block;margin:10px 0 6px}
+.gc-maq-linha{display:flex;flex-wrap:wrap;gap:8px}
+.gc-maq-btn,.gc-parc-btn{flex:1 1 calc(33% - 8px);min-width:84px;min-height:48px;padding:6px 10px;border:2px solid var(--c-border);border-radius:10px;background:var(--c-surface);color:var(--c-text);font:inherit;font-weight:700;font-size:var(--fs-md);overflow-wrap:anywhere}
+.gc-maq-btn.active,.gc-parc-btn.active{border-color:var(--gc-green);background:color-mix(in srgb,var(--gc-green) 12%,var(--c-surface))}
+.gc-maq-btn:focus-visible,.gc-parc-btn:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}

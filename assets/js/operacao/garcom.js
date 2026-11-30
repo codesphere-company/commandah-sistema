@@ -341,6 +341,7 @@ function gcRenderCharge(){
       ${total<=TOLERANCIA_CENTAVO ? '<p class="sub" style="margin-top:12px">Nada a cobrar: confirme para fechar a comanda.</p>' : `
       <label class="np-label" style="display:block;margin:16px 0 8px">Forma de pagamento</label>
       <div class="gc-pay-grid">${methods.map(m=>`<button type="button" class="gc-pay-btn${gcFlow.payMethod===m.method?' active':''}" data-method="${h(m.method)}" onclick="gcSelectPay(${jsArg(m.method)})"><span class="gc-pay-icon">${m.icon}</span><span>${h(m.label)}</span></button>`).join('')}</div>
+      <div id="gcMaqBox" class="gc-maq" hidden></div>
       <div id="gcCashBox" class="np-section" ${gcEhDinheiro(gcFlow.payMethod)?'':'hidden'}>
         <label class="np-label">Valor recebido (vazio = valor exato)</label>
         <input id="gcCashReceived" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${total.toFixed(2)}" oninput="gcUpdateChange()">
@@ -352,9 +353,36 @@ function gcRenderCharge(){
     </div>
     <div class="gc-footer"><button class="gc-btn-back" onclick="gcBackFromCharge()"><span class="b-ic" aria-hidden="true">${ICN.chevLeft}</span> Voltar</button><button class="gc-btn-review" id="gcConfirmPayBtn" onclick="gcConfirmCharge()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Confirmar pagamento</button></div>`;
   if(gcChargeDraft && gcChargeDraft.items.some(i=>i.sent)) document.getElementById('gcChargePending').hidden = false;
+  gcRenderMaqBox();
 }
+// t-maq (30/11): maquininha (e parcelas no crédito) escolhida no mesmo passo da forma. Com uma só, já vem marcada.
+// gcFlow.maquininhaId/parcelas valem só para a forma escolhida: trocar de forma limpa.
+function gcLimparMaquininha(){
+  const lista = gcFlow.payMethod ? maquininhasDoMetodo(gcFlow.payMethod) : [];
+  gcFlow.maquininhaId = lista.length===1 ? lista[0].id : null;
+  gcFlow.parcelas = lista.length===1 ? (opcoesDeParcelas(lista[0])[0]||1) : 1;
+}
+function gcRenderMaqBox(){
+  const box = document.getElementById('gcMaqBox'); if(!box) return;
+  const method = gcFlow.payMethod;
+  const lista = method ? maquininhasDoMetodo(method) : [];
+  if(!lista.length){ box.hidden = true; box.innerHTML = ''; return; }
+  const sel = lista.find(m=>m.id===gcFlow.maquininhaId);
+  const ops = sel && blocoDoMetodo(method)==='credito' ? opcoesDeParcelas(sel) : [];
+  box.hidden = false;
+  box.innerHTML = `<label class="np-label">Maquininha</label><div class="gc-maq-linha">${lista.map(m=>`<button type="button" class="gc-maq-btn${sel&&sel.id===m.id?' active':''}" data-maq="${h(m.id)}" aria-pressed="${!!(sel&&sel.id===m.id)}" onclick="gcSelectMaq(${jsArg(m.id)})">${h(m.nome)}</button>`).join('')}</div>`
+    + (ops.length ? `<label class="np-label">Parcelas</label><div class="gc-maq-linha">${ops.map(n=>`<button type="button" class="gc-parc-btn${gcFlow.parcelas===n?' active':''}" data-parc="${n}" aria-pressed="${gcFlow.parcelas===n}" onclick="gcSelectParc(${n})">${n===1?'À vista':n+'x'}</button>`).join('')}</div>` : '');
+}
+function gcSelectMaq(id){
+  const m = maquininhasDoMetodo(gcFlow.payMethod).find(x=>x.id===id); if(!m) return;
+  gcFlow.maquininhaId = id; gcFlow.parcelas = opcoesDeParcelas(m)[0]||1;
+  gcRenderMaqBox();
+}
+function gcSelectParc(n){ if(gcFlow.maquininhaId){ gcFlow.parcelas = n; gcRenderMaqBox(); } }
 function gcSelectPay(method){
+  if(gcFlow.payMethod!==method || !gcFlow.maquininhaId){ gcFlow.payMethod = method; gcLimparMaquininha(); }
   gcFlow.payMethod = method;
+  gcRenderMaqBox();
   document.querySelectorAll('.gc-pay-btn').forEach(b=>b.classList.toggle('active', b.dataset.method===method));
   document.getElementById('gcCashBox').hidden = !gcEhDinheiro(method);
   document.getElementById('gcCardHint').hidden = !gcEhCartao(method);  if(gcEhDinheiro(method)) setTimeout(()=>document.getElementById('gcCashReceived')?.focus(), 0);
@@ -408,6 +436,12 @@ async function gcConfirmCharge(){
 // Pagamento único do valor cheio; no dinheiro guarda recebido e troco (vazio = valor exato).
 function gcBuildPayment(method, total){
   const pay = { method, amount: total };
+  // t-maq: com maquininha ativa para o tipo, a escolha é obrigatória; o retrato completo sai em comDadosDaForma
+  if(precisaMaquininha(method)){
+    const r = retratoMaquininha(method, gcFlow.maquininhaId, gcFlow.parcelas||1);
+    if(!r){ toast('Escolha a maquininha.'); return null; }
+    pay.maquininhaId = r.maquininhaId; pay.maquininhaNome = r.maquininhaNome; pay.parcelas = r.parcelas;
+  }
   if(gcEhDinheiro(method)){
     const raw = document.getElementById('gcCashReceived')?.value||'';
     const received = raw==='' ? total : arredondaCentavos(parseFloat(raw)||0);
