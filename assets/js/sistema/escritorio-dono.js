@@ -68,6 +68,14 @@ const escDonoRemover = singleFlight('escDonoRemover', async function(id, nome){
 
 async function escDonoCopiar(codigo){
   const t = 'Abra commandah.com.br/?escritorio e use o código '+codigo+'.';
-  try{ await navigator.clipboard.writeText(t); toast('Texto copiado.'); }
-  catch(e){ toast('Não foi possível copiar. Selecione o texto e copie.', 'erro'); }
+  let ok = false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); ok = true; } }catch(e){}
+  if(!ok){
+    // Sem a API de área de transferência (http, navegador antigo): seleciona num campo e usa o comando antigo.
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly',''); ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta); ta.select();
+    try{ ok = !!document.execCommand('copy'); }catch(e){}
+    ta.remove();
+  }
+  if(ok) toast('Texto copiado.'); else toast('Não foi possível copiar. Selecione o texto e copie.', 'erro');
 }

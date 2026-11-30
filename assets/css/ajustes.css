@@ -1699,6 +1699,7 @@ body.esc-aberto{overflow:hidden}
 @media (max-width:560px){.esc-centro{padding:16px 12px}.esc-caixa{padding:22px 18px}.esc-painel{padding:16px 12px 40px}.esc-linha-campo input{max-width:none}.esc-linha-campo .btn{flex:1 1 100%}}
 /* Escritório contábil, etapa 2 (30/11): lado do dono na tela do PIN. A confirmação comum (z 400) ficaria atrás da camada do dono (z 1000). */
 body:has(#donoMfaCamada) .confirm-backdrop{z-index:1100}
+body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .esc-dono-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--c-border)}
 .esc-dono-item .sub{font-size:var(--fs-sm)}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
