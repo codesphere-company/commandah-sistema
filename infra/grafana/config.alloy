@@ -1,0 +1,84 @@
+// Commandah — agente Grafana Alloy na VPS do WhatsApp (t-controle-saude, 30/11/2026).
+// Coleta a cada 60 s: VPS (CPU, memória, disco, rede), contêineres do Evolution, estado da instância do WhatsApp,
+// Supabase (endpoint de métricas do projeto) e Cloudflare (zona commandah.com.br), e manda para o Grafana Cloud.
+// As chaves ficam só em /opt/commandah-alloy/.env (root, chmod 600), lidas por sys.env(); nada de chave neste arquivo.
+// Instalação e conferência: infra/grafana/README.md.
+
+logging {
+  level = "warn"
+}
+
+// ---------- destino: Grafana Cloud (token só de escrita de métricas) ----------
+prometheus.remote_write "gcloud" {
+  endpoint {
+    url = sys.env("GCLOUD_PROM_URL")
+    basic_auth {
+      username = sys.env("GCLOUD_PROM_USER")
+      password = sys.env("GCLOUD_TOKEN")
+    }
+  }
+}
+
+// ---------- VPS ----------
+prometheus.exporter.unix "vps" {
+  disable_collectors = ["mdadm", "nfs", "nfsd", "zfs", "xfs", "infiniband", "bcache", "btrfs"]
+}
+prometheus.scrape "vps" {
+  targets         = prometheus.exporter.unix.vps.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.gcloud.receiver]
+}
+
+// ---------- contêineres (evolution, caddy, postgres, redis) ----------
+prometheus.exporter.cadvisor "docker" {
+  docker_host      = "unix:///var/run/docker.sock"
+  storage_duration = "5m"
+  docker_only      = true
+}
+prometheus.scrape "docker" {
+  targets         = prometheus.exporter.cadvisor.docker.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.gcloud.receiver]
+}
+
+// ---------- WhatsApp: estado da instância na Evolution ----------
+// /instance/connectionState/<instância> devolve {"instance":{"state":"open"}} quando conectada.
+// probe_success = 1 só se a resposta tiver "open" (o alerta usa isso).
+prometheus.exporter.blackbox "evolution" {
+  config = "{ modules: { whatsapp: { prober: http, timeout: 10s, http: { headers: { apikey: '" + sys.env("EVOLUTION_KEY") + "' }, fail_if_body_not_matches_regexp: ['\"state\"\s*:\s*\"open\"'] } } } }"
+  target {
+    name    = "whatsapp"
+    address = sys.env("EVOLUTION_URL") + "/instance/connectionState/" + sys.env("EVOLUTION_INSTANCE")
+    module  = "whatsapp"
+  }
+}
+prometheus.scrape "evolution" {
+  targets         = prometheus.exporter.blackbox.evolution.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.gcloud.receiver]
+}
+
+// ---------- Supabase: endpoint de métricas do projeto (CPU, memória, disco, IO, conexões) ----------
+prometheus.scrape "supabase" {
+  targets         = [{"__address__" = sys.env("SUPABASE_REF") + ".supabase.co"}]
+  scheme          = "https"
+  metrics_path    = "/customer/v1/privileged/metrics"
+  scrape_interval = "60s"
+  scrape_timeout  = "30s"
+  basic_auth {
+    username = "service_role"
+    password = sys.env("SUPABASE_SECRET")
+  }
+  forward_to = [prometheus.remote_write.gcloud.receiver]
+}
+
+// ---------- Cloudflare: requisições, banda e erros da zona (token só "Analytics Read") ----------
+prometheus.exporter.cloudflare "cf" {
+  api_token = sys.env("CF_API_TOKEN")
+  zones     = [sys.env("CF_ZONE")]
+}
+prometheus.scrape "cloudflare" {
+  targets         = prometheus.exporter.cloudflare.cf.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.gcloud.receiver]
+}

@@ -1,5 +1,9 @@
 # Coletor da VPS (Centro de controle, etapa 4)
 
+> **Substituído pelo Grafana Alloy (30/11, t-controle-saude):** ver `infra/grafana/README.md`. Depois que o Alloy estiver
+> mandando, desligue este coletor: `crontab -e` no root e apague a linha de `/opt/commandah-coletor/coletor.sh`
+> (a pasta pode ficar). As tabelas `plataforma_vps`/`plataforma_uso_diario` e a função `vps_sinal` ficam até uma limpeza futura.
+
 Manda a cada 5 min o uso da VPS do WhatsApp (CPU, memória, disco, os 4 serviços do Evolution) para o Centro de
 controle (`commandah.com.br/?controle`, bloco Servidores). Desenho: `docs/superpowers/specs/2026-11-28-centro-controle-etapa4-design.md`.
 
