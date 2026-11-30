@@ -17,7 +17,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 import { consultarSefaz, urlSefazValida } from "./sefaz.ts";
-import { chamarGemini, normalizar } from "./gemini.ts";
+import { chamarGemini, type Comprador, normalizar, semComprador } from "./gemini.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -90,6 +90,27 @@ function imagemValida(x: unknown): { base64: string; mime: string } | null {
   return { base64: b64, mime: m[1] };
 }
 
+// t-recibo-comprador (30/11/2026): nome e CNPJ do próprio estabelecimento, para a IA nunca pôr o comprador como
+// fornecedor. Nome do cadastro (tenant_owners) e o nome da casa em Configurações; CNPJ das notas de compra.
+async function compradorDo(tenant: string): Promise<Comprador> {
+  const nomes: string[] = [];
+  let cnpj: string | null = null;
+  try {
+    const [o, s, n] = await Promise.all([
+      admin.from("tenant_owners").select("business_name").eq("tenant_id", tenant).maybeSingle(),
+      admin.from("app_data").select("value").eq("tenant_id", tenant).eq("key", "cantina2:settings").maybeSingle(),
+      admin.from("notas_entrada_config").select("cnpj").eq("tenant_id", tenant).maybeSingle(),
+    ]);
+    for (const x of [o.data?.business_name, (s.data?.value as Record<string, unknown> | null)?.clubName]) {
+      const t = typeof x === "string" ? x.trim() : "";
+      if (t && !nomes.includes(t)) nomes.push(t.slice(0, 120));
+    }
+    const c = typeof n.data?.cnpj === "string" ? n.data.cnpj.replace(/\D/g, "") : "";
+    cnpj = c.length === 14 ? c : null;
+  } catch (e) { console.error("[recibo-ler] comprador:", String(e).slice(0, 200)); }
+  return { nomes, cnpj };
+}
+
 async function lerFoto(q: Quem, imagem: unknown) {
   const img = imagemValida(imagem);
   if (!img) return json({ erro: "imagem_invalida" });
@@ -98,10 +119,11 @@ async function lerFoto(q: Quem, imagem: unknown) {
   const { data: cabe, error } = await admin.rpc("recibo_leitura_contar", { p_tenant: q.tenantId, p_limite: limiteDia() });
   if (error) throw error;
   if (cabe !== true) return json({ erro: "limite" });
+  const comprador = await compradorDo(q.tenantId);
   let texto: string | null = null;
-  try { texto = await chamarGemini(img.base64, img.mime); } catch (e) { console.error("[recibo-ler] gemini:", String(e).slice(0, 200)); }
+  try { texto = await chamarGemini(img.base64, img.mime, comprador); } catch (e) { console.error("[recibo-ler] gemini:", String(e).slice(0, 200)); }
   const lida = texto ? normalizar(texto) : null;
-  return json(lida || { erro: "falha" });
+  return json(lida ? semComprador(lida, comprador) : { erro: "falha" });
 }
 
 Deno.serve(comCors(async (req) => {
