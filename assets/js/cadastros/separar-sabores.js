@@ -72,7 +72,7 @@ const sepConfirmar = singleFlight('sepConfirmar', async function(){
     c.id = uid(); c.name = p.name+' '+s; c.code = ''; c.pdvCode = nextPdvCode(); delete c.barcode;
     c.sizes = {};
     Object.keys(p.sizes||{}).forEach(id=>{
-      if(!(sepSabores.marca[s]||{})[id]) return;
+      if(!(sepSabores.marca[s]||{})[id] || (p.sizes[id]&&p.sizes[id].active===false)) return; // só tamanho ligado
       const sz = JSON.parse(JSON.stringify(p.sizes[id]));
       sz.groups = (sz.groups||[]).filter(r=>!gruposSabor.has(r.groupId));
       if(typeof tamanhoControlado==='function' && tamanhoControlado(p, id)) sz.recipe = []; // não divide o estoque do original
