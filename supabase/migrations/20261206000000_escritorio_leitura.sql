@@ -117,35 +117,48 @@ as $function$
 $function$;
 revoke all on function public._escritorio_metodo(text) from public, anon, authenticated, service_role;
 
--- listaDeFormas (core/formas.js) como mapa {method: {nome, tipo}}: as formas iniciais mais
--- `cantina2:paymentMethods`. Item com method substitui o inicial; item antigo só com nome
--- vira 'outro:Nome' do tipo outros.
+-- listaDeFormas + formaPorMetodo (core/formas.js) com o objeto inteiro de cada forma, como o
+-- site monta: a primeira entrada com aquele method (inicial, item com method ou item antigo
+-- só com nome → 'outro:Nome', tipo outros, confere ninguem) recebe por cima, na ordem, os
+-- campos dos itens com o mesmo method que vêm depois (o "..." do site). Mapa {method: forma}.
+-- Revisão final: mapa único das telas do escritório (Dia a dia, Vendas, Conferência).
 create or replace function public._escritorio_formas(p_tenant text)
 returns jsonb
 language sql
 stable
 set search_path to ''
 as $function$
-  with ini(method, nome, tipo) as (values
-    ('dinheiro', 'Dinheiro', 'dinheiro'), ('credito', 'Crédito', 'credito'), ('debito', 'Débito', 'debito'),
-    ('pix', 'Pix', 'pix'), ('vale', 'Vale', 'vale_refeicao'), ('fiado', 'Fiado', 'fiado')),
+  with ini(ord, obj) as (values
+    (-6, '{"method":"dinheiro","nome":"Dinheiro","tipo":"dinheiro","naVenda":true,"noFiado":true,"confere":"operador"}'::jsonb),
+    (-5, '{"method":"credito","nome":"Crédito","tipo":"credito","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
+    (-4, '{"method":"debito","nome":"Débito","tipo":"debito","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
+    (-3, '{"method":"pix","nome":"Pix","tipo":"pix","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
+    (-2, '{"method":"vale","nome":"Vale","tipo":"vale_refeicao","naVenda":true,"noFiado":false,"confere":"admin"}'::jsonb),
+    (-1, '{"method":"fiado","nome":"Fiado","tipo":"fiado","naVenda":true,"noFiado":false,"confere":"ninguem"}'::jsonb)),
   grav as (
-    select g.ord, g.e, coalesce(g.e->>'method', '') <> '' as tem_method,
-           case when coalesce(g.e->>'method', '') <> '' then g.e->>'method'
-                when coalesce(g.e->>'nome', '') <> '' then 'outro:' || (g.e->>'nome') end as method
+    select g.ord, g.e,
+           coalesce(jsonb_typeof(g.e->'method') = 'string' and g.e->>'method' <> '', false) as tem_method
     from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:paymentMethods')) with ordinality g(e, ord)
     where jsonb_typeof(g.e) = 'object'),
-  todos as (select method from ini union select method from grav where method is not null)
-  select coalesce(jsonb_object_agg(t.method, jsonb_build_object(
-    'nome', coalesce(
-      (select x.e->>'nome' from grav x where x.method = t.method and x.tem_method and x.e ? 'nome' order by x.ord desc limit 1),
-      (select i.nome from ini i where i.method = t.method),
-      (select x.e->>'nome' from grav x where x.method = t.method and not x.tem_method order by x.ord limit 1)),
-    'tipo', coalesce(
-      (select x.e->>'tipo' from grav x where x.method = t.method and x.tem_method and x.e ? 'tipo' order by x.ord desc limit 1),
-      (select i.tipo from ini i where i.method = t.method),
-      'outros'))), '{}'::jsonb)
-  from todos t;
+  ent as (
+    select ord, obj->>'method' as method, obj, true as junta from ini
+    union all
+    select ord, e->>'method', e, true from grav where tem_method
+    union all
+    select ord, 'outro:' || (e->>'nome'),
+           e || jsonb_build_object('method', 'outro:' || (e->>'nome'), 'tipo', 'outros', 'naVenda', true, 'noFiado', true, 'confere', 'ninguem'),
+           false
+    from grav where not tem_method and jsonb_typeof(e->'nome') = 'string' and e->>'nome' <> ''),
+  primeira as (select distinct on (method) method, ord from ent order by method, ord),
+  partes as (
+    select e.method, e.ord, e.obj from ent e join primeira p on p.method = e.method
+    where e.ord = p.ord or (e.ord > p.ord and e.junta)),
+  ultimo as (
+    select distinct on (p.method, kv.key) p.method, kv.key, kv.value
+    from partes p cross join lateral jsonb_each(p.obj) kv
+    order by p.method, kv.key, p.ord desc)
+  select coalesce(jsonb_object_agg(method, obj), '{}'::jsonb)
+  from (select method, jsonb_object_agg(key, value) as obj from ultimo group by method) x;
 $function$;
 revoke all on function public._escritorio_formas(text) from public, anon, authenticated, service_role;
 
@@ -173,6 +186,28 @@ as $function$
   end;
 $function$;
 revoke all on function public._escritorio_rotulo(text, jsonb) from public, anon, authenticated, service_role;
+
+-- Revisão final (t-escritorio): nome pronto da forma para a página só mostrar. Forma da lista,
+-- inicial, 'outro:Nome' ou rótulo antigo conhecido = o nome (_escritorio_rotulo); forma própria
+-- ('forma:x') que não está mais na lista = 'Outra forma'; texto livre antigo fica como está
+-- (fiadoMethodLabel, gestao/financeiro.js). Vazio = null.
+create or replace function public._escritorio_forma_nome(p_raw text, p_formas jsonb)
+returns text
+language sql
+immutable
+set search_path to ''
+as $function$
+  select case
+    when coalesce(btrim(p_raw), '') = '' then null
+    when p_formas ? x.m then public._escritorio_rotulo(x.m, p_formas)
+    when x.m like 'forma:%' then 'Outra forma'
+    when x.m like 'outro:%' or x.m in ('dinheiro', 'credito', 'debito', 'cartao', 'pix', 'vale', 'fiado', 'outro')
+      then public._escritorio_rotulo(x.m, p_formas)
+    else p_raw
+  end
+  from (select public._escritorio_metodo(p_raw) as m) x;
+$function$;
+revoke all on function public._escritorio_forma_nome(text, jsonb) from public, anon, authenticated, service_role;
 
 -- salePayIsFiado (gestao/relatorios-comum.js): forma do tipo fiado; fora da lista, só 'fiado'.
 create or replace function public._escritorio_eh_fiado(p_m text, p_formas jsonb)
@@ -214,18 +249,28 @@ as $function$
 declare
   v_ini date;
   v_prox date;
+  v_formas jsonb;
 begin
   perform public._escritorio_pode(p_tenant);
   if p_mes is null then raise exception 'mes invalido'; end if;
   v_ini := date_trunc('month', p_mes)::date;
   v_prox := (v_ini + interval '1 month')::date;
+  v_formas := public._escritorio_formas(p_tenant);
 
   return coalesce((
     with cx as (
       select public._escritorio_dia(e->>'closedAt') as dia, public._escritorio_ts(e->>'closedAt') as ord,
              jsonb_build_object(
                'caixaId', e->'caixaId', 'abertoEm', e->'openedAt', 'fechadoEm', e->'closedAt', 'fechadoPor', e->'closedBy',
-               'porForma', e->'porForma', 'esperado', e->'expectedAmount', 'contado', e->'countedAmount',
+               -- revisão final: porForma pelo nome da forma (a chave gravada é o método, ex. 'forma:x');
+               -- dois métodos com o mesmo nome somam juntos
+               'porForma', coalesce((
+                 select jsonb_object_agg(f.nome, f.valor)
+                 from (select coalesce(public._escritorio_forma_nome(kv.key, v_formas), 'Outro') as nome,
+                              round(sum(public._escritorio_num(kv.value)), 2) as valor
+                       from jsonb_each(case when jsonb_typeof(e->'porForma') = 'object' then e->'porForma' else '{}'::jsonb end) kv
+                       group by 1) f), '{}'::jsonb),
+               'esperado', e->'expectedAmount', 'contado', e->'countedAmount',
                'diferenca', e->'diff', 'semContagem', public._escritorio_verdade(e->'semContagem')) as obj
       from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:cashHistory')) e
       where jsonb_typeof(e) = 'object'),
@@ -248,7 +293,7 @@ begin
       select public._escritorio_dia(e->>'at') as dia, public._escritorio_ts(e->>'at') as ord, e->>'id' as id,
              jsonb_build_object('at', e->'at', 'tipo', 'sangria', 'categoria', nullif(e->>'categoria', ''), 'pessoa', nullif(e->>'pessoa', ''),
                'descricao', coalesce(nullif(e->>'description', ''), nullif(e->>'reason', '')), 'valor', public._escritorio_num(e->'amount'),
-               'forma', nullif(e->>'method', '')) as obj
+               'forma', public._escritorio_forma_nome(e->>'method', v_formas)) as obj
       from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:cashMovements')) e
       where jsonb_typeof(e) = 'object' and e->>'type' = 'sangria' and coalesce(e->>'origin', '') = ''),
     saidas as (
@@ -290,12 +335,14 @@ declare
   v_ini date;
   v_prox date;
   v_contas jsonb;
+  v_formas jsonb;
 begin
   perform public._escritorio_pode(p_tenant);
   if p_mes is null then raise exception 'mes invalido'; end if;
   v_ini := date_trunc('month', p_mes)::date;
   v_prox := (v_ini + interval '1 month')::date;
   v_contas := public._escritorio_bloco(p_tenant, 'cantina2:contas');
+  v_formas := public._escritorio_formas(p_tenant);
 
   return coalesce((
     select jsonb_agg(jsonb_build_object(
@@ -305,7 +352,7 @@ begin
              'temXml', coalesce(n.xml, '') <> '',
              'pagamentos', coalesce((
                select jsonb_agg(jsonb_build_object(
-                        'forma', nullif(c->>'formaPagamento', ''), 'valor', public._escritorio_valor_pago(c),
+                        'forma', public._escritorio_forma_nome(c->>'formaPagamento', v_formas), 'valor', public._escritorio_valor_pago(c),
                         'data', nullif(c->>'dataPagamento', ''))
                       order by c->>'dataPagamento', c->>'id')
                from jsonb_array_elements(v_contas) c
@@ -366,11 +413,13 @@ declare
   v_forn jsonb;
   v_contas jsonb;
   v_saidas jsonb;
+  v_formas jsonb;
 begin
   perform public._escritorio_pode(p_tenant);
   if p_mes is null then raise exception 'mes invalido'; end if;
   v_ini := date_trunc('month', p_mes)::date;
   v_prox := (v_ini + interval '1 month')::date;
+  v_formas := public._escritorio_formas(p_tenant);
   v_cats := public._escritorio_bloco(p_tenant, 'cantina2:contaCategorias');
   v_forn := public._escritorio_bloco(p_tenant, 'cantina2:fornecedores');
 
@@ -397,7 +446,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', e->'id', 'at', e->'at', 'categoria', nullif(e->>'categoria', ''), 'pessoa', nullif(e->>'pessoa', ''),
            'descricao', coalesce(nullif(e->>'description', ''), nullif(e->>'reason', '')),
-           'valor', public._escritorio_num(e->'amount'), 'forma', nullif(e->>'method', ''))
+           'valor', public._escritorio_num(e->'amount'), 'forma', public._escritorio_forma_nome(e->>'method', v_formas))
          order by public._escritorio_ts(e->>'at'), e->>'id'), '[]'::jsonb)
     into v_saidas
   from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:cashMovements')) e
@@ -512,7 +561,7 @@ begin
     where vd.dia >= v_ini and vd.dia < v_prox and jsonb_typeof(p) = 'object'
   ),
   porforma as (
-    select dia, public._escritorio_rotulo(m, v_formas) as rotulo, sum(valor) as valor
+    select dia, coalesce(public._escritorio_forma_nome(m, v_formas), 'Outro') as rotulo, sum(valor) as valor
     from pg where valor > 0 and not public._escritorio_eh_fiado(m, v_formas)
     group by 1, 2
   )
@@ -566,6 +615,7 @@ commit;
 -- drop function if exists public.escritorio_dia_a_dia(text, date);
 -- drop function if exists public._escritorio_valor_pago(jsonb);
 -- drop function if exists public._escritorio_eh_fiado(text, jsonb);
+-- drop function if exists public._escritorio_forma_nome(text, jsonb);
 -- drop function if exists public._escritorio_rotulo(text, jsonb);
 -- drop function if exists public._escritorio_formas(text);
 -- drop function if exists public._escritorio_metodo(text);

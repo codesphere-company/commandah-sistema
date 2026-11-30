@@ -31,50 +31,6 @@ begin;
 -- Auxiliares internas (sem grant)
 -- ---------------------------------------------------------------------
 
--- listaDeFormas + formaPorMetodo (core/formas.js) com o objeto inteiro de cada forma, como o
--- site monta: a primeira entrada com aquele method (inicial, item com method ou item antigo
--- só com nome → 'outro:Nome', tipo outros, confere ninguem) recebe por cima, na ordem, os
--- campos dos itens com o mesmo method que vêm depois (o "..." do site). Mapa {method: forma}.
-create or replace function public._escritorio_formas_completas(p_tenant text)
-returns jsonb
-language sql
-stable
-set search_path to ''
-as $function$
-  with ini(ord, obj) as (values
-    (-6, '{"method":"dinheiro","nome":"Dinheiro","tipo":"dinheiro","naVenda":true,"noFiado":true,"confere":"operador"}'::jsonb),
-    (-5, '{"method":"credito","nome":"Crédito","tipo":"credito","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
-    (-4, '{"method":"debito","nome":"Débito","tipo":"debito","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
-    (-3, '{"method":"pix","nome":"Pix","tipo":"pix","naVenda":true,"noFiado":true,"confere":"admin"}'::jsonb),
-    (-2, '{"method":"vale","nome":"Vale","tipo":"vale_refeicao","naVenda":true,"noFiado":false,"confere":"admin"}'::jsonb),
-    (-1, '{"method":"fiado","nome":"Fiado","tipo":"fiado","naVenda":true,"noFiado":false,"confere":"ninguem"}'::jsonb)),
-  grav as (
-    select g.ord, g.e,
-           coalesce(jsonb_typeof(g.e->'method') = 'string' and g.e->>'method' <> '', false) as tem_method
-    from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:paymentMethods')) with ordinality g(e, ord)
-    where jsonb_typeof(g.e) = 'object'),
-  ent as (
-    select ord, obj->>'method' as method, obj, true as junta from ini
-    union all
-    select ord, e->>'method', e, true from grav where tem_method
-    union all
-    select ord, 'outro:' || (e->>'nome'),
-           e || jsonb_build_object('method', 'outro:' || (e->>'nome'), 'tipo', 'outros', 'naVenda', true, 'noFiado', true, 'confere', 'ninguem'),
-           false
-    from grav where not tem_method and jsonb_typeof(e->'nome') = 'string' and e->>'nome' <> ''),
-  primeira as (select distinct on (method) method, ord from ent order by method, ord),
-  partes as (
-    select e.method, e.ord, e.obj from ent e join primeira p on p.method = e.method
-    where e.ord = p.ord or (e.ord > p.ord and e.junta)),
-  ultimo as (
-    select distinct on (p.method, kv.key) p.method, kv.key, kv.value
-    from partes p cross join lateral jsonb_each(p.obj) kv
-    order by p.method, kv.key, p.ord desc)
-  select coalesce(jsonb_object_agg(method, obj), '{}'::jsonb)
-  from (select method, jsonb_object_agg(key, value) as obj from ultimo group by method) x;
-$function$;
-revoke all on function public._escritorio_formas_completas(text) from public, anon, authenticated, service_role;
-
 -- conferenciaConfere (gestao/conferencia.js). p_raw = method como gravado (null se não é texto).
 create or replace function public._escritorio_confere(p_raw text, p_formas jsonb)
 returns boolean
@@ -152,13 +108,14 @@ begin
   if p_mes is null then raise exception 'mes invalido'; end if;
   v_ini := date_trunc('month', p_mes)::date;
   v_prox := (v_ini + interval '1 month')::date;
-  v_formas := public._escritorio_formas_completas(p_tenant);
+  v_formas := public._escritorio_formas(p_tenant);
 
   return coalesce((
     with vd as (
+      -- revisão final: status pela coluna gerada (= data->>'status'), igual a escritorio_vendas
       select s.id, s.data,
-             s.data->>'status' = 'open' and not public._escritorio_verdade(s.data->'canceled') as aberta,
-             s.data->>'status' = 'closed' and coalesce(s.data->>'deliveryStatus', '') <> 'cancelado'
+             s.status = 'open' and not public._escritorio_verdade(s.data->'canceled') as aberta,
+             s.status = 'closed' and coalesce(s.data->>'deliveryStatus', '') <> 'cancelado'
                and not public._escritorio_verdade(s.data->'canceled') as receita,
              'Comanda #' || case when public._escritorio_verdade(s.data->'orderNumber') then s.data->>'orderNumber' else s.id end as origem,
              coalesce(nullif(s.data->>'operatorName', ''), '') as quem_venda,
@@ -167,7 +124,7 @@ begin
       where s.tenant_id = p_tenant and s.deleted_at is null
         -- corte barato: o pagamento acontece até o fechamento, então venda fechada antes do mês
         -- (com 2 dias de folga para fuso e relógio do aparelho) não tem pagamento no mês.
-        and (s.data->>'status' <> 'closed' or coalesce(nullif(s.data->>'closedAt', ''), '') = ''
+        and (s.status <> 'closed' or coalesce(nullif(s.data->>'closedAt', ''), '') = ''
              or left(s.data->>'closedAt', 10) >= to_char(v_ini - 2, 'YYYY-MM-DD'))
     ),
     pg as (
@@ -242,4 +199,3 @@ commit;
 -- drop function if exists public._escritorio_conf_linha(text, text, double precision, text, text, text, double precision, double precision, jsonb);
 -- drop function if exists public._escritorio_centavos(double precision);
 -- drop function if exists public._escritorio_confere(text, jsonb);
--- drop function if exists public._escritorio_formas_completas(text);

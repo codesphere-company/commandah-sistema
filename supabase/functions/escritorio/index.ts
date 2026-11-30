@@ -46,6 +46,18 @@ Deno.serve(comCors(async (req) => {
   if (senha.length < SENHA_MIN) return json({ error: `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.` }, 400);
   if (new TextEncoder().encode(senha).length > SENHA_MAX) return json({ error: "Senha longa demais." }, 400);
 
+  // Revisão final: deleteUser devolve {error} em vez de lançar; confere e registra a falha.
+  const desfazerConta = async (id: string) => {
+    try {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) console.error("[escritorio] falha ao desfazer conta:", error);
+    } catch (e) {
+      console.error("[escritorio] falha ao desfazer conta:", e);
+    }
+  };
+  // Conta criada nesta chamada e ainda não ligada ao escritório: se algo lançar depois, é apagada.
+  let userId: string | null = null;
+
   try {
     // 1) Confere o código antes de criar qualquer conta.
     const { data: valido, error: vErr } = await admin.rpc("escritorio_convite_valido", { p_codigo: codigo });
@@ -64,12 +76,14 @@ Deno.serve(comCors(async (req) => {
       if (code === "weak_password" || /password/i.test(msg)) return json({ error: "Senha fraca. Use pelo menos 8 caracteres, misturando letras e números." }, 400);
       return internalError("Não foi possível criar a conta agora.", cErr);
     }
-    const userId = created.user.id;
+    userId = created.user.id;
 
     // 3) Consome o código, cria o escritório e liga ao estabelecimento. Falhou: apaga a conta.
     const { error: tErr } = await admin.rpc("escritorio_cadastrar", { p_user: userId, p_codigo: codigo, p_escritorio: escritorio, p_nome: nome });
     if (tErr) {
-      await admin.auth.admin.deleteUser(userId).catch((e) => console.error("[escritorio] falha ao desfazer conta:", e));
+      const id = userId;
+      userId = null;
+      await desfazerConta(id);
       const m = String(tErr.message || "");
       if (m.includes("CONVITE_INVALIDO")) return json({ error: CODIGO_RUIM }, 400);
       if (m.includes("CONTA_DE_ESTABELECIMENTO")) return json({ error: "Esta conta é de um estabelecimento e não pode ser usada como escritório." }, 409);
@@ -78,8 +92,11 @@ Deno.serve(comCors(async (req) => {
       return internalError("Não foi possível criar o escritório agora.", tErr);
     }
 
+    userId = null;
     return json({ ok: true });
   } catch (e) {
+    // escritorio_cadastrar lançou (rede): a conta criada não pode ficar órfã.
+    if (userId) await desfazerConta(userId);
     return internalError("Erro inesperado no cadastro do escritório.", e);
   }
 }, "POST, OPTIONS"));

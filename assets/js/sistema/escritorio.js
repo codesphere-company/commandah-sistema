@@ -235,15 +235,6 @@ const escDin = v => (v == null || v === '') ? '—' : fmt(v);
 const escTexto = v => (v == null || v === '') ? '—' : h(v);
 const escSoma = (l, f) => (l || []).reduce((s, x) => s + (Number(f(x)) || 0), 0);
 const escPlural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
-// Rótulo da forma gravada no caixa ('dinheiro', 'outro:Nome'...). A página não carrega as formas do cliente:
-// forma própria ('forma:x') sem nome conhecido aparece como "Outra forma".
-function escForma(m){
-  if(!m) return '—';
-  let r = m;
-  try{ r = paymentMethodLabel(m) || m; }catch(e){}
-  r = String(r);
-  return r.startsWith('forma:') ? 'Outra forma' : r;
-}
 // Célula com o rótulo da coluna: em tela estreita a tabela vira lista e o rótulo aparece ao lado do valor (CSS).
 const escTd = (rotulo, html, cls) => `<td data-label="${h(rotulo)}"${cls ? ` class="${cls}"` : ''}><div class="esc-v">${html}</div></td>`;
 function escTabela(cabecalho, linhas, rodape){
@@ -346,7 +337,7 @@ function escPintarDia(dias){
     const linhas = [];
     (d.caixas || []).forEach(c => {
       const formas = Object.entries(c.porForma && typeof c.porForma === 'object' ? c.porForma : {})
-        .filter(([, v]) => Math.abs(Number(v) || 0) >= 0.005).map(([m, v]) => h(escForma(m)) + ' ' + fmt(v)).join(' · ');
+        .filter(([, v]) => Math.abs(Number(v) || 0) >= 0.005).map(([nome, v]) => h(nome) + ' ' + fmt(v)).join(' · ');
       const dif = Number(c.diferenca) || 0;
       const valor = c.semContagem
         ? `<span class="esc-dif">Sem contagem</span>`
@@ -358,7 +349,7 @@ function escPintarDia(dias){
     if(Number(co.qtd)) linhas.push(item('Compras', escPlural(Number(co.qtd), 'nota', 'notas'), fmt(co.total)));
     if(Number(cp.qtd)) linhas.push(item('Contas pagas', escPlural(Number(cp.qtd), 'conta', 'contas'), fmt(cp.total)));
     (d.saidas || []).forEach(s => {
-      const sub = [s.pessoa ? h(s.pessoa) : '', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '', s.forma ? h(escForma(s.forma)) : ''].filter(Boolean).join(' · ');
+      const sub = [s.pessoa ? h(s.pessoa) : '', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '', s.forma ? h(s.forma) : ''].filter(Boolean).join(' · ');
       linhas.push(item(`Saída do caixa${escHora(s.at) ? ' às ' + h(escHora(s.at)) : ''}: ${escTexto(s.descricao)}`, sub, fmt(s.valor)));
     });
     return `<article class="esc-dia"><h3><span>${h(escData(d.dia))}</span> <small>${h(escSemana(d.dia))}</small></h3>${linhas.join('')}</article>`;
@@ -387,7 +378,7 @@ function escPintarPagamentos(r){
   if(!contas.length && !saidas.length) return escNada('Pagamentos');
   const tc = escSoma(contas, c => c.valorPago), ts = escSoma(saidas, s => s.valor);
   const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
-  const ls = saidas.map(s => `<tr>${escTd('Quando', h(escDataHora(s.at)))}${escTd('Descrição', escTexto(s.descricao))}${escTd('Categoria', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '—')}${escTd('Pessoa', escTexto(s.pessoa))}${escTd('Forma', h(escForma(s.forma)))}${escTd('Valor', fmt(s.valor), 'num')}</tr>`);
+  const ls = saidas.map(s => `<tr>${escTd('Quando', h(escDataHora(s.at)))}${escTd('Descrição', escTexto(s.descricao))}${escTd('Categoria', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '—')}${escTd('Pessoa', escTexto(s.pessoa))}${escTd('Forma', escTexto(s.forma))}${escTd('Valor', fmt(s.valor), 'num')}</tr>`);
   return escTrilha('Pagamentos', `Total ${fmt(tc + ts)}`)
     + `<h3 class="esc-sub-titulo">Contas pagas <small>${fmt(tc)}</small></h3>`
     + (lc.length ? escTabela(['Pago em', 'Descrição', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor'], lc) : `<p class="hub-vazio">Nenhuma conta paga neste mês.</p>`)
@@ -449,9 +440,12 @@ function escPintarConferencia(lista){
 
 // Recibo: só imagem (data:image/...) numa camada; XML: baixa como arquivo .xml (Blob, sem endereço novo).
 const escVerArquivo = singleFlight('escArquivo', async function(nota, tipo){
+  // Revisão final: trocou de cliente durante a espera = descarta a resposta (não abre recibo de outro cliente).
+  const tenant = escEstado.tenant;
   let r;
-  try{ r = await supabaseClient.rpc('escritorio_compra_arquivo', { p_tenant:escEstado.tenant, p_nota:nota }); }
+  try{ r = await supabaseClient.rpc('escritorio_compra_arquivo', { p_tenant:tenant, p_nota:nota }); }
   catch(e){ r = { error:{ message:'' } }; }
+  if(escEstado.tenant !== tenant) return;
   if(r.error){
     if(escSemPermissao(r.error)){ await escritorioVoltarEntrada(); return; }
     toast(ESC_SEM_REDE); return;

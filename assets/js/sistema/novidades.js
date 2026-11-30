@@ -7,7 +7,7 @@
 const NOVIDADES = [
   { id:'2026-11-30-escritorio-contabilidade', data:'30/11/2026', itens:[
     { titulo:'Escritório de contabilidade: acesso só de leitura',
-      texto:'Na tela do PIN, só com a conta dona, o botão "Escritório de contabilidade" gera um código de uso único (vale 7 dias) para você mandar ao escritório. Com ele o escritório abre commandah.com.br/?escritorio, cria a conta e passa a ver compras, contas, saídas do caixa e a Conferência do estabelecimento. Ele só lê, nunca altera. No mesmo botão você vê os escritórios ligados e pode remover o acesso a qualquer hora.',
+      texto:'Na tela do PIN, só com a conta dona, o botão "Escritório de contabilidade" gera um código de uso único (vale 7 dias) para você mandar ao escritório. Com ele o escritório abre commandah.com.br/?escritorio, cria a conta e passa a ver o dia a dia, compras, contas, saídas do caixa, vendas, funcionários e a Conferência do estabelecimento. Ele só lê, nunca altera. No mesmo botão você vê os escritórios ligados e pode remover o acesso a qualquer hora.',
       onde:'Tela do PIN › Escritório de contabilidade (conta dona)' },
   ] },
   { id:'2026-11-29-ler-recibo', data:'29/11/2026', itens:[
