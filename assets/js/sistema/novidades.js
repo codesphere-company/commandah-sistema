@@ -5,6 +5,23 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-estoque-tamanho', data:'30/11/2026', itens:[
+    { titulo:'Estoque por tamanho',
+      texto:'Produto com tamanhos (refrigerante lata, 600 ml, 2 L...) agora controla o estoque de cada tamanho. No cadastro, aba Tamanhos, escolha o tamanho e ligue "Controlar estoque deste tamanho". Para sabores, cadastre um produto por sabor (Fanta Laranja, Fanta Uva), cada um com os tamanhos dentro.',
+      onde:'Produtos › cadastro › aba Tamanhos', perms:['insumos','produtos'] },
+    { titulo:'Estoque dos produtos no mesmo modelo da Ficha',
+      texto:'A tela abre nas categorias, como o Novo pedido. Toque na categoria para contar. Produto com tamanhos tem uma linha por tamanho. A busca não escreve mais de trás para frente.',
+      onde:'Produtos › Estoque dos produtos', perms:['insumos'] },
+    { titulo:'Código de barras no produto e em cada tamanho',
+      texto:'Novo campo "Código de barras" no cadastro do produto e em cada tamanho. Aceita o que o leitor mandar. No caixa, bipar o código de um tamanho já lança o produto naquele tamanho.',
+      onde:'Produtos › cadastro', perms:['produtos'] },
+    { titulo:'Insumo em porções',
+      texto:'Insumo pode ter a unidade "porção" (ex.: porções prontas de carne moída) e, se quiser, as gramas de cada porção.',
+      onde:'Produtos › Insumos', perms:['insumos'] },
+    { titulo:'Menu de Produtos igual aos outros',
+      texto:'A área Produtos abre a central, com os itens em grupos e busca, como Relatórios e Configurações.',
+      onde:'Menu Produtos' },
+  ] },
   { id:'2026-11-30-pedidos-noite', data:'30/11/2026', itens:[
     { titulo:'Bipar produto no caixa',
       texto:'Com o leitor de código de barras no computador do caixa, é só bipar: o produto entra na Ficha, no Novo pedido ou na comanda aberta. O sistema procura o código no "Código do sistema" do produto (ou no Código PDV). Se não achar, avisa o código lido.',

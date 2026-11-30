@@ -131,7 +131,7 @@ function openProductModal(id){
         <button data-tab="fiscal" onclick="setProductModalTab('fiscal')">Fiscal (NFC-e)</button>
       </div>
       <section class="record-pane active" data-pane="principal">
-        <div class="row"><div class="field"><label>Código do sistema</label><input id="pCode" value="${h(p?p.code||'':'')}" placeholder="Gerado ou informado"></div><label style="flex:0 0 auto;align-self:center"><input type="checkbox" id="pActive" ${!p||p.active!==false?'checked':''}> Ativo</label></div>
+        <div class="row"><div class="field"><label>Código do sistema</label><input id="pCode" value="${h(p?p.code||'':'')}" placeholder="Gerado ou informado"></div><div class="field"><label>Código de barras</label><input id="pBarcode" value="${h(p?p.barcode||'':'')}" placeholder="Bipe aqui ou digite" onkeydown="if(event.key==='Enter')event.preventDefault()"></div><label style="flex:0 0 auto;align-self:center"><input type="checkbox" id="pActive" ${!p||p.active!==false?'checked':''}> Ativo</label></div>
         <div class="record-grid"><div><div class="product-image-box" id="productImagePreview">${p&&p.image?`<img src="${p.image}" alt="Produto" style="width:100%;height:100%;object-fit:contain">`:'🍽'}</div><button class="op-btn" type="button" style="width:100%;margin-top:8px" onclick="selectProductImage()">Selecionar imagem…</button><button class="op-btn" type="button" style="width:100%;margin-top:5px" onclick="clearProductImage()">Limpar imagem</button><input id="productImageFile" type="file" accept="image/*" hidden><p class="sub">Qualquer foto serve: o sistema reduz para 600 × 600 pixels.</p></div>
         <div><div class="field"><label>Nome</label><input id="pName" value="${h(p?p.name:'')}" autofocus></div>
         <div class="row"><div class="field"><label>Categoria</label><select id="pCat"><option value="">— Sem categoria —</option>${state.categorias.map(c=>`<option value="${h(c.nome)}" ${p&&p.category===c.nome?'selected':''}>${h(c.nome)}</option>`).join('')}</select></div><div class="field"><label>Vender este item como</label><select id="pMeasure">${[['un','Unidade (UN)'],['kg','Quilo (KG)'],['l','Litro (L)'],['g','Grama (G)'],['ml','Mililitro (ML)']].map(([v,l])=>`<option value="${v}" ${p&&(p.measure||'un')===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
@@ -182,7 +182,10 @@ function openProductModal(id){
     const samePdv = pdvCode && pdvChanged && state.products.find(x=>x.id!==(p&&p.id) && String(x.pdvCode||'').trim()===pdvCode);
     if(samePdv){ toast('O código PDV '+pdvCode+' já é do produto "'+samePdv.name+'". Use outro ou deixe em branco para numerar sozinho.'); return; }
     if(!pdvCode) pdvCode=nextPdvCode();
-    const data = { code, image:window.productImageDraft||'', kind:document.getElementById('pKind').value, name, category:document.getElementById('pCat').value, price,
+    // 30/11 noite: código de barras livre (qualquer texto que o leitor mandar); repetido em outro produto, recusa.
+    const barcode=String((document.getElementById('pBarcode')||{}).value||'').trim().slice(0,60);
+    if(barcode){ const dono=produtoPeloCodigoDeBarras(barcode, p&&p.id); if(dono){ toast('O código de barras '+barcode+' já é de "'+dono+'".'); return; } }
+    const data = { code, barcode, image:window.productImageDraft||'', kind:document.getElementById('pKind').value, name, category:document.getElementById('pCat').value, price,
       measure:document.getElementById('pMeasure').value, minStock, sortOrder, active:document.getElementById('pActive').checked, recipe:tempRecipe.filter(r=>r.insumoId),
       manualCost:parseFloat(document.getElementById('pManualCost').value)||0, description:document.getElementById('pDescription').value.trim(),
       pdvCode, noServiceFee:document.getElementById('pNoService').checked,
@@ -221,6 +224,20 @@ function openProductModal(id){
     const qtdMudou = qtdDigitada!==null && (origTxt==='' ? qtdDigitada!==(estoqueAntes===null ? 0 : estoqueAntes) : qtdDigitada!==Number(origTxt));
     if(insCtl && qtdMudou){
       ajustarEstoques({ [insCtl.id]: qtdDigitada }, 'Cadastro do produto').then(ok=>{ if(!ok) toast('Produto salvo, mas a quantidade não foi gravada. Tente de novo.', 'error'); renderAll(); });
+    }
+    // 30/11 noite: estoque por tamanho (aba Tamanhos): liga/desliga o insumo de cada tamanho e grava o número digitado.
+    if(alvo.gradeId && productSizesDraft){
+      const ajustes = {}; let mexeu = false;
+      Object.keys(productSizesDraft.sizes).forEach(id=>{
+        const e = productSizesDraft.sizes[id]; if(!alvo.sizes || !alvo.sizes[id]) return;
+        if(e.ctl){
+          const ins = ligarControleTamanho(alvo, id); mexeu = true;
+          const t = String(e.qtd==null?'':e.qtd).trim().replace(',','.'), n = Number(t);
+          if(t!=='' && isFinite(n) && n>=-100000 && n<=1000000 && (!e.ctlAntes || t!==String(e.qtdOrig||'').trim().replace(',','.'))) ajustes[ins.id] = n;
+        } else if(e.ctlAntes){ desligarControleTamanho(alvo, id); }
+      });
+      if(mexeu){ sincronizarInsumoDoProduto(alvo); save('insumos'); }
+      if(Object.keys(ajustes).length) ajustarEstoques(ajustes, 'Cadastro do produto').then(ok=>{ if(!ok) toast('Produto salvo, mas o estoque dos tamanhos não foi gravado. Tente de novo.', 'error'); renderAll(); });
     }
     applyPendingSizeCopies(); // regras copiadas para outros produtos: um único save('products')
     save('products'); closeModal(); renderAll(); toast('Produto salvo.');

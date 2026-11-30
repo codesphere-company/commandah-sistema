@@ -38,6 +38,7 @@ function productSalePriceLabel(product, channel){
   return sizes.length === 1 ? fmt(min) : 'a partir de ' + fmt(min);
 }
 
+let itemChoiceTamanhoFixo = null;
 function openItemChoice(productId, channel, onDone){
   const product = (state.products || []).find(p => p.id === productId);
   if(!product){ toast('Produto indisponível.', 'erro'); return; }
@@ -51,7 +52,9 @@ function openItemChoice(productId, channel, onDone){
   const sizes = itemChoiceSizes(product, channel);
   if(product.gradeId && !sizes.length){ toast('Nenhum tamanho deste produto está liberado para venda aqui.', 'erro'); return; }
   const observations = itemChoiceObservations(product);
-  const onlySize = sizes.length === 1 ? sizes[0].sizeId : null;
+  // 30/11 noite: bipe do código de barras de um tamanho chega com o tamanho já escolhido.
+  const fixo = itemChoiceTamanhoFixo; itemChoiceTamanhoFixo = null;
+  const onlySize = (fixo && sizes.some(s => s.sizeId === fixo)) ? fixo : sizes.length === 1 ? sizes[0].sizeId : null;
   // Toque rápido: nada para escolher (um tamanho só, sem grupos e sem observações rápidas) entra direto.
   if((!product.gradeId || onlySize) && !itemChoiceRules(product, onlySize).length && !observations.length){
     const r = buildCustomization({ product, complementos, channel, sizeId: onlySize, picks: {}, notes: '', observations: [], observationIds: [] });

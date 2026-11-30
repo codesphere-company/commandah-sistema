@@ -6,7 +6,7 @@ function stockSelectedInsumo(){if(!selectedInsumoId){toast('Selecione um insumo 
 function renderInsumos(){
   const el = document.getElementById('view-insumos');
   const rows = state.insumos.length ? state.insumos.map(i=>`
-    <tr data-search="${h(((i.code||'')+' '+i.name+' '+i.unit).toLowerCase())}" class="${selectedInsumoId===i.id?'selected':''}" onclick="selectInsumoRow(${jsArg(i.id)})" ondblclick="${i.produtoId&&state.products.some(p=>p.id===i.produtoId)?`editProduct(${jsArg(i.produtoId)})`:`openInsumoModal(${jsArg(i.id)})`}"><td>${h(i.code||'—')}</td><td>${h(i.name)}${i.produtoId?' <span class="tag-quiet">do produto</span>':''}</td><td>${h(i.unit)}</td>
+    <tr data-search="${h(((i.code||'')+' '+i.name+' '+i.unit).toLowerCase())}" class="${selectedInsumoId===i.id?'selected':''}" onclick="selectInsumoRow(${jsArg(i.id)})" ondblclick="${i.produtoId&&state.products.some(p=>p.id===i.produtoId)?`editProduct(${jsArg(i.produtoId)})`:`openInsumoModal(${jsArg(i.id)})`}"><td>${h(i.code||'—')}</td><td>${h(i.name)}${i.produtoId?' <span class="tag-quiet">do produto</span>':''}</td><td>${h(i.unit)}${Number(i.gramasPorUnidade)>0?' <span class="sub">('+h(String(i.gramasPorUnidade).replace('.',','))+' g)</span>':''}</td>
     <td class="mono ${i.stock<=i.minStock?'low-stock':''}">${i.stock}</td>
     <td class="mono">${i.minStock}</td><td class="mono">${fmt(i.costPerUnit)}</td>
     <td>${i.stock<=i.minStock?'<span class="tag tag-red">Estoque baixo</span>':'<span class="tag tag-green">Normal</span>'}</td><td>${i.active===false?'Pausado':'Ativo'}</td><td>${h(i.pdvCode||'—')}</td></tr>`).join('')
@@ -147,6 +147,7 @@ function openInsumoModal(id){
       <div class="field"><label>Unidade</label><select id="iUnit">${UNIT_OPTIONS.map(u=>`<option ${i&&i.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
       <div class="field"><label>Custo por unidade</label><input id="iCost" type="number" step="0.01" value="${i?i.costPerUnit:0}"></div>
     </div>
+    <div class="field"><label>Gramas em cada unidade ou porção (opcional)</label><input id="iGramas" inputmode="decimal" value="${h(i&&i.gramasPorUnidade?String(i.gramasPorUnidade).replace('.',','):'')}" placeholder="Ex.: 150"><small class="forma-dica">Para insumo contado em porções prontas: o estoque é a quantidade de porções; as gramas são só informação.</small></div>
     <div class="row">
       <div class="field"><label>Estoque atual</label><input id="iStock" type="number" step="0.01" value="${i?i.stock:0}"></div>
       <div class="field"><label>Estoque mínimo (alerta)</label><input id="iMin" type="number" step="0.01" value="${i?i.minStock:5}"></div>
@@ -160,7 +161,9 @@ function openInsumoModal(id){
     const stock=parseFloat(document.getElementById('iStock').value);
     const minStock=parseFloat(document.getElementById('iMin').value);
     if(![costPerUnit,stock,minStock].every(Number.isFinite) || costPerUnit<0 || stock<0 || minStock<0){ toast('Custo e estoques devem ser números iguais ou maiores que zero.'); return; }
-    const data = { name, unit:document.getElementById('iUnit').value, costPerUnit, stock, minStock,active:document.getElementById('iActive').checked,pdvCode:document.getElementById('iPdv').value.trim() };
+    const gTxt = String((document.getElementById('iGramas')||{}).value||'').trim().replace(',','.'), gramas = gTxt==='' ? 0 : Number(gTxt);
+    if(!isFinite(gramas) || gramas<0 || gramas>100000){ toast('Informe as gramas com um número válido (ou deixe em branco).'); return; }
+    const data = { name, unit:document.getElementById('iUnit').value, gramasPorUnidade:gramas||0, costPerUnit, stock, minStock,active:document.getElementById('iActive').checked,pdvCode:document.getElementById('iPdv').value.trim() };
     if(i){ Object.assign(i,data); } else { state.insumos.push({id:uid(),code:String(state.insumos.length+1).padStart(3,'0'), ...data}); }
     save('insumos'); closeModal(); renderAll(); toast('Insumo salvo.');
   };

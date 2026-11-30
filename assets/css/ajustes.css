@@ -1716,3 +1716,8 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cont-tabela th,.cont-tabela td{padding:8px 6px;text-align:left;border-top:1px solid var(--c-border)}
 .cont-qtd{width:90px;max-width:100%}
 .cont-acoes{display:flex;justify-content:flex-end}
+/* 30/11 noite: Estoque dos produtos no modelo da Ficha/Novo pedido (blocos de categoria + lista) */
+.cont-split .balcao-main{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cont-split .table-toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.cont-lista{overflow:auto;min-height:0;flex:1}
+.cont-so{white-space:nowrap}
