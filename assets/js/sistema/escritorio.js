@@ -77,7 +77,7 @@ function escritorioTelaEntrar(msg){
     <button type="button" class="btn btn-primary btn-block" id="escEntrarBtn" onclick="escritorioEntrar()">Entrar</button>
     <hr class="esc-linha">
     <h2 class="esc-titulo">Primeiro acesso? Crie a conta com o código que o estabelecimento mandou</h2>
-    <p class="sub">O dono gera o código em Configurações. Ele vale uma vez só e vence em 7 dias.</p>
+    <p class="sub">O dono gera o código no botão "Escritório de contabilidade", na tela do PIN (ao lado de "Proteção da conta do dono"). Ele vale uma vez só e vence em 7 dias.</p>
     <div class="field"><label for="escCodigo">Código</label><input id="escCodigo" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></div>
     <div class="field"><label for="escNomeEscritorio">Nome do escritório</label><input id="escNomeEscritorio" maxlength="80" autocomplete="organization"></div>
     <div class="field"><label for="escNome">Seu nome</label><input id="escNome" maxlength="60" autocomplete="name"></div>
