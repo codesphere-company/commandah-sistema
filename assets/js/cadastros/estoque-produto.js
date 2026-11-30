@@ -65,7 +65,7 @@ function produtoTemTamanhos(p){ return !!(p && (p.gradeId || (p.sizes && Object.
 function tamanhosDoProduto(p){
   if(!p || !p.sizes) return [];
   const g = p.gradeId ? (state.complementos||[]).find(c=>c && c.id===p.gradeId && c.recordKind==='grade') : null;
-  return ((g && g.sizes) || []).filter(s=>s && p.sizes[s.id]).map(s=>({ id:s.id, nome:s.nome||s.sigla||'', sigla:s.sigla||'', ativo:p.sizes[s.id].active!==false }));
+  return ((g && g.sizes) || []).filter(s=>s && p.sizes[s.id] && p.sizes[s.id].active!==false).map(s=>({ id:s.id, nome:s.nome||s.sigla||'', sigla:s.sigla||'', ativo:p.sizes[s.id].active!==false })); // 30/11: só tamanhos ligados (o cadastro guarda os desligados da grade)
 }
 function insumoDoTamanho(p, sizeId){
   if(!p || !p.id || !sizeId) return null;
