@@ -396,6 +396,7 @@ async function ncnEstoque(n){
   // Depois da entrada, a escolha "novo" vira "ligar a insumo" (desfazer e confirmar de novo não cria outro).
   itens.forEach(it=>{ const e = A.escolhas[it.n]; if(e && e.tipo==='novo' && novos[e.novoId]) A.escolhas[it.n] = { tipo:'insumo', insumoId:e.novoId, fator:e.fator }; });
   // t-semnota: cria os produtos novos (um save('products') só). Produto que já existe (nova tentativa) não duplica.
+  let insumosDeProdutoNovo = false;
   if(produtosNovos.length){
     produtosNovos.forEach(({ e, it, id, pid })=>{
       if(!(state.products||[]).some(p=>p.id===pid)){
@@ -406,9 +407,11 @@ async function ncnEstoque(n){
           channels:{ pdv:true, mobile:true, qr:false, online:false }, observationIds:[], questionIds:[], complementIds:[], sizeIds:[],
           comboProductIds:[], gradeId:null, sizes:{}, groups:[], ...(fiscal ? { fiscal } : {}) });
       }
+      if(novos[id] && typeof marcarInsumoDoProdutoNovo==='function' && marcarInsumoDoProdutoNovo(id, pid)) insumosDeProdutoNovo = true; // t-estoque
       A.escolhas[it.n] = { tipo:'revenda', produtoId:pid, tamanhoId:'', insumoId:id, fator:e.fator };
     });
     if(!await save('products')) return { ok:true, erro:'Estoque lançado, mas o produto novo não foi gravado no cardápio. Confira a conexão e cadastre em Produtos.' };
+    if(insumosDeProdutoNovo) save('insumos'); // t-estoque: o insumo do produto novo vende mesmo sem estoque e entra na contagem
     logAction('Nota de compra: '+produtosNovos.length+' produto(s) novo(s) no cardápio ('+produtosNovos.map(x=>String(x.e.nome).trim()).join(', ')+')');
   }
   if(fichas.length){

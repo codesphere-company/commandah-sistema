@@ -403,6 +403,7 @@ function renderAll(){
   if(allowed.includes('cardapio')) renderCardapio();
   if(allowed.includes('cozinha')) renderCozinha();
   if(allowed.includes('insumos')) renderInsumos();
+  if(allowed.includes('insumos') && activeView==='contagem') renderContagemEstoque(); // t-estoque (30/11)
   if(allowed.includes('produtos')) renderProdutos();
   if(allowed.includes('associados')) renderAssociados();
   if(allowed.includes('whatsapp') && activeView==='whatsapp') renderWhatsApp(); // WhatsApp etapa 2 (25/11)

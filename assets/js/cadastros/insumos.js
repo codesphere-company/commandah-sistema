@@ -6,7 +6,7 @@ function stockSelectedInsumo(){if(!selectedInsumoId){toast('Selecione um insumo 
 function renderInsumos(){
   const el = document.getElementById('view-insumos');
   const rows = state.insumos.length ? state.insumos.map(i=>`
-    <tr data-search="${h(((i.code||'')+' '+i.name+' '+i.unit).toLowerCase())}" class="${selectedInsumoId===i.id?'selected':''}" onclick="selectInsumoRow(${jsArg(i.id)})" ondblclick="openInsumoModal(${jsArg(i.id)})"><td>${h(i.code||'—')}</td><td>${h(i.name)}</td><td>${h(i.unit)}</td>
+    <tr data-search="${h(((i.code||'')+' '+i.name+' '+i.unit).toLowerCase())}" class="${selectedInsumoId===i.id?'selected':''}" onclick="selectInsumoRow(${jsArg(i.id)})" ondblclick="${i.produtoId&&state.products.some(p=>p.id===i.produtoId)?`editProduct(${jsArg(i.produtoId)})`:`openInsumoModal(${jsArg(i.id)})`}"><td>${h(i.code||'—')}</td><td>${h(i.name)}${i.produtoId?' <span class="tag-quiet">do produto</span>':''}</td><td>${h(i.unit)}</td>
     <td class="mono ${i.stock<=i.minStock?'low-stock':''}">${i.stock}</td>
     <td class="mono">${i.minStock}</td><td class="mono">${fmt(i.costPerUnit)}</td>
     <td>${i.stock<=i.minStock?'<span class="tag tag-red">Estoque baixo</span>':'<span class="tag tag-green">Normal</span>'}</td><td>${i.active===false?'Pausado':'Ativo'}</td><td>${h(i.pdvCode||'—')}</td></tr>`).join('')

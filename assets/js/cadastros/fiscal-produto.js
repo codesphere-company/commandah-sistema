@@ -147,7 +147,7 @@ function openProductModal(id){
         <div class="field"><label>Perguntar quantidade de copos</label><select id="pAskCopos"><option value="auto" ${!p||!p.askCopos||p.askCopos==='auto'?'selected':''}>Automático (toda bebida)</option><option value="sim" ${p&&p.askCopos==='sim'?'selected':''}>Sim, sempre</option><option value="nao" ${p&&p.askCopos==='nao'?'selected':''}>Não</option></select><p class="sub">Automático reconhece bebida pela estação Bar, pela categoria ou pelo nome (cerveja, refrigerante, água, suco, drinks…).</p></div>
         <p style="font-size:12px;font-weight:700;margin:16px 0 6px">Disponibilizar este item para venda direta em</p><div class="channel-checks"><label><input type="checkbox" id="pChPdv" ${!p||!p.channels||p.channels.pdv!==false?'checked':''}> PDV Desktop</label><label><input type="checkbox" id="pChMobile" ${!p||!p.channels||p.channels.mobile!==false?'checked':''}> Comanda Mobile</label><label><input type="checkbox" id="pChQr" ${!p||!p.channels||p.channels.qr!==false?'checked':''}> Cardápio Digital (cliente)</label><label><input type="checkbox" id="pChOnline" ${!p||!p.channels||p.channels.online!==false?'checked':''}> Totem de Autoatendimento</label></div><p class="sub">"Cardápio Digital" e "Totem" são checkboxes independentes — desmarcar um não afeta o outro. Se o produto deve sumir dos dois, desmarque ambos.</p></div></div>
       </section>
-      <section class="record-pane" data-pane="estoque"><div class="grid3"><div class="field"><label>Estoque mínimo (alerta)</label><input id="pMinStock" type="number" min="0" step="1" value="${p?Number(p.minStock)||0:0}"></div><div class="field"><label>Ordem de exibição</label><input id="pSortOrder" type="number" step="1" value="${p?Number(p.sortOrder)||0:state.products.length}"></div><div class="field"><label>Tipo do cadastro</label><select id="pKind"><option value="produto" ${productKind(p||{})==='produto'?'selected':''}>Produto</option><option value="tamanho" ${productKind(p||{})==='tamanho'?'selected':''}>Produto por tamanho</option><option value="combo" ${productKind(p||{})==='combo'?'selected':''}>Combo</option></select></div></div><p class="sub">O estoque disponível é calculado pela ficha técnica e baixado somente quando o item é enviado à cozinha.</p></section>
+      <section class="record-pane" data-pane="estoque">${blocoControleEstoque(p)}<div class="grid3"><div class="field"><label>Estoque mínimo (alerta)</label><input id="pMinStock" type="number" min="0" step="1" value="${p?Number(p.minStock)||0:0}"></div><div class="field"><label>Ordem de exibição</label><input id="pSortOrder" type="number" step="1" value="${p?Number(p.sortOrder)||0:state.products.length}"></div><div class="field"><label>Tipo do cadastro</label><select id="pKind"><option value="produto" ${productKind(p||{})==='produto'?'selected':''}>Produto</option><option value="tamanho" ${productKind(p||{})==='tamanho'?'selected':''}>Produto por tamanho</option><option value="combo" ${productKind(p||{})==='combo'?'selected':''}>Combo</option></select></div></div><p class="sub">O estoque disponível é calculado pela ficha técnica e baixado somente quando o item é enviado à cozinha.</p></section>
       <section class="record-pane" data-pane="ficha"><p class="sub">Insumos consumidos por unidade vendida. O custo estimado é recalculado automaticamente.</p><div id="recipeRowsList"></div><button class="btn btn-sm" onclick="addRecipeRow()">+ Adicionar insumo</button></section>
       <section class="record-pane" data-pane="observacoes"><p class="sub">Observações rápidas disponibilizadas durante o lançamento deste produto.</p>${state.observacoes.length?state.observacoes.map(o=>`<label class="item-line"><span>${h(o.texto)}</span><input type="checkbox" class="pObservation" value="${o.id}" ${(p&&p.observationIds||[]).includes(o.id)?'checked':''}></label>`).join(''):'<p class="empty">Nenhuma observação padrão cadastrada.</p>'}</section>
       <section class="record-pane" data-pane="tamanhos"><div id="pTamanhosPane"></div></section>
@@ -204,7 +204,24 @@ function openProductModal(id){
     const fiscalRead = readProductFiscal(p&&p.fiscal);
     if(fiscalRead.error){ toast(fiscalRead.error); setProductModalTab('fiscal'); return; }
     data.fiscal = fiscalRead.fiscal;
-    if(p){ Object.assign(p,data); } else { state.products.push({id:uid(), ...data}); }
+    // t-estoque: chave "Controlar estoque deste produto" (insumo 1:1 + ajuste de inventário do número digitado)
+    const ctlEl = document.getElementById('pCtlEstoque'), querCtl = !!(ctlEl && !ctlEl.disabled && ctlEl.checked);
+    let qtdDigitada = null;
+    if(querCtl){ const t = String(document.getElementById('pQtdEstoque').value).trim().replace(',','.'); qtdDigitada = t==='' ? null : Number(t);
+      if(qtdDigitada!==null && (!isFinite(qtdDigitada) || qtdDigitada < -100000 || qtdDigitada > 1000000)){ toast('Informe a quantidade em estoque.'); setProductModalTab('estoque'); return; } }
+    const alvo = p || { id: uid() };
+    const estoqueAntes = p ? estoqueDoProduto(p) : null, eraControlado = !!(p && produtoControlado(p));
+    if(p){ Object.assign(p,data); } else { Object.assign(alvo, data); state.products.push(alvo); }
+    let insCtl = null;
+    if(querCtl){ insCtl = ligarControleEstoque(alvo); sincronizarInsumoDoProduto(alvo); save('insumos'); }
+    else if(ctlEl && !ctlEl.disabled && eraControlado){ desligarControleEstoque(alvo); }
+    else if(insumoDoProduto(alvo)){ sincronizarInsumoDoProduto(alvo); save('insumos'); }
+    // Revisão final: compara com o número que estava no campo ao abrir (venda feita com a janela aberta não é desfeita).
+    const origTxt = String((document.getElementById('pQtdEstoque')||{}).dataset ? document.getElementById('pQtdEstoque').dataset.orig||'' : '').trim();
+    const qtdMudou = qtdDigitada!==null && (origTxt==='' ? qtdDigitada!==(estoqueAntes===null ? 0 : estoqueAntes) : qtdDigitada!==Number(origTxt));
+    if(insCtl && qtdMudou){
+      ajustarEstoques({ [insCtl.id]: qtdDigitada }, 'Cadastro do produto').then(ok=>{ if(!ok) toast('Produto salvo, mas a quantidade não foi gravada. Tente de novo.', 'error'); renderAll(); });
+    }
     applyPendingSizeCopies(); // regras copiadas para outros produtos: um único save('products')
     save('products'); closeModal(); renderAll(); toast('Produto salvo.');
   };

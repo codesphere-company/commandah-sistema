@@ -144,7 +144,7 @@ const RIBBON_TABS = [
           {label:'Grupos de opções', icon:ICN.plus, perm:'complementos', action:'openOptionGroupsView'}, {label:'Observações', icon:ICN.doc, view:'observacoes'},
           {label:'Categorias', icon:ICN.tag, view:'categorias'}, {label:'Grades de tamanho', icon:ICN.resize, perm:'complementos', action:'openGradesView'}
       ]},
-      { label:'Insumos', items:[ {label:'Insumos', icon:ICN.box, view:'insumos'} ] },
+      { label:'Insumos', items:[ {label:'Insumos', icon:ICN.box, view:'insumos'}, {label:'Estoque dos produtos', desc:'Quanto tem de cada produto; ligar o controle por categoria.', icon:ICN.layers, perm:'insumos', view:'contagem'} /* t-estoque (30/11) */ ] },
       { label:'Estoque', items:[ {label:'Alterar em Lote', icon:ICN.editlist, perm:'produtos', action:'openBulkPriceModal'}, {label:'Alterar com NFe', icon:ICN.fileIn, perm:'insumos', action:'openNfeStockWindow'},
           // t-notas (27/11): Notas de compra aparece aqui para quem tem insumos e no Financeiro para quem tem contas (escondida para quem não tem).
           {label:'Notas de compra', icon:ICN.receipt, view:'notascompra', perm:'insumos', escondeSemPerm:true} ] }
