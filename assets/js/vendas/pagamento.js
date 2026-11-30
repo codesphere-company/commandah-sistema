@@ -26,7 +26,16 @@ function methodConfig(){
 // não dependem de a forma continuar na lista). Forma apagada depois: label cai no método, tPag fica null.
 // t-taxa: taxaPct/prazoDias também ficam gravados aqui, do jeito que a forma estava agora; parcial pago antes
 // já traz os seus (a taxa da hora do recebimento) e não é reescrito se a forma mudar até o fechamento.
+// t-maq (30/11): pagamento com maquininhaId leva o retrato da maquininha (nome, parcelas, taxa e prazo daquela
+// combinação), tirado agora. Se a maquininha sumiu ou foi desativada entre a escolha e o fechamento, o pagamento
+// volta à regra da forma e perde os campos da maquininha (não grava nome sem a taxa correspondente).
 function comDadosDaForma(p){
+  if(p.maquininhaId){
+    const r = retratoMaquininha(p.method, p.maquininhaId, p.parcelas||1);
+    if(r) return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method), ...r };
+    const { maquininhaId, maquininhaNome, parcelas, ...resto } = p;
+    p = resto;
+  }
   const t = Number.isFinite(p.taxaPct) ? { taxaPct:p.taxaPct, prazoDias:Number(p.prazoDias)||0 } : taxaDaForma(p.method);
   return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method), taxaPct:t.taxaPct, prazoDias:t.prazoDias };
 }
@@ -80,6 +89,7 @@ function openPaymentModal(mode, comandaId){
     <div class="pay-method-grid" id="payMethodGrid">
       ${methods.map(m=>`<button class="pay-method-btn" data-key="${m.key}" data-method="${h(m.method)}" onclick="selectPayMethod(${jsArg(m.key)})"><span class="pay-method-icon">${m.icon}</span><span>${h(m.label)}</span><span class="pay-method-key">${m.key}</span></button>`).join('')}
     </div>
+    <div class="pay-maq" id="payMaqBox" hidden></div>
     <div class="row pag-mt10">
       <div class="field pag-flex"><label>Valor desta forma</label><input id="payPartAmount" type="number" min="0.01" step="0.01" ${contaColaborador?'readonly':''}></div>
       <button class="btn pag-adicionar" id="addPaymentBtn"${contaColaborador?' style="display:none"':''} ${contaColaborador?'disabled':''}>+ &nbsp; Adicionar</button>
@@ -137,8 +147,36 @@ function openPaymentModal(mode, comandaId){
   }
   document.getElementById('paySplitToggle').onchange = updateSplitInfo;
   document.getElementById('paySplitCount').oninput = updateSplitInfo;
+  // t-maq (30/11): escolha da maquininha (e das parcelas no crédito) logo abaixo das formas, só quando há
+  // maquininha ativa para o tipo. Com uma só, já vem marcada. Não é lembrada de um pagamento para o outro.
+  let maqEscolha = null; // { id, parcelas }
+  function limparMaquininha(){
+    const lista = maquininhasDoMetodo(currentMethod().method);
+    maqEscolha = lista.length===1 ? { id:lista[0].id, parcelas:(opcoesDeParcelas(lista[0])[0])||1 } : null;
+    renderMaquininhaBox();
+  }
+  function renderMaquininhaBox(){
+    const box = document.getElementById('payMaqBox'); if(!box) return;
+    const method = currentMethod().method;
+    const lista = maquininhasDoMetodo(method);
+    if(!lista.length){ box.hidden = true; box.innerHTML = ''; return; }
+    const sel = maqEscolha && lista.find(m=>m.id===maqEscolha.id);
+    const credito = blocoDoMetodo(method)==='credito';
+    const ops = sel && credito ? opcoesDeParcelas(sel) : [];
+    box.hidden = false;
+    box.innerHTML = `<div class="pay-maq-linha"><span class="pay-maq-rotulo">Maquininha:</span>${lista.map(m=>`<button type="button" class="pay-maq-btn ${sel&&sel.id===m.id?'active':''}" data-maq="${h(m.id)}" aria-pressed="${!!(sel&&sel.id===m.id)}" onclick="selectPayMaq(${jsArg(m.id)})">${h(m.nome)}</button>`).join('')}</div>`
+      + (ops.length ? `<div class="pay-maq-linha"><span class="pay-maq-rotulo">Parcelas:</span>${ops.map(n=>`<button type="button" class="pay-parc-btn ${maqEscolha.parcelas===n?'active':''}" data-parc="${n}" aria-pressed="${maqEscolha.parcelas===n}" onclick="selectPayParc(${n})">${n===1?'À vista':n+'x'}</button>`).join('')}</div>` : '');
+  }
+  window.selectPayMaq = function(id){
+    const m = maquininhasDoMetodo(currentMethod().method).find(x=>x.id===id); if(!m) return;
+    maqEscolha = { id, parcelas:(opcoesDeParcelas(m)[0])||1 };
+    renderMaquininhaBox();
+  };
+  window.selectPayParc = function(n){ if(maqEscolha){ maqEscolha.parcelas = n; renderMaquininhaBox(); } };
   window.selectPayMethod = function(key){
+    const mudou = key!==selectedMethodKey;
     selectedMethodKey = key;
+    if(mudou || !maqEscolha) limparMaquininha(); else renderMaquininhaBox();
     document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.toggle('active', b.dataset.key===key));
     const received = tempPayments.reduce((a,p)=>a+p.amount,0);
     const remaining = Math.max(0, finalTotal-received);
@@ -158,7 +196,7 @@ function openPaymentModal(mode, comandaId){
     const received = tempPayments.reduce((a,p)=>a+p.amount,0);
     const balance = finalTotal-received;
     document.getElementById('paymentParts').innerHTML = tempPayments.length ? tempPayments.map((p,idx)=>`
-      <div class="item-line"><span>${methodLabel(p.method)}</span><div><b class="mono">${fmt(p.amount)}</b>
+      <div class="item-line"><span>${h(methodLabel(p.method))}${p.maquininhaNome?` <small class="pay-maq-parte">${h(rotuloMaquininha(p))}</small>`:''}</span><div><b class="mono">${fmt(p.amount)}</b>
       <button class="btn btn-sm btn-danger pag-ml8" onclick="tempPayments.splice(${idx},1);renderPaymentPartsGlobal()">Remover</button></div></div>`).join('') : '<p class="empty pag-p12">Escolha a forma e confirme. Para dividir em mais de uma forma, use Adicionar.</p>';
     document.getElementById('payReceived').textContent = fmt(received);
     document.getElementById('payBalanceLabel').textContent = balance>=0 ? 'Falta pagar' : 'Troco';
@@ -189,6 +227,13 @@ function openPaymentModal(mode, comandaId){
     if(!amount || amount<=0){ toast('Informe o valor desta forma de pagamento.'); return false; }
     if(method==='fiado' && (!member || memberBlockedByDebt(member))){ toast(!member?'Selecione um associado para usar fiado.':'Associado com pendência não pode usar fiado.'); return false; }
     if(method==='fiado' && debtIncluded>TOLERANCIA_CENTAVO){ toast('Para lançar no fiado, desmarque "Cobrar a pendência anterior junto".'); return false; }
+    // t-maq: com maquininha ativa para o tipo, a escolha é obrigatória (venda de cartão sem maquininha deixaria o líquido errado)
+    if(precisaMaquininha(method)){
+      const r = maqEscolha && retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas);
+      if(!r){ toast('Escolha a maquininha.'); return false; }
+      tempPayments.push({ method, amount, maquininhaId:r.maquininhaId, maquininhaNome:r.maquininhaNome, parcelas:r.parcelas });
+      limparMaquininha(); renderPaymentParts(); return true;
+    }
     tempPayments.push({method,amount}); renderPaymentParts(); return true;
   }
   // D4, 08/11 (pedido do dono): na comanda do colaborador o restante inteiro vai para a conta dele no Confirmar;
@@ -312,7 +357,7 @@ function splitDebtFromPayments(payments, debt){
     const p = salePayments[i];
     const take = arredondaCentavos(Math.min(p.amount, remaining));
     if(take<=0) continue;
-    debtParts.unshift({ method:p.method, amount:take });
+    debtParts.unshift(p.maquininhaId ? { method:p.method, amount:take, maquininhaId:p.maquininhaId, parcelas:p.parcelas||1 } : { method:p.method, amount:take }); // t-maq: a parte da pendência leva a maquininha
     p.amount = arredondaCentavos(p.amount-take); remaining = arredondaCentavos(remaining-take);
   }
   return { salePayments: salePayments.filter(p=>p.amount>TOLERANCIA_CENTAVO || p.change), debtParts };
@@ -321,7 +366,10 @@ function splitDebtFromPayments(payments, debt){
 async function recordDebtPaidWithSale(member, debtParts, saleId){
   try{
     for(const part of debtParts){
-      const entryId = await MembersStore.recordDebtEntry(member.id, 'payment', part.amount, { reason:'Pendência paga no fechamento da venda #'+saleId, method:part.method, saleId, ...taxaDaForma(part.method) /* t-taxa: cartão pago junto com a venda leva a taxa da hora */ });
+      // t-maq: parte paga numa maquininha leva a taxa e o prazo dela (o nome só ganha coluna na etapa 2)
+      const r = part.maquininhaId ? retratoMaquininha(part.method, part.maquininhaId, part.parcelas||1) : null;
+      const taxa = r ? { taxaPct:r.taxaPct, prazoDias:r.prazoDias } : taxaDaForma(part.method);
+      const entryId = await MembersStore.recordDebtEntry(member.id, 'payment', part.amount, { reason:'Pendência paga no fechamento da venda #'+saleId, method:part.method, saleId, ...taxa /* t-taxa: cartão pago junto com a venda leva a taxa da hora */ });
       recordFiadoPaymentInCash(member, part.amount, part.method, entryId);
     }
     logAction('Pendência de '+member.name+' paga junto com a venda #'+saleId+' — '+fmt(debtParts.reduce((a,p)=>a+p.amount,0)));

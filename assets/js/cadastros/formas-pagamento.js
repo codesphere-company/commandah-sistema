@@ -103,7 +103,8 @@ function abrirEdicaoForma(method){
       <label class="forma-check" id="formaNoFiadoLinha"><input type="checkbox" id="formaNoFiado" ${f.noFiado?'checked':''}> Ao receber fiado</label>
     </fieldset>
     <div class="field" id="formaTaxaLinha"><label for="formaTaxa">Taxa da maquininha (%)</label><input id="formaTaxa" inputmode="decimal" value="${h(String(f.taxaPct||''))}" placeholder="0">
-      <label for="formaPrazo" style="margin-top:8px">Cai na conta em (dias)</label><input id="formaPrazo" inputmode="numeric" value="${h(String(f.prazoDias||''))}" placeholder="0"></div>
+      <label for="formaPrazo" style="margin-top:8px">Cai na conta em (dias)</label><input id="formaPrazo" inputmode="numeric" value="${h(String(f.prazoDias||''))}" placeholder="0">
+      <small class="forma-dica" id="formaAvisoMaq" hidden>Com maquininha cadastrada, vale a taxa da maquininha.</small></div>
     <div class="field"><label for="formaConfere">Quem confere</label><select id="formaConfere">${Object.keys(FORMAS_CONFERE).map(k=>`<option value="${k}" ${k===f.confere?'selected':''}>${h(FORMAS_CONFERE[k])}</option>`).join('')}</select></div>
     <div class="forma-acoes">${podeApagar?`<button type="button" class="op-btn danger" id="formaApagar">Apagar</button>`:'<span></span>'}<span><button type="button" class="op-btn" onclick="closeModal()">Cancelar</button> <button type="button" class="op-btn primary" id="formaSalvar">Salvar</button></span></div></div>`);
   const modal = document.querySelector('#modalRoot .modal'); if(modal) modal.classList.add('forma-modal');
@@ -116,6 +117,9 @@ function abrirEdicaoForma(method){
     if(tipo==='fiado') sel.value = 'ninguem';
     sel.disabled = tipo==='fiado';
     document.getElementById('formaTaxaLinha').hidden = !formaTemTaxa(tipo); // t-taxa: só onde há maquininha
+    // t-maq (30/11): com maquininha ativa que faz este tipo, a taxa da forma só vale de reserva
+    const bloco = blocoDoTipo(tipo);
+    document.getElementById('formaAvisoMaq').hidden = !bloco || !(state.maquininhas||[]).some(m=>m && m.ativa!==false && maquininhaFazBloco(m, bloco));
   };
   document.getElementById('formaTipo').onchange = ajustaFiado; ajustaFiado();
   document.getElementById('formaSalvar').onclick = ()=>salvarFormaEditada(forma ? forma.method : null);
