@@ -1703,3 +1703,16 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .est-prod{margin:0 0 14px;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px}
 .est-prod [hidden]{display:none}
 .est-prod .field{max-width:240px;margin-top:8px}
+
+/* t-estoque (30/11): Produtos › Estoque dos produtos (cadastros/contagem-estoque.js). */
+.cont-corpo{display:grid;gap:12px;padding:4px 20px 18px;max-width:980px}
+.cont-ligar{border:1px solid var(--c-border);border-radius:8px;padding:8px 12px}
+.cont-ligar summary{cursor:pointer;font-weight:600}
+.cont-cats{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 10px}
+.cont-filtros{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.cont-filtros label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--c-text-3)}
+.cont-filtros label.forma-check{flex-direction:row;font-size:var(--fs-md);color:var(--c-text)}
+.cont-tabela{width:100%;border-collapse:collapse}
+.cont-tabela th,.cont-tabela td{padding:8px 6px;text-align:left;border-top:1px solid var(--c-border)}
+.cont-qtd{width:90px;max-width:100%}
+.cont-acoes{display:flex;justify-content:flex-end}
