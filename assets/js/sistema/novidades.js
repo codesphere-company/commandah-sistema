@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-estoque-produto', data:'30/11/2026', itens:[
+    { titulo:'Estoque por produto',
+      texto:'Agora dá para colocar quanto tem de cada produto. Em Produtos › Estoque dos produtos, marque as categorias de revenda (sorvete, bebidas, doces...) e digite o que contou na prateleira: o número digitado vira o estoque. Cada venda baixa 1 e as entradas pelas Notas de compra somam. Se acabar, vende mesmo assim: o estoque fica negativo, em vermelho, para recontar. Também dá para ligar produto por produto na aba Estoque do cadastro.',
+      onde:'Produtos › Estoque dos produtos e aba Estoque do produto', perms:['insumos','produtos'] },
+  ] },
   { id:'2026-11-30-maquininhas', data:'30/11/2026', itens:[
     { titulo:'Maquininhas: cadastro com taxa e prazo de cada uma',
       texto:'Em Financeiro › Maquininhas você cadastra cada maquininha de cartão (qualquer marca), com a taxa e o prazo do contrato para débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. Desativar tira a maquininha do caixa e mantém o histórico. Na Conferência aparecem a coluna e o filtro "Maquininha", com o total do que está filtrado para bater com o extrato de cada uma.',
