@@ -113,6 +113,9 @@ html[data-theme="dark"] .kcard.kage-yellow .kagebadge,html[data-theme="dark"] .k
 .kcard .kcheck input{width:22px!important;height:22px!important;accent-color:var(--c-success)}
 .kbtn-ready{background:var(--c-success-soft)!important;color:var(--c-success)!important;border-left:1px solid var(--c-border)!important;width:76px!important;flex-direction:column;gap:4px;font-weight:700;font-size:var(--fs-sm)}
 .kbtn-ready svg{stroke:currentColor}
+/* 30/11: pedido ainda não iniciado */
+#view-cozinha .kbtn-start,body.tv-mode #view-cozinha .kbtn-start{background:var(--c-info-soft)!important;color:var(--c-info)!important;text-align:center}
+#view-cozinha .kbtn-start:hover,body.tv-mode #view-cozinha .kbtn-start:hover{background:var(--c-info)!important;color:var(--c-surface)!important}
 .kbtn-ready:hover{background:var(--c-success)!important;color:var(--c-surface)!important;opacity:1!important}
 /* Modo TV: leitura de longe vem antes de suavidade */
 body.tv-mode .kcard{border-width:2px!important;border-left-width:12px!important}

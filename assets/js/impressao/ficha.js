@@ -37,9 +37,16 @@ const FICHA_HINT = {
 };
 // Sem sócio sai "Cota: FICHA"; sem nome, "Consumidor não identificado"; sem local, "Retirar no balcão" (t216).
 const TICKET_ANON_NAMES = ['', 'cliente avulso', 'cliente', 'avulso', 'consumidor'];
+function usuarioDaImpressao(id, nome){
+  const users = (state && state.users) || [];
+  const u = (id && users.find(x=>x.id===id)) || (nome && users.find(x=>x.name===nome));
+  return (u && String(u.username||'').trim()) || String(nome||'').trim();
+}
 function ticketFields(who, cota, local, items){
   const name = String(who||'').trim();
-  const lancou = ((items||[]).map(i=>i.addedBy).find(Boolean)) || (currentUser&&currentUser.name) || '';
+  // 30/11: sai o usuário (login), não o nome completo. O item guarda o nome; acha o colaborador pelo id ou pelo nome.
+  const it = (items||[]).find(i=>i && (i.addedBy || i.addedById));
+  const lancou = it ? usuarioDaImpressao(it.addedById, it.addedBy) : usuarioDaImpressao(currentUser&&currentUser.id, currentUser&&currentUser.name);
   return {
     cota: String(cota||'').trim() || 'FICHA',
     nome: TICKET_ANON_NAMES.includes(name.toLowerCase()) ? 'Consumidor não identificado' : name,
@@ -73,7 +80,11 @@ function fichaConfig(raw){
     tamanhoAdicionais: FICHA_TAMANHOS[c.tamanhoAdicionais] ? c.tamanhoAdicionais : 'alto',
     // Teste prático 15/11: a Bematech da cozinha imprimia o "!" do GS !. Ligado, a letra grande vai
     // só pelo ESC ! 0x30 (e o 3x vira 2x, que é o máximo do ESC !).
-    semGsExclamacao: !!c.semGsExclamacao
+    semGsExclamacao: !!c.semGsExclamacao,
+    // 30/11 (dono): sobra de papel em cima em todas as impressoras e a Bematech MP-4200 sem cortar.
+    // avancar = GS V B 0 (a impressora avança só até a guilhotina e corta; padrão novo);
+    // padrao = 3 linhas + GS V 0 (o que era até 30/11); bema = Bematech em ESC/Bema (4 linhas + ESC m).
+    corte: ['avancar','padrao','bema'].includes(c.corte) ? c.corte : 'avancar'
   };
 }
 /* Escolha junto do nome (pedido do dono em 15/11): a escolha entra no nome grande
@@ -184,6 +195,14 @@ function fichaWrap(t, max){
 function ticketLinesToPlain(L, W){
   return L.map(l=>l.sep ? l.sep.repeat(W) : fichaRows(Object.assign({}, l, { size:1 }), W).join('\n')).join('\n') + '\n\n\n';
 }
+// Fim do papel (30/11): avanço + corte conforme Configurações › Impressoras › Modelo da ficha › Corte do papel.
+// O 0x01 (NUL_PLACEHOLDER) vira 0x00 no agente. ESC m não tem parâmetro: vale em ESC/Bema e na maioria das ESC/POS.
+function fichaFimDoPapel(cfg){
+  const c = fichaConfig(cfg);
+  if(c.corte==='bema') return '\n\n\n\n\x1Bm';
+  if(c.corte==='padrao') return '\n\n\n\x1D\x56' + NUL_PLACEHOLDER;
+  return '\n\x1D\x56\x42' + NUL_PLACEHOLDER;
+}
 function ticketLinesToEscPos(L, W, cfg){
   const c = fichaConfig(cfg), Z = NUL_PLACEHOLDER, semGs = c.semGsExclamacao;
   // ESC ! '0' (0x30) = altura e largura dobradas; GS ! 0x11 (2x) ou 0x22 (3x). GS ! vem depois:
@@ -206,7 +225,7 @@ function ticketLinesToEscPos(L, W, cfg){
     out += sizeOn(l.size) + tallOn + (l.bold ? boldOn : '') + fichaRows(l, W).join('\n') + (l.bold ? boldOff : '') + tallOff + sizeOff(l.size) + '\n';
   });
   // Sem driver no meio: texto sem acento (o code page da térmica é incerto) e corte no fim.
-  return stripAccentsForPrint(out) + '\n\n\n\x1D\x56\x01';
+  return stripAccentsForPrint(out) + fichaFimDoPapel(c);
 }
 // HTML com estilo próprio (serve na prévia e na janela "Imprimir aqui", que não tem o CSS do app).
 function ticketLinesToHtml(L, W){
@@ -274,6 +293,7 @@ function fichaConfigInner(){
           <label><input type="checkbox" ${d.fonteA?'checked':''} onchange="fichaSet('fonteA',this.checked)"> Usar sempre a letra padrão (fonte A), para todas as impressoras saírem com a mesma letra</label>
           <label><input type="checkbox" ${d.letraGrandeDupla?'checked':''} onchange="fichaSet('letraGrandeDupla',this.checked)"> Letra grande compatível com mais impressoras (manda os dois comandos de tamanho)</label>
           <label><input type="checkbox" ${d.semGsExclamacao?'checked':''} onchange="fichaSet('semGsExclamacao',this.checked)"> Impressora não entende o comando GS ! (sai um ! na ficha)</label>
+          <label>Corte do papel <select onchange="fichaSet('corte',this.value)"><option value="avancar" ${d.corte==='avancar'?'selected':''}>Avançar só até a guilhotina e cortar (menos sobra)</option><option value="padrao" ${d.corte==='padrao'?'selected':''}>3 linhas em branco e cortar (como era antes)</option><option value="bema" ${d.corte==='bema'?'selected':''}>Bematech em modo ESC/Bema (não corta com os outros)</option></select></label>
         </div>
       </div>
       <div class="fc-preview">

@@ -94,7 +94,7 @@ function buildNfceDanfe(xmlText, cols){
   out += small + wrap('Tributos Totais Incidentes (Lei Federal 12.741/2012): R$ '+nfceMoney(vTrib), WS) + normal;
   const infCpl = x('infCpl');
   if(infCpl) out += small + wrap(infCpl, WS) + normal;
-  out += left + '\n\n\n\x1DV1'; // corte parcial ('1' = 0x31)
+  out += left + fichaFimDoPapel(); // 30/11: o mesmo corte da ficha (Modelo da ficha › Corte do papel)
   return { text: out, problems };
 }
 async function printNfceDanfe(notaId){

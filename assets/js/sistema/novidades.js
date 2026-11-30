@@ -5,6 +5,26 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-pedidos-noite', data:'30/11/2026', itens:[
+    { titulo:'Bipar produto no caixa',
+      texto:'Com o leitor de código de barras no computador do caixa, é só bipar: o produto entra na Ficha, no Novo pedido ou na comanda aberta. O sistema procura o código no "Código do sistema" do produto (ou no Código PDV). Se não achar, avisa o código lido.',
+      onde:'Ficha, Novo pedido e comanda aberta (caixa)' },
+    { titulo:'Monitor da cozinha: Iniciar preparo, depois Pronto',
+      texto:'Pedido novo aparece com o botão "Iniciar preparo". Depois de iniciado, o botão vira "Pronto".',
+      onde:'Monitor de preparo' },
+    { titulo:'Ficha mostra o usuário de quem lançou',
+      texto:'Em "Lançado por", a ficha agora imprime o usuário (login) do colaborador, e não o nome completo.',
+      onde:'Fichas impressas' },
+    { titulo:'Ler recibo também em PDF',
+      texto:'Na Compra sem nota, o botão "Ler recibo" aceita PDF além de foto.',
+      onde:'Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
+    { titulo:'Excluir cliente',
+      texto:'O administrador tem o botão "Excluir" no cadastro do cliente e na lista de arquivados. Sem histórico, o cadastro é apagado. Com vendas, fiado ou pontos, o sistema oferece anonimizar, para não quebrar os relatórios. Saldo ou comanda aberta impedem.',
+      onde:'Clientes › cadastro e Clientes arquivados', perms:['config-sistema'] },
+    { titulo:'Corte do papel na impressora',
+      texto:'Novo ajuste "Corte do papel": a impressora avança só até a guilhotina e corta, com menos sobra. Para a Bematech em modo ESC/Bema (que não cortava), escolha a opção da Bematech. Dá para voltar ao jeito antigo.',
+      onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
+  ] },
   { id:'2026-11-30-estoque-produto', data:'30/11/2026', itens:[
     { titulo:'Estoque por produto',
       texto:'Agora dá para colocar quanto tem de cada produto. Em Produtos › Estoque dos produtos, marque as categorias de revenda (sorvete, bebidas, doces...) e digite o que contou na prateleira: o número digitado vira o estoque. Cada venda baixa 1 e as entradas pelas Notas de compra somam. Se acabar, vende mesmo assim: o estoque fica negativo, em vermelho, para recontar. Também dá para ligar produto por produto na aba Estoque do cadastro.',

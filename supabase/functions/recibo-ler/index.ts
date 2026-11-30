@@ -5,7 +5,7 @@
 //
 // POST { acao: "sefaz", url }     -> QR de NFC-e do PR: { origem:"sefaz", emitente, numero, serie, data, itens, total, chave }
 //                                    | { erro: "url_invalida" | "sem_itens" }. Não conta no limite.
-// POST { acao: "foto", imagem }   -> data URL JPEG/PNG até 8 MB: { origem:"foto", tipo, emitente, numero, data, itens,
+// POST { acao: "foto", imagem }   -> data URL JPEG/PNG/PDF até 8 MB: { origem:"foto", tipo, emitente, numero, data, itens,
 //                                    total, forma_pagamento, chave } | { erro: "limite" | "falha" | "imagem_invalida" }
 //
 // Quem pode: dono (com 2 etapas, só em sessão aal2) ou colaborador ativo com "contas" ou "insumos" (as mesmas
@@ -78,7 +78,7 @@ function limiteDia(): number {
 // A tela manda JPEG; PNG fica para foto escolhida da galeria.
 function imagemValida(x: unknown): { base64: string; mime: string } | null {
   if (typeof x !== "string") return null;
-  const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(x);
+  const m = /^data:(image\/(?:jpeg|png)|application\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/.exec(x);
   if (!m) return null;
   const b64 = m[2];
   if (Math.floor(b64.length * 3 / 4) > IMAGEM_MAX) return null;
@@ -86,7 +86,8 @@ function imagemValida(x: unknown): { base64: string; mime: string } | null {
   try { ini = Uint8Array.from(atob(b64.slice(0, 16)), (c) => c.charCodeAt(0)); } catch { return null; }
   const jpeg = ini[0] === 0xff && ini[1] === 0xd8 && ini[2] === 0xff;
   const png = ini[0] === 0x89 && ini[1] === 0x50 && ini[2] === 0x4e && ini[3] === 0x47;
-  if ((m[1] === "image/jpeg" && !jpeg) || (m[1] === "image/png" && !png)) return null;
+  const pdf = ini[0] === 0x25 && ini[1] === 0x50 && ini[2] === 0x44 && ini[3] === 0x46; // %PDF (30/11: PDF também)
+  if ((m[1] === "image/jpeg" && !jpeg) || (m[1] === "image/png" && !png) || (m[1] === "application/pdf" && !pdf)) return null;
   return { base64: b64, mime: m[1] };
 }
 

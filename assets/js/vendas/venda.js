@@ -315,3 +315,55 @@ function editSelectedPdvSale(){
 }
 function finalizeSelectedPdvSale(){ editSelectedPdvSale(); }
 
+
+/* ---------- Leitor de código de barras no caixa (30/11, pedido do dono: bipar o sorvete) ----------
+   O leitor USB "digita" o código muito rápido e termina com Enter (alguns com Tab). Quando a sequência
+   chega nesse ritmo, procura o produto pelo "Código do sistema" (p.code) ou pelo Código PDV e lança:
+   no Novo pedido aberto, na busca rápida da comanda aberta ou na Ficha. Funciona com o cursor na busca
+   ou fora de qualquer campo; num outro campo (preço, nome...) o leitor digita como teclado, sem lançar. */
+const BIPE_INTERVALO_MS = 60, BIPE_MIN = 3;
+let bipeBuf = '', bipeUltimo = 0;
+function produtoPeloCodigo(cod){
+  const c = String(cod||'').trim(); if(!c) return null;
+  const semZeros = s => String(s||'').trim().replace(/^0+/, '');
+  const ativos = (state.products||[]).filter(p=>p.active!==false);
+  return ativos.find(p=>String(p.code||'').trim()===c)
+    || ativos.find(p=>String(p.pdvCode||'').trim()===c)
+    || (c.length>=8 ? ativos.find(p=>semZeros(p.code)===semZeros(c) || semZeros(p.pdvCode)===semZeros(c)) : null)
+    || null;
+}
+function destinoDoBipe(){
+  const modal = document.getElementById('modalRoot'), modalAberto = !!(modal && modal.innerHTML.trim());
+  const np = document.getElementById('npProductSearch');
+  if(np) return { campo:np, add:id=>npCartAdd(id) };
+  if(modalAberto) return null;
+  const rapida = document.querySelector('#view-comandas.active #comandaQuickSearch');
+  if(rapida && !rapida.disabled) return { campo:rapida, add:id=>quickCartAdd(id) };
+  if(activeView==='balcao' && document.getElementById('view-balcao')?.classList.contains('active')) return { campo:document.getElementById('balcaoSearch'), add:id=>addDraftItem(id) };
+  return null;
+}
+if(typeof document.addEventListener==='function') document.addEventListener('keydown', e=>{
+  if(e.ctrlKey || e.altKey || e.metaKey) return;
+  const agora = Date.now();
+  if(e.key && e.key.length===1){
+    bipeBuf = (agora-bipeUltimo<=BIPE_INTERVALO_MS ? bipeBuf : '') + e.key;
+    bipeUltimo = agora; return;
+  }
+  if(e.key!=='Enter' && e.key!=='Tab') return;
+  const cod = bipeBuf, rapido = agora-bipeUltimo<=BIPE_INTERVALO_MS*2;
+  bipeBuf = '';
+  if(!rapido || cod.length<BIPE_MIN || (e.key==='Tab' && cod.length<6)) return;
+  const dest = destinoDoBipe(); if(!dest) return;
+  const alvo = e.target, emCampo = alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName||'');
+  if(emCampo && alvo!==dest.campo) return;
+  const p = produtoPeloCodigo(cod);
+  if(!p && cod.length<6) return; // digitação rápida comum: deixa como está
+  e.preventDefault(); e.stopPropagation();
+  // O leitor digitou o código na busca: tira e volta a lista ao normal.
+  if(dest.campo && alvo===dest.campo && dest.campo.value.endsWith(cod)){
+    dest.campo.value = dest.campo.value.slice(0, -cod.length);
+    dest.campo.dispatchEvent(new Event('input', { bubbles:true }));
+  }
+  if(!p){ toast('Código '+cod+' não encontrado. Confira o "Código do sistema" do produto.', 'error'); return; }
+  dest.add(p.id);
+}, true);
