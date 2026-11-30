@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-11-30-maquininhas', data:'30/11/2026', itens:[
+    { titulo:'Maquininhas: cadastro com taxa e prazo de cada uma',
+      texto:'Em Financeiro › Maquininhas você cadastra cada maquininha de cartão (qualquer marca), com a taxa e o prazo do contrato para débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. Desativar tira a maquininha do caixa e mantém o histórico. Na Conferência aparecem a coluna e o filtro "Maquininha", com o total do que está filtrado para bater com o extrato de cada uma.',
+      onde:'Financeiro › Maquininhas e Financeiro › Conferência', perms:['pagamentos','conferir-pagamentos'] },
+    { titulo:'Ao receber em cartão, escolha a maquininha',
+      texto:'Com maquininha cadastrada, ao receber em cartão, Pix da maquininha ou vale, o caixa e o garçom tocam em qual maquininha passaram e, no crédito, em quantas vezes (já vem "À vista"). Se só uma maquininha faz aquele tipo, ela já vem marcada. A taxa daquela maquininha fica gravada na venda.',
+      onde:'Pagamento no caixa e Fechar conta no app do garçom' },
+  ] },
   { id:'2026-11-30-escritorio-contabilidade', data:'30/11/2026', itens:[
     { titulo:'Escritório de contabilidade: acesso só de leitura',
       texto:'Na tela do PIN, só com a conta dona, o botão "Escritório de contabilidade" gera um código de uso único (vale 7 dias) para você mandar ao escritório. Com ele o escritório abre commandah.com.br/?escritorio, cria a conta e passa a ver o dia a dia, compras, contas, saídas do caixa, vendas, funcionários e a Conferência do estabelecimento. Ele só lê, nunca altera. No mesmo botão você vê os escritórios ligados e pode remover o acesso a qualquer hora.',
