@@ -181,8 +181,8 @@ function exportProductsPackage(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));a.download='pacote-produtos-'+todayStr()+'.ccprod';a.click();URL.revokeObjectURL(a.href);logAction('Pacote de produtos exportado (.ccprod)');
 }
 function refreshProductList(){productOptionsOpen=false;renderProdutos();toast('Lista de produtos atualizada.');}
-// 21/11: próximo Código PDV livre (maior número usado + 1). O Código PDV vai na NFC-e como código do produto.
-function nextPdvCode(){ const max=(state.products||[]).reduce((m,p)=>{ const n=/^\d+$/.test(String(p.pdvCode||'').trim())?Number(p.pdvCode):0; return n>m?n:m; },0); return String(max+1); }
+// 21/11: próximo Código PDV livre (maior número usado + 1). O Código PDV vai na NFC-e como código do produto. 30/11 noite: só códigos de até 6 dígitos contam (um EAN digitado no Código PDV fazia a sequência pular para 7899975803081...).
+function nextPdvCode(){ const max=(state.products||[]).reduce((m,p)=>{ const n=/^\d{1,6}$/.test(String(p.pdvCode||'').trim())?Number(p.pdvCode):0; return n>m?n:m; },0); return String(max+1); }
 function duplicateSelectedProduct(){productOptionsOpen=false;const source=state.products.find(p=>p.id===selectedProductId);if(!source){toast('Selecione um produto para duplicar.');return;}const copy=JSON.parse(JSON.stringify(source));copy.id=uid();if(typeof produtoControlado==='function'&&produtoControlado(source))copy.recipe=[]; /* revisão final t-estoque: a cópia não divide o estoque do original */copy.code='';copy.pdvCode=nextPdvCode();copy.name=source.name+' — Cópia';copy.sortOrder=state.products.length+1;state.products.push(copy);selectedProductId=copy.id;save('products');renderProdutos();toast('Produto duplicado. Revise o cadastro antes de utilizar.');logAction('Produto duplicado: '+source.name);}
 function openProductOrderModal(){
   productOptionsOpen=false;
