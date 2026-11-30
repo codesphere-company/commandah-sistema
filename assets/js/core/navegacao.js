@@ -414,6 +414,7 @@ function renderAll(){
   if(allowed.includes('perguntas')) renderCrudView('view-perguntas','perguntas');
   if(allowed.includes('fornecedores')) renderCrudView('view-fornecedores','fornecedores');
   if(allowed.includes('pagamentos')) renderCrudView('view-pagamentos','paymentMethods');
+  if(allowed.includes('pagamentos') && activeView==='maquininhas') renderMaquininhas(); // t-maq (30/11)
   if(allowed.includes('contascategorias')) renderCrudView('view-contascategorias','contaCategorias');
   if(allowed.includes('conferir-pagamentos') && activeView==='conferencia') renderConferencia(document.getElementById('view-conferencia'));
   if((allowed.includes('contas') || allowed.includes('insumos')) && activeView==='notascompra') renderNotasCompra(); // t-notas (27/11)
