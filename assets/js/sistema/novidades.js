@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-impressora-do-caixa', data:'01/12/2026', itens:[
+    { titulo:'Cada caixa imprime na sua impressora',
+      texto:'Quem entra num computador marcado como um caixa (Configurações › Caixa por operador › "Este computador é o…") imprime na impressora daquele caixa, qualquer que seja o perfil. Em cada caixa dá para escolher a "Impressora deste caixa"; em "Automática", vale a impressora com o nome do caixa.',
+      onde:'Configurações › Configurações do Sistema › Caixa por operador', perms:['config-sistema'] },
+  ] },
   { id:'2026-11-30-sessao-unica', data:'30/11/2026', itens:[
     { titulo:'Uma conta, um aparelho',
       texto:'Se a mesma conta de colaborador entrar em outro aparelho, o aparelho anterior volta para a tela do PIN em até 30 segundos, com o aviso. A conta da Cozinha fica de fora, porque pode abrir o monitor em mais de uma tela.',
