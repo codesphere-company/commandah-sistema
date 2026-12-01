@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-editar-item', data:'01/12/2026', itens:[
+    { titulo:'Editar o item antes de enviar',
+      texto:'No Novo pedido e na adição rápida da comanda, cada item do carrinho tem "Editar": abre as opções já marcadas (tamanho, sabores, adicionais, observação) para trocar antes de enviar para a cozinha.',
+      onde:'Novo pedido e comanda aberta' },
+  ] },
   { id:'2026-12-01-cpf-na-nota', data:'01/12/2026', itens:[
     { titulo:'CPF ou CNPJ na nota fiscal',
       texto:'Na tela de pagamento há o campo "CPF ou CNPJ na nota (opcional)": o número vai na NFC-e da venda. Também dá para preencher no quadro da NFC-e da comanda antes de emitir. O sistema confere se o número é válido.',

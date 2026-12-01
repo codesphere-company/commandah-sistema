@@ -40,7 +40,9 @@ function productSalePriceLabel(product, channel){
 }
 
 let itemChoiceTamanhoFixo = null;
-function openItemChoice(productId, channel, onDone){
+// 01/12 (pedido do dono): editar um item do carrinho antes de enviar. preset = customization do item (tamanho, opções,
+// observações e texto); a janela abre já marcada e o botão vira "Salvar".
+function openItemChoice(productId, channel, onDone, preset){
   const product = (state.products || []).find(p => p.id === productId);
   if(!product){ toast('Produto indisponível.', 'erro'); return; }
   const complementos = state.complementos || [];
@@ -57,14 +59,20 @@ function openItemChoice(productId, channel, onDone){
   const fixo = itemChoiceTamanhoFixo; itemChoiceTamanhoFixo = null;
   const onlySize = (fixo && sizes.some(s => s.sizeId === fixo)) ? fixo : sizes.length === 1 ? sizes[0].sizeId : null;
   // Toque rápido: nada para escolher (um tamanho só, sem grupos e sem observações rápidas) entra direto.
-  if((!product.gradeId || onlySize) && !itemChoiceRules(product, onlySize).length && !observations.length){
+  const pre = preset && preset.v === 2 ? preset : null, editando = !!preset;
+  const tamanhoPre = pre && pre.sizeId && sizes.some(s => s.sizeId === pre.sizeId) ? pre.sizeId : null;
+  if(!editando && (!product.gradeId || onlySize) && !itemChoiceRules(product, onlySize).length && !observations.length){
     const r = buildCustomization({ product, complementos, channel, sizeId: onlySize, picks: {}, notes: '', observations: [], observationIds: [] });
     if(r.error){ toast(r.error, 'erro'); return; }
     onDone(r);
     return;
   }
   closeItemChoice();
-  itemChoiceState = { productId, channel, onDone, sizeId: onlySize, picks: {}, returnFocus: document.activeElement };
+  const picksPre = {};
+  if(pre) (pre.groups || []).forEach(g => (g.choices || []).forEach(ch => { (picksPre[g.groupId] = picksPre[g.groupId] || {})[ch.optionId] = Number(ch.qty) || 0; }));
+  const gruposValidos = new Set(itemChoiceRules(product, tamanhoPre || onlySize).map(r => r.groupId));
+  Object.keys(picksPre).forEach(g => { if(!gruposValidos.has(g)) delete picksPre[g]; }); // grupo que saiu do produto
+  itemChoiceState = { productId, channel, onDone, sizeId: tamanhoPre || onlySize, picks: picksPre, returnFocus: document.activeElement };
   const root = document.createElement('div');
   root.id = 'itemChoiceRoot';
   root.className = 'item-choice-backdrop';
@@ -77,12 +85,19 @@ function openItemChoice(productId, channel, onDone){
     </div>
     <div class="ic-total"><span>Total do item</span><b class="mono" id="icTotal"></b></div>
     <p class="ic-hint" id="icHint" role="status"></p>
-    <div class="ic-actions"><button type="button" class="op-btn" onclick="closeItemChoice()">Voltar</button><button type="button" class="op-btn primary" id="icAdd" onclick="itemChoiceConfirm()">Adicionar</button></div>
+    <div class="ic-actions"><button type="button" class="op-btn" onclick="closeItemChoice()">Voltar</button><button type="button" class="op-btn primary" id="icAdd" onclick="itemChoiceConfirm()">${editando ? 'Salvar' : 'Adicionar'}</button></div>
   </div>`;
   root.addEventListener('click', e => { if(e.target === root) closeItemChoice(); });
   document.body.appendChild(root);
   document.addEventListener('keydown', itemChoiceKeydown, true);
   renderItemChoice();
+  if(pre){ // observações marcadas e o texto livre (notes = textos das marcadas + texto livre, com " · ")
+    const obsIds = new Set(pre.observationIds || []), obsTextos = (pre.observations || []).map(o => o.text);
+    root.querySelectorAll('.ic-obs').forEach(cb => { cb.checked = obsIds.has(cb.value); });
+    const livre = String(pre.notes || '').split(' · ').filter(t => t && !obsTextos.includes(t)).join(' · ');
+    const nEl = document.getElementById('icNotes'); if(nEl) nEl.value = livre;
+    itemChoiceUpdateTotal();
+  }
   const first = root.querySelector('.ic-size, .ic-qty button:not([disabled]), #icAdd');
   if(first) first.focus();
 }

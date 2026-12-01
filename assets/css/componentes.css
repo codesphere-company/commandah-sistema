@@ -416,3 +416,6 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .pag-desc-linha{display:flex;gap:6px}
 .pag-desc-linha input{flex:1;min-width:0}
 .pag-desc-linha select{width:auto}
+
+/* 01/12: editar item do carrinho */
+.np-editar{display:block;padding:2px 0;font-size:var(--fs-sm)}
