@@ -105,7 +105,7 @@ async function printNfceDanfe(notaId){
   if(error || !data || !data.xml){ toast('Não encontrei o XML desta NFC-e para imprimir.'); return; }
   const { text, problems } = buildNfceDanfe(data.xml, paperColumns(imp));
   if(!text){ toast(problems[0] || 'Não foi possível montar o cupom.'); return; }
-  const job = { tenant_id: getTenantId(), printer_name: imp.osName || imp.nome, printer_ip: imp.ip||null, content: text, status: 'pendente' };
+  const job = { tenant_id: getTenantId(), printer_name: imp.osName || imp.nome, printer_ip: imp.ip||null, content: corteDaImpressora(text, imp.ip, imp.osName), status: 'pendente' };
   if(imp.agentId) job.agent_id = imp.agentId;
   let { error: e2 } = await supabaseClient.from('print_jobs').insert(job);
   if(e2 && job.agent_id){ delete job.agent_id; ({ error: e2 } = await supabaseClient.from('print_jobs').insert(job)); }

@@ -281,7 +281,7 @@ async function testFoundPrinter(key){
   const line = c=>c.repeat(32);
   const txt = line('=')+'\nTESTE DE IMPRESSAO - COMMANDAH\n'+line('=')+'\n'+new Date().toLocaleString('pt-BR')+'\nImpressora: '+fp.title+'\n'
     +(agentName?'Computador: '+agentName+'\n':'')+'Imprime: '+(stations.join(', ')||'(nada escolhido ainda)')+'\n'+line('-')+'\nSe este papel saiu, esta tudo certo.\n\n\n';
-  const content = fp.kind==='rede' ? '\x1B\x40'+stripAccentsForPrint(txt)+'\n\n\n\x1D\x56\x01' : txt;
+  const content = fp.kind==='rede' ? corteDaImpressora('\x1B\x40'+stripAccentsForPrint(txt)+fichaFimDoPapel(), fp.name, null) : txt; // 01/12: teste usa o corte da impressora
   setPsTestResult(key, '', 'Enviando…');
   const job = { tenant_id:getTenantId(), printer_name: fp.kind==='rede' ? 'Teste '+fp.name : fp.name, printer_ip: fp.kind==='rede' ? fp.name : null, content, status:'pendente' };
   if(fp.kind==='windows') job.agent_id = fp.agentId;
@@ -522,7 +522,7 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
     if(supabaseClient && getTenantId()){
       try{
         // agent_id: impressora USB escolhida na configuração automática vai para o computador dela.
-        const job = { tenant_id: getTenantId(), printer_name: targetName, printer_ip: imp&&imp.ip||null, content: text, status: 'pendente' };
+        const job = { tenant_id: getTenantId(), printer_name: targetName, printer_ip: imp&&imp.ip||null, content: corteDaImpressora(text, imp&&imp.ip, imp&&imp.osName), status: 'pendente' };
         if(imp && imp.agentId) job.agent_id = imp.agentId;
         let { error } = await supabaseClient.from('print_jobs').insert(job);
         // Computador removido (ou banco sem a coluna): manda sem computador definido, como antes.
