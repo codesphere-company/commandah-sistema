@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-esgotar-sem-estoque', data:'01/12/2026', itens:[
+    { titulo:'Estoque zero tira o produto da venda',
+      texto:'Nova chave "Tirar da venda quando o estoque chegar a zero" em Estoque dos produtos (administrador). Ligada, o produto ou o tamanho com estoque controlado sai da venda ao chegar a zero e volta sozinho quando o estoque é contado ou entra por nota. Conte o estoque antes de ligar.',
+      onde:'Produtos › Estoque dos produtos', perms:['insumos'] },
+  ] },
   { id:'2026-12-01-impressora-do-caixa', data:'01/12/2026', itens:[
     { titulo:'Cada caixa imprime na sua impressora',
       texto:'Quem entra num computador marcado como um caixa (Configurações › Caixa por operador › "Este computador é o…") imprime na impressora daquele caixa, qualquer que seja o perfil. Em cada caixa dá para escolher a "Impressora deste caixa"; em "Automática", vale a impressora com o nome do caixa.',

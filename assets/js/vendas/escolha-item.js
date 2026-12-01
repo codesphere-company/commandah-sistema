@@ -17,7 +17,8 @@ function itemChoiceObservations(product){
 // Tamanhos que podem ser vendidos no canal (ativos, com preço e liberados no canal).
 function itemChoiceSizes(product, channel){
   const grade = gradeOf(product, state.complementos);
-  return grade ? sizesForChannel(product, grade, channel) : [];
+  // 01/12: tamanho com estoque controlado que chegou a zero não aparece (volta quando entra estoque).
+  return grade ? sizesForChannel(product, grade, channel).filter(sz => !(typeof tamanhoEsgotado==='function' && tamanhoEsgotado(product, sz.sizeId))) : [];
 }
 // Regras de grupo que valem (grupo ativo) para o tamanho; com grade e sem tamanho escolhido, nenhuma.
 function itemChoiceRules(product, sizeId){

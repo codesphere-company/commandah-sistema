@@ -3,7 +3,9 @@
    O estoque continua no insumo: cada produto controlado ganha um insumo 1 para 1 (produtoId, vendeSemEstoque:true)
    ligado pela ficha [{insumoId, qty:1}]. Decisão da dona: sem estoque, vende mesmo assim (fica negativo); o
    servidor (consume_insumos, migration 20261210000000) e o aparelho não travam a venda desses insumos.
-   Só produto simples: sem tamanhos, combo, venda por peso ou ficha de receita. */
+   Só produto simples: sem tamanhos, combo, venda por peso ou ficha de receita.
+   01/12 (dono): chegou a zero, o produto (ou o tamanho) fica esgotado e some da venda; a venda em andamento ainda
+   pode deixar negativo (o servidor não trava), mas ninguém escolhe o item de novo até entrar estoque. */
 function insumoDoProduto(p){
   if(!p || !p.id) return null;
   return (state.insumos||[]).find(i=>i && i.produtoId===p.id && !i.tamanhoId) || null;
@@ -101,6 +103,12 @@ function ligarControleTamanho(p, sizeId){
   sz.recipe = [{ insumoId: ins.id, qty: 1 }];
   return ins;
 }
+// 01/12: esgotado = controlado e com estoque em zero ou negativo (some da venda até entrar estoque).
+// Vale só com a chave "Tirar da venda quando o estoque chegar a zero" (settings.esgotarSemEstoque, desligada por
+// padrão): quem ligou o controle e ainda não contou está com 0 e sumiria tudo da venda.
+function esgotarSemEstoqueLigado(){ return !!(state.settings && state.settings.esgotarSemEstoque); }
+function tamanhoEsgotado(p, sizeId){ return esgotarSemEstoqueLigado() && tamanhoControlado(p, sizeId) && !(estoqueDoTamanho(p, sizeId) > 0); }
+function produtoEsgotado(p){ return esgotarSemEstoqueLigado() && produtoControlado(p) && !(estoqueDoProduto(p) > 0); }
 function desligarControleTamanho(p, sizeId){ if(tamanhoControlado(p, sizeId)) p.sizes[sizeId].recipe = []; }
 // Liga o controle em todos os tamanhos que podem (sem ficha própria). Devolve quantos ligou.
 function ligarControleTodosTamanhos(p){ let n = 0; tamanhosPodemControlar(p).forEach(t=>{ if(!tamanhoControlado(p, t.id)){ ligarControleTamanho(p, t.id); n++; } }); return n; }
@@ -147,6 +155,6 @@ function blocoControleEstoque(p){
     <label class="forma-check"><input type="checkbox" id="pCtlEstoque" ${on?'checked':''} ${pode?'':'disabled'} onchange="document.getElementById('pCtlCampos').hidden=!this.checked"> Controlar estoque deste produto</label>
     ${pode ? '' : '<small class="forma-dica">Combo e venda por peso ficam fora.</small>'}
     <div id="pCtlCampos" ${on?'':'hidden'}><div class="field"><label for="pQtdEstoque">Quantidade em estoque</label><input id="pQtdEstoque" inputmode="decimal" value="${h(String(est))}" data-orig="${h(String(est))}"></div>
-      <small class="forma-dica">O número digitado vira o estoque agora. Cada venda baixa 1; entradas pelas Notas de compra somam. Sem estoque, vende mesmo assim (fica negativo).</small></div>
+      <small class="forma-dica">O número digitado vira o estoque agora. Cada venda baixa 1; entradas pelas Notas de compra somam. Com a chave "Tirar da venda quando o estoque chegar a zero" (Estoque dos produtos) ligada, em zero o produto sai da venda até entrar estoque; desligada, vende mesmo assim (fica negativo).</small></div>
   </div>`;
 }
