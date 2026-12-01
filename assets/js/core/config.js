@@ -109,7 +109,9 @@ const ICN = {
   download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   chevronDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-  brandmark:(ring='var(--c-mark)',dot='var(--c-mark-ink)',size=16)=>`<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><path d="M48.55 44.93A21 21 0 1 1 48.55 19.07" fill="none" stroke="${ring}" stroke-width="10" stroke-linecap="round"/><circle cx="32" cy="32" r="7.5" fill="${dot}"/></svg>`,
+  // 01/12 (marca nova): comanda digital no lugar do "C com ponto", que era a mesma construção da logo do Consumer.
+  // ring = fundo do símbolo (uva), dot = selo de confirmado (lima); mesma assinatura de antes.
+  brandmark:(ring='var(--c-mark)',dot='var(--c-mark-lima)',size=16)=>`<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="${ring}"/><path d="M15 10h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M19.5 17h9M19.5 22.5h9M19.5 28h4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="33" r="7" fill="${dot}"/><path d="M29.8 33.2l2.2 2.2 4-4.4" fill="none" stroke="var(--c-mark-tinta)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 // PROD-02 (decisão do dono, auditoria 07/10): módulos que só gravam configuração e não fazem
 // nada ficam fora do menu, para ninguém achar que nota fiscal, Pix ou SMS estão funcionando.

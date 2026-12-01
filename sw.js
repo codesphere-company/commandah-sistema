@@ -18,7 +18,7 @@
    Na instalação, a lista desses arquivos é lida do próprio index.html (fonte única) e
    guardada junto, para abrir sem internet já depois da primeira visita. Ao guardar uma
    versão nova de um arquivo, as cópias das versões antigas dele são apagadas. */
-const CACHE = 'commandah-app-v2';
+const CACHE = 'commandah-app-v3'; // v3 (01/12): ícones da marca nova
 const SHELL = new URL('./', self.registration.scope).href;
 const PRECACHE = ['./', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png'];
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

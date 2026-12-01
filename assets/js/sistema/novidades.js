@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-marca-nova', data:'01/12/2026', itens:[
+    { titulo:'Logo nova do Commandah',
+      texto:'O símbolo do Commandah agora é uma comanda com o selo de confirmado, em roxo e verde-limão. Aparece no login, na aba do navegador e no ícone do celular. As cores do seu estabelecimento continuam as mesmas.',
+      onde:'Login, aba do navegador e ícone do app' },
+  ] },
   { id:'2026-12-01-editar-item', data:'01/12/2026', itens:[
     { titulo:'Editar o item antes de enviar',
       texto:'No Novo pedido e na adição rápida da comanda, cada item do carrinho tem "Editar": abre as opções já marcadas (tamanho, sabores, adicionais, observação) para trocar antes de enviar para a cozinha.',
