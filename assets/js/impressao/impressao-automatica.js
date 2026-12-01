@@ -32,8 +32,26 @@ async function detectLocalPrintAgent(force){
   return localPrintAgent;
 }
 function deviceCaixaPrinter(){
+  // 01/12 (dono: "quando o usuário logar no caixa, imprima apenas naquele caixa"): o computador marcado como um caixa
+  // (Configurações › Caixa por operador › "Este computador é o…") imprime na impressora daquele caixa, sem depender de
+  // o navegador achar o agente local (no domínio novo ele nem sempre acha e tudo ia para a impressora da estação).
+  const doCaixa = impressoraDoCaixa(typeof caixaDoAparelho==='function' ? caixaDoAparelho() : null);
+  if(doCaixa) return doCaixa;
   if(!localPrintAgent) return null;
   return (state.impressoras||[]).find(p=>p.estacao==='tudo' && p.deviceAgentId===localPrintAgent.id) || null;
+}
+// Impressora de um caixa: a escolhida no cadastro do caixa; sem escolha, a regra "imprimir tudo" cujo nome tem o nome
+// do caixa (a configuração automática chama de "Caixa <nome do computador>", ex.: "Caixa Caixa1" para o "Caixa 1").
+function impressoraDoCaixa(caixaId){
+  if(!caixaId) return null;
+  const lista = (state.settings && Array.isArray(state.settings.caixas)) ? state.settings.caixas : [];
+  const cx = lista.find(c=>c && c.id===caixaId); if(!cx) return null;
+  const imps = state.impressoras || [];
+  if(cx.impressoraId){ const p = imps.find(x=>x.id===cx.impressoraId); if(p) return p; }
+  const chave = t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const nome = chave(cx.nome); if(!nome) return null;
+  const achadas = imps.filter(p=>p.estacao==='tudo' && new RegExp(nome+'(?![0-9])').test(chave(p.nome)));
+  return achadas.length===1 ? achadas[0] : null;
 }
 // Estações que, lançadas no computador de caixa, imprimem na própria impressora (padrão: Cozinha).
 function caixaKeepStations(dev){ return Array.isArray(dev && dev.keepStations) ? dev.keepStations : ['cozinha']; }
