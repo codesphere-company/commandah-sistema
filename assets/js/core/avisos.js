@@ -458,8 +458,9 @@ let versaoAvisada = '';
 function janelaVersaoNova(v){
   if(versaoAvisada===v || document.getElementById('confirmRoot')) return;
   versaoAvisada = v;
-  askConfirm({ title:'Versão nova do Commandah', message:'Saiu uma atualização. Atualize agora para usar a versão nova (termine antes o que estiver lançando).', confirmLabel:'Atualizar agora', cancelLabel:'Depois', danger:false })
-    .then(ok=>{ if(ok) location.reload(); });
+  const p = askConfirm({ title:'Versão nova do Commandah', message:'Saiu uma atualização. Atualize agora para usar a versão nova (termine antes o que estiver lançando).', confirmLabel:'Atualizar agora', cancelLabel:'Depois', danger:false });
+  const raiz = document.getElementById('confirmRoot'); if(raiz) raiz.dataset.versao = '1'; // não impede a recarga sozinha
+  p.then(ok=>{ if(ok) location.reload(); });
 }
 async function checkNewAppVersion(){
   if(!/^https?:/.test(location.protocol)) return;
@@ -469,6 +470,10 @@ async function checkNewAppVersion(){
     const m = html.match(/[?&]v=(\d{8}[a-z]*)/), server = m ? m[1] : '';
     if(!server || !mine || server===mine) return;
     if(server < mine) return; // aba já mais nova que o servidor (publicação chegando)
+    // 01/12 (dono: "pode derrubar os aparelhos para eles já reiniciarem"): a publicação é às 03:00; de madrugada
+    // (00:00–07:59) o aparelho sem nada por enviar recarrega na hora, sem perguntar.
+    const hora = new Date().getHours();
+    if(hora < 8 && aparelhoSemPendencia()){ location.reload(); return; }
     if(typeof currentUser!=='undefined' && currentUser) janelaVersaoNova(server);
     if(document.getElementById('newVersionBar')) return;
     const bar = document.createElement('div');
@@ -487,8 +492,12 @@ let versaoNovaDesde = 0, ultimaAtividade = Date.now();
 ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>window.addEventListener(ev, ()=>{ ultimaAtividade = Date.now(); }, { passive:true, capture:true }));
 function aparelhoParado(){
   if(Date.now() - ultimaAtividade < 120000) return false;
-  if(document.querySelector('#modalRoot .modal, #confirmRoot')) return false;
-  const foco = document.activeElement; if(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName)) return false;
+  if(document.querySelector('#modalRoot .modal, #confirmRoot:not([data-versao])')) return false; // a janela "Versão nova" não segura
+  const foco = document.activeElement; if(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName) && !foco.closest('#confirmRoot')) return false;
+  return aparelhoSemPendencia();
+}
+// Nada lançado esperando envio (Ficha, Novo pedido, adição rápida, app do garçom).
+function aparelhoSemPendencia(){
   const pendentes = l => Array.isArray(l) && l.some(i=>i && !i.sent);
   if(typeof currentSaleDraft!=='undefined' && currentSaleDraft && pendentes(currentSaleDraft.items)) return false;
   if(typeof gcCart!=='undefined' && pendentes(gcCart)) return false;
