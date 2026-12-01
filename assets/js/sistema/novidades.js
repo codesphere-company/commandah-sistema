@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-fiado-saldo-zerado', data:'01/12/2026', itens:[
+    { titulo:'Conta corrente: saldo zerado escondido ao abrir',
+      texto:'A lista do fiado abre mostrando só quem tem saldo. Para ver também quem está zerado, marque "Saldo Zerado" nos filtros.',
+      onde:'Financeiro › Conta corrente', perms:['associados','receber-fiado'] },
+  ] },
   { id:'2026-12-01-garcom-revisar', data:'01/12/2026', itens:[
     { titulo:'App do garçom: Revisar depois da busca',
       texto:'Produto escolhido pela busca agora libera o botão "Revisar" na hora (antes só funcionava escolhendo pela categoria).',
