@@ -235,8 +235,8 @@ function waContaEnviada(c){ return !!(c && c.member_id && (state.sales||[]).some
 function waDesenharLista(){
   const box = document.querySelector('#view-whatsapp .wa-conversas'); if(!box) return;
   if(waFiltro==='falhas' && typeof fiadoWaDesenharEnvios==='function'){ fiadoWaDesenharEnvios(box); return; } // etapa 4
-  const termo = waBuscaTxt.trim().toLowerCase();
-  const lista = waConvs.filter(c=>(waFiltro!=='nao' || c.nao_lidas>0) && (waFiltro!=='conta' || waContaEnviada(c)) && (!termo || waNomeConversa(c).toLowerCase().includes(termo) || String(c.telefone||'').includes(termo.replace(/\D/g,'')||'§')));
+  const termo = waBuscaTxt.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const lista = waConvs.filter(c=>(waFiltro!=='nao' || c.nao_lidas>0) && (waFiltro!=='conta' || waContaEnviada(c)) && (!termo || waNomeConversa(c).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(termo) || String(c.telefone||'').includes(termo.replace(/\D/g,'')||'§')));
   if(!lista.length){ box.innerHTML = `<p class="sub wa-vazio">${waCarregou ? (waConvs.length ? 'Nenhuma conversa com esse filtro.' : 'Nenhuma conversa ainda. Quando um cliente mandar mensagem, ela aparece aqui.') : 'Carregando…'}</p>`; return; }
   box.innerHTML = lista.map(c=>`<button type="button" class="wa-conversa ${c.jid===waAberta?'ativa':''} ${c.nao_lidas>0?'nao-lida':''}" onclick="waAbrirConversa(${jsArg(c.jid)})">
       <span class="wa-conv-topo"><b>${h(waNomeConversa(c))}</b><small>${h(c.ultima_em ? (waDia(c.ultima_em)==='Hoje' ? waHora(c.ultima_em) : waDia(c.ultima_em)) : '')}</small></span>
@@ -316,7 +316,7 @@ function waBuscarCliente(txt){
   const box = document.querySelector('#view-whatsapp .wa-opcoes-cliente'); if(!box) return;
   const t = String(txt||'').trim().toLowerCase();
   if(!t){ box.innerHTML=''; return; }
-  const achados = (state.members||[]).filter(m=>m.active!==false && !m.archived && (String(m.code||'').toLowerCase()===t || String(m.name||'').toLowerCase().includes(t))).slice(0,8);
+  const achados = (state.members||[]).filter(m=>m.active!==false && !m.archived && (String(m.code||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===t || String(m.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(t))).slice(0,8);
   box.innerHTML = achados.length ? achados.map(m=>`<button type="button" class="wa-opcao-cliente" onclick="waVincular(${jsArg(m.id)})">${m.code?`<b>${h(m.code)}</b> · `:''}${h(m.name)}</button>`).join('') : `<p class="sub">Nenhum cliente encontrado.</p>`;
 }
 async function waVincular(memberId){

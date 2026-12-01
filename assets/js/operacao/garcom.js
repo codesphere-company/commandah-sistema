@@ -57,9 +57,9 @@ function gcRenderOpenTiles(){
 }
 function gcRenderHomeSearch(q){
   const el = document.getElementById('gcHomeResults'); if(!el) return;
-  const query = String(q||'').trim().toLowerCase();
+  const query = String(q||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   if(!query){ el.innerHTML=''; return; }
-  const matches = state.members.filter(m=>!m.archived && m.active!==false && (((m.name||'').toLowerCase().includes(query))||((m.code||'').toLowerCase().includes(query)))).slice(0,8);
+  const matches = state.members.filter(m=>!m.archived && m.active!==false && (((m.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query))||((m.code||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query)))).slice(0,8);
   el.innerHTML = matches.length ? matches.map(m=>{
     const existing = state.sales.find(s=>s.status==='open'&&s.memberId===m.id);
     return `<div class="gc-card ${m.debt>0?'gc-debt':''}"><div><div class="gc-name">${h(m.name)}</div><div class="gc-sub">${m.code?'Cota '+h(m.code):''}${m.debt>0?' · Deve '+fmt(m.debt):m.debt<0?' · Crédito '+fmt(-m.debt):''}</div></div><button onclick="gcSelectMember(${jsArg(m.id)})">${existing?'Abrir':'+ Comanda'}</button></div>`;
@@ -231,7 +231,7 @@ function gcSearchAllProducts(q){
   const results = document.getElementById('gcSearchProductResults');
   if(!q){ if(catGrid)catGrid.style.display='grid'; if(results)results.innerHTML=''; return; }
   if(catGrid) catGrid.style.display='none';
-  const list = state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && p.name.toLowerCase().includes(q.toLowerCase()));
+  const list = state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
   results.innerHTML = `<div class="gc-prod-grid" style="margin-top:10px">${list.length?list.map(p=>{
     const inCart = cartProductQty(gcCart,p.id);
     return `<button class="gc-prod-tile${inCart?' in-cart':''}" onclick="gcAddFromSearch(${jsArg(p.id)})"><span>${h(p.name)}</span>${inCart?`<span class="gc-qty-badge">x${inCart}</span>`:''}<span class="gc-price-badge">${productSalePriceLabel(p,'mobile')}</span></button>`;
@@ -255,8 +255,8 @@ function gcRenderProducts(q){
   const cat = gcFlow.category;
   let list = state.products.filter(p=>p.active!==false&&!isWeighedProduct(p)); // venda por peso, 05/11: peso só no balcão
   if(cat) list = list.filter(p=>p.category===cat);
-  const query = String(q||'').toLowerCase();
-  if(query) list = list.filter(p=>p.name.toLowerCase().includes(query));
+  const query = String(q||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(query) list = list.filter(p=>p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query));
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">

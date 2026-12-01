@@ -152,7 +152,7 @@ function renderCardapioCliente(){
   document.getElementById('cdNotes').oninput = e=>{ cardapioDraft.notes = e.target.value; };
   renderCardapioItems();
 }
-function filterDigitalMenu(){const q=(document.getElementById('digitalMenuSearch')?.value||'').trim().toLowerCase(),category=document.getElementById('digitalMenuCategory')?.value||'';document.querySelectorAll('#digitalMenuProducts [data-product]').forEach(row=>{row.style.display=(!q||row.textContent.toLowerCase().includes(q))&&(!category||row.dataset.category===category)?'':'none';});}
+function filterDigitalMenu(){const q=(document.getElementById('digitalMenuSearch')?.value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),category=document.getElementById('digitalMenuCategory')?.value||'';document.querySelectorAll('#digitalMenuProducts [data-product]').forEach(row=>{row.style.display=(!q||row.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q))&&(!category||row.dataset.category===category)?'':'none';});}
 function addCardapioItem(productId){
   const p = state.products.find(x=>x.id===productId); if(!p) return;
   if(hiddenInSelfService(p,state.complementos)){toast('Este produto não está disponível neste canal.');return;}
@@ -183,7 +183,7 @@ function renderCardapioItems(){
   const t = document.getElementById('cdTotal'); if(t) t.textContent = fmt(cardapioDraft.items.reduce((a,i)=>a+i.price*i.qty,0));
 }
 async function clearSelfServiceDraft(){if(cardapioDraft&&cardapioDraft.items.length&&!await confirmarAcao('Cancelar e remover todos os itens selecionados?'))return;cardapioDraft={items:[],memberId:null,customerName:'',notes:''};renderAll();toast('Pedido cancelado.');}
-function filterTotemProducts(){const q=(document.getElementById('totemSearch')?.value||'').trim().toLowerCase(),category=document.getElementById('totemCategory')?.value||'';document.querySelectorAll('#totemProducts [data-product]').forEach(row=>{row.style.display=(!q||row.textContent.toLowerCase().includes(q))&&(!category||row.dataset.category===category)?'':'none';});}
+function filterTotemProducts(){const q=(document.getElementById('totemSearch')?.value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),category=document.getElementById('totemCategory')?.value||'';document.querySelectorAll('#totemProducts [data-product]').forEach(row=>{row.style.display=(!q||row.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q))&&(!category||row.dataset.category===category)?'':'none';});}
 function toggleTotemFullscreen(){const el=document.getElementById('view-totem');if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.();}
 function submitCardapioRequest(){
   if(!cardapioDraft.items.length){ toast('Selecione ao menos um item.'); return; }

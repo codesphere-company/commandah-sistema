@@ -11,8 +11,8 @@ function salesReportData(f){
     const d=saleRevenueDay(s); if(d<from||d>to) return false;
     if(f.method&&!(s.payments||[]).some(p=>normalizarMetodo(p.method)===normalizarMetodo(f.method))) return false;
     if(f.type&&s.type!==f.type) return false;
-    if(prod&&!(s.items||[]).some(i=>!i.canceled&&String(i.name||'').toLowerCase().includes(prod))) return false;
-    if(cli){ const m=s.memberId?state.members.find(x=>x.id===s.memberId):null; if(!(reportSaleWho(s).toLowerCase().includes(cli)||(m&&String(m.code||'').toLowerCase()===cli))) return false; }
+    if(prod&&!(s.items||[]).some(i=>!i.canceled&&String(i.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(prod))) return false;
+    if(cli){ const m=s.memberId?state.members.find(x=>x.id===s.memberId):null; if(!(reportSaleWho(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(cli)||(m&&String(m.code||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===cli))) return false; }
     return true;
   }).sort((a,b)=>new Date(b.closedAt||b.openedAt)-new Date(a.closedAt||a.openedAt));
   const valid=sales.filter(saleCountsAsRevenue), total=arredondaCentavos(valid.reduce((a,s)=>a+(Number(s.total)||0),0)); let items=0, kg=0;

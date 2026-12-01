@@ -46,7 +46,7 @@ let productOptionsOpen = false;
 // digitada fica guardada aqui para não sumir.
 let productSearchQuery = '';
 function applyProductSearch(){
-  const q = productSearchQuery.toLowerCase();
+  const q = productSearchQuery.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   document.querySelectorAll('#productRows tr[data-search]').forEach(r=>r.style.display=r.dataset.search.includes(q)?'':'none');
 }
 function productKind(p){ return p.kind==='tamanho'||p.kind==='combo' ? p.kind : 'produto'; }
@@ -130,7 +130,7 @@ function renderProdutos(){
   const list = state.products.filter(p=>productKind(p)===produtosTab).sort(compararProdutos);
   const rows = list.length ? list.map(p=>{
     const av = estoqueOuDisponivel(p); const cost = productCost(p); const min=Number(p.minStock)||0; // S5 (auditoria de design): selo só nas exceções (Baixo, Pausado, Conferir, Sem código); o normal é texto.
-    return `<tr data-id="${h(p.id)}" data-search="${h(((p.code||'')+' '+(p.category||'')+' '+p.name).toLowerCase())}" class="${selectedProductId===p.id?'selected':''}" onclick="selectProductRow(${jsArg(p.id)})" ondblclick="editProduct(${jsArg(p.id)})">
+    return `<tr data-id="${h(p.id)}" data-search="${h(((p.code||'')+' '+(p.category||'')+' '+p.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" class="${selectedProductId===p.id?'selected':''}" onclick="selectProductRow(${jsArg(p.id)})" ondblclick="editProduct(${jsArg(p.id)})">
       <td class="mono">${h(p.code||'—')}</td><td>${h(p.category||'—')}</td><td>${h(p.name)}</td><td class="mono">${fmt(cost)}</td><td class="mono">${fmt(p.price)}</td><td>${h(p.measure||'un')}</td>
       <td class="mono${av!==Infinity&&av<0?' low-stock':''}">${av===Infinity?'—':av}</td><td class="mono">${min}</td><td>${av!==Infinity&&av<=min?'<span class="tag tag-red">Baixo</span>':'<span class="tag-quiet">Normal</span>'}</td>
       <td>${(p.recipe||[]).length?'<span class="tag-quiet">Configurada</span>':'—'}</td><td>${p.active===false?'<span class="tag tag-gray">Pausado</span>':'<span class="tag-quiet">À venda</span>'}</td><td class="mono">${h(p.pdvCode||'—')}</td>

@@ -26,9 +26,9 @@ function contagemTodasLinhas(){
   return out.sort((a,b)=>a.cat.localeCompare(b.cat, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 function contagemLinhas(){
-  const q = contagemFiltro.busca.trim().toLowerCase(), cat = contagemFiltro.cat;
+  const q = contagemFiltro.busca.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), cat = contagemFiltro.cat;
   return contagemTodasLinhas()
-    .filter(l=>q ? (l.nome+' '+(l.p.code||'')+' '+(l.p.barcode||'')).toLowerCase().includes(q) : (cat==='__todos' || l.cat===cat))
+    .filter(l=>q ? (l.nome+' '+(l.p.code||'')+' '+(l.p.barcode||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q) : (cat==='__todos' || l.cat===cat))
     .filter(l=>!contagemFiltro.so || (l.ins && (l.est < 0 || l.est <= l.min)));
 }
 function contagemCategorias(){ return [...new Set(contagemTodasLinhas().map(l=>l.cat))].sort((a,b)=>a.localeCompare(b, 'pt-BR')); }
