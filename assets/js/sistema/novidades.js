@@ -10,6 +10,17 @@ const NOVIDADES = [
       texto:'O símbolo do Commandah agora é uma comanda com o selo de confirmado, em roxo e verde-limão. Aparece no login, na aba do navegador e no ícone do celular. As cores do seu estabelecimento continuam as mesmas.',
       onde:'Login, aba do navegador e ícone do app' },
   ] },
+  { id:'2026-12-01-avisos-janelas', data:'01/12/2026', itens:[
+    { titulo:'Aviso de versão nova',
+      texto:'Quando sai uma atualização, aparece a janela "Versão nova do Commandah" com Atualizar agora ou Depois. O sistema confere a cada 2 minutos e quando você volta para a tela.',
+      onde:'Todas as telas' },
+    { titulo:'Qual caixa é este computador: agora em janela',
+      texto:'Na tela de caixas, o computador que ainda não é um caixa mostra a janela para escolher (uma vez) e o botão "Este computador é…" no topo, em vez do quadro no fim da tela.',
+      onde:'Caixa (administrador)' },
+    { titulo:'Fichas: tudo junto ou uma por item, em janela',
+      texto:'Ao enviar um pedido com itens de mais de uma unidade, o caixa e o administrador escolhem numa janela: "Uma ficha por item" ou "Tudo junto numa ficha".',
+      onde:'Novo pedido, comanda e Ficha' },
+  ] },
   { id:'2026-12-01-editar-item', data:'01/12/2026', itens:[
     { titulo:'Editar o item antes de enviar',
       texto:'No Novo pedido e na adição rápida da comanda, cada item do carrinho tem "Editar": abre as opções já marcadas (tamanho, sabores, adicionais, observação) para trocar antes de enviar para a cozinha.',

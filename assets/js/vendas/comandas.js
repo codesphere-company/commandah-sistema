@@ -214,7 +214,7 @@ function renderComandaDetail(id, keepRequester){
           const origem = currentUser.origem||'caixa', groups = {};
           grupo.forEach(i=>{ const key=i.estacao||itemStation(i); (groups[key]=groups[key]||[]).push(i); });
           const printJobs = Object.keys(groups).map(estacao=>{ const printer = resolvePrinterFor(estacao, origem); return { estacao, items:groups[estacao], printer: printer?printer.nome:null }; });
-          printNovoPedidoTickets(person, member?member.code:'', local, printJobs, s.orderNumber);
+          printNovoPedidoTickets(person, member?member.code:'', local, printJobs, s.orderNumber, { perguntarFichas:true });
         }
       }finally{ closingComanda = false; }
     }
@@ -554,7 +554,7 @@ async function confirmNovoPedidoModal(saleId){
     return { estacao, items:groups[estacao], printer: printer?printer.nome:null };
   });
   logAction('Pedido registrado para '+who+(local?' — local: '+local:'')+' — origem: '+origemLabel(origem));
-  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber);
+  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber, { perguntarFichas:true });
   // UX lote 3 (06/11): "enviado para a cozinha" aparecia junto com "Estação Bar sem impressora".
   // A confirmação diz só o que é certo; para onde cada ficha foi, quem diz é o aviso da impressão.
   toast('Pedido confirmado.');
@@ -568,6 +568,7 @@ function fichaModoPermitido(){ return !!currentUser && (currentUser.role==='caix
 function fichaPorUnidade(){ if(!fichaModoPermitido()) return false; try{ return localStorage.getItem(FICHA_MODO_KEY)==='unidade'; }catch(e){ return false; } }
 function setFichaModo(v){ try{ localStorage.setItem(FICHA_MODO_KEY, v==='unidade' ? 'unidade' : 'junto'); }catch(e){} document.querySelectorAll('.ficha-modo select').forEach(sel=>{ sel.value = v==='unidade' ? 'unidade' : 'junto'; }); }
 function fichaModoHtml(){
+  return ''; // 01/12 (dono): virou janela na hora de enviar (perguntarModoFichas); o seletor saiu da tela
   if(!fichaModoPermitido()) return '';
   const u = fichaPorUnidade();
   return `<label class="ficha-modo">Fichas <select onchange="setFichaModo(this.value)" aria-label="Como imprimir as fichas"><option value="junto" ${u?'':'selected'}>Tudo junto</option><option value="unidade" ${u?'selected':''}>Uma por item</option></select></label>`;
@@ -582,11 +583,24 @@ function fichasPorUnidade(jobs){
   }));
   return out;
 }
-function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber){
+// 01/12 (dono): "a opção de imprimir tudo ou item por item poderia ser um popup". Na hora de enviar, caixa e
+// administrador escolhem numa janela — só quando há item com mais de uma unidade. A resposta vale por 20 s (o envio
+// por local manda várias remessas seguidas e pergunta uma vez só). Cardápio digital e app do garçom não perguntam.
+let fichaModoResposta = { valor:false, ate:0 };
+async function perguntarModoFichas(jobs){
+  if(!fichaModoPermitido()) return false;
+  const temVarias = jobs.some(j=>(j.items||[]).some(i=>Math.floor(Number(i.qty)||0)>1 && Math.floor(Number(i.qty))===Number(i.qty)));
+  if(!temVarias) return false;
+  if(Date.now() < fichaModoResposta.ate) return fichaModoResposta.valor;
+  const umaPorItem = await askConfirm({ title:'Como imprimir as fichas?', message:'O pedido tem itens com mais de uma unidade (ex.: 10 cervejas).', confirmLabel:'Uma ficha por item', cancelLabel:'Tudo junto numa ficha', danger:false });
+  fichaModoResposta = { valor:!!umaPorItem, ate:Date.now()+20000 };
+  return !!umaPorItem;
+}
+async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, opts){
   // Venda por peso, 05/11: peça pesada não imprime ficha de preparo (a linha leva estacao 'nenhuma',
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
   let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
-  if(fichaPorUnidade()) jobsToPrint = fichasPorUnidade(jobsToPrint);
+  if(opts && opts.perguntarFichas && await perguntarModoFichas(jobsToPrint)) jobsToPrint = fichasPorUnidade(jobsToPrint);
   if(!jobsToPrint.length) return;
   jobsToPrint.forEach((job, idx)=>{
     setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber), idx*700);
@@ -1300,7 +1314,7 @@ async function confirmComandaQuickAdd(){
     return { estacao, items:groups[estacao], printer: printer?printer.nome:null };
   });
   logAction('Produto(s) adicionado(s) via busca na comanda: '+items.map(i=>i.qty+'x '+i.name).join(', ')+' para '+who+' — pedido #'+(s.orderNumber||saleId));
-  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber);
+  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber, { perguntarFichas:true });
   toast('Item adicionado à comanda.'); // UX lote 3: ver o toast de 'Pedido confirmado.'
   comandaQuickCart = []; levarJunto.quick=false;
   closeModal(); openComanda(saleId, true); renderComandas();

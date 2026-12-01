@@ -450,12 +450,27 @@ function renderAppVersion(){
   const d = appVersionDate();
   el.textContent = d ? d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '—';
 }
+// 01/12 (dono: "cria o aviso sempre que existir uma versão nova"): a data do arquivo nem sempre muda no
+// commandah.com.br, e aparelhos ficavam dias na versão velha. Agora compara o ?v= (muda a cada publicação) da página
+// no servidor com o desta aba; achou diferente, abre a janela "Versão nova" (uma vez por versão) e deixa a faixa.
+function versaoDestaAba(){ const sc = document.querySelector('script[src*="?v="]'); const m = sc && sc.src.match(/[?&]v=([^&]+)/); return m ? m[1] : ''; }
+let versaoAvisada = '';
+function janelaVersaoNova(v){
+  if(versaoAvisada===v || document.getElementById('confirmRoot')) return;
+  versaoAvisada = v;
+  askConfirm({ title:'Versão nova do Commandah', message:'Saiu uma atualização. Atualize agora para usar a versão nova (termine antes o que estiver lançando).', confirmLabel:'Atualizar agora', cancelLabel:'Depois', danger:false })
+    .then(ok=>{ if(ok) location.reload(); });
+}
 async function checkNewAppVersion(){
-  if(!/^https?:/.test(location.protocol) || document.getElementById('newVersionBar')) return;
+  if(!/^https?:/.test(location.protocol)) return;
   try{
-    const r = await fetch(location.href.split('#')[0], { method:'HEAD', cache:'no-store' });
-    const server = new Date(r.headers.get('last-modified')), mine = appVersionDate();
-    if(isNaN(server) || !mine || server.getTime() <= mine.getTime()+1000) return;
+    const mine = versaoDestaAba();
+    const html = await (await fetch(location.pathname + '?nv=' + Date.now(), { cache:'no-store' })).text();
+    const m = html.match(/[?&]v=(\d{8}[a-z]*)/), server = m ? m[1] : '';
+    if(!server || !mine || server===mine) return;
+    if(server < mine) return; // aba já mais nova que o servidor (publicação chegando)
+    if(typeof currentUser!=='undefined' && currentUser) janelaVersaoNova(server);
+    if(document.getElementById('newVersionBar')) return;
     const bar = document.createElement('div');
     bar.id = 'newVersionBar'; bar.className = 'new-version-bar'; bar.setAttribute('role','status');
     bar.innerHTML = '<span>Há uma versão nova do Commandah.</span><button type="button" onclick="location.reload()">Recarregar agora</button><button type="button" class="nv-later" onclick="this.parentNode.remove()">Depois</button>';
@@ -487,7 +502,8 @@ setTimeout(()=>{ renderAppVersion(); checkNewAppVersion(); }, 3000);
 if(typeof navigator!=='undefined' && 'serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
-setInterval(checkNewAppVersion, 5*60000);
+setInterval(checkNewAppVersion, 2*60000); // 01/12: de 5 para 2 min
+if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkNewAppVersion(); });
 function updateConnectionLabel(){
   const el = document.getElementById('sbStorageMode'); if(!el) return;
   const offline = storageApi.mode==='Indisponível' || syncFailCount >= SYNC_FAIL_THRESHOLD;
