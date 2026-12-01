@@ -213,6 +213,7 @@ function renderBalcaoPdv(el){
       <input id="pdvNote" placeholder="Nome para chamar ou observação" value="${h(currentSaleDraft.notes||'')}" oninput="currentSaleDraft.notes=this.value">
       <div class="bc-items" id="draftItemsList"></div>
       <div class="cash-order-total"><span>Total</span><span class="mono" id="draftTotal">R$ 0,00</span></div>
+      ${typeof fichaModoHtml==='function' ? fichaModoHtml() : ''}
       <div class="bc-actions"><button class="op-btn" onclick="clearPdvDraft()">Limpar</button><button class="op-btn primary" id="balcaoPayBtn" onclick="openPaymentModal('balcao')">Cobrar</button></div>
     </aside>
     <div class="bc-mobile-bar" aria-label="Resumo da ficha"><button type="button" class="bc-mobile-sum" onclick="document.querySelector('.balcao-cart').scrollIntoView({behavior:'smooth',block:'start'})"><span id="bcMobileCount">0 itens</span><b class="mono" id="bcMobileTotal">R$ 0,00</b><small>Ver ficha</small></button><button type="button" class="op-btn primary" onclick="openPaymentModal('balcao')">Cobrar</button></div>

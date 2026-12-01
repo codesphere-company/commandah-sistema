@@ -9,6 +9,10 @@ const NOVIDADES = [
     { titulo:'Estoque zero tira o produto da venda',
       texto:'Nova chave "Tirar da venda quando o estoque chegar a zero" em Estoque dos produtos (administrador). Ligada, o produto ou o tamanho com estoque controlado sai da venda ao chegar a zero e volta sozinho quando o estoque é contado ou entra por nota. Conte o estoque antes de ligar.',
       onde:'Produtos › Estoque dos produtos', perms:['insumos'] },
+  { id:'2026-12-01-ficha-por-unidade', data:'01/12/2026', itens:[
+    { titulo:'Fichas: tudo junto ou uma por item',
+      texto:'Ao lado do botão de enviar (Novo pedido, adição rápida na comanda e Ficha), o caixa e o administrador escolhem "Tudo junto" (uma ficha com os 10 itens) ou "Uma por item" (10 cervejas saem em 10 fichas). A escolha fica guardada no aparelho.',
+      onde:'Novo pedido, comanda aberta e Ficha' },
   ] },
   { id:'2026-12-01-impressora-do-caixa', data:'01/12/2026', itens:[
     { titulo:'Cada caixa imprime na sua impressora',
