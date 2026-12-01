@@ -409,3 +409,8 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .fc-corte-imp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .fc-corte-imp>span{min-width:220px}
 .fc-corte-linhas input{width:64px}
+
+/* 01/12: desconto manual na cobrança */
+.pag-desc-linha{display:flex;gap:6px}
+.pag-desc-linha input{flex:1;min-width:0}
+.pag-desc-linha select{width:auto}

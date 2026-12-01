@@ -9,6 +9,7 @@ const DIVERGENCIA_TEXTO = {
   subtotal:'Soma dos itens diferente do subtotal',
   cupom:'Desconto sem cupom válido',
   desconto_colaborador:'Desconto de colaborador indevido',
+  desconto_manual:'Desconto manual sem quem autorizou ou maior que a conta',
   credito:'Crédito maior que o do cliente',
   pagamento_abaixo:'Pagamento menor que o total'
 };
