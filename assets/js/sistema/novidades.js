@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-cpf-na-nota', data:'01/12/2026', itens:[
+    { titulo:'CPF ou CNPJ na nota fiscal',
+      texto:'Na tela de pagamento há o campo "CPF ou CNPJ na nota (opcional)": o número vai na NFC-e da venda. Também dá para preencher no quadro da NFC-e da comanda antes de emitir. O sistema confere se o número é válido.',
+      onde:'Pagamento e quadro da NFC-e na comanda' },
+  ] },
   { id:'2026-12-01-busca-sem-acento', data:'01/12/2026', itens:[
     { titulo:'Busca sem acento',
       texto:'As buscas não diferenciam mais acento nem cedilha: "acai" acha "Açaí", "pacoca" acha "Paçoca", "joao" acha "João".',
