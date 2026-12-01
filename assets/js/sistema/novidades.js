@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-kds-botoes', data:'01/12/2026', itens:[
+    { titulo:'Monitor da cozinha: Iniciar preparo e Pronto lado a lado',
+      texto:'Cada pedido mostra os dois botões do mesmo tamanho no pé do cartão. Depois de iniciado, o primeiro vira "Em preparo". "Pronto" fecha o pedido inteiro: não é mais preciso marcar item por item.',
+      onde:'Monitor de preparo' },
+  ] },
   { id:'2026-12-01-avisos-janelas', data:'01/12/2026', itens:[
     { titulo:'Aviso de versão nova',
       texto:'Quando sai uma atualização, aparece a janela "Versão nova do Commandah" com Atualizar agora ou Depois. O sistema confere a cada 2 minutos e quando você volta para a tela.',
