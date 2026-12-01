@@ -76,7 +76,8 @@ function renderContagemEstoque(){
   el.innerHTML = `<div class="table-workspace cont-split"><div class="balcao-main">
       <div class="table-toolbar"><div class="op-search"><input type="search" id="contBusca" placeholder="Buscar produto, código ou código de barras" value="${h(contagemFiltro.busca)}" oninput="contagemBuscar(this.value)"></div>
         <label class="forma-check cont-so"><input type="checkbox" ${contagemFiltro.so?'checked':''} onchange="contagemFiltro.so=this.checked;contagemAtualizar()"> Só negativos e baixos</label>
-        <span class="sub">${n} ${n===1?'item controlado':'itens controlados'}</span></div>
+        <span class="sub">${n} ${n===1?'item controlado':'itens controlados'}</span>
+        ${isAdminUser()?`<label class="forma-check cont-so" title="Produto ou tamanho com estoque em zero sai da venda e volta quando entrar estoque"><input type="checkbox" ${esgotarSemEstoqueLigado()?'checked':''} onchange="contagemEsgotar(this)"> Tirar da venda quando o estoque chegar a zero</label>`:(esgotarSemEstoqueLigado()?'<span class="sub">Estoque zero sai da venda</span>':'')}</div>
       <div class="balcao-cats" id="contCats" role="group" aria-label="Categoria escolhida"></div>
       <div class="cat-blocos-area" id="contBlocos">${cats.length ? blocosCategoriasHtml(cats, c=>todas.filter(l=>l.cat===c).length, 'contagemSetCategoria') : '<p class="empty">Nenhum produto que dê para controlar. Combo, venda por peso e produto com ficha técnica ficam fora.</p>'}</div>
       <div class="cont-lista" id="contLista"></div>
@@ -90,6 +91,21 @@ function renderContagemEstoque(){
   }
 }
 
+// 01/12 (dono): chave "Tirar da venda quando o estoque chegar a zero". Ao ligar, avisa quantos itens já estão em zero.
+const contagemEsgotar = singleFlight('contagemEsgotar', async function(el){
+  if(!requirePerm('config-sistema')){ el.checked = esgotarSemEstoqueLigado(); return; } // settings: só quem grava configurações
+  const ligar = !!el.checked;
+  if(ligar){
+    const zerados = contagemTodasLinhas().filter(l=>l.ins && !(l.est > 0)).length;
+    if(zerados && !await confirmarAcao('Tirar da venda '+zerados+' ite'+(zerados===1?'m':'ns')+' que estão com estoque zero?', { message:'Eles voltam sozinhos quando o estoque for contado ou entrar por nota. Para conferir antes, marque "Só negativos e baixos".', confirmLabel:'Ligar', danger:false })){ el.checked = false; return; }
+  }
+  state.settings.esgotarSemEstoque = ligar;
+  const ok = await save('settings');
+  if(ok===false){ state.settings.esgotarSemEstoque = !ligar; el.checked = !ligar; toast('Não foi possível gravar agora. Tente de novo.', 'error'); return; }
+  logAction((ligar?'Ligou':'Desligou')+' "Tirar da venda quando o estoque chegar a zero"');
+  toast(ligar ? 'Ligado: produto com estoque zero sai da venda.' : 'Desligado: vende mesmo sem estoque.');
+  renderAll();
+});
 // Ligar o controle: uma linha, ou tudo da categoria aberta. Começa em 0.
 const contagemLigarLinha = singleFlight('contagemLigarLinha', async function(pid, sizeId){
   if(!requirePerm('insumos')) return;

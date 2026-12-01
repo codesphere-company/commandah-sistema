@@ -26,6 +26,7 @@ function addDraftItem(productId){
   if(currentSaleDraft&&currentSaleDraft.type==='comanda'&&window.currentComandaRequester&&window.currentComandaRequester.canOrder===false){toast('Esta pessoa está bloqueada para consumir nesta cota.');return;}
   const p = state.products.find(x=>x.id===productId);
   if(!p) return;
+  if(productAvailable(p)<=0){ toast(p.name+' está sem estoque.'); return; } // 01/12: esgotado (também pelo bipe)
   // Venda por peso, 05/11: carne por kg abre a janela do peso; cada peça vira uma linha.
   // Delivery não pesa (o peso vem da etiqueta do cozinheiro, no caixa).
   if(isWeighedProduct(p)){
@@ -381,6 +382,7 @@ if(typeof document.addEventListener==='function') document.addEventListener('key
     dest.campo.dispatchEvent(new Event('input', { bubbles:true }));
   }
   if(!p){ toast('Código '+cod+' não encontrado. Cadastre no "Código de barras" do produto ou do tamanho.', 'error'); return; }
+  if(achado.sizeId && typeof tamanhoEsgotado==='function' && tamanhoEsgotado(p, achado.sizeId)){ toast(p.name+': este tamanho está sem estoque.', 'error'); return; } // 01/12
   itemChoiceTamanhoFixo = achado.sizeId || null; // o tamanho do código já vem escolhido
   try{ dest.add(p.id); } finally { itemChoiceTamanhoFixo = null; }
 }, true);

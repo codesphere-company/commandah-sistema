@@ -17,13 +17,16 @@ function weighedAvailableKg(p){
   return Math.min(...recipe.map(r=>{ const ins=state.insumos.find(i=>i.id===r.insumoId); return ins&&Number(r.qty)>0 ? ins.stock / r.qty : 0; }));
 }
 function productAvailable(p){
-  if(typeof produtoControlado==='function' && produtoControlado(p)) return Infinity; // t-estoque: vende mesmo sem estoque
+  // 01/12 (pedido do dono): produto com estoque controlado que chega a zero fica esgotado (some da venda) e volta
+  // sozinho quando entra estoque (contagem ou nota). Antes vendia mesmo sem estoque (t-estoque).
+  if(typeof produtoControlado==='function' && produtoControlado(p)) return produtoEsgotado(p) ? 0 : Infinity;
   if(isWeighedProduct(p)) return weighedAvailableKg(p);
   if(p&&p.gradeId&&p.sizes){
     // Grade: disponível se algum tamanho ativo tem estoque (item sintético sem opções).
     const ids=Object.keys(p.sizes).filter(id=>p.sizes[id]&&p.sizes[id].active!==false);
     let best=0;
     ids.forEach(id=>{
+      if(typeof tamanhoControlado==='function' && tamanhoControlado(p,id)){ if(!tamanhoEsgotado(p,id)) best=Infinity; return; } // 01/12: tamanho esgotado não conta
       const r=receitaQueLimita(itemRecipe(p,{customization:{v:2,sizeId:id,groups:[]}}));
       const n=r.length?Math.floor(Math.min(...r.map(x=>{ const ins=state.insumos.find(i=>i.id===x.insumoId); return ins&&Number(x.qty)>0 ? ins.stock / x.qty : (Number(x.qty)>0?0:Infinity); }))):Infinity;
       if(n>best) best=n;
