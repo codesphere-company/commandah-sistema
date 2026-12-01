@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-garcom-revisar', data:'01/12/2026', itens:[
+    { titulo:'App do garçom: Revisar depois da busca',
+      texto:'Produto escolhido pela busca agora libera o botão "Revisar" na hora (antes só funcionava escolhendo pela categoria).',
+      onde:'App do garçom › Novo pedido' },
+  ] },
   { id:'2026-12-01-kds-botoes', data:'01/12/2026', itens:[
     { titulo:'Monitor da cozinha: Iniciar preparo e Pronto lado a lado',
       texto:'Cada pedido mostra os dois botões do mesmo tamanho no pé do cartão. Depois de iniciado, o primeiro vira "Em preparo". "Pronto" fecha o pedido inteiro: não é mais preciso marcar item por item.',

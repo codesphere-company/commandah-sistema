@@ -242,7 +242,15 @@ function gcSearchAllProducts(q){
 // releitura da busca achava o campo nulo (erro visto em produção em 01/11, no Garçom App).
 function gcAddFromSearch(productId){
   if(!gcRequester){ toast('Selecione quem está pedindo antes.'); return; }
-  cartAddProduct(gcCart, productId, ()=>{ const el = document.getElementById('gcProdSearch'); gcSearchAllProducts(el ? el.value : ''); });
+  cartAddProduct(gcCart, productId, ()=>{ const el = document.getElementById('gcProdSearch'); gcSearchAllProducts(el ? el.value : ''); gcAtualizarRevisar(); });
+}
+// 01/12 (dono): na busca o item entrava no carrinho, mas o "Revisar" do rodapé continuava travado (o rodapé só era
+// desenhado ao abrir a tela). Atualiza o botão sem redesenhar a tela (a busca e o teclado continuam onde estão).
+function gcAtualizarRevisar(){
+  const b = document.querySelector('#gcScreen .gc-btn-review'); if(!b) return;
+  const count = gcCart.reduce((a,i)=>a+i.qty,0);
+  b.disabled = !count;
+  b.innerHTML = `<span class="b-ic" aria-hidden="true">${ICN.check}</span> Revisar${count?' ('+count+')':''}`;
 }
 function gcSelectCategory(cat){
   if(!gcRequester){ toast('Selecione quem está pedindo antes.'); return; }
