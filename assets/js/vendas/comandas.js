@@ -308,7 +308,7 @@ function openNovoPedidoModal(saleId, avulsoNome){
         </div>
         <div class="np-side-foot">
           <div class="np-total"><span>Total</span><span class="mono" id="npCartTotal">R$ 0,00</span></div>
-          <div class="np-actions">${npAvulso ? `<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Ir para o pagamento</button>` : `<button class="btn" onclick="closeModal();openComanda(${jsArg(saleId)},true)">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Confirmar e imprimir</button>`}</div>
+          <div class="np-actions">${npAvulso ? `<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Ir para o pagamento</button>` : `<button class="btn" onclick="closeModal();openComanda(${jsArg(saleId)},true)">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Confirmar e imprimir</button>`}${fichaModoHtml()}</div>
         </div>
       </aside>
     </div>
@@ -541,10 +541,33 @@ async function confirmNovoPedidoModal(saleId){
   toast('Pedido confirmado.');
   closeModal(); openComanda(saleId, true); renderComandas();
 }
+/* Ficha por unidade (01/12, pedido do dono): caixa e administrador escolhem, ao lado do botão de enviar, se o pedido
+   sai numa ficha só ("Tudo junto", padrão) ou uma ficha para cada unidade (10 cervejas = 10 fichas). A escolha fica
+   guardada neste aparelho. Garçom e os outros perfis seguem com tudo junto. */
+const FICHA_MODO_KEY = 'commandah:fichaModo';
+function fichaModoPermitido(){ return !!currentUser && (currentUser.role==='caixa' || (typeof isAdminUser==='function' && isAdminUser())); }
+function fichaPorUnidade(){ if(!fichaModoPermitido()) return false; try{ return localStorage.getItem(FICHA_MODO_KEY)==='unidade'; }catch(e){ return false; } }
+function setFichaModo(v){ try{ localStorage.setItem(FICHA_MODO_KEY, v==='unidade' ? 'unidade' : 'junto'); }catch(e){} document.querySelectorAll('.ficha-modo select').forEach(sel=>{ sel.value = v==='unidade' ? 'unidade' : 'junto'; }); }
+function fichaModoHtml(){
+  if(!fichaModoPermitido()) return '';
+  const u = fichaPorUnidade();
+  return `<label class="ficha-modo">Fichas <select onchange="setFichaModo(this.value)" aria-label="Como imprimir as fichas"><option value="junto" ${u?'':'selected'}>Tudo junto</option><option value="unidade" ${u?'selected':''}>Uma por item</option></select></label>`;
+}
+// Uma ficha por unidade: cada linha com quantidade inteira vira N fichas de 1 (copos dividem só quando dá certo).
+function fichasPorUnidade(jobs){
+  const out = [];
+  jobs.forEach(job=>(job.items||[]).forEach(it=>{
+    const n = Math.floor(Number(it.qty)||0);
+    if(n<=1 || n!==Number(it.qty) || n>100){ out.push({ ...job, items:[it] }); return; }
+    for(let k=0; k<n; k++) out.push({ ...job, items:[{ ...it, qty:1, ...(it.copos!=null && it.copos!=='' ? { copos: (Number(it.copos)%n===0 ? Number(it.copos)/n : (k===0 ? it.copos : '')) } : {}) }] });
+  }));
+  return out;
+}
 function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber){
   // Venda por peso, 05/11: peça pesada não imprime ficha de preparo (a linha leva estacao 'nenhuma',
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
-  const jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
+  let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
+  if(fichaPorUnidade()) jobsToPrint = fichasPorUnidade(jobsToPrint);
   if(!jobsToPrint.length) return;
   jobsToPrint.forEach((job, idx)=>{
     setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber), idx*700);
@@ -1186,6 +1209,7 @@ function renderComandaQuickCart(){
       </div>`).join('')}
     ${levarJuntoBox(comandaQuickCart,'quick')}
     <div class="np-total"><span>Total</span><span class="mono">${fmt(total)}</span></div>
+    ${fichaModoHtml()}
     <button class="btn btn-primary cmd-btn-largo" onclick="openComandaQuickAddConfirm()">Adicionar e enviar pra cozinha (${qty} ${qty===1?'item':'itens'})</button>
   </div>`;
 }

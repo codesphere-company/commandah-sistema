@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-ficha-por-unidade', data:'01/12/2026', itens:[
+    { titulo:'Fichas: tudo junto ou uma por item',
+      texto:'Ao lado do botão de enviar (Novo pedido, adição rápida na comanda e Ficha), o caixa e o administrador escolhem "Tudo junto" (uma ficha com os 10 itens) ou "Uma por item" (10 cervejas saem em 10 fichas). A escolha fica guardada no aparelho.',
+      onde:'Novo pedido, comanda aberta e Ficha' },
+  ] },
   { id:'2026-12-01-impressora-do-caixa', data:'01/12/2026', itens:[
     { titulo:'Cada caixa imprime na sua impressora',
       texto:'Quem entra num computador marcado como um caixa (Configurações › Caixa por operador › "Este computador é o…") imprime na impressora daquele caixa, qualquer que seja o perfil. Em cada caixa dá para escolher a "Impressora deste caixa"; em "Automática", vale a impressora com o nome do caixa.',
