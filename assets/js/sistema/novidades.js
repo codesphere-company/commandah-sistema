@@ -12,6 +12,9 @@ const NOVIDADES = [
     { titulo:'Campo Observação do pedido no computador',
       texto:'O Novo pedido e o Adicionar produtos da comanda ganharam o campo "Observação do pedido", com o mesmo efeito do app do garçom.',
       onde:'Comanda › Novo pedido; Comanda › Adicionar produtos', perms:['caixa','comandas'] },
+    { titulo:'Monitor da cozinha igual à ficha',
+      texto:'O ponto da carne e as outras escolhas que a ficha imprime junto do nome agora aparecem do mesmo jeito no Monitor: "1x CHAPA DE SUINO 1kg AO PONTO".',
+      onde:'Monitor da cozinha (TV)' },
   ] },
   { id:'2026-12-01-fiado-saldo-zerado', data:'01/12/2026', itens:[
     { titulo:'Conta corrente: saldo zerado escondido ao abrir',
