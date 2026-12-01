@@ -224,7 +224,10 @@ function corteDaImpressora(texto, ip, osName){
   if(!o || !t.startsWith('\x1B@')) return t;
   const geral = fichaFimDoPapel(c);
   if(!t.endsWith(geral)) return t;
-  return t.slice(0, -geral.length) + fichaFimDoPapel(c, o.modo, o.linhas);
+  let corpo = t.slice(0, -geral.length);
+  // 01/12: a Bematech em ESC/Bema imprime o "!" do GS ! (letra grande); para ela só vai o ESC ! (que ela entende).
+  if(o.modo==='bema') corpo = corpo.replace(/![\s\S]/g, '');
+  return corpo + fichaFimDoPapel(c, o.modo, o.linhas);
 }
 function ticketLinesToEscPos(L, W, cfg){
   const c = fichaConfig(cfg), Z = NUL_PLACEHOLDER, semGs = c.semGsExclamacao;
