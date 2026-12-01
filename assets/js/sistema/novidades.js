@@ -10,6 +10,16 @@ const NOVIDADES = [
       texto:'Na tela de pagamento há o campo "CPF ou CNPJ na nota (opcional)": o número vai na NFC-e da venda. Também dá para preencher no quadro da NFC-e da comanda antes de emitir. O sistema confere se o número é válido.',
       onde:'Pagamento e quadro da NFC-e na comanda' },
   ] },
+  { id:'2026-12-01-cupom-produtos', data:'01/12/2026', itens:[
+    { titulo:'Cupom só em alguns produtos',
+      texto:'No cupom (Marketing › Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
+      onde:'Marketing › Cupons', perms:['cupons'] },
+  ] },
+  { id:'2026-12-01-desconto-manual', data:'01/12/2026', itens:[
+    { titulo:'Desconto em R$ ou % na hora de cobrar',
+      texto:'Na tela de pagamento há o campo "Desconto": digite o valor, escolha R$ ou % e toque em Aplicar. O administrador aplica direto; outro perfil precisa do PIN de um administrador. O desconto aparece na venda com quem autorizou.',
+      onde:'Pagamento (Ficha, comanda, delivery)' },
+  ] },
   { id:'2026-12-01-busca-sem-acento', data:'01/12/2026', itens:[
     { titulo:'Busca sem acento',
       texto:'As buscas não diferenciam mais acento nem cedilha: "acai" acha "Açaí", "pacoca" acha "Paçoca", "joao" acha "João".',
