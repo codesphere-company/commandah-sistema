@@ -187,7 +187,19 @@ function recalculateComandaOrder(saleId){toggleComandaOrderOptions(false);render
 async function deleteComandaOrder(saleId){toggleComandaOrderOptions(false);const s=state.sales.find(x=>x.id===saleId);if(!s)return;if((s.items||[]).some(i=>i.sent)){toast('Este pedido já tem itens enviados à cozinha e não pode ser excluído. Use o fechamento normal.');return;}if(!await askConfirm({title:'Excluir este pedido?',message:'Essa ação não pode ser desfeita.',confirmLabel:'Excluir pedido'}))return;state.sales=state.sales.filter(x=>x.id!==saleId);save('sales');closeModal();renderAll();toast('Pedido excluído.');logAction('Pedido excluído: '+saleId);}
 
 /* Comandas nominais: exibe somente atendimentos abertos, sem grade fixa numerada. */
-function comandaPersonData(s){const member=s.memberId?state.members.find(m=>m.id===s.memberId):null,person=member&&member.name||s.customerName||'Sem identificação',quota=member&&member.code?String(member.code):'';return{member,person,quota,label:quota?person+' — Cota '+quota:person};}
+// 01/12 (dono): no app do garçom a cota aparecia como "#pedido". O aparelho só lê os sócios ao entrar; sócio
+// cadastrado depois (no caixa) não estava na lista. Sócio da comanda que o aparelho não conhece é buscado no servidor
+// (uma vez por sócio, em segundo plano) e a tela é redesenhada quando ele chega.
+const socioBuscando = new Set();
+function buscarSocioDesconhecido(id){
+  if(!id || socioBuscando.has(id) || typeof MembersStore==='undefined' || typeof isCloudMode!=='function' || !isCloudMode()) return;
+  socioBuscando.add(id);
+  MembersStore.refreshOne(id).then(m=>{
+    if(m && !state.members.some(x=>x.id===m.id)) state.members.push(m);
+    if(m){ if(typeof renderAll==='function') renderAll(); if(typeof gcRenderOpenTiles==='function') gcRenderOpenTiles(); }
+  }).catch(()=>{ setTimeout(()=>socioBuscando.delete(id), 60000); });
+}
+function comandaPersonData(s){const member=s.memberId?state.members.find(m=>m.id===s.memberId):null;if(s.memberId&&!member)buscarSocioDesconhecido(s.memberId);const person=member&&member.name||s.customerName||'Sem identificação',quota=member&&member.code?String(member.code):'';return{member,person,quota,label:quota?person+' — Cota '+quota:person};}
 function comandaListOrder(){ try{ return localStorage.getItem('cantina2:comandaOrder')==='nome'?'nome':'antigas'; }catch(e){ return 'antigas'; } }
 function setComandaListOrder(v){ try{ localStorage.setItem('cantina2:comandaOrder', v); }catch(e){} renderComandas(); }
 function renderComandas(){
