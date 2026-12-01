@@ -246,7 +246,10 @@ function openPaymentModal(mode, comandaId){
     const code = document.getElementById('payCoupon').value.trim().toUpperCase();
     const c = state.coupons.find(x=>x.code===code && isCouponUsable(x));
     if(!c){ toast('Cupom inválido ou inativo.'); return; }
-    discount = c.type==='percent' ? Math.round(subtotal*c.value)/100 : Math.min(subtotal,c.value);
+    // 01/12: cupom vinculado a produtos/categorias desconta só desses itens.
+    const baseCupom = typeof cupomBase==='function' ? cupomBase(c, (currentSaleDraft&&currentSaleDraft.items)||[], subtotal) : subtotal;
+    if(!(baseCupom>0)){ toast('Nenhum produto deste cupom está na conta.'); return; }
+    discount = c.type==='percent' ? Math.round(baseCupom*c.value)/100 : Math.min(baseCupom,c.value);
     recomputeTotals();
     tempPayments = []; renderPaymentParts();
     appliedCouponCode = code;

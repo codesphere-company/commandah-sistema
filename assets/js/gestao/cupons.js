@@ -5,9 +5,9 @@ function renderCupons(){
   const el = document.getElementById('view-cupons');
   const couponList=state.coupons.filter(c=>c.mode!=='promotion');
   const rows = couponList.length ? couponList.map(c=>`
-    <tr><td>${h(c.code)}</td><td>${c.type==='percent'?c.value+'%':fmt(c.value)}</td>
+    <tr><td>${h(c.code)}</td><td>${c.type==='percent'?c.value+'%':fmt(c.value)}${cupomTemProdutos(c)?` <small class="sub">· ${h(cupomResumoProdutos(c))}</small>`:''}</td>
     <td>${c.active?'<span class="tag tag-green">Ativo</span>':'<span class="tag tag-gray">Inativo</span>'}</td>
-    <td><button class="btn btn-sm" onclick="toggleCoupon(${jsArg(c.id)})">${c.active?'Desativar':'Ativar'}</button>
+    <td><button class="btn btn-sm" onclick="openCouponModal(${jsArg(c.id)})">Editar</button> <button class="btn btn-sm" onclick="toggleCoupon(${jsArg(c.id)})">${c.active?'Desativar':'Ativar'}</button>
     <button class="btn btn-sm btn-danger" onclick="deleteCoupon(${jsArg(c.id)})">Excluir</button></td></tr>`).join('')
     : `<tr><td colspan="4" class="empty">Nenhum cupom cadastrado.</td></tr>`;
   el.innerHTML = `<div class="workspace-gray"><section class="op-window"><header class="op-titlebar"><span>Cupons</span><span class="op-controls"><button type="button" onclick="closeOperationalWindow()" aria-label="Fechar" title="Fechar">${ICN.x}</button></span></header><div class="op-toolbar"><div style="max-width:360px"><b>Cupons</b><p class="sub">Cadastre códigos de desconto com validade e regras de aplicação.</p></div><div class="op-toolbar-spacer"></div><button class="op-btn" onclick="selectedCouponId?openCouponModal(selectedCouponId):toast('Selecione um cupom para editar.')" ${selectedCouponId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button class="op-btn primary" onclick="openCouponModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button></div><div class="op-grid"><table><thead><tr><th>Cupom</th><th>Válido Para</th><th>Desconto</th><th>Tipo</th><th>Aplicação</th><th>Início</th><th>Término</th><th>Status</th><th>Qtd. Utilizada</th><th>Ações</th></tr></thead><tbody>${couponList.length?couponList.map(c=>`<tr class="${selectedCouponId===c.id?'selected':''}" onclick="selectedCouponId=${jsArg(c.id)};renderCupons()" ondblclick="openCouponModal(${jsArg(c.id)})"><td>${h(c.code)}</td><td>${h(c.validFor||'Todos os clientes')}</td><td>${c.type==='percent'?c.value+'%':fmt(c.value)}</td><td>${c.type==='percent'?'Percentual':'Valor fixo'}</td><td>${h(c.application||'Pedido')}</td><td>${h(c.startDate||'—')}</td><td>${h(c.endDate||'—')}</td><td>${c.active?'<span class="tag tag-green">Ativo</span>':'<span class="tag tag-gray">Inativo</span>'}</td><td>${Number(c.uses)||0}</td><td><button class="op-mini" onclick="event.stopPropagation();toggleCoupon(${jsArg(c.id)})">${c.active?'Pausar':'Ativar'}</button><button class="op-mini" onclick="event.stopPropagation();deleteCoupon(${jsArg(c.id)})">Excluir</button></td></tr>`).join(''):'<tr><td colspan="10" class="empty">Nenhum cupom cadastrado.</td></tr>'}</tbody></table></div><footer class="op-footer"><span>Registros: ${couponList.length}</span><span></span></footer></section></div>`;
@@ -42,16 +42,65 @@ function openCouponModal(id){
       <div class="field"><label>Tipo</label><select id="cpType"><option value="percent" ${item&&item.type==='percent'?'selected':''}>% percentual</option><option value="fixed" ${item&&item.type==='fixed'?'selected':''}>R$ valor fixo</option></select></div>
       <div class="field"><label>Valor</label><input id="cpValue" type="number" step="0.01" value="${Number(item&&item.value)||''}"></div>
     </div><div class="row"><div class="field"><label>Válido para</label><select id="cpValid">${['Todos os clientes','Clientes selecionados','Primeira compra'].map(x=>`<option ${item&&item.validFor===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Aplicação</label><select id="cpApplication">${['Pedido','Produto','Delivery'].map(x=>`<option ${item&&item.application===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="row"><div class="field"><label>Início</label><input id="cpStart" type="date" value="${h(item&&item.startDate||todayStr())}"></div><div class="field"><label>Término</label><input id="cpEnd" type="date" value="${h(item&&item.endDate||'')}"></div></div>
+    <div class="field"><label>Produtos com desconto</label><p class="sub" style="margin:0 0 6px">Marque categorias ou produtos. Sem nenhum marcado, o desconto vale para a conta toda.</p>
+      <div class="row" style="gap:6px;align-items:center"><input id="cpProdBusca" type="search" placeholder="Buscar categoria ou produto (ex.: guri)" oninput="cupomFiltrarProdutos(this.value)" autocomplete="off" style="flex:1">
+      <button type="button" class="btn btn-sm" onclick="cupomMarcarBusca(true)">Marcar todos da busca</button><button type="button" class="btn btn-sm" onclick="cupomMarcarBusca(false)">Desmarcar</button></div>
+      <div class="comp-product-picker cp-produtos" id="cpProdLista" style="position:static;display:block;max-height:240px">${cupomListaProdutosHtml(item)}</div>
+      <p class="sub" id="cpProdResumo" style="margin:6px 0 0"></p></div>
     <button class="btn btn-primary btn-block" id="cpSaveBtn">Salvar</button>`);
+  cupomAtualizarResumo();
   document.getElementById('cpSaveBtn').onclick = ()=>{
     const code = document.getElementById('cpCode').value.trim().toUpperCase();
     const value = parseFloat(document.getElementById('cpValue').value);
     const type=document.getElementById('cpType').value;
     if(!code || !Number.isFinite(value) || value<=0 || (type==='percent' && value>100)){ toast('Informe um código e um desconto válido (percentual até 100%).'); return; }
     if(state.coupons.some(c=>c.code===code&&c.id!==id)){ toast('Já existe um cupom com este código.'); return; }
-    const data={code,type,value,validFor:document.getElementById('cpValid').value,application:document.getElementById('cpApplication').value,startDate:document.getElementById('cpStart').value,endDate:document.getElementById('cpEnd').value};if(item)Object.assign(item,data);else state.coupons.push({id:uid(),...data,uses:0,active:true});
-    save('coupons'); closeModal(); renderAll(); toast('Cupom criado.');
+    const categoryIds=[...document.querySelectorAll('.cp-cat:checked')].map(x=>x.value), productIds=[...document.querySelectorAll('.cp-prod:checked')].map(x=>x.value);
+    const data={code,type,value,categories:categoryIds,productIds,validFor:document.getElementById('cpValid').value,application:document.getElementById('cpApplication').value,startDate:document.getElementById('cpStart').value,endDate:document.getElementById('cpEnd').value};if(item)Object.assign(item,data);else state.coupons.push({id:uid(),...data,uses:0,active:true});
+    save('coupons'); closeModal(); renderAll(); toast(item?'Cupom salvo.':'Cupom criado.');
   };
+}
+// 01/12 (pedido do dono): cupom vinculado a categorias e produtos (ex.: GURI40 só nos sorvetes Guri). O desconto sai só
+// do valor desses itens; sem vínculo, da conta toda (como antes). A conferência no servidor limita pelo total da conta,
+// então o desconto menor passa sem divergência.
+function cupomTemProdutos(c){ return !!c && ((Array.isArray(c.categories) && c.categories.length) || (Array.isArray(c.productIds) && c.productIds.length)); }
+function cupomResumoProdutos(c){
+  const cats = (c.categories||[]).length, prods = (c.productIds||[]).length;
+  return [cats ? cats+' categoria'+(cats===1?'':'s') : '', prods ? prods+' produto'+(prods===1?'':'s') : ''].filter(Boolean).join(' e ');
+}
+function cupomItemValido(c, it){
+  if(!it || it.canceled) return false;
+  if(!cupomTemProdutos(c)) return true;
+  const p = (state.products||[]).find(x=>x.id===it.productId);
+  return (c.productIds||[]).includes(it.productId) || (!!p && (c.categories||[]).includes(p.category||''));
+}
+// Valor da conta sobre o qual o cupom incide (itens vinculados; sem vínculo, a conta toda).
+function cupomBase(c, items, subtotal){
+  if(!cupomTemProdutos(c)) return subtotal;
+  return Math.min(subtotal, saleTotal((items||[]).filter(it=>cupomItemValido(c, it))));
+}
+function cupomListaProdutosHtml(item){
+  const cats = new Set((item&&item.categories)||[]), prods = new Set((item&&item.productIds)||[]);
+  const categorias = [...new Set((state.products||[]).map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const busca = t=>h(String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''));
+  const catHtml = categorias.map(c=>`<label class="cp-linha" data-busca="${busca('categoria '+c)}"><input type="checkbox" class="cp-cat" value="${h(c)}" ${cats.has(c)?'checked':''} onchange="cupomAtualizarResumo()"> <b>${h(c)}</b> <small class="sub">categoria inteira</small></label>`).join('');
+  const prodHtml = (state.products||[]).filter(p=>p.active!==false || prods.has(p.id)).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR'))
+    .map(p=>`<label class="cp-linha" data-busca="${busca(p.name+' '+(p.category||''))}"><input type="checkbox" class="cp-prod" value="${h(p.id)}" ${prods.has(p.id)?'checked':''} onchange="cupomAtualizarResumo()"> ${h(p.name)} <small class="sub">${h(p.category||'')}</small></label>`).join('');
+  return catHtml + prodHtml || '<p class="empty">Nenhum produto cadastrado.</p>';
+}
+function cupomFiltrarProdutos(q){
+  const v = String(q||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  document.querySelectorAll('#cpProdLista .cp-linha').forEach(l=>{ l.style.display = !v || l.dataset.busca.includes(v) ? '' : 'none'; });
+}
+// Marca/desmarca os produtos que aparecem na busca (categorias ficam de fora: marcar categoria é um toque só).
+function cupomMarcarBusca(marcar){
+  document.querySelectorAll('#cpProdLista .cp-linha').forEach(l=>{ if(l.style.display==='none') return; const cb = l.querySelector('.cp-prod'); if(cb) cb.checked = !!marcar; });
+  cupomAtualizarResumo();
+}
+function cupomAtualizarResumo(){
+  const el = document.getElementById('cpProdResumo'); if(!el) return;
+  const c = { categories:[...document.querySelectorAll('.cp-cat:checked')].map(x=>x.value), productIds:[...document.querySelectorAll('.cp-prod:checked')].map(x=>x.value) };
+  el.textContent = cupomTemProdutos(c) ? 'Desconto só em: '+cupomResumoProdutos(c)+'.' : 'Desconto na conta toda.';
 }
 function toggleCoupon(id){ const c=state.coupons.find(x=>x.id===id); if(!c) return; c.active=!c.active; save('coupons'); renderAll(); }
 async function deleteCoupon(id){ if(!await confirmarAcao('Excluir este cupom?')) return; state.coupons = state.coupons.filter(x=>x.id!==id); save('coupons'); renderAll(); }

@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-cupom-produtos', data:'01/12/2026', itens:[
+    { titulo:'Cupom só em alguns produtos',
+      texto:'No cupom (Marketing › Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
+      onde:'Marketing › Cupons', perms:['cupons'] },
+  ] },
   { id:'2026-12-01-busca-sem-acento', data:'01/12/2026', itens:[
     { titulo:'Busca sem acento',
       texto:'As buscas não diferenciam mais acento nem cedilha: "acai" acha "Açaí", "pacoca" acha "Paçoca", "joao" acha "João".',
