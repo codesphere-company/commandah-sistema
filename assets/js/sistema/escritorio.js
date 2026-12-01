@@ -199,6 +199,7 @@ const ESC_ABAS = [
   ['funcionarios', 'Funcionários', 'escritorio_funcionarios'],
   ['vendas', 'Vendas', 'escritorio_vendas'],
   ['conferencia', 'Conferência', 'escritorio_conferencia'],
+  ['notas', 'Notas fiscais', 'escritorio_notas_fiscais'], // 01/12 (dono): NFC-e do mês e XML por período
 ];
 const ESC_NADA = 'Nada neste mês.';
 const ESC_TZ = 'America/Sao_Paulo';
@@ -323,10 +324,75 @@ async function escAbrirAba(aba){
 }
 
 function escPintar(el, aba, dados){
-  const f = { dia:escPintarDia, compras:escPintarCompras, pagamentos:escPintarPagamentos, funcionarios:escPintarFuncionarios, vendas:escPintarVendas, conferencia:escPintarConferencia }[aba];
+  const f = { dia:escPintarDia, compras:escPintarCompras, pagamentos:escPintarPagamentos, funcionarios:escPintarFuncionarios, vendas:escPintarVendas, conferencia:escPintarConferencia, notas:escPintarNotas }[aba];
   el.innerHTML = f(dados);
   el.dataset.carregando = '';
 }
+
+// Notas fiscais (01/12, pedido do dono): NFC-e de produção do mês e o pacote .zip com os XML de um período escolhido
+// (De/Até; abre no mês do filtro). Mesmo pacote do dono em Relatórios › Cupons Fiscais: planilha + autorizadas/ +
+// canceladas/ (com o evento de cancelamento). Homologação nunca entra.
+const ESC_NOTA_STATUS = { autorizada:'Autorizada', cancelada:'Cancelada', rejeitada:'Rejeitada', erro:'Erro' };
+function escPeriodoDoMes(){
+  const [a, m] = String(escEstado.mes || '').split('-').map(Number);
+  if(!a || !m) return { de:'', ate:'' };
+  const ult = new Date(a, m, 0).getDate();
+  return { de: escEstado.mes + '-01', ate: escEstado.mes + '-' + String(ult).padStart(2, '0') };
+}
+function escPintarNotas(lista){
+  lista = Array.isArray(lista) ? lista : [];
+  const per = escPeriodoDoMes();
+  const exportar = `<section class="hub-status esc-filtros esc-xml" aria-label="Baixar XML">
+      <div class="field"><label for="escXmlDe">De</label><input id="escXmlDe" type="date" value="${h(per.de)}"></div>
+      <div class="field"><label for="escXmlAte">Até</label><input id="escXmlAte" type="date" value="${h(per.ate)}"></div>
+      <div class="field"><span class="hub-rotulo">&nbsp;</span><button type="button" class="btn btn-primary" id="escXmlBtn" onclick="escBaixarXml()">Baixar XML (.zip)</button></div>
+      <p class="sub esc-xml-ajuda">Planilha com todas as notas do período e os XML das autorizadas e canceladas.</p>
+    </section>`;
+  const aut = lista.filter(n => n.status === 'autorizada'), canc = lista.filter(n => n.status === 'cancelada');
+  if(!lista.length) return escTrilha('Notas fiscais') + exportar + `<p class="hub-vazio esc-nada">Nenhuma NFC-e neste mês.</p>`;
+  const linhas = lista.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Número', h(String(n.numero == null ? '—' : n.numero)) + (n.serie != null ? ` <small class="sub">série ${h(String(n.serie))}</small>` : ''))}${escTd('Situação', h(ESC_NOTA_STATUS[n.status] || n.status || '—'))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Chave', n.chave ? `<small class="mono">${h(n.chave)}</small>` : '—')}</tr>`);
+  return escTrilha('Notas fiscais', `${escPlural(aut.length, 'autorizada', 'autorizadas')} · ${fmt(escSoma(aut, n => n.valor))}${canc.length ? ' · ' + escPlural(canc.length, 'cancelada', 'canceladas') : ''}`)
+    + exportar + escTabela(['Emissão', 'Número', 'Situação', 'Valor', 'Chave'], linhas);
+}
+const escBaixarXml = singleFlight('escBaixarXml', async function(){
+  const de = (document.getElementById('escXmlDe') || {}).value, ate = (document.getElementById('escXmlAte') || {}).value, btn = document.getElementById('escXmlBtn');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(de || '') || !/^\d{4}-\d{2}-\d{2}$/.test(ate || '') || de > ate){ toast('Escolha um período válido.'); return; }
+  if((new Date(ate) - new Date(de)) / 864e5 > 366){ toast('Escolha um período de até um ano.'); return; }
+  const tenant = escEstado.tenant; if(!tenant) return;
+  if(btn){ btn.disabled = true; btn.textContent = 'Preparando…'; }
+  try{
+    const notas = [];
+    for(let off = 0; off < 100000; off += 100){
+      const { data, error } = await supabaseClient.rpc('escritorio_nfce_xml', { p_tenant:tenant, p_de:de, p_ate:ate, p_offset:off });
+      if(error){ if(escSemPermissao(error)){ await escritorioVoltarEntrada(); return; } throw error; }
+      const pag = Array.isArray(data) ? data : [];
+      notas.push(...pag);
+      if(pag.length < 100) break;
+    }
+    if(!notas.length){ toast('Nenhuma NFC-e nesse período.'); return; }
+    const [XLSX, JSZip] = await Promise.all([loadXlsx(), loadJsZip()]);
+    const quando = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('pt-BR', { timeZone:ESC_TZ }); };
+    const linhas = [['Número', 'Série', 'Emissão', 'Valor', 'Situação', 'Motivo', 'Chave', 'Protocolo', 'Cancelada em', 'Protocolo do cancelamento']]
+      .concat(notas.map(n => [n.numero == null ? '' : n.numero, n.serie == null ? '' : n.serie, quando(n.em), Number(n.valor) || 0, ESC_NOTA_STATUS[n.status] || n.status || '', n.status === 'autorizada' ? '' : (n.motivo || ''), n.chave || '', n.protocolo || '', n.cancelada_em ? quando(n.cancelada_em) : '', n.cancel_protocolo || '']));
+    const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(linhas);
+    ws['!cols'] = [8, 6, 19, 11, 12, 34, 48, 18, 19, 22].map(w => ({ wch:w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Notas');
+    const zip = new JSZip(); let semXml = 0;
+    zip.file('notas.xlsx', XLSX.write(wb, { type:'array', bookType:'xlsx' }));
+    notas.forEach(n => {
+      if(n.status !== 'autorizada' && n.status !== 'cancelada') return;
+      const pasta = n.status === 'autorizada' ? 'autorizadas/' : 'canceladas/', nome = String(n.chave || (n.serie + '-' + n.numero));
+      if(n.xml) zip.file(pasta + nome + '.xml', n.xml); else semXml++;
+      if(n.status === 'cancelada' && n.xml_cancelamento) zip.file('canceladas/' + nome + '-evento-cancelamento.xml', n.xml_cancelamento);
+    });
+    const url = URL.createObjectURL(await zip.generateAsync({ type:'blob' })), a = document.createElement('a');
+    const cli = (escTenants.find(t => t.tenant === tenant) || {}).nome || tenant;
+    a.href = url; a.download = 'nfce-' + String(cli).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + de + '-a-' + ate + '.zip';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(escPlural(notas.length, 'nota', 'notas') + ' no pacote' + (semXml ? ' (' + escPlural(semXml, 'sem XML guardado', 'sem XML guardado') + ': baixe no portal da Brasil NFe)' : '') + '.');
+  }catch(e){ console.error('[escritorio] xml', e); toast('Não foi possível gerar o pacote agora. Tente de novo.', 'error'); }
+  finally{ const b = document.getElementById('escXmlBtn'); if(b){ b.disabled = false; b.textContent = 'Baixar XML (.zip)'; } }
+});
 
 // Dia a dia: um bloco por dia com caixas fechados, compras, contas pagas e saídas manuais do caixa.
 function escPintarDia(dias){
