@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-escritorio-xml', data:'01/12/2026', itens:[
+    { titulo:'Escritório de contabilidade: XML das notas',
+      texto:'Na página do escritório, a aba "Notas fiscais" lista as NFC-e do mês e tem o botão "Baixar XML (.zip)" com as datas De e Até: sai uma planilha e os XML das notas autorizadas e canceladas do período.',
+      onde:'commandah.com.br/?escritorio › Notas fiscais' },
+  ] },
   { id:'2026-12-01-esgotar-sem-estoque', data:'01/12/2026', itens:[
     { titulo:'Estoque zero tira o produto da venda',
       texto:'Nova chave "Tirar da venda quando o estoque chegar a zero" em Estoque dos produtos (administrador). Ligada, o produto ou o tamanho com estoque controlado sai da venda ao chegar a zero e volta sozinho quando o estoque é contado ou entra por nota. Conte o estoque antes de ligar.',

@@ -1594,6 +1594,11 @@ body.esc-aberto{overflow:hidden}
 .esc-filtros{margin:0;gap:12px 24px;align-items:flex-start}
 .esc-filtros .field{margin:0;min-width:180px}
 .esc-filtros select,.esc-filtros input[type=month]{min-width:200px}
+/* 01/12: aba Notas fiscais — período e botão do XML */
+.esc-xml{margin:0 0 14px;align-items:flex-end}
+.esc-xml .field{min-width:160px}
+.esc-xml input[type=date]{min-width:160px}
+.esc-xml-ajuda{flex-basis:100%;margin:0}
 .esc-cliente-nome{display:block;padding:8px 0;font-size:var(--fs-lg)}
 .esc-filtros .esc-novo{flex:0 1 auto;width:auto;margin-left:auto}
 .esc-novo .esc-linha-campo{flex-wrap:nowrap}
