@@ -412,3 +412,7 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 
 /* 01/12: cupom com produtos */
 .cp-produtos .cp-linha{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--c-border)}
+/* 01/12: desconto manual na cobrança */
+.pag-desc-linha{display:flex;gap:6px}
+.pag-desc-linha input{flex:1;min-width:0}
+.pag-desc-linha select{width:auto}

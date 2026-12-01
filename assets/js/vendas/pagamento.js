@@ -63,7 +63,7 @@ function openPaymentModal(mode, comandaId){
     <div class="pay-summary">
       <div><span>Subtotal</span><span class="mono" id="paySubtotalLine">${fmt(subtotal)}</span></div>
       <div id="payStaffDiscountRow" style="display:none"><span id="payStaffDiscountLabel">Desconto colaborador</span><span class="mono" id="payStaffDiscountLine">− R$ 0,00</span></div>
-      <div id="payDiscountRow" style="display:none"><span>Desconto</span><span class="mono" id="payDiscountLine">− R$ 0,00</span></div>
+      <div id="payDiscountRow" style="display:none"><span id="payDiscountLabel">Desconto</span><span class="mono" id="payDiscountLine">− R$ 0,00</span></div>
       <div id="payCreditRow" style="display:none"><span>Crédito do sócio (abatido)</span><span class="mono" id="payCreditLine">− R$ 0,00</span></div>
       ${applyService?`<div><span>(+) Serviço (${serviceRatePct()}%)</span><span class="mono" id="payServiceLine">R$ 0,00</span></div>`:''}
       ${partialPaid>TOLERANCIA_CENTAVO?`<div><span>Já pago (parcial)</span><span class="mono">− ${fmt(partialPaid)}</span></div>`:''}
@@ -73,6 +73,17 @@ function openPaymentModal(mode, comandaId){
     <div class="row pag-fim">
       <div class="field pag-flex"><label>Cupom de desconto (opcional)</label><input id="payCoupon" placeholder="Ex: SOCIO10"></div>
       <button class="btn btn-sm" id="applyCouponBtn">Aplicar</button>
+    </div>
+    <div class="row pag-fim">
+      <div class="field pag-flex"><label for="payDiscValue">Desconto (opcional)</label><div class="pag-desc-linha"><input id="payDiscValue" inputmode="decimal" placeholder="0,00" autocomplete="off"><select id="payDiscType" aria-label="Tipo de desconto"><option value="valor">R$</option><option value="pct">%</option></select></div></div>
+      <button class="btn btn-sm" id="applyDiscBtn">Aplicar</button><button class="btn btn-sm" id="clearDiscBtn" style="display:none">Tirar</button>
+    </div>
+    <div class="pag-aviso" id="payDiscAuth" hidden>
+      <p class="sub pag-m8-topo">Desconto precisa de um administrador.</p>
+      <div class="row pag-fim"><div class="field pag-flex"><label for="payDiscAdmin">Administrador</label><select id="payDiscAdmin"></select></div>
+        <div class="field pag-flex"><label for="payDiscPin">PIN</label><input id="payDiscPin" type="password" inputmode="numeric" autocomplete="off" maxlength="64"></div></div>
+      <p class="sub" id="payDiscErr" style="color:var(--c-danger);min-height:1.2em;margin:0"></p>
+      <div class="row"><button class="btn btn-sm" id="payDiscAuthCancel">Voltar</button><button class="btn btn-sm btn-primary" id="payDiscAuthOk">Autorizar</button></div>
     </div>
     <label class="comp-switch pag-rachar"${contaColaborador?' style="display:none!important"':''}><input type="checkbox" id="paySplitToggle" ${contaColaborador?'disabled':''}><span></span> Rachar a conta</label>
     <div class="pag-aviso" id="paySplitBox" style="display:none">
@@ -107,6 +118,7 @@ function openPaymentModal(mode, comandaId){
     <button class="btn btn-primary btn-block" id="confirmPayBtn">Confirmar pagamento</button></div></div>`,true);
   const modal=document.querySelector('#modalRoot .modal'); modal.classList.add('record-modal','pay-modal','janela-g'); // 25/11 (padrão, lote 11): largura G (960) da escala do lote 9, no lugar do style.width
   const selMember = document.getElementById('paySelMember');
+  let discountKind = '', discountBy = '', discountPct = null; // 01/12: desconto manual (R$ ou %) ou cupom
   let staffDiscount = 0, finalTotal = subtotal, discount = 0, selectedMethodKey = 'A', creditApplied = 0, changeDecision = 'troco', appliedCouponCode = '', serviceAmount = 0, debtIncluded = 0;
   tempPayments = [];
   if(preselected) selMember.value = preselected;
@@ -132,6 +144,8 @@ function openPaymentModal(mode, comandaId){
     if(debtIncluded>TOLERANCIA_CENTAVO) document.getElementById('payDebtLine').textContent = fmt(debtIncluded);
     document.getElementById('payDiscountRow').style.display = discount>0 ? 'flex':'none';
     if(discount>0) document.getElementById('payDiscountLine').textContent = '− '+fmt(discount);
+    document.getElementById('payDiscountLabel').textContent = discountKind==='manual' ? 'Desconto'+(discountPct!=null?' ('+String(discountPct).replace('.',',')+'%)':'')+(discountBy?' — '+discountBy:'') : appliedCouponCode ? 'Desconto (cupom '+appliedCouponCode+')' : 'Desconto';
+    const cdb = document.getElementById('clearDiscBtn'); if(cdb) cdb.style.display = discount>0 ? '' : 'none';
     document.getElementById('payCreditRow').style.display = creditApplied>TOLERANCIA_CENTAVO ? 'flex':'none';
     if(creditApplied>TOLERANCIA_CENTAVO) document.getElementById('payCreditLine').textContent = '− '+fmt(creditApplied);
     if(applyService) document.getElementById('payServiceLine').textContent = fmt(service);
@@ -250,10 +264,63 @@ function openPaymentModal(mode, comandaId){
     const baseCupom = typeof cupomBase==='function' ? cupomBase(c, (currentSaleDraft&&currentSaleDraft.items)||[], subtotal) : subtotal;
     if(!(baseCupom>0)){ toast('Nenhum produto deste cupom está na conta.'); return; }
     discount = c.type==='percent' ? Math.round(baseCupom*c.value)/100 : Math.min(baseCupom,c.value);
+    discountKind = 'cupom'; discountBy = ''; discountPct = null; appliedCouponCode = code; // o cupom troca o desconto manual
     recomputeTotals();
     tempPayments = []; renderPaymentParts();
-    appliedCouponCode = code;
     toast('Cupom '+code+' aplicado.');
+  };
+  // 01/12 (pedido do dono): desconto em R$ ou % na hora de cobrar. Administrador aplica direto; outro perfil precisa
+  // do PIN de um administrador (conferido no servidor pela staff-auth). Um desconto por vez: troca o cupom.
+  function lerDesconto(){
+    const tipo = document.getElementById('payDiscType').value, n = Number(String(document.getElementById('payDiscValue').value||'').trim().replace(',','.'));
+    if(!Number.isFinite(n) || n<=0){ toast('Digite o valor do desconto.'); return null; }
+    if(tipo==='pct' && n>100){ toast('O desconto não pode passar de 100%.'); return null; }
+    const valor = tipo==='pct' ? Math.round(subtotal*n)/100 : Math.min(subtotal, arredondaCentavos(n));
+    if(!(valor>0)){ toast('Desconto inválido.'); return null; }
+    return { valor, pct: tipo==='pct' ? n : null };
+  }
+  function aplicarDesconto(d, quem){
+    discount = d.valor; discountPct = d.pct; discountKind = 'manual'; discountBy = quem; appliedCouponCode = '';
+    document.getElementById('payCoupon').value = '';
+    recomputeTotals(); tempPayments = []; renderPaymentParts();
+    logAction('Desconto na cobrança: '+fmt(d.valor)+(d.pct!=null?' ('+d.pct+'%)':'')+' por '+quem);
+    toast('Desconto de '+fmt(d.valor)+' aplicado.');
+  }
+  const authBox = document.getElementById('payDiscAuth');
+  document.getElementById('applyDiscBtn').onclick = ()=>{
+    const d = lerDesconto(); if(!d) return;
+    if(isAdminUser()){ aplicarDesconto(d, currentUser.name); return; }
+    const admins = (state.users||[]).filter(u=>u && u.role==='admin' && u.active!==false);
+    if(!admins.length){ toast('Nenhum administrador cadastrado para autorizar.'); return; }
+    document.getElementById('payDiscAdmin').innerHTML = admins.map(u=>`<option value="${h(u.id)}">${h(u.name)}</option>`).join('');
+    document.getElementById('payDiscErr').textContent = ''; document.getElementById('payDiscPin').value = '';
+    authBox.hidden = false; document.getElementById('payDiscPin').focus();
+  };
+  document.getElementById('payDiscAuthCancel').onclick = ()=>{ authBox.hidden = true; };
+  document.getElementById('payDiscPin').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('payDiscAuthOk').click(); } });
+  document.getElementById('payDiscAuthOk').onclick = async ()=>{
+    const d = lerDesconto(); if(!d) return;
+    const err = document.getElementById('payDiscErr'), btn = document.getElementById('payDiscAuthOk');
+    const admin = (state.users||[]).find(u=>u.id===document.getElementById('payDiscAdmin').value), pin = document.getElementById('payDiscPin').value;
+    if(!admin){ err.textContent = 'Escolha um administrador.'; return; }
+    if(!pin){ err.textContent = 'Digite o PIN do administrador.'; return; }
+    btn.disabled = true; err.textContent = '';
+    let msg = '', quem = admin.name;
+    try{
+      if(isCloudMode()){
+        const r = await staffAuthCall({ action:'verify', staff_id:admin.id, pin });
+        if(r.error) msg = r.error; else if(!r.data || r.data.role!=='admin') msg = 'Este PIN não é de administrador.'; else quem = r.data.name || admin.name;
+      } else if(String(admin.pin||'')!==String(pin)) msg = 'PIN incorreto.';
+    }catch(e){ msg = 'Não foi possível conferir o PIN agora. Tente de novo.'; }
+    btn.disabled = false;
+    if(msg){ err.textContent = msg; document.getElementById('payDiscPin').value = ''; return; }
+    authBox.hidden = true;
+    aplicarDesconto(d, quem+' (autorizado no caixa de '+(currentUser?currentUser.name:'—')+')');
+  };
+  document.getElementById('clearDiscBtn').onclick = ()=>{
+    discount = 0; discountKind = ''; discountBy = ''; discountPct = null; appliedCouponCode = '';
+    document.getElementById('payCoupon').value = ''; document.getElementById('payDiscValue').value = '';
+    recomputeTotals(); tempPayments = []; renderPaymentParts(); toast('Desconto retirado.');
   };
   function payKeyHandler(e){
     if(!document.getElementById('confirmPayBtn')){ document.removeEventListener('keydown',payKeyHandler); return; }
@@ -319,7 +386,7 @@ function openPaymentModal(mode, comandaId){
     // A pendência sai das formas de pagamento: a venda fica só com o consumo e a pendência
     // entra como recebimento de fiado (extrato do sócio e caixa), depois da venda gravada.
     const { salePayments, debtParts } = splitDebtFromPayments(payments, debtIncluded);
-    const meta = { subtotal: arredondaCentavos(subtotal), discount: arredondaCentavos(discount), couponCode: appliedCouponCode||null, staffDiscount: arredondaCentavos(staffDiscount||0), creditApplied: arredondaCentavos(creditApplied||0), serviceCharge: serviceAmount, partialPaid };
+    const meta = { subtotal: arredondaCentavos(subtotal), discount: arredondaCentavos(discount), couponCode: appliedCouponCode||null, ...(discountKind==='manual' && discount>0 ? { discountKind:'manual', discountBy, ...(discountPct!=null?{ discountPct }:{}) } : {}), staffDiscount: arredondaCentavos(staffDiscount||0), creditApplied: arredondaCentavos(creditApplied||0), serviceCharge: serviceAmount, partialPaid };
     if(debtIncluded>TOLERANCIA_CENTAVO) meta.debtPaid = debtIncluded;
     // Cliente avulso do Novo pedido (15/11): o local escolhido vai para a ficha e para a venda.
     if(mode==='balcao' && currentSaleDraft.avulsoNp) meta.local = currentSaleDraft.local||'';
