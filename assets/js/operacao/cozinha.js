@@ -255,7 +255,7 @@ async function sendItemsToKitchen(saleId, items, who, source, local, opts){
   }
   if(!await consumeInsumosForItems(items)){ toast('Estoque insuficiente para enviar todos os itens. Revise as quantidades.'); return false; }
   if(!monitorItems.length) return true;
-  const order = { id:uid(), saleId, who, local: local||'', items: monitorItems.map(i=>({productId:i.productId,batchId:i.batchId||null,name:i.name,qty:i.qty,price:i.price,notes:i.notes||'',copos:i.copos,levarJunto:!!i.levarJunto,levarJuntoCom:i.levarJuntoCom||'',customization:i.customization?JSON.parse(JSON.stringify(i.customization)):null})),
+  const order = { id:uid(), saleId, who, local: local||'', items: monitorItems.map(i=>({productId:i.productId,batchId:i.batchId||null,name:i.name,qty:i.qty,price:i.price,notes:i.notes||'',copos:i.copos,levarJunto:!!i.levarJunto,levarJuntoCom:i.levarJuntoCom||'',obsPedido:i.obsPedido||'',customization:i.customization?JSON.parse(JSON.stringify(i.customization)):null})),
     status:'pendente', statusHistory:[], createdAt:new Date().toISOString(), source };
   const loteId = (monitorItems[0] && monitorItems[0].batchId) || batchId;
   try{
@@ -309,6 +309,15 @@ function applyLevarJunto(items, on){
   drinks.forEach(d=>{ d.levarJunto=true; });
   foods.forEach(f=>{ f.levarJuntoCom=txt; });
 }
+// 01/12 (pedido do dono): observação do pedido inteiro ("sem cebola", "ponto da carne"), digitada no app do garçom,
+// no Novo pedido e no Adicionar produtos. Vai em cada item do lote (como o levar junto), então sai na ficha de cada
+// estação, no Monitor e no histórico da comanda. Antes a do garçom ia para a anotação da comanda e não imprimia.
+function applyObsPedido(items, obs){
+  const t=String(obs||'').trim().slice(0,200);
+  if(t) items.forEach(i=>{ i.obsPedido=t; });
+}
+function obsPedidoDe(items){ return [...new Set((items||[]).filter(i=>!i.canceled).map(i=>String(i.obsPedido||'').trim()).filter(Boolean))].join(' · '); }
+function obsPedidoHtml(items){ const t=obsPedidoDe(items); return t?`<div class="kobs kobs-pedido">Obs. do pedido: ${h(t)}</div>`:''; }
 function itemStation(i){ const p=state.products.find(x=>x.id===i.productId); return p&&p.estacao?p.estacao:'cozinha'; }
 function kitchenItemExtras(i){
   const c=i.customization; if(!c) return [];
@@ -408,6 +417,7 @@ function renderKitchenActiveFeed(){
           const label=`${item.qty}x ${h(item.name)}`;
           return `<li data-idx="${idx}">${showCheck?`<label class="kcheck" onclick="event.stopPropagation()"><input type="checkbox" class="kitem-check" data-idx="${idx}"> ${label}</label>`:label}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
         }).join('')}</ul>
+        ${obsPedidoHtml(items.map(x=>x&&x.item?x.item:x))}
       </div>
       <div class="kacoes" onclick="event.stopPropagation()"><!-- 01/12 (dono): Iniciar preparo ao lado do Pronto, mesmo tamanho -->
         <button class="kbtn-ready kbtn-start" ${iniciado?'disabled':''} onclick="iniciarPreparoCozinha(${jsArg(o.id)})" title="Iniciar preparo">${ICN.chef}<span>${iniciado?'Em preparo':'Iniciar preparo'}</span></button>
@@ -437,6 +447,7 @@ function renderKitchenReadyFeed(){
           if(item.canceled) return `<li class="kitem-canceled"><s>${item.qty}x ${h(item.name)}</s> <span class="kcanceled-tag">Cancelado</span></li>`;
           return `<li>${item.qty}x ${h(item.name)}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
         }).join('')}</ul>
+        ${obsPedidoHtml(items.map(x=>x&&x.item?x.item:x))}
         <div class="kdone-badge">✓ Pronto às ${timeFmt(kitchenReadyAt(o))}</div>
       </div>
     </div>`).join('') : (document.body.classList.contains('tv-mode') ? telaDescansoHtml('Nenhum pedido pronto') : `<p class="empty">Nenhum pedido pronto.</p>`)}</div>`;
@@ -487,7 +498,7 @@ function aplicarModoTv(){
   let pref=false; try{ pref=localStorage.getItem('cantina2:tvmode')==='1'; }catch(e){}
   document.body.classList.toggle('tv-mode', pref && activeView==='cozinha');
 }
-function openKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const flow={pendente:['preparo','Iniciar preparo'],preparo:['pronto','Marcar pronto'],pronto:['entregue','Marcar entregue'],entregue:[null,'Entregue']}[o.status]||[null,'Concluído'];openModal('Pedido na Cozinha',`<div class="consumer-form-frame"><div class="app-status"><b>${h(o.who)}</b><span class="tag tag-blue">${h(o.status)}</span></div><p>${reportDateTime(o.createdAt)} · ${h(typeLabel(o.source))}</p><div class="finance-grid" style="height:260px"><table><thead><tr><th>Qtd.</th><th>Item</th><th>Observação</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr><td>${Number(i.qty)||0}</td><td>${h(i.name)}</td><td>${h(i.notes||'—')}</td></tr>`).join('')}</tbody></table></div><div class="field"><label>Observação da cozinha</label><textarea id="kitchenNote">${h(o.kitchenNote||'')}</textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button class="op-btn" onclick="returnKitchenOrder(${jsArg(id)})" ${o.status==='pendente'?'disabled':''}>↶ Retornar etapa</button><button class="consumer-save" onclick="saveKitchenOrder(${jsArg(id)},${jsArg(flow[0]||'')})" ${flow[0]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.check}</span> ${flow[1]}</button></div>`,true);document.querySelector('#modalRoot .modal').classList.add('app-config-modal');}
+function openKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const flow={pendente:['preparo','Iniciar preparo'],preparo:['pronto','Marcar pronto'],pronto:['entregue','Marcar entregue'],entregue:[null,'Entregue']}[o.status]||[null,'Concluído'];openModal('Pedido na Cozinha',`<div class="consumer-form-frame"><div class="app-status"><b>${h(o.who)}</b><span class="tag tag-blue">${h(o.status)}</span></div><p>${reportDateTime(o.createdAt)} · ${h(typeLabel(o.source))}</p><div class="finance-grid" style="height:260px"><table><thead><tr><th>Qtd.</th><th>Item</th><th>Observação</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr><td>${Number(i.qty)||0}</td><td>${h(i.name)}</td><td>${h([i.notes,i.obsPedido].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}</tbody></table></div><div class="field"><label>Observação da cozinha</label><textarea id="kitchenNote">${h(o.kitchenNote||'')}</textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button class="op-btn" onclick="returnKitchenOrder(${jsArg(id)})" ${o.status==='pendente'?'disabled':''}>↶ Retornar etapa</button><button class="consumer-save" onclick="saveKitchenOrder(${jsArg(id)},${jsArg(flow[0]||'')})" ${flow[0]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.check}</span> ${flow[1]}</button></div>`,true);document.querySelector('#modalRoot .modal').classList.add('app-config-modal');}
 async function saveKitchenOrder(id,next){const o=state.orders.find(x=>x.id===id);if(!o)return;await OrdersStore.saveNote(id,document.getElementById('kitchenNote').value.trim());closeModal();if(next)await advanceOrder(id,next);}
 async function returnKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;if(!await confirmarAcao('Retornar o pedido para a etapa anterior?'))return;await OrdersStore.returnStep(id);closeModal();renderAll();}
 

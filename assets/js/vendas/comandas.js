@@ -302,6 +302,9 @@ function openNovoPedidoModal(saleId, avulsoNome){
           <label class="np-label">Local de entrega</label><select id="npLocal">${localEntregaOptionsHtml(localEntregaObrigatorio() ? '' : s.local)}</select>
           <div class="np-origin-badge" title="Origem deste pedido">${h(origemLabel(currentUser.origem)||'Caixa')} · ${h(currentUser.name)}</div>
         </div>
+        <div class="np-section">
+          <label class="np-label" for="npObs">Observação do pedido</label><input id="npObs" maxlength="200" placeholder="Ex.: sem cebola, ponto da carne..." autocomplete="off">
+        </div>
         <div class="np-section np-cart">
           <div class="np-cart-head"><label class="np-label cmd-m0">Itens do pedido</label><span class="sub" id="npItemCount"></span></div>
           <div id="npCartList"></div>
@@ -337,6 +340,7 @@ function confirmNovoPedidoAvulso(){
   const local = localEntregaLido('npLocal'); if(local===null) return;
   const items = npCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:null, requesterName:nome, requesterType:'avulso'}));
   applyLevarJunto(items, levarJunto.np);
+  applyObsPedido(items, document.getElementById('npObs')?.value);
   delete document.getElementById('modalRoot').dataset.avulsoPendente; // o Pagamento substitui o Novo pedido sem descartar o rascunho novo
   currentSaleDraft = { items, memberId:null, customerName:nome, notes:'', type:'balcao', local, avulsoNp:true };
   logAction('Pedido de cliente avulso '+nome+(local?' — local: '+local:'')+' indo para o pagamento');
@@ -544,6 +548,7 @@ async function confirmNovoPedidoModal(saleId){
   const who = requester.name;
   const items = npCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local:local||s.local||'', requesterId:requester.id, requesterName:who, requesterType:requester.type}));
   applyLevarJunto(items, levarJunto.np);
+  applyObsPedido(items, document.getElementById('npObs')?.value);
   if(!await sendItemsToKitchen(saleId, items, who, 'comanda', local)) return;
   items.forEach(i=>i.sent=true);
   await commitSaleChange(s.id, cur=>{ cur.items=[...(cur.items||[]), ...items]; cur.total=saleTotal(cur.items); });
@@ -829,7 +834,7 @@ function renderComandaAuditItemRow(item,idx,locked){
   const det = weight ? [item.notes||fmtKg(weight.kg)] : itemDetalhesTela(item);
   return `<tr class="cmd-row cmd-item${item.canceled?' is-canceled':''}">
     <td class="cmd-qtd mono">${qtyCell}</td>
-    <td class="cmd-prod"><span class="cmd-item-nome">${h(itemNomeTela(item))}</span>${det.length?` <small class="cmd-item-det">(${h(det.join(' · '))})</small>`:''}${status?' '+status:''}${item.levarJunto?'<small class="cmd-junto">Segurar: levar junto com a comida</small>':''}${item.levarJuntoCom?`<small class="cmd-junto">Levar junto: ${h(item.levarJuntoCom)}</small>`:''}${item.canceled&&item.canceledReason?`<small class="cmd-cancel">Motivo: ${h(item.canceledReason)}</small>`:''}</td>
+    <td class="cmd-prod"><span class="cmd-item-nome">${h(itemNomeTela(item))}</span>${det.length?` <small class="cmd-item-det">(${h(det.join(' · '))})</small>`:''}${status?' '+status:''}${item.obsPedido?`<small class="cmd-junto">Obs. do pedido: ${h(item.obsPedido)}</small>`:''}${item.levarJunto?'<small class="cmd-junto">Segurar: levar junto com a comida</small>':''}${item.levarJuntoCom?`<small class="cmd-junto">Levar junto: ${h(item.levarJuntoCom)}</small>`:''}${item.canceled&&item.canceledReason?`<small class="cmd-cancel">Motivo: ${h(item.canceledReason)}</small>`:''}</td>
     <td class="mono cmd-total">${fmt(qty*price)}</td>
     <td class="cmd-entrega"><div class="cmd-entrega-in"><small>${h(item.local||'Sem local')}</small>${item.sent&&!item.canceled?comandaLevouSelect(item,idx):''}</div></td>
     <td class="cmd-acoes">${actions?`<div class="cmd-actions">${actions}</div>`:''}</td>
@@ -1272,6 +1277,10 @@ function openComandaQuickAddConfirm(){
   openModal('Adicionar Produtos', `
     <p class="sub">${itemsSummary}</p>
     ${requesterSection}${localSection}
+    <div class="field">
+      <label class="np-label" for="comandaQuickAddObs">Observação do pedido</label>
+      <input id="comandaQuickAddObs" maxlength="200" placeholder="Ex.: sem cebola, ponto da carne..." autocomplete="off">
+    </div>
     <div class="row">
       <button class="btn" onclick="openComanda(${jsArg(saleId)},true)">Voltar</button>
       <button class="btn btn-primary" id="comandaQuickAddConfirmBtn">Confirmar e enviar pra cozinha</button>
@@ -1304,6 +1313,7 @@ async function confirmComandaQuickAdd(){
   const origem = currentUser.origem||'caixa';
   const items = comandaQuickCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:requester.id, requesterName:who, requesterType:requester.type}));
   applyLevarJunto(items, levarJunto.quick);
+  applyObsPedido(items, document.getElementById('comandaQuickAddObs')?.value);
   if(!await sendItemsToKitchen(saleId, items, who, 'comanda', local)) return;
   items.forEach(i=>i.sent=true);
   await commitSaleChange(s.id, cur=>{ cur.items=[...(cur.items||[]), ...items]; cur.total=saleTotal(cur.items); });

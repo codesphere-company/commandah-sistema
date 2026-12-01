@@ -301,8 +301,8 @@ function gcRenderReview(){
         </div>
       </div>
       <div class="np-section">
-        <label class="np-label">Observações</label>
-        <input id="gcObs" placeholder="Ex: Sem cebola, ponto da carne..." value="${h(s.notes||'')}">
+        <label class="np-label" for="gcObs">Observação do pedido</label>
+        <input id="gcObs" maxlength="200" placeholder="Ex: Sem cebola, ponto da carne..." value="${h(gcFlow.obs||'')}" oninput="gcFlow.obs=this.value">
       </div>
       <div class="np-section">
         <div><label class="np-label" for="gcLocal">Local de entrega${localEntregaObrigatorio()?' *':''}</label><select id="gcLocal">${localEntregaOptionsHtml(gcFlow.avulso ? gcFlow.local : '')}</select></div>
@@ -426,6 +426,7 @@ async function gcConfirmCharge(){
     const local = gcFlow.local||'';
     const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:null, requesterName:gcFlow.avulso, requesterType:'avulso'}));
     applyLevarJunto(items, levarJunto.gc);
+    applyObsPedido(items, gcFlow.obs);
     gcChargeDraft = { items, memberId:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', type:'balcao' };
   }
   currentSaleDraft = gcChargeDraft;
@@ -531,14 +532,16 @@ async function gcConfirmOrder(){
   if(!comandaAcceptsOrders(s)) return;
   if(!gcCart.length){ toast('Adicione ao menos um produto.'); return; }
   const local = localEntregaLido('gcLocal'); if(local===null) return; // local obrigatório (15/11)
-  s.notes = (document.getElementById('gcObs')?.value||'').trim();
+  // 01/12: a observação é do pedido (sai na ficha e no Monitor), não mais a anotação da comanda.
+  const obsPedido = (document.getElementById('gcObs')?.value||'').trim();
   const origem = currentUser.origem||'app';
   const who = gcRequester.name;
   const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local:local||s.local||'', requesterId:gcRequester.id, requesterName:who, requesterType:gcRequester.type}));
   applyLevarJunto(items, levarJunto.gc);
+  applyObsPedido(items, obsPedido);
   if(!await sendItemsToKitchen(s.id, items, who, 'comanda', local)) return;
   items.forEach(i=>i.sent=true);
-  await commitSaleChange(s.id, cur=>{ cur.notes=s.notes; cur.items=[...(cur.items||[]), ...items]; cur.total=saleTotal(cur.items); });
+  await commitSaleChange(s.id, cur=>{ cur.items=[...(cur.items||[]), ...items]; cur.total=saleTotal(cur.items); });
   const groups = {};
   items.forEach(i=>{ const key=i.estacao||'cozinha'; (groups[key]=groups[key]||[]).push(i); });
   const printJobs = Object.keys(groups).map(estacao=>{
