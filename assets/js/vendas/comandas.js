@@ -385,7 +385,7 @@ function npSetCategory(c){
 }
 function renderNpProductGrid(q){
   const el = document.getElementById('npProductGrid'); if(!el) return;
-  const query = String(q||'').toLowerCase();
+  const query = String(q||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   // 26/11: sem aba e sem busca, só os blocos (#npBlocos). Buscar procura no cardápio todo; sem busca, vale a aba.
   const blocos = !npCategory && !query.trim() && npCategorias().length>0;
   const area = document.getElementById('npBlocos'); if(area) area.style.display = blocos ? '' : 'none';
@@ -393,7 +393,7 @@ function renderNpProductGrid(q){
   el.classList.toggle('na-categoria', !!npCategory && npCategory!=='__todos' && npCategory!=='__hist' && !query.trim());
   const countEl = document.getElementById('npResultCount');
   if(blocos){ el.innerHTML = ''; if(countEl) countEl.textContent = ''; return; }
-  let list = npCategory==='__hist' && !query ? npHistoryProducts() : state.products.filter(p=>p.active!==false && p.name.toLowerCase().includes(query));
+  let list = npCategory==='__hist' && !query ? npHistoryProducts() : state.products.filter(p=>p.active!==false && p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query));
   if(!query && npCategory && npCategory!=='__hist' && npCategory!=='__todos') list = list.filter(p=>p.category===npCategory);
   if(countEl) countEl.textContent = list.length+' produto'+(list.length===1?'':'s');
   el.innerHTML = list.length ? list.map(p=>{
@@ -1158,9 +1158,9 @@ async function confirmCancelComanda(){
 confirmCancelComanda = singleFlight('confirmCancelComanda', confirmCancelComanda);
 function renderComandaQuickSearch(q){
   const el = document.getElementById('comandaQuickSearchResults'); if(!el) return;
-  const query = String(q||'').trim().toLowerCase();
+  const query = String(q||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   if(!query){ el.style.display='none'; el.innerHTML=''; return; }
-  const list = state.products.filter(p=>p.active!==false && p.name.toLowerCase().includes(query)).slice(0,24);
+  const list = state.products.filter(p=>p.active!==false && p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query)).slice(0,24);
   el.style.display = '';
   el.innerHTML = list.length ? list.map(p=>{
     const av = productAvailable(p); const out = av!==Infinity && av<=0;

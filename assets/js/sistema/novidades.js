@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-busca-sem-acento', data:'01/12/2026', itens:[
+    { titulo:'Busca sem acento',
+      texto:'As buscas não diferenciam mais acento nem cedilha: "acai" acha "Açaí", "pacoca" acha "Paçoca", "joao" acha "João".',
+      onde:'Todas as buscas (produtos, clientes, Ficha, Novo pedido, garçom, relatórios...)' },
+  ] },
   { id:'2026-12-01-corte-por-impressora', data:'01/12/2026', itens:[
     { titulo:'Corte do papel por impressora',
       texto:'Em Modelo da ficha, cada impressora pode ter o seu corte: a Bematech da cozinha usa "Bematech (ESC/Bema)" e as outras seguem o geral. Se o texto sai baixo ou corre risco de ser cortado, aumente as "linhas antes do corte" daquela impressora.',

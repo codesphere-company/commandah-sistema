@@ -4,7 +4,7 @@
 // padrão, para o total bater com o Resumo do Dia.
 const customerAccountFilter={search:'',onlyDebtors:true,includeArchived:false,days:7};
 function customerAccountRows(f){
-  const now=Date.now(), q=String(f.search||'').trim().toLowerCase(), limite=Number.isFinite(Number(f.days))?Number(f.days):7, ultima={};
+  const now=Date.now(), q=String(f.search||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), limite=Number.isFinite(Number(f.days))?Number(f.days):7, ultima={};
   state.sales.forEach(s=>{ if(!s.memberId||!saleCountsAsRevenue(s)) return; const at=s.closedAt||s.openedAt; if(reportValidDate(at)&&(!ultima[s.memberId]||new Date(at)>new Date(ultima[s.memberId]))) ultima[s.memberId]=at; });
   const base=state.members.filter(m=>f.includeArchived||!m.archived).map(m=>{
     const debt=Number(m.debt)||0, deve=debt>TOLERANCIA_CENTAVO, abertas=deve?fiadoOpenDebts(m):[], oldest=abertas.length?abertas[0].at:null;
@@ -13,7 +13,7 @@ function customerAccountRows(f){
     return { m, debt, deve, lastPurchase:ultima[m.id]||null, lastPayment:pagos[0]||null, oldest, days:dias, overdue:deve&&!!oldest&&dias>limite };
   });
   const devedores=base.filter(r=>r.deve);
-  const rows=base.filter(r=>(!f.onlyDebtors||r.deve)&&(!q||String(r.m.name||'').toLowerCase().includes(q)||String(r.m.code||'').toLowerCase()===q)).sort((a,b)=>b.debt-a.debt||String(a.m.name||'').localeCompare(String(b.m.name||''),'pt-BR'));
+  const rows=base.filter(r=>(!f.onlyDebtors||r.deve)&&(!q||String(r.m.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||String(r.m.code||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')===q)).sort((a,b)=>b.debt-a.debt||String(a.m.name||'').localeCompare(String(b.m.name||''),'pt-BR'));
   return { rows, debtors:devedores.length, total:arredondaCentavos(devedores.reduce((a,r)=>a+r.debt,0)), overdueCount:devedores.filter(r=>r.overdue).length };
 }
 function applyCustomerAccountFilter(){

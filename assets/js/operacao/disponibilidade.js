@@ -12,7 +12,7 @@ async function abrirProdutosEmFalta(){
     try{ await (saveQueues.products||Promise.resolve()); await atualizarCatalogoSeMudou(); }catch(e){}
   }
   const lista = (state.products||[]).filter(p=>p&&p.id).slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR'));
-  const linhas = lista.length ? lista.map(p=>`<tr data-id="${h(p.id)}" data-search="${h(((p.name||'')+' '+(p.category||'')+' '+(p.pdvCode||'')).toLowerCase())}"><td>${h(p.name||'—')}</td><td>${h(p.category||'—')}</td><td>${chaveProdutoAVenda(p)}</td></tr>`).join('')
+  const linhas = lista.length ? lista.map(p=>`<tr data-id="${h(p.id)}" data-search="${h(((p.name||'')+' '+(p.category||'')+' '+(p.pdvCode||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}"><td>${h(p.name||'—')}</td><td>${h(p.category||'—')}</td><td>${chaveProdutoAVenda(p)}</td></tr>`).join('')
     : '<tr><td colspan="3" class="empty">Nenhum produto cadastrado.</td></tr>';
   openModal('Produtos em falta', `<div class="count-body">
     <p class="sub" style="margin:0">Acabou um produto? Desligue a chave e ele sai da Ficha, das comandas e do app do garçom. Ligue de novo quando voltar.</p>
