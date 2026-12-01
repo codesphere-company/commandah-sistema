@@ -287,7 +287,7 @@ function afterLogin(){
     // UX lote 1 (06/11): sem o aviso "Bem-vindo(a)" — o nome já aparece no topo ("Olá, …").
     logAction('Login realizado (modo garçom)');
     if(pinTrocaObrigatoria) setTimeout(openForcedPinModal,0); // 11/11: PIN óbvio troca antes de operar
-    else setTimeout(mostrarNovidadesAoEntrar,0); // 08/11: aviso de novidades (sistema/novidades.js)
+    // 01/12 (dono): as Novidades não aparecem no app do garçom (continuam em Ajuda › Novidades no sistema).
     return;
   }
   document.getElementById('app').classList.add('show');
