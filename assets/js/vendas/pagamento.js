@@ -511,7 +511,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
         const printer = resolvePrinterFor(estacao, origem);
         return { estacao, items:groups[estacao], printer: printer?printer.nome:null };
       });
-      printNovoPedidoTickets(who, cota, saleMeta.local||'', printJobs, sale.orderNumber);
+      printNovoPedidoTickets(who, cota, saleMeta.local||'', printJobs, sale.orderNumber, { perguntarFichas:true });
       // Comprovante não sai sozinho: só se o cliente pedir (printSaleReceipt).
     }
   } else if(mode==='agendamento'){

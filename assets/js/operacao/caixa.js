@@ -97,7 +97,7 @@ function caixaDoAparelhoNaLista(){ const cx = caixaDoAparelho(); return cx && li
 function renderListaDeCaixas(el){
   // Casca própria, sem "Fechamentos anteriores" (que é o histórico do caixa deste computador, com valores):
   // o Cofre fica no fim e a lista não mostra dinheiro. O histórico segue na tela do caixa e em Relatórios.
-  const casca = corpo => `<div class="hub hub-caixa"><div class="cc-head"><h1 class="cash-title">Caixa</h1></div>${corpo}</div>`;
+  const casca = (corpo, acoes) => `<div class="hub hub-caixa"><div class="cc-head"><h1 class="cash-title">Caixa</h1>${acoes||''}</div>${corpo}</div>`;
   if(state.cashTurnosFalhou && !state.cashTurnos){ el.innerHTML = casca(`<div class="hub-cartao"><p class="hub-aviso">Não foi possível ler o caixa. Tentando de novo…</p></div>`); return; }
   const meu = caixaDoAparelhoNaLista();
   const cartoes = listaDeCaixas().map(c=>{
@@ -107,8 +107,13 @@ function renderListaDeCaixas(el){
       : `<div class="cc-item cx-cartao so-ler">${miolo}</div>`;
   }).join('');
   const cofre = userPermissions(currentUser).includes('cofre') ? caixaItem('', 'lock', 'Cofre', 'Saldo, recolher, abastecer e extrato.', 'cx-cofre', "switchView('cofre')") : '';
-  const escolha = meu ? '' : `<div class="hub-cartao"><p class="hub-aviso">Este computador ainda não é um caixa. Qual caixa ele é?</p><div class="hub-escolha">${listaDeCaixas().map(c=>`<button type="button" class="cx-escolher" onclick="escolherCaixaAqui(${jsArg(c.id)})">${h(c.nome)}</button>`).join('')}</div><p class="sub">Fica guardado neste computador. Dá para trocar em Configurações › Geral › Caixa por operador.</p></div>`;
-  el.innerHTML = casca(`<div class="cc-lista cx-lista">${cartoes}${cofre}</div>${escolha}`);
+  // 01/12 (dono): o "qual caixa é este computador" ficava no rodapé da lista. Agora é uma janela (abre sozinha uma vez
+  // por sessão para o administrador) e um botão no topo da tela.
+  const podeMarcar = typeof isAdminUser==='function' && isAdminUser();
+  const botaoMarcar = !meu && podeMarcar ? `<button type="button" class="op-btn" onclick="abrirEscolhaDoCaixa()"><span class="b-ic" aria-hidden="true">${ICN.cashbox||''}</span> Este computador é…</button>` : '';
+  if(!meu && podeMarcar) setTimeout(()=>{ try{ if(!sessionStorage.getItem('commandah:escolhaCaixaVista')){ sessionStorage.setItem('commandah:escolhaCaixaVista','1'); abrirEscolhaDoCaixa(); } }catch(e){} }, 0);
+  const escolha = '';
+  el.innerHTML = casca(`<div class="cc-lista cx-lista">${cartoes}${cofre}</div>${escolha}`, botaoMarcar);
 }
 // Caixa por operador (13/11): venda do turno. Ligado, a venda que tem cashSessionId é do turno com esse id
 // (dois caixas abertos ao mesmo tempo não somam a venda um do outro); venda sem cashSessionId (antiga) e o
@@ -279,6 +284,13 @@ function renderCaixaPorOperador(el){
   document.getElementById('btnOpenCash').onclick = ()=>abrirTurnoDoCaixa(cx);
 }
 // Administrador marca este computador como um dos caixas e segue para abrir/fechar.
+function abrirEscolhaDoCaixa(){
+  if(!(typeof isAdminUser==='function' && isAdminUser())) return;
+  if(document.querySelector('#modalRoot .modal')) return; // outra janela aberta: o botão do topo continua lá
+  openModal('Qual caixa é este computador?', `<p class="sub">Escolha uma vez: o computador passa a abrir, imprimir e fechar sempre neste caixa. Dá para trocar em Configurações › Caixa por operador.</p>
+    <div class="cc-lista cx-lista">${listaDeCaixas().map(c=>`<button type="button" class="cc-item cx-cartao" onclick="closeModal();escolherCaixaAqui(${jsArg(c.id)})"><span class="ic">${ICN.cashbox||''}</span><span class="tx"><span class="t">${h(c.nome)}</span></span><span class="go">${ICN.chevRight}</span></button>`).join('')}</div>
+    <div class="consumer-modal-actions"><span style="flex:1"></span><button onclick="closeModal()">Agora não</button></div>`);
+}
 async function escolherCaixaAqui(id){
   if(!(typeof isAdminUser==='function' && isAdminUser()) || !listaDeCaixas().some(c=>c.id===id)) return;
   marcarCaixaDoAparelho(id);
