@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-desconto-manual', data:'01/12/2026', itens:[
+    { titulo:'Desconto em R$ ou % na hora de cobrar',
+      texto:'Na tela de pagamento há o campo "Desconto": digite o valor, escolha R$ ou % e toque em Aplicar. O administrador aplica direto; outro perfil precisa do PIN de um administrador. O desconto aparece na venda com quem autorizou.',
+      onde:'Pagamento (Ficha, comanda, delivery)' },
+  ] },
   { id:'2026-12-01-busca-sem-acento', data:'01/12/2026', itens:[
     { titulo:'Busca sem acento',
       texto:'As buscas não diferenciam mais acento nem cedilha: "acai" acha "Açaí", "pacoca" acha "Paçoca", "joao" acha "João".',
