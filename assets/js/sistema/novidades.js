@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-corte-por-impressora', data:'01/12/2026', itens:[
+    { titulo:'Corte do papel por impressora',
+      texto:'Em Modelo da ficha, cada impressora pode ter o seu corte: a Bematech da cozinha usa "Bematech (ESC/Bema)" e as outras seguem o geral. Se o texto sai baixo ou corre risco de ser cortado, aumente as "linhas antes do corte" daquela impressora.',
+      onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-01-escritorio-xml', data:'01/12/2026', itens:[
     { titulo:'Escritório de contabilidade: XML das notas',
       texto:'Na página do escritório, a aba "Notas fiscais" lista as NFC-e do mês e tem o botão "Baixar XML (.zip)" com as datas De e Até: sai uma planilha e os XML das notas autorizadas e canceladas do período.',

@@ -84,7 +84,10 @@ function fichaConfig(raw){
     // 30/11 (dono): sobra de papel em cima em todas as impressoras e a Bematech MP-4200 sem cortar.
     // avancar = GS V B 0 (a impressora avança só até a guilhotina e corta; padrão novo);
     // padrao = 3 linhas + GS V 0 (o que era até 30/11); bema = Bematech em ESC/Bema (4 linhas + ESC m).
-    corte: ['avancar','padrao','bema'].includes(c.corte) ? c.corte : 'avancar'
+    corte: ['avancar','padrao','bema'].includes(c.corte) ? c.corte : 'avancar',
+    // 01/12 (dono): a Bematech da cozinha (ESC/Bema) seguia sem cortar e com o texto parado antes da guilhotina.
+    // Corte por impressora: { "<ip ou nome no Windows>": { modo, linhas } }; sem entrada, vale o corte geral.
+    cortePorImpressora: fichaCortesValidos(c.cortePorImpressora)
   };
 }
 /* Escolha junto do nome (pedido do dono em 15/11): a escolha entra no nome grande
@@ -197,11 +200,31 @@ function ticketLinesToPlain(L, W){
 }
 // Fim do papel (30/11): avanço + corte conforme Configurações › Impressoras › Modelo da ficha › Corte do papel.
 // O 0x01 (NUL_PLACEHOLDER) vira 0x00 no agente. ESC m não tem parâmetro: vale em ESC/Bema e na maioria das ESC/POS.
-function fichaFimDoPapel(cfg){
-  const c = fichaConfig(cfg);
-  if(c.corte==='bema') return '\n\n\n\n\x1Bm';
-  if(c.corte==='padrao') return '\n\n\n\x1D\x56' + NUL_PLACEHOLDER;
-  return '\n\x1D\x56\x42' + NUL_PLACEHOLDER;
+const FICHA_CORTE_LINHAS = { avancar:1, padrao:3, bema:6 };
+function fichaCortesValidos(raw){
+  const out = {};
+  if(raw && typeof raw==='object') Object.keys(raw).forEach(k=>{ const v = raw[k] || {};
+    if(!k || !['avancar','padrao','bema'].includes(v.modo)) return;
+    const n = Math.round(Number(v.linhas)); out[k] = { modo:v.modo, linhas: Number.isFinite(n) && n>=0 && n<=15 ? n : FICHA_CORTE_LINHAS[v.modo] };
+  });
+  return out;
+}
+function fichaFimDoPapel(cfg, modo, linhas){
+  const c = fichaConfig(cfg), m = modo || c.corte, n = Number.isFinite(linhas) ? linhas : (modo ? FICHA_CORTE_LINHAS[m] : null);
+  const feed = q => '\n'.repeat(Math.max(0, q));
+  if(m==='bema') return feed(n==null ? 4 : n) + '\x1Bm';
+  if(m==='padrao') return feed(n==null ? 3 : n) + '\x1D\x56' + NUL_PLACEHOLDER;
+  return feed(n==null ? 1 : n) + '\x1D\x56\x42' + NUL_PLACEHOLDER;
+}
+// Troca o fim do papel (avanço + corte) pelo da impressora, quando ela tem corte próprio. Só mexe em texto ESC/POS
+// que termina com o corte geral (ficha, comprovante, cupom da NFC-e e teste).
+function chaveCorteImpressora(ip, osName){ return String(ip||'').trim() || String(osName||'').trim(); }
+function corteDaImpressora(texto, ip, osName){
+  const t = String(texto||''), c = fichaConfig(), o = c.cortePorImpressora[chaveCorteImpressora(ip, osName)];
+  if(!o || !t.startsWith('\x1B@')) return t;
+  const geral = fichaFimDoPapel(c);
+  if(!t.endsWith(geral)) return t;
+  return t.slice(0, -geral.length) + fichaFimDoPapel(c, o.modo, o.linhas);
 }
 function ticketLinesToEscPos(L, W, cfg){
   const c = fichaConfig(cfg), Z = NUL_PLACEHOLDER, semGs = c.semGsExclamacao;
@@ -294,6 +317,7 @@ function fichaConfigInner(){
           <label><input type="checkbox" ${d.letraGrandeDupla?'checked':''} onchange="fichaSet('letraGrandeDupla',this.checked)"> Letra grande compatível com mais impressoras (manda os dois comandos de tamanho)</label>
           <label><input type="checkbox" ${d.semGsExclamacao?'checked':''} onchange="fichaSet('semGsExclamacao',this.checked)"> Impressora não entende o comando GS ! (sai um ! na ficha)</label>
           <label>Corte do papel <select onchange="fichaSet('corte',this.value)"><option value="avancar" ${d.corte==='avancar'?'selected':''}>Avançar só até a guilhotina e cortar (menos sobra)</option><option value="padrao" ${d.corte==='padrao'?'selected':''}>3 linhas em branco e cortar (como era antes)</option><option value="bema" ${d.corte==='bema'?'selected':''}>Bematech em modo ESC/Bema (não corta com os outros)</option></select></label>
+          ${fichaCortesHtml(d)}
         </div>
       </div>
       <div class="fc-preview">
@@ -308,6 +332,22 @@ function fichaConfigInner(){
 }
 function renderFichaConfig(){ const box = document.getElementById('fichaConfigBox'); if(box) box.innerHTML = fichaConfigInner(); }
 function fichaCampo(i, prop, val){ const x = fichaDraft && fichaDraft.campos[i]; if(!x) return; x[prop] = val; fichaDirty = true; renderFichaConfig(); }
+// 01/12: corte por impressora (uma linha por impressora cadastrada com IP ou nome no Windows).
+function fichaCortesHtml(d){
+  const vistos = new Set(), imps = (state.impressoras||[]).map(p=>({ k:chaveCorteImpressora(p.ip, p.osName), nome:p.nome })).filter(x=>x.k && !vistos.has(x.k) && vistos.add(x.k));
+  if(!imps.length) return '';
+  const cortes = d.cortePorImpressora || {};
+  const linha = x=>{ const o = cortes[x.k] || {}, m = o.modo || '';
+    return `<div class="fc-corte-imp"><span>${h(x.nome)}</span><select aria-label="${h('Corte — '+x.nome)}" onchange="fichaSetCorteImp(${jsArg(x.k)},'modo',this.value)"><option value="" ${m?'':'selected'}>Igual ao geral</option><option value="avancar" ${m==='avancar'?'selected':''}>Avançar até a guilhotina</option><option value="padrao" ${m==='padrao'?'selected':''}>Linhas em branco e cortar</option><option value="bema" ${m==='bema'?'selected':''}>Bematech (ESC/Bema)</option></select>${m && m!=='avancar' ? `<label class="fc-corte-linhas">Linhas antes do corte <input type="number" min="0" max="15" value="${h(String(o.linhas!=null?o.linhas:FICHA_CORTE_LINHAS[m]))}" onchange="fichaSetCorteImp(${jsArg(x.k)},'linhas',this.value)"></label>` : ''}</div>`; };
+  return `<div class="fc-cortes"><b>Corte por impressora</b><small class="sub">Texto cortado ou baixo demais: aumente as linhas antes do corte daquela impressora.</small>${imps.map(linha).join('')}</div>`;
+}
+function fichaSetCorteImp(k, campo, val){
+  if(!fichaDraft) return;
+  const cortes = fichaDraft.cortePorImpressora = Object.assign({}, fichaDraft.cortePorImpressora||{});
+  if(campo==='modo'){ if(!val) delete cortes[k]; else cortes[k] = { modo:val, linhas:FICHA_CORTE_LINHAS[val] }; }
+  else if(cortes[k]){ const n = Math.round(Number(val)); cortes[k] = { ...cortes[k], linhas: Number.isFinite(n) ? Math.min(15, Math.max(0, n)) : FICHA_CORTE_LINHAS[cortes[k].modo] }; }
+  fichaDirty = true; renderFichaConfig();
+}
 function fichaSet(prop, val){ if(!fichaDraft) return; fichaDraft[prop] = val; fichaDirty = true; renderFichaConfig(); }
 function fichaMove(i, dir){
   const a = fichaDraft && fichaDraft.campos, j = i+dir; if(!a || j<0 || j>=a.length) return;

@@ -403,3 +403,9 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 /* 01/12: Fichas tudo junto / uma por item (caixa e administrador) */
 .ficha-modo{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--c-text-3);margin:6px 0}
 .ficha-modo select{min-height:34px}
+
+/* 01/12: corte por impressora (Modelo da ficha) */
+.fc-cortes{display:grid;gap:6px;margin-top:8px}
+.fc-corte-imp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fc-corte-imp>span{min-width:220px}
+.fc-corte-linhas input{width:64px}
