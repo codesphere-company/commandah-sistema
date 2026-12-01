@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-cupom-produtos', data:'01/12/2026', itens:[
+    { titulo:'Cupom só em alguns produtos',
+      texto:'No cupom (Marketing › Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
+      onde:'Marketing › Cupons', perms:['cupons'] },
+  ] },
   { id:'2026-12-01-desconto-manual', data:'01/12/2026', itens:[
     { titulo:'Desconto em R$ ou % na hora de cobrar',
       texto:'Na tela de pagamento há o campo "Desconto": digite o valor, escolha R$ ou % e toque em Aplicar. O administrador aplica direto; outro perfil precisa do PIN de um administrador. O desconto aparece na venda com quem autorizou.',
