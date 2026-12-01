@@ -388,7 +388,7 @@ function renderKitchenActiveFeed(){
     const ageMin = kOrderAgeMin(o.createdAt);
     // 30/11: pedido novo mostra só "Iniciar preparo"; depois de iniciado o botão vira "Pronto".
     const iniciado = o.status!=='pendente';
-    const showCheck = iniciado && items.length>1;
+    const showCheck = false; // 01/12 (dono): sem marcar item por item; "Pronto" fecha o pedido inteiro
     return `
     <div class="kcard ${kOrderAgeClass(ageMin)}" data-order="${o.id}" onclick="openKitchenOrder(${jsArg(o.id)})">
       <div class="kbody">
@@ -409,9 +409,10 @@ function renderKitchenActiveFeed(){
           return `<li data-idx="${idx}">${showCheck?`<label class="kcheck" onclick="event.stopPropagation()"><input type="checkbox" class="kitem-check" data-idx="${idx}"> ${label}</label>`:label}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
         }).join('')}</ul>
       </div>
-      ${iniciado
-        ? `<button class="kbtn-ready" onclick="event.stopPropagation();finalizeKitchenItems(${jsArg(o.id)})" title="Marcar pronto">${ICN.ticket}<span>Pronto</span></button>`
-        : `<button class="kbtn-ready kbtn-start" onclick="event.stopPropagation();iniciarPreparoCozinha(${jsArg(o.id)})" title="Iniciar preparo">${ICN.chef}<span>Iniciar preparo</span></button>`}
+      <div class="kacoes" onclick="event.stopPropagation()"><!-- 01/12 (dono): Iniciar preparo ao lado do Pronto, mesmo tamanho -->
+        <button class="kbtn-ready kbtn-start" ${iniciado?'disabled':''} onclick="iniciarPreparoCozinha(${jsArg(o.id)})" title="Iniciar preparo">${ICN.chef}<span>${iniciado?'Em preparo':'Iniciar preparo'}</span></button>
+        <button class="kbtn-ready" onclick="finalizeKitchenItems(${jsArg(o.id)})" title="Marcar pronto">${ICN.ticket}<span>Pronto</span></button>
+      </div>
     </div>`;
   }).join('') : (document.body.classList.contains('tv-mode') ? telaDescansoHtml('Nenhum pedido em preparo') : `<p class="empty">Nenhum pedido em preparo.</p>`)}</div>`;
 }

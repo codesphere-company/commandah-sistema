@@ -419,3 +419,11 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 
 /* 01/12: editar item do carrinho */
 .np-editar{display:block;padding:2px 0;font-size:var(--fs-sm)}
+
+/* 01/12 (dono): Iniciar preparo e Pronto lado a lado, do mesmo tamanho, no pé do pedido */
+#view-cozinha .kcard{flex-direction:column}
+#view-cozinha .kacoes{display:flex;border-top:1px solid var(--c-border)}
+#view-cozinha .kacoes .kbtn-ready,body.tv-mode #view-cozinha .kacoes .kbtn-ready{flex:1 1 0;width:auto!important;min-height:52px;flex-direction:row;gap:8px;border-left:0!important;border-top:0!important;border-radius:0}
+#view-cozinha .kacoes .kbtn-ready+.kbtn-ready{border-left:1px solid var(--c-border)!important}
+body.tv-mode #view-cozinha .kacoes .kbtn-ready{min-height:64px}
+#view-cozinha .kacoes .kbtn-start:disabled{opacity:.6;cursor:default;background:var(--c-surface-2)!important;color:var(--c-text-3)!important}
