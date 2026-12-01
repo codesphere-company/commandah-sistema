@@ -70,6 +70,7 @@ function openPaymentModal(mode, comandaId){
       <div id="payDebtRow" style="display:none"><span>(+) Pendência anterior (fiado)</span><span class="mono" id="payDebtLine">R$ 0,00</span></div>
       <div class="pay-total-row"><span>Total a pagar</span><span class="mono" id="payFinalTotal">${fmt(subtotal)}</span></div>
     </div>
+    ${typeof nfceSettings==='function' && nfceSettings().ativo!==false ? `<div class="row pag-fim"><div class="field pag-flex"><label for="payDocNota">CPF ou CNPJ na nota (opcional)</label><input id="payDocNota" inputmode="numeric" maxlength="18" placeholder="Só os números" autocomplete="off"></div></div>` : ''}
     <div class="row pag-fim">
       <div class="field pag-flex"><label>Cupom de desconto (opcional)</label><input id="payCoupon" placeholder="Ex: SOCIO10"></div>
       <button class="btn btn-sm" id="applyCouponBtn">Aplicar</button>
@@ -332,6 +333,9 @@ function openPaymentModal(mode, comandaId){
   }
   document.addEventListener('keydown', payKeyHandler);
   document.getElementById('confirmPayBtn').onclick = async ()=>{
+    // 01/12: CPF/CNPJ na nota (vai para a NFC-e; a função nfce lê sale.cpfNaNota). Conferido antes de mexer no pagamento.
+    const docEl = document.getElementById('payDocNota'), docNota = docEl && typeof docNotaLido==='function' ? docNotaLido(docEl.value) : '';
+    if(docNota===null){ toast('CPF ou CNPJ inválido. Confira os números ou deixe em branco.'); docEl.focus(); return; }
     // UX lote 1 (06/11): no caso comum (uma forma só, valor já preenchido) o Confirmar respondia
     // "Ainda falta R$ X" e exigia clicar Adicionar antes. Agora, se ainda falta e há valor no
     // campo, a forma escolhida entra sozinha. Se isso gerar troco para sócio, para aqui para o
@@ -386,7 +390,7 @@ function openPaymentModal(mode, comandaId){
     // A pendência sai das formas de pagamento: a venda fica só com o consumo e a pendência
     // entra como recebimento de fiado (extrato do sócio e caixa), depois da venda gravada.
     const { salePayments, debtParts } = splitDebtFromPayments(payments, debtIncluded);
-    const meta = { subtotal: arredondaCentavos(subtotal), discount: arredondaCentavos(discount), couponCode: appliedCouponCode||null, ...(discountKind==='manual' && discount>0 ? { discountKind:'manual', discountBy, ...(discountPct!=null?{ discountPct }:{}) } : {}), staffDiscount: arredondaCentavos(staffDiscount||0), creditApplied: arredondaCentavos(creditApplied||0), serviceCharge: serviceAmount, partialPaid };
+    const meta = { ...(docNota ? { cpfNaNota: docNota } : {}), subtotal: arredondaCentavos(subtotal), discount: arredondaCentavos(discount), couponCode: appliedCouponCode||null, ...(discountKind==='manual' && discount>0 ? { discountKind:'manual', discountBy, ...(discountPct!=null?{ discountPct }:{}) } : {}), staffDiscount: arredondaCentavos(staffDiscount||0), creditApplied: arredondaCentavos(creditApplied||0), serviceCharge: serviceAmount, partialPaid };
     if(debtIncluded>TOLERANCIA_CENTAVO) meta.debtPaid = debtIncluded;
     // Cliente avulso do Novo pedido (15/11): o local escolhido vai para a ficha e para a venda.
     if(mode==='balcao' && currentSaleDraft.avulsoNp) meta.local = currentSaleDraft.local||'';

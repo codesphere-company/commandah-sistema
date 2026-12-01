@@ -33,6 +33,7 @@ async function loadNfceBox(saleId, flash){
   const notas = r.notas || [], ok = notas.find(n=>n.status==='autorizada');
   box.innerHTML = `<b>NFC-e</b>${flash||''}
     ${r.error?`<p class="sub" style="margin:4px 0">${h(r.error)}</p>`:notas.length?notas.slice(0,3).map(nfceNotaHtml).join(''):'<p class="sub" style="margin:4px 0">Nenhuma NFC-e emitida para esta comanda.</p>'}
+    ${!ok&&!r.error?`<div class="field nfce-doc"><label for="nfceDocNota">CPF ou CNPJ na nota (opcional)</label><input id="nfceDocNota" inputmode="numeric" maxlength="18" placeholder="Só os números" value="${h(docNotaFormatado(((state.sales.find(x=>x.id===saleId)||{}).cpfNaNota)||''))}"></div>`:''}
     ${!ok&&!r.error?`<button class="op-btn" id="nfceEmitBtn" onclick="emitNfceForSale(${jsArg(saleId)})"><span class="b-ic" aria-hidden="true">${ICN.doc}</span> ${nfceSettings().ambiente===1?'Emitir NFC-e':'Emitir NFC-e de teste (homologação)'}</button>`:''}`;
 }
 // 08/11 (pedido do dono): só o administrador (ou o dono) cancela NFC-e; a função nfce também recusa.
@@ -63,7 +64,29 @@ async function nfceAutorizadaDaComanda(saleId){
     return (data && data[0]) || null;
   }catch(e){ return null; }
 }
+// 01/12 (pedido do dono): CPF ou CNPJ do cliente na NFC-e. A função nfce já lê sale.cpfNaNota (11 ou 14 dígitos).
+function docNotaDigitos(v){ return String(v||'').replace(/\D/g,''); }
+function cpfValido(c){
+  if(!/^\d{11}$/.test(c) || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = n=>{ let s=0; for(let i=0;i<n;i++) s += Number(c[i])*(n+1-i); const r=(s*10)%11; return r===10?0:r; };
+  return dv(9)===Number(c[9]) && dv(10)===Number(c[10]);
+}
+function cnpjValido(c){
+  if(!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  const dv = n=>{ const pesos = n===12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; let s=0; for(let i=0;i<n;i++) s += Number(c[i])*pesos[i]; const r=s%11; return r<2?0:11-r; };
+  return dv(12)===Number(c[12]) && dv(13)===Number(c[13]);
+}
+// '' = vazio (sem documento); null = inválido; senão os dígitos.
+function docNotaLido(v){ const d = docNotaDigitos(v); if(!d) return ''; return (d.length===11 && cpfValido(d)) || (d.length===14 && cnpjValido(d)) ? d : null; }
+function docNotaFormatado(d){ d = docNotaDigitos(d); return d.length===11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4') : d.length===14 ? d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5') : d; }
 async function emitNfceForSale(saleId){
+  const docEl = document.getElementById('nfceDocNota');
+  if(docEl){
+    const d = docNotaLido(docEl.value);
+    if(d===null){ toast('CPF ou CNPJ inválido. Confira os números ou deixe em branco.'); docEl.focus(); return; }
+    const sale = state.sales.find(x=>x.id===saleId);
+    if(sale && (sale.cpfNaNota||'')!==d){ if(d) sale.cpfNaNota = d; else delete sale.cpfNaNota; await save('sales'); }
+  }
   const btn = document.getElementById('nfceEmitBtn'); if(btn){ btn.disabled = true; btn.textContent = 'Emitindo…'; }
   const r = await nfceCall('emitir', saleId);
   let flash = '';
