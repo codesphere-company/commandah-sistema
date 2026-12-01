@@ -505,7 +505,8 @@ function aparelhoSemPendencia(){
   if(typeof comandaQuickCart!=='undefined' && pendentes(comandaQuickCart)) return false;
   return true;
 }
-setInterval(()=>{ if(versaoNovaDesde && document.getElementById('newVersionBar') && aparelhoParado()) location.reload(); }, 30000);
+// 01/12 (dono: "não derruba nenhum aparelho, apenas informa"): de dia só avisa; a recarga do aparelho parado vale de madrugada.
+setInterval(()=>{ if(new Date().getHours() < 8 && versaoNovaDesde && document.getElementById('newVersionBar') && aparelhoParado()) location.reload(); }, 30000);
 setTimeout(()=>{ renderAppVersion(); checkNewAppVersion(); }, 3000);
 // PROD-17: guarda só o aplicativo (sw.js) para abrir mesmo recarregando sem internet.
 if(typeof navigator!=='undefined' && 'serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
