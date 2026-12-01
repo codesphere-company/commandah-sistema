@@ -460,6 +460,25 @@ function npCartAdd(productId){
     renderNpHistoryGrid();
   });
 }
+// 01/12: editar o item do carrinho (tamanho, opções, observação) antes de enviar. Mesmas escolhas de outra linha do
+// mesmo produto = as duas linhas viram uma (soma a quantidade). Peça pesada não edita (tira e pesa de novo).
+function cartEditLine(cart, idx, depois){
+  const it = cart[idx]; if(!it) return;
+  if(it.weight){ toast('Item por peso: tire e pese de novo.'); return; }
+  const p = (state.products||[]).find(x=>x.id===it.productId);
+  if(!p){ toast('Este produto não está mais no cadastro.'); return; }
+  openItemChoice(p.id, 'mobile', choice=>{
+    const atual = cart.indexOf(it); if(atual<0) return;
+    const sig = customizationSignature(choice.customization);
+    const outra = cart.find((x,i)=>i!==atual && x.productId===p.id && cartLineSignature(x)===sig && !x.weight);
+    if(outra){ outra.qty += it.qty; if(it.copos!=null && outra.copos!=null) outra.copos = (Number(outra.copos)||0)+(Number(it.copos)||0); cart.splice(atual,1); }
+    else Object.assign(it, { name:choice.name, price:Number(choice.price)||0, basePrice:Number(choice.basePrice)||0, customization:choice.customization, customizationSignature:sig, notes:choice.customization.summary||'' });
+    depois();
+    toast('Item alterado.');
+  }, (it.customization && it.customization.v===2) ? it.customization : { v:2, sizeId:null, groups:[], observationIds:[], observations:[], notes:'' });
+}
+function npCartEdit(idx){ cartEditLine(npCart, idx, ()=>{ renderNpCart(); renderNpProductGrid(document.getElementById('npProductSearch')?.value||''); }); }
+function quickCartEdit(idx){ cartEditLine(comandaQuickCart, idx, ()=>{ renderComandaQuickSearch(document.getElementById('comandaQuickSearch')?.value||''); renderComandaQuickCart(); }); }
 function npCartChangeQty(idx,delta){
   const it = npCart[idx]; if(!it) return;
   if(it.weight){ if(delta>0) return; delta=-it.qty; } // venda por peso, 05/11: peça não aumenta; − tira
@@ -500,7 +519,7 @@ function renderNpCart(){
   const el = document.getElementById('npCartList'); if(!el) return;
   el.innerHTML = npCart.length ? npCart.map((i,idx)=>`
     <div class="np-line">
-      <div class="np-line-top"><span class="np-line-name">${h(itemNomeTela(i))}${cartLineOptionsHtml(i,'display:block;font-weight:400;color:var(--c-text-3)')}</span><span class="mono np-line-sub">${fmt(i.price*i.qty)}</span></div>
+      <div class="np-line-top"><span class="np-line-name">${h(itemNomeTela(i))}${cartLineOptionsHtml(i,'display:block;font-weight:400;color:var(--c-text-3)')}${i.weight?'':`<button type="button" class="link-btn np-editar" onclick="npCartEdit(${idx})">Editar</button>`}</span><span class="mono np-line-sub">${fmt(i.price*i.qty)}</span></div>
       ${i.weight?`<div class="np-line-ctrl"><span class="sub mono">${h(i.notes||'')}</span><div class="qty-ctrl"><span class="mono">${fmtKg(i.weight.kg)}</span><button onclick="npCartChangeQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div></div>`
       :`<div class="np-line-ctrl"><span class="sub mono">${fmt(i.price)} cada</span><div class="qty-ctrl"><button onclick="npCartChangeQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.qty}</span><button onclick="npCartChangeQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div></div>`}
       ${i.copos!=null?`<div class="np-line-ctrl"><span class="sub">Copos</span><div class="qty-ctrl"><button onclick="npCartChangeCopos(${idx},-1)" aria-label="Menos copos"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.copos||0}</span><button onclick="npCartChangeCopos(${idx},1)" aria-label="Mais copos"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div></div>`:''}
@@ -1201,7 +1220,7 @@ function renderComandaQuickCart(){
   wrap.innerHTML = `<div class="np-cart cmd-separa">
     ${comandaQuickCart.map((i,idx)=>`
       <div class="item-line cmd-quebra">
-        <span>${h(itemNomeTela(i))}${i.weight?`<small class="cmd-detalhe">${h(i.notes||'')}</small>`:cartLineOptionsHtml(i,'display:block;color:var(--c-text-3)')}</span>
+        <span>${h(itemNomeTela(i))}${i.weight?`<small class="cmd-detalhe">${h(i.notes||'')}</small>`:cartLineOptionsHtml(i,'display:block;color:var(--c-text-3)')+`<button type="button" class="link-btn np-editar" onclick="quickCartEdit(${idx})">Editar</button>`}</span>
         <div class="qty-ctrl">${i.weight?`<span class="mono">${fmtKg(i.weight.kg)}</span><button onclick="quickCartChangeQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button>`:`<button onclick="quickCartChangeQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.qty}</span>
         <button onclick="quickCartChangeQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button>`}
         <span class="mono cmd-valor">${fmt(i.price*i.qty)}</span></div>
