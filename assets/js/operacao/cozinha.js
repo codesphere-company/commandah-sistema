@@ -319,9 +319,13 @@ function applyObsPedido(items, obs){
 function obsPedidoDe(items){ return [...new Set((items||[]).filter(i=>!i.canceled).map(i=>String(i.obsPedido||'').trim()).filter(Boolean))].join(' · '); }
 function obsPedidoHtml(items){ const t=obsPedidoDe(items); return t?`<div class="kobs kobs-pedido">Obs. do pedido: ${h(t)}</div>`:''; }
 function itemStation(i){ const p=state.products.find(x=>x.id===i.productId); return p&&p.estacao?p.estacao:'cozinha'; }
+// 01/12 (pedido do dono): o Monitor mostra o item igual à ficha impressa. Escolha que a ficha põe no nome
+// (grupo de uma escolha só, como o ponto da carne: "1x PICANHA AO PONTO") vai no nome aqui também, e sai das linhas "+".
+function kitchenItemJunto(i){ return i&&i.customization&&i.customization.v===2 ? opcoesJuntoDoNome(i, state.complementos, state.products) : null; }
+function kitchenItemNome(i){ const j=kitchenItemJunto(i); return String(i&&i.name||'')+(j?' '+j.nomes.join(' '):''); }
 function kitchenItemExtras(i){
   const c=i.customization; if(!c) return [];
-  if(c.v===2) return customizationLines(i);
+  if(c.v===2){ const j=kitchenItemJunto(i); return j ? j.extras : customizationLines(i); }
   const extras=[];
   if(c.size) extras.push(c.size.name);
   (c.answers||[]).forEach(a=>(a.values||[]).forEach(v=>extras.push(a.question+': '+v.text)));
@@ -413,8 +417,8 @@ function renderKitchenActiveFeed(){
         <div class="ktime">${timeFmt(o.createdAt)} · ${o.source==='cardapio'?'Cardápio digital':o.source==='balcao'?'Balcão':o.source==='agendamento'?'Agendamento':o.source==='totem'?'Totem':o.source==='pedido-avulso'?'Novo Pedido':'Comanda'}</div>
         <ul>${items.map(({item,idx})=>{
           const extras=kitchenItemExtras(item);
-          if(item.canceled) return `<li data-idx="${idx}" class="kitem-canceled"><s>${item.qty}x ${h(item.name)}</s> <span class="kcanceled-tag">Cancelado</span></li>`;
-          const label=`${item.qty}x ${h(item.name)}`;
+          if(item.canceled) return `<li data-idx="${idx}" class="kitem-canceled"><s>${item.qty}x ${h(kitchenItemNome(item))}</s> <span class="kcanceled-tag">Cancelado</span></li>`;
+          const label=`${item.qty}x ${h(kitchenItemNome(item))}`;
           return `<li data-idx="${idx}">${showCheck?`<label class="kcheck" onclick="event.stopPropagation()"><input type="checkbox" class="kitem-check" data-idx="${idx}"> ${label}</label>`:label}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
         }).join('')}</ul>
         ${obsPedidoHtml(items.map(x=>x&&x.item?x.item:x))}
@@ -444,8 +448,8 @@ function renderKitchenReadyFeed(){
         <div class="ktime">${o.source==='cardapio'?'Cardápio digital':o.source==='balcao'?'Balcão':o.source==='agendamento'?'Agendamento':o.source==='totem'?'Totem':o.source==='pedido-avulso'?'Novo Pedido':'Comanda'}</div>
         <ul>${items.map(item=>{
           const extras=kitchenItemExtras(item);
-          if(item.canceled) return `<li class="kitem-canceled"><s>${item.qty}x ${h(item.name)}</s> <span class="kcanceled-tag">Cancelado</span></li>`;
-          return `<li>${item.qty}x ${h(item.name)}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
+          if(item.canceled) return `<li class="kitem-canceled"><s>${item.qty}x ${h(kitchenItemNome(item))}</s> <span class="kcanceled-tag">Cancelado</span></li>`;
+          return `<li>${item.qty}x ${h(kitchenItemNome(item))}${extras.length?`<ul class="kextras">${extras.map(e=>`<li>+ ${h(e)}</li>`).join('')}</ul>`:''}${kitchenItemNote(item)?`<div class="kobs">Obs.: ${h(kitchenItemNote(item))}</div>`:''}${item.copos!=null&&item.copos!==''?`<div class="kobs">${item.copos} copo${Number(item.copos)===1?'':'s'}</div>`:''}${item.levarJunto?'<div class="kjunto">Segurar — levar junto com a comida</div>':''}${item.levarJuntoCom?`<div class="kjunto">Levar junto: ${h(item.levarJuntoCom)}</div>`:''}</li>`;
         }).join('')}</ul>
         ${obsPedidoHtml(items.map(x=>x&&x.item?x.item:x))}
         <div class="kdone-badge">✓ Pronto às ${timeFmt(kitchenReadyAt(o))}</div>
@@ -498,7 +502,7 @@ function aplicarModoTv(){
   let pref=false; try{ pref=localStorage.getItem('cantina2:tvmode')==='1'; }catch(e){}
   document.body.classList.toggle('tv-mode', pref && activeView==='cozinha');
 }
-function openKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const flow={pendente:['preparo','Iniciar preparo'],preparo:['pronto','Marcar pronto'],pronto:['entregue','Marcar entregue'],entregue:[null,'Entregue']}[o.status]||[null,'Concluído'];openModal('Pedido na Cozinha',`<div class="consumer-form-frame"><div class="app-status"><b>${h(o.who)}</b><span class="tag tag-blue">${h(o.status)}</span></div><p>${reportDateTime(o.createdAt)} · ${h(typeLabel(o.source))}</p><div class="finance-grid" style="height:260px"><table><thead><tr><th>Qtd.</th><th>Item</th><th>Observação</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr><td>${Number(i.qty)||0}</td><td>${h(i.name)}</td><td>${h([i.notes,i.obsPedido].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}</tbody></table></div><div class="field"><label>Observação da cozinha</label><textarea id="kitchenNote">${h(o.kitchenNote||'')}</textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button class="op-btn" onclick="returnKitchenOrder(${jsArg(id)})" ${o.status==='pendente'?'disabled':''}>↶ Retornar etapa</button><button class="consumer-save" onclick="saveKitchenOrder(${jsArg(id)},${jsArg(flow[0]||'')})" ${flow[0]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.check}</span> ${flow[1]}</button></div>`,true);document.querySelector('#modalRoot .modal').classList.add('app-config-modal');}
+function openKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const flow={pendente:['preparo','Iniciar preparo'],preparo:['pronto','Marcar pronto'],pronto:['entregue','Marcar entregue'],entregue:[null,'Entregue']}[o.status]||[null,'Concluído'];openModal('Pedido na Cozinha',`<div class="consumer-form-frame"><div class="app-status"><b>${h(o.who)}</b><span class="tag tag-blue">${h(o.status)}</span></div><p>${reportDateTime(o.createdAt)} · ${h(typeLabel(o.source))}</p><div class="finance-grid" style="height:260px"><table><thead><tr><th>Qtd.</th><th>Item</th><th>Observação</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr><td>${Number(i.qty)||0}</td><td>${h(kitchenItemNome(i))}</td><td>${h([i.notes,i.obsPedido].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}</tbody></table></div><div class="field"><label>Observação da cozinha</label><textarea id="kitchenNote">${h(o.kitchenNote||'')}</textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button class="op-btn" onclick="returnKitchenOrder(${jsArg(id)})" ${o.status==='pendente'?'disabled':''}>↶ Retornar etapa</button><button class="consumer-save" onclick="saveKitchenOrder(${jsArg(id)},${jsArg(flow[0]||'')})" ${flow[0]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.check}</span> ${flow[1]}</button></div>`,true);document.querySelector('#modalRoot .modal').classList.add('app-config-modal');}
 async function saveKitchenOrder(id,next){const o=state.orders.find(x=>x.id===id);if(!o)return;await OrdersStore.saveNote(id,document.getElementById('kitchenNote').value.trim());closeModal();if(next)await advanceOrder(id,next);}
 async function returnKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;if(!await confirmarAcao('Retornar o pedido para a etapa anterior?'))return;await OrdersStore.returnStep(id);closeModal();renderAll();}
 
