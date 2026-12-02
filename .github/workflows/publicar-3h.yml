@@ -1,0 +1,89 @@
+name: Publicar às 03:00
+
+# 01/12/2026: o clube usa o Commandah em produção desde hoje, então nada vai para a main durante o
+# movimento. A janela combinada com o dono é 03:00 da manhã (Brasília). Este robô roda no próprio GitHub,
+# com o PC desligado: todo dia às 03:00 ele faz o merge dos PRs abertos para a main que tenham a etiqueta
+# "publicar-3h", do mais antigo para o mais novo, e depois dispara "Publicar em commandah.com.br".
+#
+# Por que disparar a publicação na mão: merge feito com o GITHUB_TOKEN não gera evento de push para os
+# outros workflows (regra do GitHub contra laço). workflow_dispatch é a exceção permitida.
+#
+# O robô NÃO mexe em PR que altera supabase/ (migration ou função): esses precisam de passo manual no
+# banco/painel. Ele comenta no PR e segue para o próximo. PR em rascunho, com conflito ou sem o check
+# syntax-check verde também fica para trás (a proteção da main barra o merge). Se algum PR falhar, o job
+# termina vermelho e o GitHub manda e-mail.
+#
+# Cron em UTC: 06:00 UTC = 03:00 em Brasília (sem horário de verão). O GitHub pode atrasar o agendado em
+# alguns minutos, às vezes mais. "Run workflow" na aba Actions roda na hora (para teste ou emergência).
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-3h
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ETIQUETA: publicar-3h
+    steps:
+      - name: Merge dos PRs com a etiqueta
+        id: merge
+        run: |
+          set -u
+          prs=$(gh pr list --base main --state open --label "$ETIQUETA" --limit 50 \
+                  --json number --jq 'sort_by(.number) | .[].number')
+          if [ -z "$prs" ]; then
+            echo "Nenhum PR com a etiqueta $ETIQUETA. Nada a publicar."
+            echo "publicados=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          publicados=0
+          falhas=0
+          for n in $prs; do
+            echo "::group::PR #$n"
+            if [ "$(gh pr view "$n" --json isDraft --jq .isDraft)" = "true" ]; then
+              echo "::warning::PR #$n está em rascunho; ficou para depois."
+              falhas=$((falhas+1)); echo "::endgroup::"; continue
+            fi
+            if gh pr view "$n" --json files --jq '.files[].path' | grep -q '^supabase/'; then
+              echo "::warning::PR #$n mexe em supabase/; precisa de publicação manual."
+              gh pr comment "$n" --body "Robô das 03:00: este PR altera \`supabase/\` (migration ou função) e precisa de publicação manual. Não fiz o merge." || true
+              gh pr edit "$n" --remove-label "$ETIQUETA" || true
+              falhas=$((falhas+1)); echo "::endgroup::"; continue
+            fi
+            if gh pr merge "$n" --merge; then
+              echo "PR #$n publicado."
+              gh pr edit "$n" --remove-label "$ETIQUETA" || true
+              publicados=$((publicados+1))
+            else
+              echo "::error::Não consegui fazer o merge do PR #$n (conflito, check vermelho ou proteção da main)."
+              falhas=$((falhas+1))
+            fi
+            echo "::endgroup::"
+          done
+          echo "publicados=$publicados" >> "$GITHUB_OUTPUT"
+          echo "falhas=$falhas" >> "$GITHUB_OUTPUT"
+          echo "Publicados: $publicados. Ficaram para trás: $falhas."
+
+      - name: Disparar a publicação em commandah.com.br
+        if: steps.merge.outputs.publicados != '0'
+        run: gh workflow run publicar-cloudflare.yml --ref main
+
+      - name: Avisar se algum PR ficou para trás
+        if: steps.merge.outputs.falhas != '' && steps.merge.outputs.falhas != '0'
+        run: |
+          echo "::error::${{ steps.merge.outputs.falhas }} PR(s) com a etiqueta ficaram sem publicar. Ver o log acima."
+          exit 1
