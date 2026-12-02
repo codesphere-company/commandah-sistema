@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-tamanho-em-falta', data:'01/12/2026', itens:[
+    { titulo:'Tamanho em falta',
+      texto:'No produto com tamanhos, cada tamanho tem a caixinha Ativo / Em falta. Desmarque e salve: o tamanho some da venda (caixa, garçom, cardápio) até marcar de novo.',
+      onde:'Produtos › Editar › Tamanhos', perms:['produtos'] },
+  ] },
   { id:'2026-12-01-ficha-local', data:'01/12/2026', itens:[
     { titulo:'Ficha: local de entrega',
       texto:'Abaixo do nome para chamar, a Ficha ganhou o local de entrega (opcional). Escolhido, ele sai na ficha impressa (Pra onde) e no Monitor; sem escolher, continua retirar no balcão.',
