@@ -703,7 +703,11 @@ async function perguntarModoFichas(jobs){
   fichaModoResposta = { valor:!!umaPorItem, ate:Date.now()+20000 };
   return !!umaPorItem;
 }
+// 02/12 (pedido do dono): colaborador marcado para não imprimir só lança; o pedido vai para a tela da cozinha igual.
+function usuarioSemImpressao(){ return !!(currentUser && currentUser.semImpressao===true); }
+function avisarSemImpressao(){ toast('Este usuário não imprime. Ele só lança pedidos.'); }
 async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, opts){
+  if(usuarioSemImpressao() && !(opts && opts.doCardapio)) return; // pedido do cardápio digital não é dele: imprime
   // Venda por peso, 05/11: peça pesada não imprime ficha de preparo (a linha leva estacao 'nenhuma',
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
   let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
@@ -801,6 +805,7 @@ function receiptPayLines(payments, total){
 }
 // Comprovante pedido pelo cliente, de uma comanda já paga (botão no detalhe da comanda).
 async function printSaleReceipt(saleId){
+  if(usuarioSemImpressao()){ avisarSemImpressao(); return; }
   const sale = state.sales.find(x=>x.id===saleId); if(!sale) return;
   const imp = receiptPrinterFor(currentUser);
   if(!imp){ toast('Escolha a impressora do "Comprovante do caixa" em Configurações › Impressoras.'); return; }
@@ -854,6 +859,7 @@ function dadosComandaParaImprimir(saleId){
   return { who: member ? member.name : (s.customerName||'Cliente avulso'), cota: member ? member.code : '', items, orderNumber: s.orderNumber, payLines };
 }
 function imprimirComandaCompleta(saleId){
+  if(usuarioSemImpressao()){ avisarSemImpressao(); return; }
   const admin = !!currentUser && (currentUser.role==='admin' || (typeof sessionIsOwner!=='undefined' && sessionIsOwner));
   if(!admin){ const imp = receiptPrinterFor(currentUser); if(imp) return imprimirComandaEm(saleId, imp); }
   let ultima = ''; try{ ultima = localStorage.getItem(IMPRIMIR_COMANDA_KEY)||''; }catch(e){}
@@ -1011,6 +1017,7 @@ function renderComandaAuditHistory(){
    pediu), com o local de cada item, como no envio. Fica de fora: cancelado, não enviado, peça vendida
    por peso (não tem ficha de preparo) e estação "só tela". */
 function reprintComandaBatch(key){
+  if(usuarioSemImpressao()){ avisarSemImpressao(); return; }
   const items = (currentSaleDraft&&currentSaleDraft.items||[]).filter((it,idx)=>comandaItemBatchKey(it,idx)===key && it.sent && !it.canceled && !it.weight);
   if(!items.length) return;
   const sale = state.sales.find(x=>x.id===currentSaleDraft.id);
@@ -1114,7 +1121,7 @@ async function confirmReorderComandaItem(){
     const origem = currentUser.origem||'caixa';
     const printer = resolvePrinterFor(newItem.estacao, origem);
     const member = s.memberId ? state.members.find(m=>m.id===s.memberId) : null;
-    printSingleTicket(who, member?member.code:'', local, newItem.estacao, printer?printer.nome:null, [newItem], s.orderNumber);
+    if(!usuarioSemImpressao()) printSingleTicket(who, member?member.code:'', local, newItem.estacao, printer?printer.nome:null, [newItem], s.orderNumber);
   }
   logAction('Pedido repetido do histórico: '+newItem.name+' x'+reorderQty+' para '+who+' — pedido #'+(s.orderNumber||saleId));
   toast('Item adicionado à comanda.'); // UX lote 3: ver o toast de 'Pedido confirmado.'
@@ -1488,6 +1495,7 @@ function openReorderComandaBatch(batchKey){
   openComandaQuickAddConfirm();
 }
 function reprintComandaItem(idx){
+  if(usuarioSemImpressao()){ avisarSemImpressao(); return; }
   const item = (currentSaleDraft.items||[])[idx]; if(!item || item.weight) return; // venda por peso, 05/11: peça não tem ficha de preparo
   const product = state.products.find(p=>p.id===item.productId);
   const estacao = item.estacao || (product&&product.estacao) || 'cozinha';

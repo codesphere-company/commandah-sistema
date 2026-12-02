@@ -116,7 +116,7 @@ async function cardapioProcessarPedido(id){
     const grupos = {};
     items.forEach(i=>{ const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
     const jobs = Object.keys(grupos).map(estacao=>{ const pr = resolvePrinterFor(estacao, 'app'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
-    printNovoPedidoTickets(quem, m.code || '', p.local, jobs, s.orderNumber);
+    printNovoPedidoTickets(quem, m.code || '', p.local, jobs, s.orderNumber, { doCardapio:true });
     logAction('Pedido do cardápio digital — ' + quem + ' — ' + p.local + ' — comanda #' + (s.orderNumber || '') + ' (' + fmt(p.total) + ')');
     await cardapioConcluirPedido(id, 'na_cozinha', null, s.id, s.orderNumber);
     toast('Pedido do cardápio: ' + quem + ' · ' + p.local);
