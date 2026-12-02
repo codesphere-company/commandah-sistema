@@ -80,8 +80,8 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 **02/12/2026 tarde — ler primeiro:**
 - **#455 PUBLICADO 02/12 ~18h, autorizado de dia** (3c3bbd0, site `?v=20261202s` conferido, migration `20261215000000` aplicada): Novo Pedido em duas etapas (modelo 5), busca por nome ou cota no Histórico, fiado de comanda reaberta, motivo da recusa do PIN e avisos do WhatsApp por colaborador, separar sabores sem tamanho.
-- **#456 (local de entrega com busca; consumo na Conta Corrente; caixa abre Conta do Cliente)** aberto, sem migration, NÃO publicado.
-  - Fiado perdido no clube por reabertura (lançar só com "sim"): #288 cota 4886 R$ 161,00; #501 cota 4418 R$ 96,50; #701 cota 2578 R$ 20,00. Total R$ 277,50.
+- **#456 PUBLICADO 02/12 à noite, autorizado** (307e279, site `?v=20261202v` conferido, sem migration): local de entrega com busca, consumo na Conta Corrente, caixa abre Conta do Cliente.
+  - Fiado perdido por reabertura LANÇADO em 02/12 com o "sim" (`<venda>-fiado-r1`, R$ 277,50, pedidos #288, #501 e #701; cópia `backup-fiado-reaberto-20261202`). Não relançar; nenhum outro caso no clube.
   - 10 colaboradores do clube sem conta de acesso (o servidor nunca criou a conta; causa provável: PIN óbvio): salvar de novo com outro PIN. Onivaldo: falta saber o login usado.
 - **#452 publicado ~15:15** (autorizado de dia; site `?v=20261202l`): Insumos sem os produtos, forma e conta do pagamento nas contas e notas, conta no WhatsApp com data, hora e produtos da conta anterior, Clientes não volta ao início da lista, painel do Grafana.
 - **#453 publicado à tarde, autorizado de dia** (4323538, site `?v=20261202o` conferido, sem migration), aprovado pelo dono ("ficou perfeito, pode colocar tudo"):
