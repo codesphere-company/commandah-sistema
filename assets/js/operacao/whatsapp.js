@@ -51,9 +51,10 @@ async function waTickAvisos(){
   if(waBaseUid!==currentUser.id){ waBaseUid = currentUser.id; waBaseAviso = Date.now()-15000; }
   // Revisão final: só avisa se a última mensagem é do cliente (resposta pelo celular da lanchonete não toca).
   const novas = data.filter(c=>c.ultima_direcao==='entrada' && waMs(c.ultima_em)>waBaseAviso && !(naTela && c.jid===waAberta));
-  if(novas.length) waAvisar(novas.sort((a,b)=>waMs(b.ultima_em)-waMs(a.ultima_em))[0], novas.length);
+  const semAviso = currentUser.semAvisoWhatsapp===true; // 02/12 (dono): desligado no cadastro do colaborador
+  if(novas.length && !semAviso) waAvisar(novas.sort((a,b)=>waMs(b.ultima_em)-waMs(a.ultima_em))[0], novas.length);
   if(maior>waBaseAviso) waBaseAviso = maior;
-  waDefinirContador(total);
+  waDefinirContador(semAviso ? 0 : total);
   // Na tela, o que mudou de não lidas (outro aparelho leu, chegou mensagem) entra na lista sem consulta extra.
   if(waConvs.length) waSincronizarNaoLidas(data);
 }

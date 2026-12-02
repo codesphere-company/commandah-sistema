@@ -2,7 +2,9 @@
    30/11 noite (pedido do dono, "jeito 1"): a FANTA tinha tamanhos e a pergunta de sabor dentro de alguns tamanhos,
    então o estoque não saía por sabor. Este botão cria um produto por sabor (FANTA LARANJA, FANTA UVA...), cada um só
    com os tamanhos marcados, copiando preço e cadastro, sem a pergunta de sabor. Depois apaga o produto original
-   (decisão do dono: o histórico só vale a partir de 01/12). Estoque e código de barras ficam para cada produto novo. */
+   (decisão do dono: o histórico só vale a partir de 01/12). Estoque e código de barras ficam para cada produto novo.
+   02/12 (dono): também em produto sem tamanho. Aí uma pergunta só é o sabor (as outras ficam no produto novo), e o
+   valor e a ficha da opção entram no preço e na ficha do produto novo. */
 let sepSabores = null; // { pid, grupos:{gid:bool}, marca:{sabor:{sizeId:bool}} }
 
 function sepGruposDoProduto(p){
@@ -20,11 +22,19 @@ function sepSaboresLista(p){
   }));
   return [...vistos.values()];
 }
+// Sem tamanhos: uma coluna só ("Criar") e uma pergunta só como sabor.
+function sepColunas(p){ return produtoTemTamanhos(p) ? tamanhosDoProduto(p) : [{ id:'', nome:'Criar' }]; }
+function sepRegra(p, gid){ return (p.groups||[]).find(r=>r && r.groupId===gid) || {}; }
+function sepGrupoInicial(p, grupos){
+  const unica = g=>Number(sepRegra(p, g.id).max)===1;
+  return grupos.find(g=>sepChave(g.nome).includes('SABOR')) || grupos.find(unica) || grupos[0];
+}
 // Marcação de partida: o tamanho tem o sabor na pergunta; tamanho sem pergunta de sabor fica com o primeiro sabor.
 function sepMarcacaoInicial(p){
-  const sabores = sepSaboresLista(p), tams = tamanhosDoProduto(p), marca = {};
+  const sabores = sepSaboresLista(p), tams = sepColunas(p), marca = {};
   sabores.forEach((s, i)=>{
     marca[s] = {};
+    if(!produtoTemTamanhos(p)){ marca[s][''] = true; return; }
     tams.forEach(t=>{
       const regras = ((p.sizes[t.id]||{}).groups||[]).map(r=>(state.complementos||[]).find(c=>c && c.id===r.groupId)).filter(g=>g && sepSabores.grupos[g.id]);
       marca[s][t.id] = regras.length ? regras.some(g=>(g.options||[]).some(o=>o && o.active!==false && sepChave(o.nome)===sepChave(s))) : i===0;
@@ -37,28 +47,28 @@ function abrirSepararSabores(pid){
   productOptionsOpen = false;
   if(!p){ toast('Selecione um produto para separar.'); return; }
   if(!requirePerm('produtos')) return;
-  if(!produtoTemTamanhos(p)){ toast('Este produto não tem tamanhos. Separar sabores serve para produto com tamanhos e pergunta de sabor.'); return; }
   const grupos = sepGruposDoProduto(p);
-  if(!grupos.length){ toast('Este produto não tem pergunta de sabor nos tamanhos.'); return; }
-  sepSabores = { pid:p.id, grupos:Object.fromEntries(grupos.map(g=>[g.id, true])), marca:{} };
+  if(!grupos.length){ toast('Este produto não tem pergunta de sabor. Ligue o grupo de sabores no cadastro do produto.'); return; }
+  const inicial = produtoTemTamanhos(p) ? null : sepGrupoInicial(p, grupos).id;
+  sepSabores = { pid:p.id, grupos:Object.fromEntries(grupos.map(g=>[g.id, inicial ? g.id===inicial : true])), marca:{} };
   sepSabores.marca = sepMarcacaoInicial(p);
   openModal('Separar sabores — '+p.name, '<div id="sepCorpo"></div>');
   sepDesenhar();
 }
 function sepDesenhar(){
   const el = document.getElementById('sepCorpo'), p = sepSabores && state.products.find(x=>x.id===sepSabores.pid); if(!el || !p) return;
-  const grupos = sepGruposDoProduto(p), sabores = sepSaboresLista(p), tams = tamanhosDoProduto(p);
-  const gruposHtml = grupos.map(g=>`<label class="forma-check"><input type="checkbox" ${sepSabores.grupos[g.id]?'checked':''} onchange="sepSabores.grupos[${jsArg(g.id)}]=this.checked;sepSabores.marca=sepMarcacaoInicial(state.products.find(x=>x.id===sepSabores.pid));sepDesenhar()"> ${h(g.nome)} <span class="sub">(${h((g.options||[]).map(o=>o.nome).join(', '))})</span></label>`).join('');
+  const grupos = sepGruposDoProduto(p), sabores = sepSaboresLista(p), tams = sepColunas(p), comTam = produtoTemTamanhos(p);
+  const gruposHtml = grupos.map(g=>`<label class="forma-check"><input type="${comTam?'checkbox':'radio'}" name="sepGrupo" ${sepSabores.grupos[g.id]?'checked':''} onchange="${comTam?'':'sepSabores.grupos={};'}sepSabores.grupos[${jsArg(g.id)}]=this.checked;sepSabores.marca=sepMarcacaoInicial(state.products.find(x=>x.id===sepSabores.pid));sepDesenhar()"> ${h(g.nome)} <span class="sub">(${h((g.options||[]).map(o=>o.nome).join(', '))})</span></label>`).join('');
   const tabela = sabores.length ? `<div class="hub-tabela"><table class="cont-tabela"><thead><tr><th>Novo produto</th>${tams.map(t=>`<th>${h(t.nome)}</th>`).join('')}</tr></thead><tbody>${sabores.map(s=>`<tr><td><b>${h(p.name+' '+s)}</b></td>${tams.map(t=>`<td><input type="checkbox" aria-label="${h(s+' — '+t.nome)}" ${sepSabores.marca[s]&&sepSabores.marca[s][t.id]?'checked':''} onchange="sepSabores.marca[${jsArg(s)}][${jsArg(t.id)}]=this.checked"></td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty">Marque ao menos um grupo de sabor.</p>';
-  el.innerHTML = `<p class="sub">Cada sabor vira um produto, só com os tamanhos marcados. Preço, categoria, dados fiscais e estação são copiados; a pergunta de sabor sai. Depois o produto "${h(p.name)}" é apagado. Estoque e código de barras você liga em cada produto novo.</p>
-    <p class="tam-subtitulo">Perguntas que são o sabor</p><div class="cont-cats">${gruposHtml}</div>
-    <p class="tam-subtitulo">Tamanhos de cada sabor</p>${tabela}
+  el.innerHTML = `<p class="sub">Cada sabor marcado vira um produto${comTam?', só com os tamanhos marcados':'; o valor a mais do sabor entra no preço'}. Preço, categoria, dados fiscais e estação são copiados; a pergunta de sabor sai. Depois o produto "${h(p.name)}" é apagado. Estoque e código de barras você liga em cada produto novo.</p>
+    <p class="tam-subtitulo">${comTam?'Perguntas que são o sabor':'Pergunta que é o sabor'}</p><div class="cont-cats">${gruposHtml}</div>
+    <p class="tam-subtitulo">${comTam?'Tamanhos de cada sabor':'Produtos que serão criados'}</p>${tabela}
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><span style="flex:1"></span><button class="consumer-save" onclick="sepConfirmar()">Separar e apagar o original</button></div>`;
 }
 const sepConfirmar = singleFlight('sepConfirmar', async function(){
   const p = sepSabores && state.products.find(x=>x.id===sepSabores.pid); if(!p) return;
   const sabores = sepSaboresLista(p).filter(s=>Object.values(sepSabores.marca[s]||{}).some(Boolean));
-  if(!sabores.length){ toast('Marque ao menos um tamanho para algum sabor.'); return; }
+  if(!sabores.length){ toast(produtoTemTamanhos(p) ? 'Marque ao menos um tamanho para algum sabor.' : 'Marque ao menos um sabor.'); return; }
   const combos = state.products.filter(c=>c.id!==p.id && (c.comboProductIds||[]).includes(p.id));
   if(combos.length){ toast('Este produto faz parte do combo '+combos.map(c=>c.name).join(', ')+'. Tire ele do combo antes.'); return; }
   const aberta = state.sales.find(s=>s.status==='open' && !s.canceled && (s.items||[]).some(i=>i.productId===p.id && !i.canceled));
@@ -70,6 +80,11 @@ const sepConfirmar = singleFlight('sepConfirmar', async function(){
   const novos = sabores.map(s=>{
     const c = JSON.parse(JSON.stringify(p));
     c.id = uid(); c.name = p.name+' '+s; c.code = ''; c.pdvCode = nextPdvCode(); delete c.barcode;
+    if(!produtoTemTamanhos(p)){
+      const g = sepGruposDoProduto(p).find(x=>gruposSabor.has(x.id)), op = (g.options||[]).find(o=>o && o.active!==false && sepChave(o.nome)===sepChave(s));
+      if(!(Number(sepRegra(p, g.id).included)>0)) c.price = Math.round(((Number(p.price)||0)+(Number(op.preco)||0))*100)/100; // "grátis" na regra: o sabor não soma
+      c.recipe = (produtoControlado(p) ? [] : (c.recipe||[])).concat(JSON.parse(JSON.stringify(op.recipe||[]))); // não divide o estoque do original
+    }
     c.sizes = {};
     Object.keys(p.sizes||{}).forEach(id=>{
       if(!(sepSabores.marca[s]||{})[id] || (p.sizes[id]&&p.sizes[id].active===false)) return; // só tamanho ligado
