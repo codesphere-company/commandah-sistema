@@ -33,7 +33,7 @@ function fiadoOpenDebts(member){
   const queue = []; let credit = 0;
   for(const e of entries){
     let v = Number(e.value)||0;
-    if(e.type==='debt'){ const use=Math.min(credit,v); credit-=use; v-=use; if(v>0.004) queue.push({at:e.at, remaining:v}); }
+    if(e.type==='debt'){ const use=Math.min(credit,v); credit-=use; v-=use; if(v>0.004) queue.push({at:e.at, remaining:v, saleId:e.saleId||null}); }
     else { while(v>0.004 && queue.length){ const q=queue[0], use=Math.min(q.remaining,v); q.remaining-=use; v-=use; if(q.remaining<=0.004) queue.shift(); } credit+=v; }
   }
   return queue;

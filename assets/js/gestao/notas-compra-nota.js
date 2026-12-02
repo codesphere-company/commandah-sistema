@@ -8,7 +8,7 @@
 // entra duas vezes); fornecedor, contas, ficha da revenda e histórico do estoque pelos blobs de sempre (save).
 // Escolha por item: { tipo:'insumo'|'novo'|'revenda'|'fora', insumoId?, nome?, unidade?, fator, produtoId?, tamanhoId? }
 // (fator = unidades de estoque por unidade da nota: 1 CX = 12 UN).
-let notaCompraAberta = null; // { chave, escolhas:{[n]:escolha}, categoriaId, jaPaga, pagoEm, venc }
+let notaCompraAberta = null; // { chave, escolhas:{[n]:escolha}, categoriaId, jaPaga, pagoEm, formaPagamento, contaOrigem, venc }
 
 const NCN_TIPOS = [['insumo','Ligar a insumo'],['novo','Novo insumo'],['revenda','Revenda de produto'],['produto','Produto novo no cardápio'],['fora','Não é estoque']];
 // t-semnota (27/11): "Produto novo no cardápio" cria o produto de revenda (com ficha 1:1 num insumo novo) na
@@ -71,7 +71,7 @@ function ncnPreparar(chave){
   const n = ncnNota(chave); if(!n) return null;
   const escolhas = {};
   ncnItens(n).forEach(it=>{ const e = ncnEscolhaLembrada(n, it); if(e) escolhas[it.n] = e; });
-  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:false, pagoEm:todayStr(), venc:ncnEmissaoDia(n) };
+  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:false, pagoEm:todayStr(), formaPagamento:'', contaOrigem:'', venc:ncnEmissaoDia(n) };
   return n;
 }
 // Revisão final (achado 2): a lista não traz `dados` de toda nota; a que abre sem eles (estoque já feito, fora,
@@ -171,7 +171,7 @@ function ncnFiscalProdutoNovo(n, it){
 function ncnSet(campo, valor){
   const A = notaCompraAberta; if(!A) return;
   if(campo==='jaPaga'){ A.jaPaga = !!valor; notasCompraDesenhar(); return; }
-  if(['categoriaId','pagoEm','venc'].includes(campo)) A[campo] = String(valor||'');
+  if(['categoriaId','pagoEm','formaPagamento','contaOrigem','venc'].includes(campo)) A[campo] = String(valor||'');
 }
 
 // ---------- Desenho ----------
@@ -226,12 +226,20 @@ function ncnPagamentoHtml(n){
   const parcelas = dups.length
     ? `<ul class="ncn-parcelas">${dups.map((d,i)=>`<li><span class="mono">${i+1}/${dups.length}</span> ${h(ncData(d.vencimento+'T12:00:00'))} <b class="mono">${fmt(d.valor)}</b></li>`).join('')}</ul>`
     : `<div class="field ncn-venc"><label for="ncnVenc">Vencimento (a nota não tem parcelas)</label><input id="ncnVenc" type="date" value="${h(A.venc)}" onchange="ncnSet('venc',this.value)"></div>`;
-  if(n.pagamento_em) return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<p class="sub">Contas a pagar lançadas em ${h(ncData(n.pagamento_em))}.</p></section>`;
+  if(n.pagamento_em) return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<p class="sub">Contas a pagar lançadas em ${h(ncData(n.pagamento_em))}.</p>${ncnPagoComHtml(n)}</section>`;
   const cats = (state.contaCategorias||[]).map(c=>[c.id, c.nome||c.name||'']);
   return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<div class="ncn-pag-campos">
     <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
     <label class="ncn-check"><input type="checkbox" id="ncnJaPaga" ${A.jaPaga?'checked':''} onchange="ncnSet('jaPaga',this.checked)"> Já paga em</label>
-    <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div></div></section>`;
+    <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div>${A.jaPaga && ncSemNota(n) ? `
+    <div class="field"><label for="ncnForma">Forma de pagamento</label><select id="ncnForma" onchange="ncnSet('formaPagamento',this.value)">${contaPagaFormasHtml(A.formaPagamento)}</select></div>
+    <div class="field"><label for="ncnOrigem">Pago com a conta</label><input id="ncnOrigem" list="ncnOrigens" maxlength="60" autocomplete="off" placeholder="Ex.: Itaú, Cofre" value="${h(A.contaOrigem)}" oninput="ncnSet('contaOrigem',this.value)"><datalist id="ncnOrigens">${contaPagaOrigensHtml()}</datalist></div>` : ''}</div></section>`;
+}
+// 02/12: compra sem nota já lançada mostra como foi paga (o que está na conta a pagar dela).
+function ncnPagoComHtml(n){
+  if(!ncSemNota(n)) return '';
+  const t = [...new Set((state.contas||[]).filter(c=>c.notaChave===n.chave).map(contaPagaTexto).filter(Boolean))];
+  return t.length ? `<p class="sub ncn-pago-com">Pago com: ${h(t.join('; '))}.</p>` : '';
 }
 function notaCompraHtml(){
   const A = notaCompraAberta, n = A && ncnNota(A.chave);
@@ -309,7 +317,7 @@ async function ncnPagamento(n){
     if((state.contas||[]).some(c=>c.notaChave===n.chave && String(c.notaDup)===dup)) return;
     criadas.push({ id:uid(), tipo:'pagar', descricao:`${ncDocumento(n)}${dups.length>1?` parcela ${i+1}/${dups.length}`:''} — ${forn.nome}`, valor, vencimento:x.vencimento,
       categoriaId:A.categoriaId, fornecedorId:forn.id, lancamento:todayStr(), pago:A.jaPaga, dataPagamento:A.jaPaga ? A.pagoEm : '', desconto:0, juros:0,
-      valorPago:A.jaPaga ? valor : 0, frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:agora, notaChave:n.chave, notaDup:dup });
+      valorPago:A.jaPaga ? valor : 0, formaPagamento:A.jaPaga && ncSemNota(n) ? A.formaPagamento : '', contaOrigem:A.jaPaga && ncSemNota(n) ? A.contaOrigem.trim() : '', frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:agora, notaChave:n.chave, notaDup:dup });
   });
   if(criadas.length){
     state.contas.push(...criadas);

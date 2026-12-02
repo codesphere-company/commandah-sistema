@@ -31,18 +31,52 @@ async function contaWhatsappDestino(m){
   return jid ? { jid, tel:m.phone } : null;
 }
 function contaWhatsappQtd(q){ const n = Number(q)||0; return Number.isInteger(n) ? String(n) : n.toFixed(3).replace('.', ','); }
-// Itens iguais (mesmo nome e preço) numa linha só, como no cupom. Usado no texto e na imagem.
-function contaWhatsappGrupos(items){
+function contaWhatsappQuando(d){ const x = d ? new Date(d) : null; return x && !isNaN(x) ? x.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', '') : ''; }
+// Itens iguais (mesmo nome e preço, lançados no mesmo minuto) numa linha só, do mais antigo ao mais novo, com a data e
+// a hora do lançamento (02/12, pedido do dono). Recebe as comandas. Usado no texto e na imagem.
+function contaWhatsappGrupos(vendas){
   const grupos = new Map();
-  (items||[]).filter(i=>!i.canceled).forEach(i=>{
-    const nome = typeof itemNomeTela==='function' ? itemNomeTela(i) : (i.name||'Item');
-    const k = nome + '|' + Number(i.price);
-    const g = grupos.get(k) || { nome, preco:Number(i.price)||0, qtd:0 };
-    g.qtd += Number(i.qty)||0; grupos.set(k, g);
-  });
+  (vendas||[]).flatMap(s=>(s.items||[]).filter(i=>!i.canceled).map(i=>({ i, at:i.addedAt || s.openedAt || s.closedAt || '' })))
+    .sort((a,b)=>String(a.at).localeCompare(String(b.at))).forEach(({ i, at })=>{
+      const nome = typeof itemNomeTela==='function' ? itemNomeTela(i) : (i.name||'Item'), quando = contaWhatsappQuando(at);
+      const k = nome + '|' + Number(i.price) + '|' + String(at).slice(0, 4) + quando;
+      const g = grupos.get(k) || { nome, preco:Number(i.price)||0, qtd:0, quando };
+      g.qtd += Number(i.qty)||0; grupos.set(k, g);
+    });
   return [...grupos.values()];
 }
-function contaWhatsappLinhas(s){ return contaWhatsappGrupos(s.items).map(g=>`${contaWhatsappQtd(g.qtd)}× ${g.nome} — ${fmt(g.preco*g.qtd)}`); }
+function contaWhatsappLinhasDe(grupos){ return grupos.map(g=>`${contaWhatsappQtd(g.qtd)}× ${g.nome} — ${fmt(g.preco*g.qtd)}${g.quando ? ' (' + g.quando + ')' : ''}`); }
+function contaWhatsappLinhas(s){ return contaWhatsappLinhasDe(contaWhatsappGrupos([s])); }
+// 02/12 (pedido do dono): o que está dentro da "Conta anterior". Fiados em aberto (o pagamento quita primeiro os mais
+// antigos) fora as comandas de 'fora', com os produtos de cada comanda; lançamento sem comanda vira uma linha só.
+// O ajuste (serviço, desconto, parte já paga) fecha sempre com o valor. null = sem conta anterior.
+function contaWhatsappAnterior(m, valor, fora){
+  valor = arredondaCentavos(Number(valor)||0);
+  if(!m || !(valor > TOLERANCIA_CENTAVO)) return null;
+  const pular = new Set(fora||[]), vendas = [], soltos = [];
+  fiadoOpenDebts(m).forEach(d=>{
+    if(d.saleId && pular.has(d.saleId)) return;
+    const s = d.saleId ? (state.sales||[]).find(x=>x.id===d.saleId) : null;
+    if(s && !s.canceled && (s.items||[]).some(i=>!i.canceled)){ pular.add(s.id); vendas.push(s); }
+    else soltos.push({ nome:'Fiado lançado', preco:arredondaCentavos(d.remaining), qtd:1, quando:contaWhatsappQuando(d.at) });
+  });
+  const itens = soltos.concat(contaWhatsappGrupos(vendas));
+  if(!itens.length) return null;
+  const consumo = arredondaCentavos(itens.reduce((a,x)=>a+x.preco*x.qtd, 0));
+  return { itens, consumo, ajuste:arredondaCentavos(valor - consumo), valor };
+}
+// Linhas da conta anterior no texto. O texto inteiro não passa de 4096 letras (limite da função whatsapp).
+function contaWhatsappAnteriorLinhas(ant, max){
+  if(!ant) return [];
+  const linhas = contaWhatsappCortar(contaWhatsappLinhasDe(ant.itens), max);
+  if(Math.abs(ant.ajuste) > TOLERANCIA_CENTAVO) linhas.push(`${ant.ajuste>0 ? 'Serviço e ajustes' : 'Pago e descontos'} — ${ant.ajuste<0 ? '− ' : ''}${fmt(Math.abs(ant.ajuste))}`);
+  return linhas;
+}
+function contaWhatsappCortar(linhas, max){
+  const out = []; let tam = 0;
+  for(const l of linhas){ if(tam + l.length > max){ out.push('… e mais ' + (linhas.length - out.length) + ' itens'); break; } out.push(l); tam += l.length + 1; }
+  return out;
+}
 function contaWhatsappPrimeiroNome(n){
   const p = String(n||'').trim().split(/\s+/)[0] || '';
   return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
@@ -51,10 +85,10 @@ function contaWhatsappTotais(s){ return gcComandaTotals(s); }
 function contaWhatsappTexto(s, comPix){
   const m = contaWhatsappMembro(s), t = contaWhatsappTotais(s);
   const nome = contaWhatsappPrimeiroNome((m && m.name) || s.customerName);
-  const linhas = [`Olá${nome ? ', ' + nome : ''}! Segue a conta da comanda${s.orderNumber ? ' #' + s.orderNumber : ''}:`, ...contaWhatsappLinhas(s)];
+  const linhas = [`Olá${nome ? ', ' + nome : ''}! Segue a conta da comanda${s.orderNumber ? ' #' + s.orderNumber : ''}:`, ...contaWhatsappCortar(contaWhatsappLinhas(s), 1500)];
   if(t.service > TOLERANCIA_CENTAVO) linhas.push(`Serviço (${serviceRatePct()}%) — ${fmt(t.service)}`);
   if(t.creditApplied > TOLERANCIA_CENTAVO) linhas.push(`Crédito — − ${fmt(t.creditApplied)}`);
-  if(t.debt > TOLERANCIA_CENTAVO) linhas.push(`Conta anterior em aberto — ${fmt(t.debt)}`);
+  if(t.debt > TOLERANCIA_CENTAVO) linhas.push(`Conta anterior em aberto — ${fmt(t.debt)}`, ...contaWhatsappAnteriorLinhas(contaWhatsappAnterior(m, t.debt, [s.id]), 1500).map(l=>'  ' + l));
   if(t.partialPaid > TOLERANCIA_CENTAVO) linhas.push(`Já pago — − ${fmt(t.partialPaid)}`);
   linhas.push(`*Total: ${fmt(t.total)}*`);
   if(comPix) linhas.push('Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
@@ -152,9 +186,12 @@ function cobrancaWhatsappTexto(m, comPix, semItens){
   const quando = fechada ? new Date(fechada.closedAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', ' às') : '';
   const linhas = [`Olá${nome ? ', ' + nome : ''}! Aqui é ${clube}.`];
   linhas.push(quando ? `Sua comanda foi fechada no fiado em ${quando}.` : 'Você tem uma conta em aberto conosco.');
-  const itens = [];
-  hoje.forEach(s=>(s.items||[]).filter(i=>!i.canceled).forEach(i=>itens.push(`${contaWhatsappQtd(i.qty)}× ${typeof itemNomeTela==='function' ? itemNomeTela(i) : i.name} — ${fmt((Number(i.price)||0)*(Number(i.qty)||0))}`)));
-  if(itens.length && !semItens) linhas.push('Consumo de hoje:', ...itens);
+  if(!semItens){
+    const itens = contaWhatsappLinhasDe(contaWhatsappGrupos(hoje.filter(s=>!s.canceled)));
+    if(itens.length) linhas.push('Consumo de hoje:', ...contaWhatsappCortar(itens, 1500));
+    const ant = contaWhatsappAnteriorLinhas(contaFiadoAnterior(m).ant, 1500);
+    if(ant.length) linhas.push('Conta anterior:', ...ant);
+  }
   linhas.push(`*Total em aberto: ${fmt(Math.max(0, Number(m.debt)||0))}*`);
   if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
   else if(String((state.settings||{}).pixKey||'').trim()) linhas.push('Chave Pix para pagamento: ' + String(state.settings.pixKey).trim());

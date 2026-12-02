@@ -258,6 +258,8 @@ if(typeof document.addEventListener==='function')document.addEventListener('clic
 if(typeof document.addEventListener==='function')document.addEventListener('change',event=>{const checkbox=event.target.closest&&event.target.closest('#view-associados .op-footer input[type="checkbox"]');if(!checkbox)return;event.preventDefault();openMemberArchiveManager();checkbox.checked=false;});
 function renderAssociados(){
   const el = document.getElementById('view-associados');
+  // 02/12: a tela é refeita ao salvar e na atualização de 30 s; a lista fica onde a pessoa estava (como em Produtos).
+  const gridAntes = el.querySelector('.op-grid'), rolagem = gridAntes ? gridAntes.scrollTop : 0, rolagemLado = gridAntes ? gridAntes.scrollLeft : 0;
   const activeMembers=state.members.filter(m=>!m.archived);
   let linhas=activeMembers.map(m=>({m,sales:state.sales.filter(s=>s.memberId===m.id&&saleCountsAsRevenue(s)).sort((a,b)=>new Date(b.closedAt)-new Date(a.closedAt))}));
   // Saldo Devedor só existe com "Mais Colunas": ao desligar, a ordem por ela some junto (sem seta escondida).
@@ -268,6 +270,7 @@ function renderAssociados(){
   document.getElementById('memberSearch').oninput=filterMemberRows;
   document.getElementById('memberSearchType').onchange=filterMemberRows;
   filterMemberRows();
+  const grid = el.querySelector('.op-grid'); if(grid){ grid.scrollTop = rolagem; grid.scrollLeft = rolagemLado; }
 }
 function openMemberModal(id){
   const m = id ? state.members.find(x=>x.id===id) : null;
