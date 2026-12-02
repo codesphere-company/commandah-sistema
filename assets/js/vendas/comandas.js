@@ -230,7 +230,7 @@ function renderComandaDetail(id, keepRequester){
 function pedirLocalDosPendentes(itens){
   openModal('Local de entrega', `
     <p class="sub">${itens.map(i=>`${h(itemQtyLabel(i))} ${h(i.name)}`).join(', ')} ainda não foi(ram) para a cozinha. Escolha para onde vai.</p>
-    <div class="field"><label class="np-label" for="pendLocal">Local de entrega *</label><select id="pendLocal">${localEntregaOptionsHtml('')}</select></div>
+    <div class="field"><label class="np-label" for="pendLocalBusca">Local de entrega *</label>${localBuscaHtml('pendLocal', '')}</div>
     <div class="row"><button class="btn" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="pendLocalBtn">Enviar e ir para o pagamento</button></div>`);
   document.getElementById('pendLocalBtn').onclick = ()=>{
     const local = localEntregaLido('pendLocal'); if(local===null) return;
@@ -268,10 +268,61 @@ function fichaLocalHtml(){
   const op = (v, t)=>`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`;
   return `<label class="sr-only" for="pdvLocal">Local de entrega</label><select id="pdvLocal" title="Local de entrega" onchange="currentSaleDraft.local=this.value">${op('', 'Local de entrega: retirar no balcão')}${nomes.map(n=>op(n, n)).join('')}</select>`;
 }
+/* Local com busca (02/12, pedido do dono): na comanda o local se digita e procura (sem acento, qualquer trecho).
+   O select continua na página, escondido, com a escolha; quem lê o local não mudou. Texto sem escolha na lista não
+   vale: ao sair do campo entra o local de nome igual ou o único achado; senão o envio avisa. */
+function localBuscaHtml(id, selecionado){
+  const sel = String(selecionado||'');
+  return `<div class="loc-busca"><input id="${id}Busca" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}Lista" autocomplete="off" value="${h(sel)}" placeholder="${localEntregaObrigatorio() ? 'Digite para procurar o local' : 'No balcão / retirar aqui'}"
+    onfocus="this.select();localBuscaMostrar('${id}',true)" onclick="localBuscaMostrar('${id}',true)" oninput="localBuscaDigitar('${id}')" onkeydown="localBuscaTecla(event,'${id}')" onblur="localBuscaSair('${id}')">
+    <div class="loc-lista" id="${id}Lista" role="listbox" hidden></div><select id="${id}" hidden>${localEntregaOptionsHtml(sel)}</select></div>`;
+}
+function localBuscaPartes(id){ return { campo:document.getElementById(id+'Busca'), lista:document.getElementById(id+'Lista'), sel:document.getElementById(id) }; }
+function localBuscaAchados(id, tudo){
+  const { campo, sel } = localBuscaPartes(id), q = tudo ? '' : semAcento(campo.value).trim();
+  return [...sel.options].filter(o=>!o.disabled && semAcento(o.text).includes(q));
+}
+function localBuscaMostrar(id, tudo){
+  const { campo, lista, sel } = localBuscaPartes(id); if(!lista) return;
+  const achados = localBuscaAchados(id, tudo);
+  lista.innerHTML = achados.length ? achados.map((o,i)=>`<button type="button" role="option" tabindex="-1" id="${id}Op${i}" data-i="${o.index}" aria-selected="${o.selected && !!o.value}" onmousedown="event.preventDefault()" onclick="localBuscaEscolher('${id}',${o.index})">${h(o.text)}</button>`).join('') : '<p class="sub">Nenhum local com esse nome.</p>';
+  lista.hidden = false; campo.setAttribute('aria-expanded','true');
+  localBuscaMarcar(id, tudo ? -1 : 0);
+}
+function localBuscaMarcar(id, i){
+  const { campo, lista } = localBuscaPartes(id), bs = [...lista.querySelectorAll('button')];
+  bs.forEach((b,n)=>b.classList.toggle('marcado', n===i));
+  if(bs[i]){ campo.setAttribute('aria-activedescendant', bs[i].id); bs[i].scrollIntoView({ block:'nearest' }); } else campo.removeAttribute('aria-activedescendant');
+}
+function localBuscaFechar(id){ const { campo, lista } = localBuscaPartes(id); if(lista) lista.hidden = true; if(campo){ campo.setAttribute('aria-expanded','false'); campo.removeAttribute('aria-activedescendant'); } }
+function localBuscaEscolher(id, indice){
+  const { campo, sel } = localBuscaPartes(id), o = sel.options[indice]; if(!o) return;
+  sel.value = o.value; campo.value = o.value; localBuscaFechar(id);
+}
+function localBuscaDigitar(id){ localBuscaPartes(id).sel.value = ''; localBuscaMostrar(id, false); }
+function localBuscaTecla(ev, id){
+  const { campo, lista } = localBuscaPartes(id), bs = [...lista.querySelectorAll('button')];
+  const i = bs.findIndex(b=>b.classList.contains('marcado'));
+  if(ev.key==='ArrowDown' || ev.key==='ArrowUp'){
+    ev.preventDefault();
+    if(lista.hidden){ localBuscaMostrar(id, true); localBuscaMarcar(id, 0); return; }
+    localBuscaMarcar(id, Math.max(0, Math.min(bs.length-1, i+(ev.key==='ArrowDown'?1:-1))));
+  } else if(ev.key==='Enter' && !lista.hidden){
+    ev.preventDefault(); if(bs[i]) localBuscaEscolher(id, Number(bs[i].dataset.i));
+  } else if(ev.key==='Escape' && !lista.hidden){ ev.preventDefault(); ev.stopPropagation(); localBuscaFechar(id); }
+}
+function localBuscaSair(id){
+  const { campo, sel } = localBuscaPartes(id); if(!campo) return;
+  localBuscaFechar(id);
+  const q = semAcento(campo.value).trim(); if(!q || sel.value) return;
+  const achados = localBuscaAchados(id, false).filter(o=>o.value), certo = achados.find(o=>semAcento(o.text).trim()===q) || (achados.length===1 ? achados[0] : null);
+  if(certo) localBuscaEscolher(id, certo.index);
+}
 // Lê o local do select; com o ajuste ligado e nada escolhido avisa, foca e devolve null.
 function localEntregaLido(selectId){
   const el = document.getElementById(selectId), v = el ? String(el.value||'') : '';
-  if(!v && localEntregaObrigatorio()){ toast('Escolha o local de entrega.'); if(el) el.focus(); return null; }
+  const busca = document.getElementById(selectId+'Busca'), digitado = !v && busca && busca.value.trim(); // texto sem escolha na lista
+  if(!v && (localEntregaObrigatorio() || digitado)){ toast(digitado ? 'Escolha um local da lista.' : 'Escolha o local de entrega.'); if(busca||el) (busca||el).focus(); return null; }
   return v;
 }
 // Cliente avulso no clube (15/11): sem comanda. npAvulso guarda o nome; o Novo pedido monta o carrinho
@@ -309,7 +360,7 @@ function openNovoPedidoModal(saleId, avulsoNome){
         <div class="np-etapas"><button type="button" data-e="1" onclick="npIrEtapa(1)">1 · Itens <span id="npItemCount"></span></button><button type="button" data-e="2" onclick="npIrEtapa(2)">2 · Entrega</button></div>
         ${requesterSection}
         <div class="np-section np-e2">
-          <label class="np-label">Local de entrega</label><select id="npLocal">${localEntregaOptionsHtml(localEntregaObrigatorio() ? '' : s.local)}</select>
+          <label class="np-label" for="npLocalBusca">Local de entrega</label>${localBuscaHtml('npLocal', localEntregaObrigatorio() ? '' : s.local)}
           <div class="np-origin-badge" title="Origem deste pedido">${h(origemLabel(currentUser.origem)||'Caixa')} · ${h(currentUser.name)}</div>
         </div>
         <div class="np-section np-e2">
@@ -352,7 +403,7 @@ function npIrEtapa(n){
   if(n===2 && !npCart.length){ toast('Adicione ao menos um produto.'); return; }
   npMostraEtapa(n);
   if(n!==2) return;
-  const q = document.getElementById('npRequester'), alvo = q && q.style.display!=='none' && !q.value ? q : document.getElementById('npLocal');
+  const q = document.getElementById('npRequester'), alvo = q && q.style.display!=='none' && !q.value ? q : document.getElementById('npLocalBusca');
   if(alvo) alvo.focus();
 }
 // Avulso (15/11): nada vai para a cozinha nem é gravado aqui. O Pagamento (modo balcão) envia os itens
@@ -968,7 +1019,7 @@ function openReorderComandaItem(idx){
         <button onclick="reorderCoposChange(1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button>
       </div>
     </div>`:''}
-    ${pedeLocal?`<div class="field"><label class="np-label" for="reorderLocal">Local de entrega *</label><select id="reorderLocal">${localEntregaOptionsHtml('')}</select></div>`:''}
+    ${pedeLocal?`<div class="field"><label class="np-label" for="reorderLocalBusca">Local de entrega *</label>${localBuscaHtml('reorderLocal', '')}</div>`:''}
     <div class="row">
       <button class="btn" onclick="openComanda(${jsArg(currentSaleDraft.id)},true)">Cancelar</button>
       <button class="btn btn-primary" id="reorderConfirmBtn">Adicionar e enviar pra cozinha</button>
@@ -1298,8 +1349,8 @@ function openComandaQuickAddConfirm(){
   // (decisão do dono: a mesa da comanda não é onde entregar).
   const localSection = localEntregaObrigatorio() ? `
     <div class="field">
-      <label class="np-label" for="comandaQuickAddLocal">Local de entrega *</label>
-      <select id="comandaQuickAddLocal">${localEntregaOptionsHtml('')}</select>
+      <label class="np-label" for="comandaQuickAddLocalBusca">Local de entrega *</label>
+      ${localBuscaHtml('comandaQuickAddLocal', '')}
     </div>` : '';
   openModal('Adicionar Produtos', `
     <p class="sub">${itemsSummary}</p>

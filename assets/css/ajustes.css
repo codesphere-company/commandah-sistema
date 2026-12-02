@@ -1690,3 +1690,13 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .balcao-prod,.cat-bloco{height:auto;overflow:visible}
 .gc-prod-tile{height:auto!important;padding-bottom:40px!important}
 .np-cat-current{white-space:normal;overflow:visible;text-overflow:clip}
+/* Local de entrega com busca (02/12) */
+.loc-busca{position:relative}.loc-busca>input{width:100%}
+.loc-lista{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;max-height:220px;overflow-y:auto;background:var(--c-surface);border:1px solid var(--c-border-control);border-radius:var(--r-sm);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.loc-lista[hidden]{display:none}
+.loc-lista button{display:block;width:100%;min-height:44px;padding:8px 10px;text-align:left;border:0;border-radius:var(--r-sm);background:transparent;color:var(--c-text);font:inherit;cursor:pointer}
+.loc-lista button:hover,.loc-lista button.marcado{background:var(--c-primary-soft)}.loc-lista .sub{padding:10px;margin:0}
+/* Consumo em cada lançamento da Conta Corrente (02/12) */
+.fiado-consumo{list-style:none;margin:4px 0 0;padding:0;color:var(--c-text-2);font-size:var(--fs-sm);white-space:normal}
+.fiado-consumo li{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+.fiado-consumo .mono,.fiado-history td:nth-child(n+3){white-space:nowrap}
