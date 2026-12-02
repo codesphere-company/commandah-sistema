@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-fiado-credito', data:'02/12/2026', itens:[
+    { titulo:'Fiado: pagamento a mais vira crédito',
+      texto:'Ao registrar um pagamento maior que a dívida, o sistema pede confirmação e deixa o excedente de crédito na cota.',
+      onde:'Financeiro › Conta Corrente (Fiado) › Registrar Pagamento', perms:['contas','receber-fiado'] },
+    { titulo:'Garçom que opera o caixa dá baixa no fiado',
+      texto:'O banco recusava a baixa e a tela dizia para conferir a internet. Agora grava, e quando houver recusa a tela diz o motivo.',
+      onde:'Financeiro › Conta Corrente (Fiado)', perms:['receber-fiado'] },
+  ] },
   { id:'2026-12-02-local-busca-2', data:'02/12/2026', itens:[
     { titulo:'Correção na busca do local de entrega',
       texto:'Digitar mesa 1 ou só o número já escolhe a mesa; não precisa procurar na lista. Se houver mais de um local, a lista mostra só eles.',
