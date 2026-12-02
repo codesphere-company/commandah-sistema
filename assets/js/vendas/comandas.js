@@ -259,6 +259,15 @@ function localEntregaOptionsHtml(selecionado){
     ? `<option value="" disabled ${sel?'':'selected'}>Escolha o local de entrega</option>${op(LOCAL_RETIRAR_BALCAO, LOCAL_RETIRAR_BALCAO)}`
     : `<option value="">— No balcão / retirar aqui —</option>`) + nomes.map(n=>op(n, n)).join('');
 }
+// 01/12 (pedido do dono): a Ficha (balcão) também pode dizer onde entregar. Opcional: sem escolha é retirar no
+// balcão, como sempre foi. O local vai para a ficha impressa ("Pra onde"), para o Monitor e para a venda.
+function fichaLocalHtml(){
+  const nomes = (state.locais||[]).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
+  if(!nomes.length) return '';
+  const sel = String((currentSaleDraft && currentSaleDraft.local) || '');
+  const op = (v, t)=>`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`;
+  return `<label class="sr-only" for="pdvLocal">Local de entrega</label><select id="pdvLocal" title="Local de entrega" onchange="currentSaleDraft.local=this.value">${op('', 'Local de entrega: retirar no balcão')}${nomes.map(n=>op(n, n)).join('')}</select>`;
+}
 // Lê o local do select; com o ajuste ligado e nada escolhido avisa, foca e devolve null.
 function localEntregaLido(selectId){
   const el = document.getElementById(selectId), v = el ? String(el.value||'') : '';

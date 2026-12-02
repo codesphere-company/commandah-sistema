@@ -393,7 +393,8 @@ function openPaymentModal(mode, comandaId){
     const meta = { ...(docNota ? { cpfNaNota: docNota } : {}), subtotal: arredondaCentavos(subtotal), discount: arredondaCentavos(discount), couponCode: appliedCouponCode||null, ...(discountKind==='manual' && discount>0 ? { discountKind:'manual', discountBy, ...(discountPct!=null?{ discountPct }:{}) } : {}), staffDiscount: arredondaCentavos(staffDiscount||0), creditApplied: arredondaCentavos(creditApplied||0), serviceCharge: serviceAmount, partialPaid };
     if(debtIncluded>TOLERANCIA_CENTAVO) meta.debtPaid = debtIncluded;
     // Cliente avulso do Novo pedido (15/11): o local escolhido vai para a ficha e para a venda.
-    if(mode==='balcao' && currentSaleDraft.avulsoNp) meta.local = currentSaleDraft.local||'';
+    // 01/12: a Ficha também leva o local escolhido (opcional).
+    if(mode==='balcao' && (currentSaleDraft.avulsoNp || currentSaleDraft.local)) meta.local = currentSaleDraft.local||'';
     const closedSaleId = await finalizeSale(mode, comandaId, memberId, salePayments, arredondaCentavos(finalTotal-debtIncluded), creditApplied, creditFromChange, meta);
     if(closedSaleId){
       if(debtParts.length){ const debtAntes = Number(member && member.debt)||0; // etapa 4: conta zerada manda "consumo liberado"
