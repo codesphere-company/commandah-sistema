@@ -5,7 +5,7 @@ let activeRibbonAction = '';
 const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
   categorias:'Categorias',complementos:'Complementos e Tamanhos',observacoes:'Observações',perguntas:'Perguntas',fornecedores:'Fornecedores',pagamentos:'Formas de Pagamento',
   contascategorias:'Categorias de Contas',conferencia:'Conferência de pagamentos',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
-  'painel-senhas':'Painel de Senhas',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
+  'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
 function buildNav(){
   const allowed = userPermissions(currentUser);
   const tabs = currentUser.role==='cozinha' ? SIMPLE_RIBBON_COZINHA : RIBBON_TABS;
@@ -430,6 +430,7 @@ function renderAll(){
   if(allowed.includes('backup')){renderBackup();enhanceBackupActions();}
   if(allowed.includes('logs')) renderLogs();
   if(allowed.includes('painel-senhas')) renderPainelSenhas();
+  if(allowed.includes('painel-senhas')) renderMonitorPedidos(); // 02/12: só monta com a tela aberta
   if(allowed.includes('ajuda')) renderAjuda();
   if(allowed.includes('diagnostico')) renderDiagnostico();
   if(allowed.includes('totem')) renderTotem();
