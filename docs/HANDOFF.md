@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-02, tarde** — #452 publicado, #453 (Monitor de Pedidos e chave Pix) aprovado e marcado para as 03:00 de 03/12, Grafana com uso/livre/total e GitHub. Resumo no topo das Pendências.
+Última atualização: **2026-12-02, tarde** — #452 publicado, #453 (Monitor de Pedidos e chave Pix) publicado de dia com autorização, Grafana com uso/livre/total e GitHub. Resumo no topo das Pendências.
 
 ## O que é
 
@@ -80,16 +80,15 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 **02/12/2026 tarde — ler primeiro:**
 - **#452 publicado ~15:15** (autorizado de dia; site `?v=20261202l`): Insumos sem os produtos, forma e conta do pagamento nas contas e notas, conta no WhatsApp com data, hora e produtos da conta anterior, Clientes não volta ao início da lista, painel do Grafana.
-- **#453, etiqueta `publicar-3h`** (`?v=20261202o`, sem migration), aprovado pelo dono ("ficou perfeito, pode colocar tudo"):
+- **#453 publicado à tarde, autorizado de dia** (4323538, site `?v=20261202o` conferido, sem migration), aprovado pelo dono ("ficou perfeito, pode colocar tudo"):
   - **Monitor de Pedidos** (`operacao/monitor-pedidos.js`, Apps › Ferramentas, permissão do Painel de Senhas, que continua). Decisões do dono: três colunas só com o nome (Na fila, Em preparo, Pronto); a linha de baixo são os últimos chamados; o nome salta para Em preparo e, no Pronto, explode, ocupa a tela e cai na linha de baixo. Fundo Brasa, Piscina ou foto (`settings.monitorPedidos`). Spec `2026-12-02-monitor-pedidos-design.md`, bancada t129.
   - **Chave Pix escrita** na conta do WhatsApp, junto do QR (comanda e fiado); vem de Ajustes do Cupom. Bancada t76.
-  - Conferir na manhã de 03/12: se o robô fez o merge (a regra de aprovação extra pode barrar o `GITHUB_TOKEN`), o `?v=` no ar e a execução de `publicar-cloudflare`. Se falhar, pedir autorização antes de publicar de dia.
 - **Estoque dos fiados migrados do Saipos devolvido** em 02/12 (234 comandas, 195 itens, 1.372 un; cópia `backup-estoque-saipos-20261202` em `app_data`, linhas `saipos-*` no histórico). **Não reaplicar.**
 - **Grafana:** painel com usado %, usado, livre e total; testes `github-actions` e `github-git` (githubstatus, a cada 2 min) e alerta `cmd-github-fora`. Fonte em `infra/grafana/`.
 - **GitHub Actions fora de 13h26 até a tarde** de 02/12 (incidente deles); voltou e o check rodou sem mudança nossa.
 - **Falta do dono:** preencher chave, nome e cidade do Pix em Configurações › Sistema › Ajustes do Cupom (os três estão vazios em produção: sem eles não sai QR nem chave; gravar por ele exige o "sim", o nome e a cidade) e testar um envio real; recarregar aparelhos; testar o Monitor de Pedidos na TV real e criar um colaborador só para ela (sessão única: o mesmo PIN não fica em dois aparelhos; o perfil precisa da permissão Painel de Senhas).
 - **Testes que já falham na main:** t2 (6), t26 (1), t28, t67, t125, t126.
-- **Limpar worktrees já publicados:** `limpar-centro`, `categorias-conta`, `cobranca-fiado`, `commandah-marca`, `comanda-wa` e, depois do #453, `insumos-sem-produto`.
+- **Limpar worktrees já publicados:** `limpar-centro`, `categorias-conta`, `cobranca-fiado`, `commandah-marca`, `comanda-wa` e `insumos-sem-produto`.
 
 **02/12/2026 madrugada:**
 - **Queda 01/12 ~21:10–21:32:** login e dados do Supabase pararam (coincidiu com incidente do Supabase de Auth); voltou com **Restart project**. Causa de fundo: servidor Nano (450 MB) sem memória, swap crescendo, 4 GB lidos do disco em 3 min, Disk IO Budget no fim. Dono trocou para **Small (2 GB)**: swap 0, 1,4 GB livres. Roteiro se cair de novo: status.supabase.com → Restart project → Reports › Database › Disk IO Budget.
