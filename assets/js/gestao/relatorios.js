@@ -403,7 +403,13 @@ let stockMoveFilter=null;
 function stockMoveInsumoKey(m){if(m.insumoId)return m.insumoId;const n=m.name||m.insumoName||'';const ins=(state.insumos||[]).find(i=>i.name===n);return ins?ins.id:'n:'+n;} // movimento de NFe/produto não guarda o id: acha o insumo pelo nome
 function stockMoveKind(m){return String(m.operation||'').startsWith('NFe')?'NFe':(m.operation||'');}
 function applyStockMoveFilter(){const v=id=>(document.getElementById(id)||{}).value||'';stockMoveFilter={from:v('stockMoveFrom'),to:v('stockMoveTo'),op:v('stockMoveOp'),kind:v('stockMoveKind'),ins:v('stockMoveIns')};renderRelatorios();}
+let movimentosRelatorioLidos = 0;
 function renderStockMovementsReport(){
+  // 01/12: busca o histórico do servidor (movimentos de todos os aparelhos) ao abrir; no máximo 1x por minuto.
+  if(Date.now() - movimentosRelatorioLidos > 60000 && typeof atualizarMovimentosDoServidor==='function'){
+    movimentosRelatorioLidos = Date.now();
+    atualizarMovimentosDoServidor().then(ok=>{ if(ok && activeView==='relatorios' && activeRibbonAction==='Entradas e Saídas') renderStockMovementsReport(); });
+  }
   const first=new Date();first.setDate(1);
   const f=stockMoveFilter||{from:localDay(first),to:todayStr(),op:'',kind:'',ins:''};
   const all=(state.stockMovements||[]).filter(m=>m.type!=='contagem');
