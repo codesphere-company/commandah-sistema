@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-tamanho-removido', data:'02/12/2026', itens:[
+    { titulo:'Produto que deixa de ter tamanhos',
+      texto:'Cancelar um item lançado antes da mudança continua devolvendo o estoque, e o relatório de insumos continua contando as vendas antigas.',
+      onde:'Produtos', perms:['cardapio'] },
+  ] },
   { id:'2026-12-02-fiado-credito', data:'02/12/2026', itens:[
     { titulo:'Fiado: pagamento a mais vira crédito',
       texto:'Ao registrar um pagamento maior que a dívida, o sistema pede confirmação e deixa o excedente de crédito na cota.',

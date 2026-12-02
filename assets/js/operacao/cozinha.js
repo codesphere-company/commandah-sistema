@@ -3,7 +3,9 @@
 // formato antigo = ficha do produto + complementos. Fonte única de estoque, custo e relatório de insumos.
 function itemUnitRecipe(p,it){
   const v2=it&&it.customization&&it.customization.v===2;
-  const base=(v2&&it.customization.sizeId)?[]:effectiveProductRecipe(p);
+  // 02/12: produto que deixou de ter tamanhos: o item antigo (vendido com tamanho) usa a ficha do produto.
+  const temTamanho=v2&&it.customization.sizeId&&(!p||p.gradeId||(p.sizes&&p.sizes[it.customization.sizeId]));
+  const base=temTamanho?[]:effectiveProductRecipe(p);
   if(v2) return base.concat(itemRecipe(p,it));
   let out=base.slice();
   ((it&&it.customization&&it.customization.complementIds)||[]).forEach(id=>{
