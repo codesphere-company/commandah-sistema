@@ -152,6 +152,15 @@ function logPinFail(){
   }
   save('logs');
 }
+// Motivo da falha de contato em Erros do Sistema (client_errors). Nunca leva o PIN nem o colaborador.
+function registrarFalhaDoLogin(error){
+  try{
+    if(!isCloudMode() || !supabaseClient) return;
+    const c = error&&error.context, st = c&&c.status;
+    const motivo = [error&&error.name, st?'HTTP '+st:(c&&(c.name||'')+': '+(c.message||'')), error&&error.message, 'endereço '+location.origin, navigator.onLine===false?'aparelho sem internet':''].filter(Boolean).join(' | ');
+    supabaseClient.from('client_errors').insert({ message:('Login por PIN sem contato com o servidor: '+motivo).slice(0,2000), source:'login por PIN', ...clientErrorContext() }).then(()=>{}, ()=>{});
+  }catch(e){}
+}
 async function cadastroTrocadoNoLogin(){
   let lista = null;
   try{ const r = await storageApi.get(STORE.users); lista = r ? JSON.parse(r.value) : null; }catch(e){ lista = null; }
@@ -175,9 +184,11 @@ async function attemptPinLogin(){
           try{ const body = await error.context.json(); msg = body&&body.error; }catch(e){}
         }
         // 02/12: colaborador apagado e criado de novo: o aparelho com a lista antiga tentava o cadastro que não vale mais,
-        // por mais que o PIN fosse trocado. Relê a lista e volta para a escolha do nome.
-        const st = error&&error.context&&error.context.status;
-        if(st===403 || st===404){ await cadastroTrocadoNoLogin(); return; }
+        // por mais que o PIN fosse trocado. Relê a lista e volta para a escolha do nome. Só com o texto do servidor:
+        // endereço bloqueado também responde 403, sem texto.
+        if(/^Colaborador (inativo|não encontrado)$/.test(msg||'')){ await cadastroTrocadoNoLogin(); return; }
+        // Sem texto do servidor o PIN nem foi conferido: antes aparecia "PIN incorreto" e ninguém achava a causa.
+        if(!msg){ registrarFalhaDoLogin(error); pinBuffer=''; updatePinDots(); toast('Sem contato com o login do servidor. O PIN não foi conferido. Confira a internet e tente de novo.','erro'); return; }
         logPinFail(); toast(msg||'PIN incorreto.'); pinBuffer=''; updatePinDots();
         return;
       }

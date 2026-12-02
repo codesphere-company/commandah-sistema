@@ -9,6 +9,9 @@ const NOVIDADES = [
     { titulo:'Colaborador apagado e criado de novo',
       texto:'O aparelho que ainda tinha o cadastro antigo agora atualiza a lista e pede para escolher o nome de novo.',
       onde:'Tela do PIN' },
+    { titulo:'Aviso certo quando o login não alcança o servidor',
+      texto:'Se o PIN não pôde ser conferido, a tela diz isso em vez de "PIN incorreto", e o motivo fica em Erros do Sistema.',
+      onde:'Tela do PIN' },
   ] },
   { id:'2026-12-02-dividir-conta', data:'02/12/2026', itens:[
     { titulo:'Dividir a conta por produto',
