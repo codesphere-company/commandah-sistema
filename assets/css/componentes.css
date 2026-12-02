@@ -244,6 +244,7 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .wa-mandar-conta{display:block;width:100%;margin-bottom:8px}
 .cash-order-links button.conta-wa-botao{white-space:normal;text-align:left;line-height:1.25;height:auto}
 .conta-wa-previa b{font-weight:700}
+.conta-wa-img{display:block;width:100%;max-width:300px;margin:0 auto 10px;border:1px solid var(--c-border)}
 
 /* 25/11 (padrão, lote 12): produto com tamanhos e opções (cadastros/produto-tamanhos.js). Eram estilos inline;
    os valores são os mesmos (conferido pelo estilo calculado de cada elemento, antes e depois). O #modalRoot dá a

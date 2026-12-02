@@ -33,7 +33,7 @@ async function fiadoWaMandar(m, tipo){
   if(plano.pro===false) return { ok:false, semPro:true, erro:'O WhatsApp do Commandah faz parte do plano Pro.' };
   const destino = await contaWhatsappDestino(m);
   if(!destino) return { ok:false, erro:'O cadastro não tem um celular com DDD.' };
-  let texto, brcode = '', qr = '', valor = 0, rodape = '';
+  let texto, brcode = '', qr = '', valor = 0, rodape = '', imagem = '', legenda = '';
   if(tipo==='cobranca'){
     valor = Math.max(0, arredondaCentavos(Number(m.debt)||0));
     if(!(valor > TOLERANCIA_CENTAVO)) return { ok:true, nada:true };
@@ -41,9 +41,12 @@ async function fiadoWaMandar(m, tipo){
       try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ brcode = ''; qr = ''; }
     }
     texto = cobrancaWhatsappTexto(m, !!brcode);
+    legenda = cobrancaWhatsappTexto(m, !!brcode, true);
+    imagem = await contaImagemPng(contaImagemDadosFiado(m), brcode); // 02/12: a conta vai em imagem; '' = texto
+    if(!imagem) legenda = '';
     rodape = CONTA_WA_RODAPE;
   } else texto = liberacaoWhatsappTexto(m);
-  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor });
+  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda });
   if(!r || !r.ok){
     const parte = r && r.enviadas ? ` Parte já foi (${r.enviadas} ${r.enviadas>1?'mensagens':'mensagem'}): confira a conversa antes de reenviar.` : '';
     return { ok:false, erro:((r && r.erro) || WA_FALHA) + parte };

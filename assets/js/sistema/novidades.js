@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-comanda-imagem', data:'02/12/2026', itens:[
+    { titulo:'Comanda em imagem no WhatsApp',
+      texto:'A conta e a cobrança do fiado agora vão como uma comanda em imagem, com os itens, o total e o QR do Pix. Em seguida vai o código Pix sozinho, para o cliente copiar e colar. Para sair o Pix, preencha a chave, o nome e a cidade em Configurações › Sistema › Ajustes do Cupom.',
+      onde:'Comanda › Mandar conta pelo WhatsApp; cobrança do fiado', perms:['whatsapp'] },
+  ] },
   { id:'2026-12-02-marca-nova', data:'02/12/2026', itens:[
     { titulo:'Logo nova do Commandah',
       texto:'O símbolo do Commandah agora é uma comanda com o selo de confirmado, em roxo e verde-limão. Aparece no login, na aba do navegador e no ícone do celular. As cores do seu estabelecimento continuam as mesmas.',

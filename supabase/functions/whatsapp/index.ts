@@ -23,6 +23,8 @@
 // POST { action: "midia", evo_id }            -> { base64, mime } da foto/PDF (buscado na Evolution na hora)
 // Etapa 3: POST { action: "enviar_conta", jid, texto, brcode, qr_png, rodape, valor } -> manda a conta em ordem
 //          (texto, Pix copia e cola, QR, rodapé); { ok, enviadas }.
+//          02/12: com imagem_png (comanda em imagem, com o QR dentro) e legenda, a ordem é imagem, Pix copia e
+//          cola, rodapé; texto e qr_png ficam de reserva para quando não há imagem.
 // As duas ações: dono, admin e caixa, com plano Pro.
 // Centro de controle (27/11/2026, etapa 1): POST { action: "alertas_enviar" } com x-segredo = secret CONTROLE_SEGREDO
 //          (pg_cron controle-avaliar, migration 20261129000000_centro_controle) -> manda até 50 avisos de
@@ -247,24 +249,28 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   const rodape = typeof body.rodape === "string" ? body.rodape.trim() : "";
   const brcode = typeof body.brcode === "string" ? body.brcode.trim() : "";
   const qr = typeof body.qr_png === "string" ? body.qr_png.replace(/^data:image\/png;base64,/, "") : "";
+  const imagem = typeof body.imagem_png === "string" ? body.imagem_png.replace(/^data:image\/png;base64,/, "") : "";
+  const legendaImagem = typeof body.legenda === "string" ? body.legenda.trim() : "";
   const valor = Number(body.valor);
   if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
   if (!texto || texto.length > 4096 || rodape.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
   if (brcode && !pixValido(brcode)) return json({ ok: false, erro: "O Pix copia e cola não confere. Revise a chave, o nome e a cidade em Configurações." }, 400);
   if (qr && (qr.length > 200000 || !/^[A-Za-z0-9+/=]+$/.test(qr))) return json({ ok: false, erro: "QR do Pix inválido." }, 400);
-  const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [{ tipo: "texto", conteudo: texto }];
+  if (imagem && (imagem.length > 2000000 || !imagem.startsWith("iVBORw0KGgo") || !/^[A-Za-z0-9+/=]+$/.test(imagem))) return json({ ok: false, erro: "Imagem da comanda inválida." }, 400);
+  if (legendaImagem.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
+  const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [imagem ? { tipo: "imagem", conteudo: imagem } : { tipo: "texto", conteudo: texto }];
   if (brcode) passos.push({ tipo: "texto", conteudo: brcode });
-  if (qr) passos.push({ tipo: "imagem", conteudo: qr });
+  if (qr && !imagem) passos.push({ tipo: "imagem", conteudo: qr });
   if (rodape) passos.push({ tipo: "texto", conteudo: rodape });
   const nomeInst = encodeURIComponent(tenantId);
-  const legenda = "QR do Pix" + (Number.isFinite(valor) && valor > 0 ? " · " + brl(valor) : "");
+  const legenda = imagem ? legendaImagem : "QR do Pix" + (Number.isFinite(valor) && valor > 0 ? " · " + brl(valor) : "");
   let enviadas = 0;
   for (const p of passos) {
     let r;
     try {
       r = p.tipo === "texto"
         ? await evolution("POST", `/message/sendText/${nomeInst}`, { number: jid, text: p.conteudo })
-        : await evolution("POST", `/message/sendMedia/${nomeInst}`, { number: jid, mediatype: "image", mimetype: "image/png", media: p.conteudo, fileName: "pix.png", caption: legenda });
+        : await evolution("POST", `/message/sendMedia/${nomeInst}`, { number: jid, mediatype: "image", mimetype: "image/png", media: p.conteudo, fileName: imagem ? "comanda.png" : "pix.png", caption: legenda });
     } catch (e) {
       console.error("[whatsapp] enviar_conta:", e);
       return json({ ok: false, erro: FORA_DO_AR, enviadas }, 503);
