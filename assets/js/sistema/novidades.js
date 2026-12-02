@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-ficha-local', data:'01/12/2026', itens:[
+    { titulo:'Ficha: local de entrega',
+      texto:'Abaixo do nome para chamar, a Ficha ganhou o local de entrega (opcional). Escolhido, ele sai na ficha impressa (Pra onde) e no Monitor; sem escolher, continua retirar no balcão.',
+      onde:'Ficha', perms:['caixa'] },
+  ] },
   { id:'2026-12-01-fiado-busca-cota', data:'01/12/2026', itens:[
     { titulo:'Conta corrente: buscar pela cota',
       texto:'A lista do fiado ganhou a coluna Cota, e a pesquisa aceita o número da cota (só números = cota exata) ou o nome.',
