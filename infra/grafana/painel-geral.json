@@ -508,7 +508,7 @@
     "x": 0,
     "y": 11,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -544,7 +544,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -567,7 +567,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -590,7 +590,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -654,7 +654,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -670,7 +670,7 @@
     "x": 8,
     "y": 11,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -706,7 +706,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -729,7 +729,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -752,7 +752,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -816,7 +816,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -832,7 +832,7 @@
     "x": 16,
     "y": 11,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -978,7 +978,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -992,9 +992,9 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 16,
+    "y": 17,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -1030,7 +1030,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1053,7 +1053,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1076,7 +1076,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1140,7 +1140,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -1154,9 +1154,9 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 16,
+    "y": 17,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -1192,7 +1192,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1215,7 +1215,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1238,7 +1238,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1302,7 +1302,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -1316,9 +1316,9 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 16,
+    "y": 17,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -1464,7 +1464,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -1478,13 +1478,13 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 21,
+    "y": 23,
     "w": 8,
     "h": 7
    },
    "fieldConfig": {
     "defaults": {
-     "unit": "bytes"
+     "unit": "decbytes"
     },
     "overrides": []
    },
@@ -1535,7 +1535,7 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 21,
+    "y": 23,
     "w": 8,
     "h": 7
    },
@@ -1585,7 +1585,7 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 21,
+    "y": 23,
     "w": 8,
     "h": 7
    },
@@ -1621,7 +1621,7 @@
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 28,
+    "y": 30,
     "w": 24,
     "h": 1
    },
@@ -1637,9 +1637,9 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 29,
+    "y": 31,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -1675,7 +1675,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1698,7 +1698,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1721,7 +1721,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1785,7 +1785,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -1799,9 +1799,9 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 29,
+    "y": 31,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -1837,7 +1837,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1860,7 +1860,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1883,7 +1883,7 @@
       "properties": [
        {
         "id": "unit",
-        "value": "bytes"
+        "value": "decbytes"
        },
        {
         "id": "color",
@@ -1947,7 +1947,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -1961,9 +1961,9 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 29,
+    "y": 31,
     "w": 8,
-    "h": 5
+    "h": 6
    },
    "fieldConfig": {
     "defaults": {
@@ -2109,7 +2109,7 @@
     "colorMode": "value",
     "graphMode": "none",
     "textMode": "value_and_name",
-    "orientation": "vertical",
+    "orientation": "horizontal",
     "justifyMode": "center"
    }
   },
@@ -2123,7 +2123,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 34,
+    "y": 37,
     "w": 12,
     "h": 7
    },
@@ -2169,7 +2169,7 @@
    "type": "alertlist",
    "gridPos": {
     "x": 12,
-    "y": 34,
+    "y": 37,
     "w": 12,
     "h": 7
    },
