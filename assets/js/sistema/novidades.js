@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-fiado-busca-cota', data:'01/12/2026', itens:[
+    { titulo:'Conta corrente: buscar pela cota',
+      texto:'A lista do fiado ganhou a coluna Cota, e a pesquisa aceita o número da cota (só números = cota exata) ou o nome.',
+      onde:'Financeiro › Conta corrente', perms:['associados','receber-fiado'] },
+  ] },
   { id:'2026-12-01-obs-pedido', data:'01/12/2026', itens:[
     { titulo:'Observação do pedido sai na ficha',
       texto:'A observação digitada no pedido ("sem cebola", "ponto da carne") agora sai impressa na ficha, aparece no Monitor da cozinha e fica no histórico da comanda. No app do garçom ela não vai mais para a anotação da comanda.',
