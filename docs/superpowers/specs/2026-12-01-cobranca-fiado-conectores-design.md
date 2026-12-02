@@ -1,142 +1,193 @@
-# Cobrança do fiado com pagamento identificado sozinho (conectores de banco e maquininha)
+# Recebimentos integrados (fiado, caixa, garçom e cardápio), sem depender do fornecedor
 
-Data: 01/12/2026. Pedido do dono: "quando eu fecho o fiado, ele tem que mandar para o cara pagar, e eu conseguir
-identificar esse pagamento seja por Pix, débito ou crédito automático e desbloqueie". Escolhas do dono: Itaú (Pix) e
-e.Rede (cartão), e também Stone, e "todas as máquinas e bancos" — configurável por estabelecimento (o Commandah é
-vendido para outros bares, lanchonetes e clubes).
+Data: 01/12/2026; revisado em 02/12/2026. **Aguarda aprovação do dono.** Só documento: nada construído.
+
+Pedidos do dono:
+- 01/12: "quando eu fecho o fiado, ele tem que mandar para o cara pagar, e eu conseguir identificar esse pagamento seja
+  por Pix, débito ou crédito automático e desbloqueie". Configurável por estabelecimento, "todas as máquinas e bancos".
+- 02/12: pagar na maquininha direto pelo app do garçom e pelo caixa, confirmar os Pix e desbloquear as contas; pagar no
+  cardápio digital; e deixar o desenho pronto qualquer que seja a solução escolhida.
 
 ## 1. Objetivo
 
-1. Fechou o fiado de um cliente → o sistema cria uma **cobrança** com o valor e manda pelo WhatsApp um link.
-2. O cliente paga por **Pix** (fase 1) ou **cartão** (fase 2), no celular.
-3. O pagamento é confirmado pelo banco/adquirente **sem ninguém conferir extrato**: o sistema lança o pagamento no
-   extrato do fiado e o cliente fica **desbloqueado** na hora.
-4. No balcão, o caixa manda o valor para a **maquininha** e o retorno entra sozinho (fase 3, depende do provedor).
+1. **Fiado**: cobrar o cliente por um link (WhatsApp); pago, o extrato e o bloqueio se acertam sozinhos.
+2. **Caixa e garçom**: "Cobrar na maquininha" manda o valor; o retorno registra o pagamento, sem digitar.
+3. **Pix no caixa e no garçom**: QR com o valor exato na tela, confirmado sozinho.
+4. **Cardápio digital**: pedir e pagar (Pix ou cartão), para sócio e visitante. Só pedido pago vai para a cozinha.
 
-Fora do escopo: boleto; pagamento recorrente automático no cartão (assinatura); split entre contas.
+**Sucesso (proposta):** nenhum valor digitado duas vezes; nenhum Pix conferido no extrato; trocar de fornecedor sem
+mexer nas telas.
 
-## 2. Conceito central: conector
+Fora do escopo: boleto, cartão recorrente, divisão entre contas (split), Pix direto na chave sem o QR (não dá para saber
+com segurança de quem é).
 
-Um **conector** é a ligação de um estabelecimento com um banco ou adquirente. Cada estabelecimento cadastra os seus em
-**Configurações › Integrações › Recebimentos** e escolhe qual vale para cada forma:
+**O que não pode acontecer:** cobrar duas vezes; dar por pago sem confirmação do fornecedor; perder uma venda paga;
+número de cartão passar pelo Commandah; fornecedor fora do ar parar a venda (a forma manual de hoje continua).
 
-| Tipo | Exemplos | Para quê |
+## 2. Abordagens consideradas
+
+| | Prós | Contras |
 |---|---|---|
-| `pix_banco` | Itaú (primeiro), Banco do Brasil, Bradesco, Santander, Sicoob, Inter, Caixa | QR Pix com valor exato (cobrança imediata) |
-| `cartao_online` | e.Rede, Pagar.me (grupo Stone) — depois Cielo, Getnet | crédito (e débito quando o banco do cliente aceitar) pela internet |
-| `maquininha` | provedor TEF (PayGo, SiTef, ConnectTEF), Stone Connect, Cielo LIO, Getnet Cloud | cobrança no balcão com retorno automático |
+| A. Integrar direto o primeiro fornecedor | menos código no começo | cada troca refaz telas e regras; depende da escolha |
+| **B. Conector com contrato único (proposta)** | telas, regras e testes prontos antes da escolha; vários fornecedores juntos | um pouco mais de desenho no começo |
+| C. Contratar um agregador que já fala com todos | menos integrações | mais um intermediário e custo; nenhum avaliado cobre tudo |
 
-Todos os bancos seguem a **API Pix do Banco Central** (mesmos recursos `/cob`, `/pix`, webhook); muda só endereço,
-autenticação e certificado. Por isso um único código atende os bancos, com uma ficha de configuração por banco.
+O dono pediu o desenho independente do fornecedor em 02/12, o que aponta para a B. Falta a aprovação.
 
-Cada conector guarda: tipo, banco/adquirente, apelido, ambiente (teste/produção), situação (ativo/pausado), dados
-públicos (chave Pix, número do estabelecimento) e **segredos** (client_id/secret, token, certificado .pfx e senha).
-Segredos ficam no **Supabase Vault** (cifrados), nunca voltam para o navegador; só a Edge Function lê. A tela mostra
-"configurado em dd/mm" e permite trocar, nunca exibir.
+## 3. Conector
 
-## 3. Fase 1 — Pix (Itaú primeiro)
+Cada estabelecimento cadastra os seus em **Configurações › Integrações › Recebimentos** e escolhe qual atende cada uso.
 
-### 3.1 Fluxo
+| Capacidade | Uso | Candidatos (nenhum contratado) |
+|---|---|---|
+| `pix` | QR com valor exato | API Pix do Itaú, Itaú Checkout, Mercado Pago, Asaas |
+| `link_cartao` | página do fornecedor (crédito; débito quando aceito) | Itaú Checkout, Pagar.me, Mercado Pago, Asaas |
+| `maquininha` | valor enviado ao terminal | Stone Connect, Laranjinha Smart com TEF, Mercado Pago Point, outro TEF |
 
-1. **Financeiro › Conta Corrente (Fiado)**: em cada cliente com saldo, botão **Cobrar**; no topo, **Cobrar todos com
-   saldo** (confirmação com a lista e o total).
-2. Cobrar cria a cobrança (valor = saldo naquele momento) e manda pelo WhatsApp do estabelecimento (Evolution, já
-   ligado): "Olá, {nome}. Seu saldo no {clube} é R$ {valor}. Pague por Pix aqui: {link}. Vale até {data}."
-   Sem WhatsApp no cadastro: o link aparece para copiar.
-3. O link abre a **página de pagamento** (commandah.com.br/?pagar=TOKEN, pública, no padrão visual do cardápio
-   digital): nome do estabelecimento, valor, QR Pix e "copia e cola". Fase 2 acrescenta "Cartão".
-4. **Confirmação**: (a) aviso do banco (webhook); (b) enquanto a página está aberta, consulta a cada 5 s; (c) uma
-   verificação no servidor a cada 2 min para cobranças pendentes das últimas 24 h, e a cada hora até vencer.
-5. **Pago**: uma função do banco, numa transação e sem repetir (chave = txid): marca a cobrança paga, lança o
-   pagamento no extrato do fiado (forma "Pix — {banco}", referência = txid, e2eid), o saldo recalcula
-   (`trg_recalc_member_debt`) e, saldo zerado, o cliente deixa de estar bloqueado (regra atual de
-   `memberBlockedByDebt`). Grava no registro de atividades e manda WhatsApp "Recebemos R$ {valor}. Obrigado!".
-6. Na tela do caixa/garçom, o cliente desbloqueado aparece liberado na próxima leitura (já existe).
+Um fornecedor pode ter mais de uma capacidade. O estabelecimento pode misturar (ex.: um na maquininha e outro no Pix).
 
-### 3.2 Regras
+**Contrato** que todo conector cumpre (no servidor):
+- `criar(cobrança)`: devolve a referência do fornecedor e o que mostrar (QR, link ou "enviado ao terminal");
+- `consultar(referência)`: situação atual;
+- `cancelar(referência)`: cancelado, ou "não dá mais" (já pago ou já no terminal);
+- `devolver(referência, valor)`: quando o fornecedor permitir;
+- `ler_aviso(requisição)`: confere a autenticidade e devolve a referência; a situação vem sempre de `consultar`;
+- `testar()`: credenciais válidas ou o motivo.
 
-- **Valor exato**: a cobrança imediata Pix não aceita outro valor. Se o cliente gastou mais depois de receber o link,
-  a cobrança paga quita o valor dela e o resto continua no fiado (o cliente segue bloqueado até quitar o resto).
-- **Uma cobrança aberta por cliente**: cobrar de novo cancela a anterior (no banco também) e gera outra com o saldo atual.
-- **Validade**: padrão 3 dias (ajuste por estabelecimento). Vencida = "expirada"; a página mostra "link vencido".
-- **Pagamento em dinheiro no caixa** com cobrança aberta: a cobrança é cancelada ao zerar o saldo.
-- **Estorno/devolução Pix** (MED): fica registrado e vira lançamento de débito de volta, com aviso ao administrador.
-- **Pix direto na chave, sem o QR**: não é conferido automaticamente (não há como saber de quem é com segurança).
+Situações comuns: `criada`, `aguardando`, `paga`, `recusada`, `cancelada`, `expirada`, `devolvida`, `desconhecida`.
+Cada fornecedor traduz as suas para estas. Capacidade que falta (ex.: devolver) some da tela.
 
-### 3.3 Partes técnicas
+**Fornecedor simulado**: cumpre o contrato e só existe na bancada de teste. Permite construir e testar tudo, inclusive
+recusa, demora, aviso repetido e queda, **antes** de escolher o fornecedor real. Nunca aparece em produção.
 
-- Tabelas: `pagamento_conectores` (por estabelecimento; segredos por referência ao Vault) e `cobrancas`
-  (id, tenant, member_id, valor, status pendente/paga/cancelada/expirada, token público aleatório, conector, txid,
-  copia_e_cola, expira_em, pago_em, e2eid, forma, debt_entry_id, criada_por). RLS: administrador e caixa leem as do
-  estabelecimento; página pública só pelo token, via função.
-- Edge Function `cobranca`: criar/cancelar (perm. caixa ou administrador), página pública (`ver` por token),
-  `consultar` (por token, com limite de chamadas), `webhook`.
-- **Webhook com mTLS**: os bancos chamam o webhook com certificado mútuo (padrão do Banco Central) e a Edge Function
-  não faz mTLS de entrada. Solução: proxy na VPS que já existe (nginx com mTLS) repassando para a função com um
-  segredo. Enquanto o proxy não estiver pronto, vale só a consulta (itens 4b e 4c), que já resolve.
-- Certificado de saída (mTLS para chamar o banco): Deno `createHttpClient` com o certificado do Vault.
+**Segredos**: ficam no servidor, cifrados (Supabase Vault), por estabelecimento; não voltam ao navegador nem aos
+registros. A tela mostra "configurado em dd/mm" e permite trocar. Teste e produção são separados.
 
-## 4. Fase 2 — cartão pela internet (e.Rede e Pagar.me/Stone)
+## 4. Regras comuns
 
-- Na página de pagamento, aba **Cartão**: crédito à vista (parcelamento opcional por estabelecimento). Débito só onde
-  a adquirente e o banco do cliente aceitarem (exige confirmação no app do banco — 3DS).
-- **Segurança (obrigatória)**: os dados do cartão **não passam pelo Commandah**. A página manda o cartão direto para a
-  adquirente (tokenização no navegador) e o servidor recebe só o token para autorizar. Sem isso o Commandah entraria
-  na certificação PCI-DSS completa. Pagar.me tem tokenização no navegador; para a e.Rede é preciso confirmar com a Rede
-  qual forma de tokenização ou página hospedada ela oferece — **se não houver, a e.Rede fica para depois** e o cartão
-  online começa pela Pagar.me.
-- Confirmação: resposta da autorização + aviso (webhook, sem mTLS) da adquirente. Pago = mesmo lançamento da fase 1
-  (forma "Crédito — {adquirente}", NSU/autorização).
+1. **Uma cobrança, um pagamento.** A chave de idempotência nasce antes do envio; repetir o envio usa a mesma chave.
+2. **Pago só com confirmação do fornecedor** (consulta, ou aviso conferido por consulta). Nunca pela tela de retorno.
+3. **Baixa única**: uma função do banco, numa transação, trava a cobrança, confere valor e estabelecimento e lança uma
+   vez só. Aviso repetido não faz nada. Valor diferente não baixa: vai para "Conferir".
+4. **Três caminhos de confirmação**: aviso do fornecedor; consulta com a tela aberta; verificação no servidor para as
+   pendentes. Sem aviso, os outros dois bastam.
+5. **Situação desconhecida** (a rede caiu no meio): a tela mostra "Conferindo" e **não deixa cobrar de novo** até
+   consultar. Só administrador encerra à mão, com registro de quem e por quê.
+6. **Cancelar**: se o fornecedor diz que já está no terminal ou paga, a cobrança segue até a situação final.
+7. **Pagou depois de expirar ou cancelar**: nunca some; vai para "Conferir", para devolver ou aproveitar.
+8. **Devolução ou contestação**: registra, reabre o valor (fiado) ou marca a venda, e avisa o administrador.
+9. **Fornecedor fora do ar**: aviso claro e o caminho manual de hoje (digitar na maquininha e confirmar).
+10. **Registro de atividades** em criar, pagar, cancelar, devolver e encerrar à mão.
 
-## 5. Fase 3 — maquininha no balcão
+## 5. Fluxos
 
-- Não existe integração direta Rede → sistema de caixa sem intermediário: a Rede trabalha com **provedores TEF** e
-  parceiros homologados. Stone, Cielo e Getnet têm integração própria por API (Stone Connect via Pagar.me, Cielo LIO
-  remota, Getnet Cloud), cada uma com cadastro no programa de parceiros.
-- Um conector `maquininha` por fornecedor. No caixa: "Cobrar na maquininha" → escolhe a maquininha (cadastro de
-  Maquininhas, que já existe, ganha o vínculo com o conector e o número lógico) → o valor vai → o retorno (aprovado,
-  NSU, bandeira, parcelas) lança o pagamento sozinho. Recusado/cancelado: nada é lançado.
-- A escolha do fornecedor depende das cotações (ver seção 8).
+### 5.1 Fiado
+- **Financeiro › Conta Corrente**: **Cobrar** no cliente; **Cobrar todos com saldo**, confirmando a lista e o total.
+- WhatsApp do estabelecimento: "Olá, {nome}. Seu saldo no {clube} é R$ {valor}. Pague aqui: {link}. Vale até {data}."
+  Sem WhatsApp, o link aparece para copiar.
+- Página pública (token aleatório): nome, valor, **Pix primeiro**; cartão, se ligado, na página do fornecedor.
+- Pago: lança em `member_debt_entries` (tipo `payment`), o saldo recalcula e o bloqueio segue a regra atual
+  (`memberBlockedByDebt`). WhatsApp "Recebemos R$ {valor}. Obrigado!".
+- Uma cobrança aberta por cliente; cobrar de novo cancela a anterior **antes** de criar outra. Pagou no caixa com
+  cobrança aberta: ela é cancelada; se já estava paga, vai para "Conferir".
+- Gastou mais depois do link: o pagamento quita o valor do link e o resto segue devido.
 
-## 6. Telas (no padrão visual do sistema)
+### 5.2 Caixa
+- Na tela de pagamento, com conector de maquininha ativo: forma, maquininha, **Cobrar na maquininha**. A tela mostra
+  "Aguardando na {maquininha}" com Cancelar. Aprovado: entra como pagamento, com bandeira, parcelas, NSU e autorização
+  quando o fornecedor mandar. Recusado: mostra o motivo e nada é lançado.
+- Pix: QR na tela, com contador.
+- Pagamento dividido: uma cobrança por parte. Cancelar venda com parte paga exige devolver ou aproveitar antes.
+- Taxa e prazo continuam os do cadastro de **Maquininhas**, que ganha o vínculo com o conector e o terminal.
 
-1. **Configurações › Integrações › Recebimentos** (central): lista de conectores com situação, botão Adicionar
-   (escolhe tipo e banco/adquirente → formulário com os campos daquele fornecedor), **Testar conexão**, pausar.
-   Por forma: qual conector vale para Pix e para cartão.
-2. **Financeiro › Fiado**: botões Cobrar / Cobrar todos; coluna "Cobrança" (enviada, vence em, paga, expirada) com
-   reenviar e cancelar.
-3. **Financeiro › Cobranças** (nova): lista com filtros (período, situação, forma), total recebido por forma.
-4. **Página de pagamento** (pública).
-5. **Caixa** (fase 3): "Cobrar na maquininha".
+### 5.3 Garçom
+- O mesmo, no celular, escolhendo a maquininha (proposta: a última usada por ele já vem marcada).
+- Um terminal atende uma cobrança por vez; ocupado, a tela avisa com quem está.
+- O garçom pode sair da tela: a cobrança segue e a comanda mostra "aguardando".
+- A forma manual continua disponível.
 
-## 7. O que o estabelecimento precisa providenciar
+### 5.4 Cardápio digital
+- **Pagar agora** (Pix com validade de 5 minutos, já decidida, ou cartão na página do fornecedor) ou, para o sócio,
+  marcar na cota como hoje.
+- Antes de cobrar, o servidor confere preço, item em falta e caixa aberto. O pedido fica `aguardando_pagamento`.
+- Pago: entra na fila que o Caixa já usa. **Muda o que existe hoje:** a fila só aceita pedido de até 3 minutos e exige
+  sócio (`member_id` obrigatório em `cardapio_pedidos`). O prazo passa a contar do pagamento e o visitante entra sem sócio.
+- **Pedido pago não expira sozinho**: sem caixa para pegar, alerta no Caixa e mensagem ao cliente; dá para devolver.
+- Item acabou depois de pago: o Caixa troca ou devolve (parcial, se o fornecedor permitir), com aviso ao cliente.
+- A venda é fechada com esse pagamento e gera NFC-e pela regra atual.
 
-- **Itaú**: API Pix liberada na conta PJ (cobrança imediata), client_id e client_secret de produção, certificado da
-  API (gerado no portal do desenvolvedor Itaú) e a chave Pix; confirmar a tarifa por Pix recebido.
-- **e.Rede**: número do estabelecimento (PV), token de integração e a forma de tokenização do cartão.
-- **Stone (online)**: conta Pagar.me com chaves de API. **Stone (maquininha)**: cadastro no programa de parceiros
-  (Stone Connect).
-- **Maquininha Rede**: número lógico de cada terminal e o provedor TEF contratado.
+### 5.5 Conferência e fechamento
+- Recebido por conector não passa pela gaveta: fica fora do dinheiro esperado e aparece separado no fechamento.
+- **Financeiro › Cobranças**: período, situação, forma, origem (fiado, caixa, garçom, cardápio), total e fila "Conferir".
 
-## 8. TEF: opções encontradas (01/12/2026; preços de revendas, confirmar por cotação)
+## 6. Dados e servidor
 
-- **PayGo**: integração com várias adquirentes; referências de R$ 99 a R$ 199,90/mês o primeiro caixa e cerca de
-  R$ 69,90 os adicionais (páginas de revenda, datas incertas).
-- **SiTef (Software Express/Fiserv)**: nuvem; referência de R$ 135/mês para 1 caixa, R$ 402 para 10.
-- **ConnectTEF / similares (Smart POS por API e webhook)**: integração por nuvem com a maquininha Smart que o
-  estabelecimento já tem; preço sob consulta.
-- **Integração própria da adquirente** (Stone Connect, Cielo LIO, Getnet Cloud): sem mensalidade de TEF, mas uma
-  integração por adquirente e cadastro em cada programa de parceiros.
+- `pagamento_conectores`: estabelecimento, fornecedor, capacidades, apelido, ambiente, situação, dados públicos,
+  referência dos segredos.
+- `pagamento_terminais`: maquininha cadastrada, conector e código do terminal.
+- `cobrancas`: estabelecimento, origem (`fiado`, `venda`, `cardapio`) e id da origem, valor, capacidade, conector,
+  terminal, situação, chave de idempotência (única), referência do fornecedor (única por conector), token público,
+  expira_em, pago_em, dados da autorização (sem número de cartão), criada_por.
+- `cobranca_eventos`: o que aconteceu e quando (aviso, consulta, mudança), sem segredos.
+- RLS por estabelecimento. Só o servidor grava; quem recebe lê o que precisa; a página pública vê só a própria cobrança,
+  pelo token, com limite de chamadas.
+- Edge Function `cobranca`: criar, consultar, cancelar, devolver e avisos por fornecedor. A verificação das pendentes roda
+  agendada no banco.
+- Aviso com mTLS (API Pix dos bancos): a Edge Function não faz mTLS de entrada. Começa por consulta; se valer a pena, um
+  proxy na VPS repassa o aviso. Certificado de saída: confirmar em teste na função antes de prometer.
+- O fechamento da venda continua na função atual; a baixa da cobrança e o pagamento na venda usam a mesma chave.
+
+## 7. Telas (no padrão visual do sistema; toque mínimo de 44 px)
+
+1. Configurações › Integrações › Recebimentos: conectores, Testar conexão, pausar, qual atende cada uso.
+2. Financeiro › Conta Corrente: Cobrar, Cobrar todos, situação da cobrança.
+3. Financeiro › Cobranças e fila Conferir.
+4. Caixa e garçom: Cobrar na maquininha e QR Pix.
+5. Página pública de pagamento e Pagar agora no cardápio.
+6. Maquininhas: vínculo com o conector e o terminal.
+
+Sem conector ativo, nenhuma tela muda. Permissões: as atuais para receber; cadastrar conector e encerrar à mão, só
+administrador.
+
+## 8. O que se sabe dos fornecedores em 02/12/2026 (a confirmar com cada um)
+
+- **Stone Connect 2.0**: API da Pagar.me, pedido direto ao terminal; precisa do programa de parceiros (cadastro em
+  andamento). Pela pesquisa de 01/12, sem ambiente de teste e Pix no Connect em desenvolvimento.
+- **Laranjinha Smart com TEF (Conexão Itaú)**: cadastro em andamento. Número lógico gerado em 02/12, desativado se não
+  usado em 30 dias. Falta saber qual TEF usa, se funciona nas smart atuais, manual e custo. Nas páginas públicas lidas, o
+  portal da Rede não tem API que mande valor à maquininha.
+- **e.Rede**: a Rede avisa que será **desativado ao longo de 2027**; não construir nele. O sucessor é o **Itaú Checkout**
+  (cartão, Pix, carteiras), documentação ainda não lida.
+- **API Pix do Itaú**: credenciais, certificado, chave e tarifa a pedir pelo estabelecimento.
+- **Mercado Pago**: documentação aberta (Point por API Orders, Pix, página hospedada). Exige maquininha Point e conta do
+  estabelecimento; um terminal por caixa; as fontes divergem sobre Pix no modo integrado, por isso o QR sai na nossa tela.
+  As taxas publicadas são piores que as da Stone no 2x e no Pix.
+- **Asaas**: indicado para a mensalidade do Commandah; reserva para o Pix do fiado.
+- Conta e contrato de recebimento são **do estabelecimento**. O Commandah não recebe o dinheiro do clube.
 
 ## 9. Ordem de entrega
 
-1. Fase 1a: conectores + Itaú Pix + cobrança + página + consulta (sem webhook). 1b: proxy mTLS na VPS + webhook.
-2. Fase 2: Pagar.me (Stone) cartão; e.Rede quando a tokenização estiver confirmada.
-3. Fase 3: TEF com o fornecedor escolhido.
+| Etapa | O que | Depende de fornecedor? |
+|---|---|---|
+| 1 | Contrato, tabelas, regras, função, fornecedor simulado, Cobranças e Conferir | Não |
+| 2 | Pix do fiado: cobrar, página e desbloqueio | Só para ligar: o primeiro Pix |
+| 3 | Caixa e garçom: maquininha e QR | Só para ligar: a primeira maquininha e o Pix |
+| 4 | Cardápio: Pagar agora | Só para ligar: Pix; cartão depois |
+| 5 | Cada fornecedor novo | Sim, uma tarefa cada, sem mexer nas telas |
 
-## 10. Perguntas para o dono
+Tudo entra **desligado**. Para ligar um conector: teste real de valor pequeno, devolução desse valor e um caixa por vez.
 
-1. Validade do link: 3 dias está bom?
-2. "Cobrar todos" deve sair sozinho em algum dia do mês (ex.: dia 1º) ou só quando alguém mandar?
-3. A taxa do Pix/cartão fica com o clube (padrão) ou é repassada ao cliente?
-4. Quem recebe aviso de pagamento além do cliente (ex.: WhatsApp do administrador)?
+## 10. Testes
+
+Bancada com o simulado: aprovado, recusado, demora, aviso repetido e fora de ordem, aviso falso, valor diferente, queda no
+meio, dois caixas no mesmo terminal, pago depois de expirar, cancelado já pago, fiado pago no caixa com link aberto, item
+em falta depois de pago, estabelecimento A não vê cobrança do B, e o sistema sem conector igual ao de hoje.
+
+## 11. Perguntas para o dono
+
+1. Validade do link do fiado: proponho 3 dias.
+2. "Cobrar todos": proponho só quando alguém mandar.
+3. Taxa por conta do clube (proposta) ou repassada?
+4. Aviso ao administrador por WhatsApp: proponho só para Conferir e devoluções.
+5. Cartão no link do fiado: proponho começar só com Pix.
+6. Visitante no cardápio: proponho nome e celular obrigatórios e CPF opcional.
