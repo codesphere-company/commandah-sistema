@@ -898,40 +898,71 @@ function comandaQuandoLancado(iso){
   const d = iso ? new Date(iso) : null; if(!d || isNaN(d)) return '';
   return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 }
-function renderComandaAuditItemRow(item,idx,locked){
+// consulta (02/12): mesma linha, sem nada que altere a comanda (tela Ver comanda do fiado).
+function renderComandaAuditItemRow(item,idx,locked,consulta){
   const qty = Number(item.qty)||0, price = Number(item.price)||0;
-  const status = item.canceled?'<span class="tag tag-red cmd-tag">Cancelado</span>':item.sent?'':'<span class="tag tag-amber cmd-tag">Pendente</span>';
+  const status = item.canceled?'<span class="tag tag-red cmd-tag">Cancelado</span>':item.sent||consulta?'':'<span class="tag tag-amber cmd-tag">Pendente</span>';
   const act = (cls, label, icon, onclick, extra)=>`<button class="btn btn-sm cmd-act${cls}" title="${label}" aria-label="${label}" ${extra||''} onclick="${onclick}">${icon}</button>`;
-  const actions = item.canceled||!item.sent ? '' :
+  const actions = consulta||item.canceled||!item.sent ? '' :
     (item.weight?'':act('', 'Reimprimir', ICN.printer, `reprintComandaItem(${idx})`))+
     act('', 'Repetir', ICN.history, `openReorderComandaItem(${idx})`)+
     (hasPerm('cancelar-comanda')?act(' cmd-act-danger', 'Cancelar', ICN.trash, `openCancelComandaItem(${idx})`, locked?'disabled':''):'');
   // Venda por peso, 05/11: peça mostra o kg e só o botão de tirar.
   const weight = item.weight;
-  const qtyCell = item.sent ? (weight ? fmtKg(weight.kg) : String(qty)) : weight ? `<div class="qty-ctrl"><span class="mono">${fmtKg(weight.kg)}</span><button onclick="changeDraftQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div>` : `<div class="qty-ctrl"><button onclick="changeDraftQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${qty}</span><button onclick="changeDraftQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div>`;
+  const qtyCell = item.sent||consulta ? (weight ? fmtKg(weight.kg) : String(qty)) : weight ? `<div class="qty-ctrl"><span class="mono">${fmtKg(weight.kg)}</span><button onclick="changeDraftQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div>` : `<div class="qty-ctrl"><button onclick="changeDraftQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${qty}</span><button onclick="changeDraftQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div>`;
   const det = weight ? [item.notes||fmtKg(weight.kg)] : itemDetalhesTela(item);
   return `<tr class="cmd-row cmd-item${item.canceled?' is-canceled':''}">
     <td class="cmd-qtd mono">${qtyCell}</td>
     <td class="cmd-prod"><span class="cmd-item-nome">${h(itemNomeTela(item))}</span>${det.length?` <small class="cmd-item-det">(${h(det.join(' · '))})</small>`:''}${status?' '+status:''}${item.obsPedido?`<small class="cmd-junto">Obs. do pedido: ${h(item.obsPedido)}</small>`:''}${item.levarJunto?'<small class="cmd-junto">Segurar: levar junto com a comida</small>':''}${item.levarJuntoCom?`<small class="cmd-junto">Levar junto: ${h(item.levarJuntoCom)}</small>`:''}${item.canceled&&item.canceledReason?`<small class="cmd-cancel">Motivo: ${h(item.canceledReason)}</small>`:''}</td>
     <td class="mono cmd-total">${fmt(qty*price)}</td>
-    <td class="cmd-entrega"><div class="cmd-entrega-in"><small>${h(item.local||'Sem local')}</small>${item.sent&&!item.canceled?comandaLevouSelect(item,idx):''}</div></td>
+    <td class="cmd-entrega"><div class="cmd-entrega-in"><small>${h(item.local||'Sem local')}</small>${consulta?(item.deliveredBy?`<small>Levou: ${h(item.deliveredBy)}</small>`:''):item.sent&&!item.canceled?comandaLevouSelect(item,idx):''}</div></td>
     <td class="cmd-acoes">${actions?`<div class="cmd-actions">${actions}</div>`:''}</td>
   </tr>`;
 }
-function renderComandaAuditGroupRow(rows,locked){
+function renderComandaAuditGroupRow(rows,locked,consulta){
   const key = comandaItemBatchKey(rows[0].item, rows[0].idx);
-  const fechado = comandaAuditCollapsed.has(key);
+  const fechado = !consulta && comandaAuditCollapsed.has(key);
   const first = rows[0].item;
   const quando = comandaQuandoLancado(first.addedAt);
   const quem = first.addedBy ? comandaNomeCurto(first.addedBy) : 'Registro anterior';
-  const requesterNames = [...new Set(rows.map(r=>r.item.requesterName||currentSaleDraft.customerName||'Não registrado'))];
+  const requesterNames = [...new Set(rows.map(r=>r.item.requesterName||(consulta||currentSaleDraft).customerName||'Não registrado'))];
   const para = requesterNames.length===1 ? requesterNames[0] : 'várias pessoas';
   const ativos = rows.filter(r=>r.item.sent && !r.item.canceled);
   const reimprime = ativos.some(r=>!r.item.weight);
-  const btns = (reimprime?`<button class="btn btn-sm cmd-act" title="Reimprimir todos os itens deste lançamento" aria-label="Reimprimir o lançamento" onclick="reprintComandaBatch(${jsArg(key)})">${ICN.printer}</button>`:'')+
+  const btns = consulta ? '' : (reimprime?`<button class="btn btn-sm cmd-act" title="Reimprimir todos os itens deste lançamento" aria-label="Reimprimir o lançamento" onclick="reprintComandaBatch(${jsArg(key)})">${ICN.printer}</button>`:'')+
     (ativos.length&&rows.length>1?`<button class="btn btn-sm cmd-act" title="Pedir todos os itens deste lançamento de novo" aria-label="Repetir o lançamento" onclick="openReorderComandaBatch(${jsArg(key)})">${ICN.history}</button>`:'');
-  const head = `<tr class="cmd-batch${fechado?' is-closed':''}"><td colspan="5"><div class="cmd-batch-in"><button type="button" class="cmd-batch-toggle" aria-expanded="${fechado?'false':'true'}" title="${fechado?'Mostrar':'Esconder'} os itens deste lançamento" onclick="toggleComandaAuditGroup(${jsArg(key)})"><b>${h(quem)}</b>${quando?' · '+quando:''}<span class="cmd-batch-para"> · para ${h(para)}</span>${fechado?`<span class="cmd-batch-para"> · ${rows.length} ${rows.length===1?'item':'itens'}</span>`:''}</button>${btns?`<span class="cmd-actions">${btns}</span>`:''}</div></td></tr>`;
-  return head + (fechado ? '' : rows.map(r=>renderComandaAuditItemRow(r.item,r.idx,locked)).join(''));
+  const head = `<tr class="cmd-batch${fechado?' is-closed':''}"><td colspan="5"><div class="cmd-batch-in">${consulta?`<span class="cmd-batch-toggle"><b>${h(quem)}</b>${quando?' · '+quando:''}<span class="cmd-batch-para"> · para ${h(para)}</span></span>`:`<button type="button" class="cmd-batch-toggle" aria-expanded="${fechado?'false':'true'}" title="${fechado?'Mostrar':'Esconder'} os itens deste lançamento" onclick="toggleComandaAuditGroup(${jsArg(key)})"><b>${h(quem)}</b>${quando?' · '+quando:''}<span class="cmd-batch-para"> · para ${h(para)}</span>${fechado?`<span class="cmd-batch-para"> · ${rows.length} ${rows.length===1?'item':'itens'}</span>`:''}</button>`}${btns?`<span class="cmd-actions">${btns}</span>`:''}</div></td></tr>`;
+  return head + (fechado ? '' : rows.map(r=>renderComandaAuditItemRow(r.item,r.idx,locked,consulta)).join(''));
+}
+/* Ver comanda (02/12, pedido do dono): a comanda do fiado com a cara da tela de Comandas, só para consulta. Nada aqui
+   lança, cancela, reimprime nem cobra. Os valores são os gravados na venda. */
+function verComandaConsulta(saleId){
+  const s = state.sales.find(x=>x && x.id===saleId); if(!s){ toast('Esta comanda não está neste aparelho.'); return; }
+  const member = s.memberId ? state.members.find(m=>m.id===s.memberId) : null, person = member&&member.name||s.customerName||'Avulso';
+  const grupos = new Map();
+  (s.items||[]).forEach((item,idx)=>{ const k = comandaItemBatchKey(item,idx); if(!grupos.has(k)) grupos.set(k,[]); grupos.get(k).push({item,idx}); });
+  const linhas = [...grupos.values()].map(r=>renderComandaAuditGroupRow(r,true,{customerName:person})).join('') || '<tr><td colspan="5" class="empty">Nenhum item lançado nesta comanda.</td></tr>';
+  const situacao = s.canceled ? 'Cancelada' : s.status==='closed' ? 'Fechada' : 'Em Aberto';
+  const val = k=>Number(s[k])||0, linha = (t,v)=>`<div class="cash-order-subtotal-line"><span>${h(t)}</span><span class="mono">${v<0?'− ':''}${fmt(Math.abs(v))}</span></div>`;
+  const extras = [['Desconto'+(s.couponCode?' (cupom '+s.couponCode+')':''), -val('discount')], ['Desconto colaborador', -val('staffDiscount')], ['(−) Crédito do sócio (abatido)', -val('creditApplied')], ['(+) Serviço', val('serviceCharge')]].filter(x=>Math.abs(x[1])>TOLERANCIA_CENTAVO);
+  const pagos = (s.payments||[]).map(p=>linha(paymentMethodLabel(p.method)+(p.partial?' (parcial)':''), Number(p.amount)||0)).join('');
+  openModal('Comanda — só consulta', `<div class="record-body">
+    <div class="cash-order-head"><div class="cash-order-ident"><span class="cash-order-quota">${h(member&&member.code||'—')}</span><span class="delivery-open-badge">${situacao}</span><strong>${h(person)} &nbsp;·&nbsp; ${h(s.type==='comanda'?'Pedido':typeLabel(s.type)||'Pedido')} ${s.orderNumber?'#'+h(s.orderNumber):''}</strong></div></div>
+    <div class="cash-order-layout">
+      <aside class="cash-order-side">
+        <div class="delivery-meta"><span class="icn">${ICN.clock}</span> Aberta em ${reportDateTime(s.openedAt)}${s.closedAt?`<br><span class="icn">${ICN.clock}</span> Fechada em ${reportDateTime(s.closedAt)}`:''}<br><span class="icn">${ICN.user}</span> Operador: <b>${h(s.operatorName||'—')}</b></div>
+        <p><b>Mesa / Local:</b> ${h(s.local||'Balcão / sem local')}</p>
+        ${s.notes?`<p><b>Observação:</b> ${h(s.notes)}</p>`:''}
+        ${(s.reopenHistory||[]).map(r=>`<p class="sub"><b>Reaberta</b> em ${reportDateTime(r.at)} por ${h(r.by||'—')}${r.reason?': '+h(r.reason):''}</p>`).join('')}
+      </aside>
+      <main class="cash-order-main">
+        <div class="comanda-history-panel cmd-painel"><div class="comanda-history-head"><b>Histórico da Comanda</b></div><div class="finance-grid cmd-flex"><table class="cmd-hist"><thead><tr><th class="cmd-qtd">Qtd</th><th>Item</th><th class="cmd-total">Valor</th><th>Entrega</th><th class="cmd-acoes"></th></tr></thead><tbody>${linhas}</tbody></table></div></div>
+        <div class="cash-order-total-breakdown">${linha('Subtotal', saleTotal(s.items||[]))}${extras.map(x=>linha(x[0],x[1])).join('')}<div class="cash-order-total"><span>Total</span><span class="mono">${fmt(val('total'))}</span></div>${pagos}</div>
+      </main>
+    </div>
+    <div class="record-actions"><button class="op-btn" onclick="closeModal()">Fechar</button></div>
+  </div>`, true);
+  document.querySelector('#modalRoot .modal').classList.add('record-modal','cash-order-modal','comanda-consulta');
 }
 let comandaAuditCollapsed = new Set();
 function toggleComandaAuditGroup(key){
