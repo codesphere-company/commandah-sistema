@@ -305,7 +305,7 @@ function gcRenderReview(){
         <input id="gcObs" maxlength="200" placeholder="Ex: Sem cebola, ponto da carne..." value="${h(gcFlow.obs||'')}" oninput="gcFlow.obs=this.value">
       </div>
       <div class="np-section">
-        <div><label class="np-label" for="gcLocal">Local de entrega${localEntregaObrigatorio()?' *':''}</label><select id="gcLocal">${localEntregaOptionsHtml(gcFlow.avulso ? gcFlow.local : '')}</select></div>
+        <div><label class="np-label" for="gcLocalBusca">Local de entrega${localEntregaObrigatorio()?' *':''}</label>${localBuscaHtml('gcLocal', gcFlow.avulso ? gcFlow.local : '')}</div>
       </div>
       <label class="np-label" style="margin:16px 0 8px;display:block">Itens para revisão</label>
       <div id="gcReviewList"></div>

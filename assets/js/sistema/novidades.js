@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-local-busca', data:'02/12/2026', itens:[
+    { titulo:'Procurar o local de entrega digitando',
+      texto:'Na comanda, digite parte do nome do local e toque nele na lista. Vale também no aplicativo do garçom.',
+      onde:'Comandas › Novo Pedido › Entrega', perms:['comandas'] },
+    { titulo:'Consumo na Conta Corrente (Fiado)',
+      texto:'Cada fiado mostra os itens da comanda, na lista e no extrato do período. O caixa também abre o relatório Conta do Cliente.',
+      onde:'Financeiro › Conta Corrente (Fiado)', perms:['contas','receber-fiado'] },
+  ] },
   { id:'2026-12-02-novo-pedido-etapas', data:'02/12/2026', itens:[
     { titulo:'Novo Pedido em duas etapas',
       texto:'Primeiro os itens, com a lista na altura toda da janela; depois quem está pedindo, o local e a observação. Cada item ocupa uma linha. Para alterar um item, toque no lápis.',
