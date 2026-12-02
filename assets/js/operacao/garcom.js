@@ -439,7 +439,7 @@ async function gcConfirmCharge(){
   logAction('Garçom cobrou cliente avulso '+gcFlow.avulso+' — '+methodLabel(method)+' '+fmt(total)+(pay.change?' (troco '+fmt(pay.change)+')':''));
   gcChargeDraft = null;
   autoEmitNfce(saleId); // não espera: a venda já está registrada
-  toast(pay.change ? 'Pago e enviado. Troco: '+fmt(pay.change) : 'Pago e enviado!');
+  toast('Pago e enviado!'); if(pay.change) avisoTroco(pay.change);
   gcRenderHome();
 }
 // Pagamento único do valor cheio; no dinheiro guarda recebido e troco (vazio = valor exato).
@@ -499,7 +499,7 @@ async function gcConfirmCloseComanda(){
   const change = payments[0] && payments[0].change;
   logAction('Garçom fechou a comanda de '+comandaPersonData(s).label+' — '+(payments.length?methodLabel(method)+' '+fmt(t.total):'nada a cobrar')+(change?' (troco '+fmt(change)+')':''));
   autoEmitNfce(closedId); // não espera: a venda já está registrada
-  toast(change ? 'Comanda fechada. Troco: '+fmt(change) : 'Comanda fechada!');
+  toast('Comanda fechada!'); if(change) avisoTroco(change);
   gcRenderHome();
 }
 async function gcDiscardOrder(){

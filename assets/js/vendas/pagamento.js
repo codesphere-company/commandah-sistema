@@ -423,7 +423,7 @@ function openPaymentModal(mode, comandaId){
       if(mode==='balcao') document.getElementById('modalRoot').dataset.confirmPdv='false';
       delete document.getElementById('modalRoot').dataset.avulsoPendente; // avulso pago: fechar não é cancelar
       closeModal();
-      if(change-creditFromChange>TOLERANCIA_CENTAVO) toast('Troco: '+fmt(change-creditFromChange));
+      if(change-creditFromChange>TOLERANCIA_CENTAVO) avisoTroco(change-creditFromChange);
     }
   };
 }
