@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-categorias-conta', data:'02/12/2026', itens:[
+    { titulo:'Categorias de conta',
+      texto:'Quando não há categoria cadastrada, a tela agora mostra a lista vazia e o botão Criar categorias sugeridas, que grava de verdade. Na nota de compra, o botão Cadastrar categoria aparece no Pagamento.',
+      onde:'Financeiro › Categoria de Contas; Notas de compra', perms:['contas'] },
+  ] },
   { id:'2026-12-02-varios-caixas', data:'02/12/2026', itens:[
     { titulo:'Uma pessoa, vários caixas',
       texto:'Em Configurações › Caixa por operador há a opção Uma pessoa pode abrir vários caixas. Ligada, quem opera abre o Caixa 1, o Caixa 2... ao mesmo tempo; cada caixa segue com a sua contagem e o seu fechamento.',
