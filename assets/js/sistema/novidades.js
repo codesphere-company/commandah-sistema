@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-clientes-rolagem', data:'02/12/2026', itens:[
+    { titulo:'Clientes não volta mais ao início da lista',
+      texto:'Ao salvar um cliente ou quando a tela se atualiza sozinha, a lista fica no ponto em que você estava.',
+      onde:'Clientes', perms:['associados'] },
+  ] },
   { id:'2026-12-02-conta-data-hora', data:'02/12/2026', itens:[
     { titulo:'Conta no WhatsApp com data, hora e conta anterior',
       texto:'A conta da comanda aberta e a do fiado mostram a data e a hora de cada produto. A conta anterior mostra os produtos que estão em aberto.',
