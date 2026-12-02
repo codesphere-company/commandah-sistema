@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-conta-data-hora', data:'02/12/2026', itens:[
+    { titulo:'Conta no WhatsApp com data, hora e conta anterior',
+      texto:'A conta da comanda aberta e a do fiado mostram a data e a hora de cada produto. A conta anterior mostra os produtos que estão em aberto.',
+      onde:'Comanda e Fiado › Mandar pelo WhatsApp', perms:['whatsapp'] },
+  ] },
   { id:'2026-12-02-insumos-sem-produto', data:'02/12/2026', itens:[
     { titulo:'Insumos sem os produtos',
       texto:'A tela Insumos e a contagem dela mostram só os insumos. O estoque dos produtos continua em Produtos › Estoque dos produtos.',

@@ -9,7 +9,7 @@ const CONTA_IMG_MAX = 1900000; // base64; a função whatsapp recusa acima de 2.
 function contaImagemQuando(d){
   return new Date(d || Date.now()).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }).replace(',', '');
 }
-// dados = { titulo, infos:[[rótulo, valor]], itens:[{nome, preco, qtd}], totais:[[rótulo, valor]], total }
+// dados = { titulo, infos:[[rótulo, valor]], itens:[{nome, preco, qtd, quando}], anterior, totais:[[rótulo, valor]], total }
 function contaImagemDadosComanda(s){
   const m = contaWhatsappMembro(s), t = contaWhatsappTotais(s), totais = [];
   const infos = [['Cliente', (m && m.name) || s.customerName || '']];
@@ -20,19 +20,24 @@ function contaImagemDadosComanda(s){
   if(t.debt > TOLERANCIA_CENTAVO) totais.push(['Conta anterior', fmt(t.debt)]);
   if(t.partialPaid > TOLERANCIA_CENTAVO) totais.push(['Já pago', '− ' + fmt(t.partialPaid)]);
   if(totais.length) totais.unshift(['Subtotal', fmt(t.subtotal)]);
-  return { titulo:s.orderNumber ? 'COMANDA Nº ' + s.orderNumber : 'COMANDA', infos, itens:contaWhatsappGrupos(s.items), totais, total:fmt(t.total) };
+  return { titulo:s.orderNumber ? 'COMANDA Nº ' + s.orderNumber : 'COMANDA', infos, itens:contaWhatsappGrupos([s]), anterior:contaWhatsappAnterior(m, t.debt, [s.id]), totais, total:fmt(t.total) };
 }
-// Fiado: os itens são só das comandas fechadas hoje no fiado. As linhas somam sempre o saldo em aberto:
-// consumo + serviço/ajustes + conta anterior (ou já pago).
-function contaImagemDadosFiado(m){
+// Comandas fechadas hoje no fiado e o que sobra do saldo (conta anterior; negativo = já pago).
+function contaFiadoAnterior(m){
   const debito = arredondaCentavos(Math.max(0, Number(m.debt)||0));
   const doFiado = p=>(p||[]).filter(x=>x.method==='fiado').reduce((a,x)=>a+(Number(x.amount)||0), 0);
   const hoje = (typeof todaysSalesForMember==='function' ? todaysSalesForMember(m.id) : [])
     .filter(s=>s.status==='closed' && !s.canceled && doFiado(s.payments) > TOLERANCIA_CENTAVO);
-  const itens = contaWhatsappGrupos(hoje.flatMap(s=>s.items||[]));
+  const fiado = arredondaCentavos(hoje.reduce((a,s)=>a+doFiado(s.payments), 0)), resto = arredondaCentavos(debito - fiado);
+  return { debito, hoje, fiado, resto, ant:contaWhatsappAnterior(m, resto, hoje.map(s=>s.id)) };
+}
+// Fiado: os itens são só das comandas fechadas hoje no fiado. As linhas somam sempre o saldo em aberto:
+// consumo + serviço/ajustes + conta anterior (ou já pago).
+function contaImagemDadosFiado(m){
+  const { debito, hoje, fiado, resto, ant } = contaFiadoAnterior(m);
+  const itens = contaWhatsappGrupos(hoje);
   const consumo = arredondaCentavos(itens.reduce((a,g)=>a+g.preco*g.qtd, 0));
-  const fiado = arredondaCentavos(hoje.reduce((a,s)=>a+doFiado(s.payments), 0));
-  const ajuste = arredondaCentavos(fiado - consumo), resto = arredondaCentavos(debito - fiado), totais = [];
+  const ajuste = arredondaCentavos(fiado - consumo), totais = [];
   const linha = (rot, v)=>totais.push([rot, (v<0 ? '− ' : '') + fmt(Math.abs(v))]);
   if(itens.length){
     linha('Consumo de hoje', consumo);
@@ -43,7 +48,7 @@ function contaImagemDadosFiado(m){
   if(m.code) infos.push(['Cota', m.code]);
   const ultima = hoje.map(s=>s.closedAt).filter(Boolean).sort().pop();
   infos.push([ultima ? 'Fechada em' : 'Data', contaImagemQuando(ultima)]);
-  return { titulo:'CONTA EM ABERTO', infos, itens, totais, total:fmt(debito) };
+  return { titulo:'CONTA EM ABERTO', infos, itens, anterior:ant, totais, total:fmt(debito) };
 }
 function contaImagemQrCanvas(brcode){
   if(!brcode || !window.QRCode) return null;
@@ -135,13 +140,28 @@ async function contaImagemPng(dados, brcode){
       centro(dados.titulo, 26);
       risco();
       dados.infos.filter(x=>x[1]).forEach(x=>info(x[0], String(x[1]), 25));
+      const itens = lista=>lista.forEach(g=>{
+        par(g.nome, fmt(g.preco*g.qtd), 25);
+        cx.font = fonte(22); y += 29;
+        if(pintar){
+          cx.fillStyle = '#444';
+          cx.textAlign = 'left'; cx.fillText(`${contaWhatsappQtd(g.qtd)} x ${fmt(g.preco)}`, M + 26, y);
+          if(g.quando){ cx.textAlign = 'right'; cx.fillText(g.quando, W - M, y); }
+          cx.fillStyle = '#111';
+        }
+      });
+      const ant = dados.anterior;
       if(dados.itens.length){
         risco();
-        dados.itens.forEach(g=>{
-          par(g.nome, fmt(g.preco*g.qtd), 25);
-          cx.font = fonte(22); y += 29;
-          if(pintar){ cx.fillStyle = '#444'; cx.textAlign = 'left'; cx.fillText(`${contaWhatsappQtd(g.qtd)} x ${fmt(g.preco)}`, M + 26, y); cx.fillStyle = '#111'; }
-        });
+        if(ant) centro(dados.titulo==='CONTA EM ABERTO' ? 'CONSUMO DE HOJE' : 'ESTA COMANDA', 25, true);
+        itens(dados.itens);
+      }
+      if(ant){
+        risco();
+        centro('CONTA ANTERIOR', 25, true);
+        itens(ant.itens);
+        if(Math.abs(ant.ajuste) > TOLERANCIA_CENTAVO) par(ant.ajuste>0 ? 'Serviço e ajustes' : 'Pago e descontos', (ant.ajuste<0 ? '− ' : '') + fmt(Math.abs(ant.ajuste)), 25);
+        if(!dados.totais.length) par('Conta anterior', fmt(ant.valor), 25);
       }
       risco();
       dados.totais.forEach(x=>par(x[0], x[1], 25));
