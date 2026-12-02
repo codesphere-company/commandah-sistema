@@ -1692,7 +1692,8 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .np-cat-current{white-space:normal;overflow:visible;text-overflow:clip}
 /* Local de entrega com busca (02/12) */
 .loc-busca{position:relative}.loc-busca>input{width:100%}
-.loc-lista{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;max-height:220px;overflow-y:auto;background:var(--c-surface);border:1px solid var(--c-border-control);border-radius:var(--r-sm);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.loc-lista{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;max-height:140px;overflow-y:auto;background:var(--c-surface);border:1px solid var(--c-border-control);border-radius:var(--r-sm);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.field .loc-lista{position:static}
 .loc-lista[hidden]{display:none}
 .loc-lista button{display:block;width:100%;min-height:44px;padding:8px 10px;text-align:left;border:0;border-radius:var(--r-sm);background:transparent;color:var(--c-text);font:inherit;cursor:pointer}
 .loc-lista button:hover,.loc-lista button.marcado{background:var(--c-primary-soft)}.loc-lista .sub{padding:10px;margin:0}

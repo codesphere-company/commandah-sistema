@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-local-busca-2', data:'02/12/2026', itens:[
+    { titulo:'Correção na busca do local de entrega',
+      texto:'Digitar mesa 1 ou só o número já escolhe a mesa; não precisa procurar na lista. Se houver mais de um local, a lista mostra só eles.',
+      onde:'Comandas › Novo Pedido › Entrega', perms:['comandas'] },
+  ] },
   { id:'2026-12-02-ver-comanda', data:'02/12/2026', itens:[
     { titulo:'Ver comanda na Conta Corrente (Fiado)',
       texto:'Cada fiado tem o botão Ver comanda, que abre a comanda como ela é, só para consulta.',

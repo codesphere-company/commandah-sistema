@@ -270,24 +270,48 @@ function fichaLocalHtml(){
 }
 /* Local com busca (02/12, pedido do dono): na comanda o local se digita e procura (sem acento, qualquer trecho).
    O select continua na página, escondido, com a escolha; quem lê o local não mudou. Texto sem escolha na lista não
-   vale: ao sair do campo entra o local de nome igual ou o único achado; senão o envio avisa. */
+   vale. Correção (02/12 noite): "mesa 1" acha a Mesa 01 (zero à esquerda, espaço e acento não contam), número inteiro
+   vem antes de pedaço (12 antes de 212) e, quando o texto aponta um local só, ele já fica escolhido ao digitar. */
 function localBuscaHtml(id, selecionado){
   const sel = String(selecionado||'');
   return `<div class="loc-busca"><input id="${id}Busca" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}Lista" autocomplete="off" value="${h(sel)}" placeholder="${localEntregaObrigatorio() ? 'Digite para procurar o local' : 'No balcão / retirar aqui'}"
-    onfocus="this.select();localBuscaMostrar('${id}',true)" onclick="localBuscaMostrar('${id}',true)" oninput="localBuscaDigitar('${id}')" onkeydown="localBuscaTecla(event,'${id}')" onblur="localBuscaSair('${id}')">
+    onfocus="this.select();localBuscaAbrir('${id}')" onclick="localBuscaAbrir('${id}')" oninput="localBuscaDigitar('${id}')" onkeydown="localBuscaTecla(event,'${id}')" onblur="localBuscaSair('${id}')">
     <div class="loc-lista" id="${id}Lista" role="listbox" hidden></div><select id="${id}" hidden>${localEntregaOptionsHtml(sel)}</select></div>`;
 }
 function localBuscaPartes(id){ return { campo:document.getElementById(id+'Busca'), lista:document.getElementById(id+'Lista'), sel:document.getElementById(id) }; }
-function localBuscaAchados(id, tudo){
-  const { campo, sel } = localBuscaPartes(id), q = tudo ? '' : semAcento(campo.value).trim();
-  return [...sel.options].filter(o=>!o.disabled && semAcento(o.text).includes(q));
+function localBuscaNorma(t){ return semAcento(t).replace(/\d+/g, n=>' '+n.replace(/^0+(?=\d)/,'')+' ').replace(/[^a-z0-9]+/g,' ').trim(); }
+// 0 = nome igual; 1 = todas as palavras inteiras; 2 = trecho seguido; 3 = pedaços de palavra; null = não acha.
+function localBuscaNota(nome, q){
+  if(nome===q) return 0;
+  const ns = nome.split(' '), qs = q.split(' ');
+  if(qs.every(x=>ns.includes(x))) return 1;
+  if((' '+nome).includes(' '+q)) return 2;
+  return qs.every(x=>ns.some(n=>n.includes(x))) ? 3 : null;
 }
+function localBuscaAchados(id, tudo){
+  const { campo, sel } = localBuscaPartes(id), q = tudo ? '' : localBuscaNorma(campo.value), ops = [...sel.options].filter(o=>!o.disabled);
+  if(!q) return ops;
+  return ops.map(o=>({ o, n:localBuscaNota(localBuscaNorma(o.text), q) })).filter(x=>x.n!==null).sort((a,b)=>a.n-b.n || a.o.index-b.o.index).map(x=>x.o);
+}
+// O local que o texto aponta sem dúvida: o de nome igual, o único com as palavras inteiras ou o único achado.
+// Nome repetido no cadastro (duas "Mesa 33") conta como um só.
+function localBuscaCerto(id){
+  const { campo } = localBuscaPartes(id), q = localBuscaNorma(campo.value); if(!q) return null;
+  const achados = localBuscaAchados(id, false).filter(o=>o.value).map(o=>({ o, n:localBuscaNota(localBuscaNorma(o.text), q) }));
+  for(const max of [0, 1, 3]){
+    const l = achados.filter(x=>x.n<=max); if(!l.length) continue;
+    return new Set(l.map(x=>localBuscaNorma(x.o.text))).size===1 ? l[0].o : null;
+  }
+  return null;
+}
+// Abre inteira só com o local já escolhido ou com o campo vazio; com texto sem escolha, abre filtrada.
+function localBuscaAbrir(id){ const { campo, sel } = localBuscaPartes(id); localBuscaMostrar(id, !campo.value.trim() || !!sel.value); }
 function localBuscaMostrar(id, tudo){
   const { campo, lista, sel } = localBuscaPartes(id); if(!lista) return;
-  const achados = localBuscaAchados(id, tudo);
+  const certo = tudo ? null : localBuscaCerto(id), achados = certo ? [certo] : localBuscaAchados(id, tudo);
   lista.innerHTML = achados.length ? achados.map((o,i)=>`<button type="button" role="option" tabindex="-1" id="${id}Op${i}" data-i="${o.index}" aria-selected="${o.selected && !!o.value}" onmousedown="event.preventDefault()" onclick="localBuscaEscolher('${id}',${o.index})">${h(o.text)}</button>`).join('') : '<p class="sub">Nenhum local com esse nome.</p>';
   lista.hidden = false; campo.setAttribute('aria-expanded','true');
-  localBuscaMarcar(id, tudo ? -1 : 0);
+  localBuscaMarcar(id, tudo ? achados.findIndex(o=>o.selected && o.value) : 0);
 }
 function localBuscaMarcar(id, i){
   const { campo, lista } = localBuscaPartes(id), bs = [...lista.querySelectorAll('button')];
@@ -299,7 +323,7 @@ function localBuscaEscolher(id, indice){
   const { campo, sel } = localBuscaPartes(id), o = sel.options[indice]; if(!o) return;
   sel.value = o.value; campo.value = o.value; localBuscaFechar(id);
 }
-function localBuscaDigitar(id){ localBuscaPartes(id).sel.value = ''; localBuscaMostrar(id, false); }
+function localBuscaDigitar(id){ const c = localBuscaCerto(id); localBuscaPartes(id).sel.value = c ? c.value : ''; localBuscaMostrar(id, false); }
 function localBuscaTecla(ev, id){
   const { campo, lista } = localBuscaPartes(id), bs = [...lista.querySelectorAll('button')];
   const i = bs.findIndex(b=>b.classList.contains('marcado'));
@@ -313,16 +337,16 @@ function localBuscaTecla(ev, id){
 }
 function localBuscaSair(id){
   const { campo, sel } = localBuscaPartes(id); if(!campo) return;
-  localBuscaFechar(id);
-  const q = semAcento(campo.value).trim(); if(!q || sel.value) return;
-  const achados = localBuscaAchados(id, false).filter(o=>o.value), certo = achados.find(o=>semAcento(o.text).trim()===q) || (achados.length===1 ? achados[0] : null);
-  if(certo) localBuscaEscolher(id, certo.index);
+  // A lista dos diálogos pequenos ocupa espaço: fecha um pouco depois, para o botão não sair de baixo do toque.
+  setTimeout(()=>{ if(document.activeElement!==campo && campo.isConnected) localBuscaFechar(id); }, 250);
+  const certo = localBuscaCerto(id);
+  if(certo && campo.value.trim()){ sel.value = certo.value; campo.value = certo.value; }
 }
 // Lê o local do select; com o ajuste ligado e nada escolhido avisa, foca e devolve null.
 function localEntregaLido(selectId){
   const el = document.getElementById(selectId), v = el ? String(el.value||'') : '';
   const busca = document.getElementById(selectId+'Busca'), digitado = !v && busca && busca.value.trim(); // texto sem escolha na lista
-  if(!v && (localEntregaObrigatorio() || digitado)){ toast(digitado ? 'Escolha um local da lista.' : 'Escolha o local de entrega.'); if(busca||el) (busca||el).focus(); return null; }
+  if(!v && (localEntregaObrigatorio() || digitado)){ toast(digitado ? (localBuscaAchados(selectId, false).length ? 'Há mais de um local com esse nome. Toque no certo na lista.' : 'Nenhum local com esse nome. Confira o que foi digitado.') : 'Escolha o local de entrega.'); if(busca||el) (busca||el).focus(); return null; }
   return v;
 }
 // Cliente avulso no clube (15/11): sem comanda. npAvulso guarda o nome; o Novo pedido monta o carrinho
