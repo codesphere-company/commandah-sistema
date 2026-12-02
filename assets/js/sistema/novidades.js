@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-nomes-inteiros', data:'01/12/2026', itens:[
+    { titulo:'Nomes inteiros nos cards',
+      texto:'O nome do produto e da categoria agora aparece inteiro nos cards (Ficha, Novo pedido, app do garçom e blocos de categoria): o card cresce em vez de cortar o texto.',
+      onde:'Ficha; Novo pedido; App do garçom' },
+  ] },
   { id:'2026-12-01-tamanho-em-falta', data:'01/12/2026', itens:[
     { titulo:'Tamanho em falta',
       texto:'No produto com tamanhos, cada tamanho tem a caixinha Ativo / Em falta. Desmarque e salve: o tamanho some da venda (caixa, garçom, cardápio) até marcar de novo.',
