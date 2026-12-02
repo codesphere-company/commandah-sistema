@@ -306,7 +306,7 @@ const abrirTurnoDoCaixa = singleFlight('abrirTurnoDoCaixa', async function(cx, s
   if(error || !data){ toast('Não foi possível abrir o caixa: '+((error&&error.message)||'erro no servidor')+'. Tente de novo.', 'error'); return; }
   if(!data.ok && data.motivo==='outro_turno'){
     // Uma pessoa, um turno: o turno devolvido é o do outro caixa (não é deste).
-    toast('Você já tem um turno aberto no '+nomeDoCaixa(data.turno&&data.turno.caixaId)+'. Feche ou passe aquele caixa antes de abrir este.', 'error');
+    toast('Você já tem um turno aberto no '+nomeDoCaixa(data.turno&&data.turno.caixaId)+'. Feche ou passe aquele caixa antes de abrir este'+(typeof isAdminUser==='function' && isAdminUser() ? ', ou ligue Configurações › Caixa por operador › Uma pessoa pode abrir vários caixas.' : '.'), 'error');
     return;
   }
   if(!data.ok){

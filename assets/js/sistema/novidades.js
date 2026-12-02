@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-varios-caixas', data:'02/12/2026', itens:[
+    { titulo:'Uma pessoa, vários caixas',
+      texto:'Em Configurações › Caixa por operador há a opção Uma pessoa pode abrir vários caixas. Ligada, quem opera abre o Caixa 1, o Caixa 2... ao mesmo tempo; cada caixa segue com a sua contagem e o seu fechamento.',
+      onde:'Configurações › Caixa por operador', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-01-nomes-inteiros', data:'01/12/2026', itens:[
     { titulo:'Nomes inteiros nos cards',
       texto:'O nome do produto e da categoria agora aparece inteiro nos cards (Ficha, Novo pedido, app do garçom e blocos de categoria): o card cresce em vez de cortar o texto.',
