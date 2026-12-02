@@ -8,7 +8,7 @@ const NOVIDADES = [
   { id:'2026-12-02-troco-na-tela', data:'02/12/2026', itens:[
     { titulo:'Troco na tela do pagamento',
       texto:'Digite o valor que o cliente entregou em "Valor desta forma" e o troco aparece na hora. Ao confirmar, uma janela mostra o troco até alguém tocar em OK.',
-      onde:'Pagamento e app do garçom' },
+      onde:'Pagamento', perms:['caixa','balcao','comandas','delivery'] },
   ] },
   { id:'2026-12-02-login-cadastro', data:'02/12/2026', itens:[
     { titulo:'Colaborador apagado e criado de novo',
