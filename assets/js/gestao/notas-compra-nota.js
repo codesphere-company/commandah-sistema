@@ -229,7 +229,7 @@ function ncnPagamentoHtml(n){
   if(n.pagamento_em) return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<p class="sub">Contas a pagar lançadas em ${h(ncData(n.pagamento_em))}.</p></section>`;
   const cats = (state.contaCategorias||[]).map(c=>[c.id, c.nome||c.name||'']);
   return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<div class="ncn-pag-campos">
-    <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Cadastre em Financeiro › Categorias')}</select></div>
+    <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
     <label class="ncn-check"><input type="checkbox" id="ncnJaPaga" ${A.jaPaga?'checked':''} onchange="ncnSet('jaPaga',this.checked)"> Já paga em</label>
     <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div></div></section>`;
 }
