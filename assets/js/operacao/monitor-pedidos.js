@@ -29,16 +29,20 @@ function renderMonitorPedidos(){
   monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
   monitorPedidos.sync(monitorPedidosLista());
 }
-// O que o monitor mostra agora: os mesmos pedidos do Monitor de Cozinha; pronto fica pelo tempo de permanência.
+// O que o monitor mostra agora: só pedidos com item da estação Cozinha (02/12, pedido do dono; Churrasqueira e Bar ficam de
+// fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
 function monitorPedidosLista(){
   const cfg = state.settings.monitorPedidos||{}, corte = Date.now()-(Number(cfg.minutes)||10)*60000;
-  const quando = o=>new Date(kitchenReadyAt(o)).getTime();
-  const vivo = o=>(o.items||[]).some(i=>!i.canceled);
-  const lista = state.orders.filter(o=>vivo(o) && (o.status==='pronto' ? quando(o)>=corte
-    : (o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && !i.canceled)));
-  const chamados = state.orders.filter(o=>vivo(o) && (o.status==='pronto'||o.status==='entregue') && (o.statusHistory||[]).some(x=>x.to==='pronto') && quando(o)>=Date.now()-3*3600000)
+  const daCozinha = o=>(o.items||[]).filter(i=>!i.canceled && itemStation(i)==='cozinha');
+  const misto = o=>(o.items||[]).some(i=>!i.canceled && itemStation(i)!=='cozinha');
+  const etapa = o=>(o.status==='pendente'||o.status==='preparo') && misto(o) && daCozinha(o).every(i=>i.ready) ? 'pronto' : o.status;
+  const quando = o=>{ const t = misto(o) ? daCozinha(o).map(i=>new Date(i.readyAt||0).getTime()) : []; return Math.max(...t, 0) || new Date(kitchenReadyAt(o)).getTime(); };
+  const vivo = o=>daCozinha(o).length>0;
+  const lista = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto' ? quando(o)>=corte
+    : (o.status==='pendente'||o.status==='preparo') && daCozinha(o).some(i=>!i.ready)));
+  const chamados = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto'||o.status==='entregue') && (etapa(o)!==o.status || (o.statusHistory||[]).some(x=>x.to==='pronto')) && quando(o)>=Date.now()-3*3600000)
     .sort((a,b)=>quando(b)-quando(a)).slice(0,MONITOR_ULTIMOS);
-  const simples = o=>({ id:o.id, nome:String(o.who||'').trim()||'Cliente', st:o.status, em:o.status==='pronto'?-quando(o):new Date(o.createdAt).getTime() });
+  const simples = o=>({ id:o.id, nome:String(o.who||'').trim()||'Cliente', st:etapa(o), em:etapa(o)==='pronto'?-quando(o):new Date(o.createdAt).getTime() });
   return { lista:lista.map(simples).sort((a,b)=>a.em-b.em), chamados:chamados.map(simples) };
 }
 

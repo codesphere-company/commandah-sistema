@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-dividir-conta', data:'02/12/2026', itens:[
+    { titulo:'Dividir a conta por produto',
+      texto:'No Pagamento da comanda, toque em Dividir por produto e marque só o que a pessoa consumiu. A parte dela é recebida na hora e a comanda cobra só o que falta.',
+      onde:'Comandas › Pagamento', perms:['comandas'] },
+    { titulo:'Monitor de Pedidos só com a cozinha',
+      texto:'A TV do cliente mostra só os pedidos da estação Cozinha.',
+      onde:'Monitor de Pedidos' },
+  ] },
   { id:'2026-12-02-trocar-tipo', data:'02/12/2026', itens:[
     { titulo:'Trocar entre Produto e Produto por Tamanho',
       texto:'Selecione o produto e toque em Trocar tipo. O preço, a ficha, o código de barras e o estoque vão junto.',

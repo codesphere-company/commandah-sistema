@@ -30,7 +30,7 @@ function methodConfig(){
 // combinação), tirado agora. Se a maquininha sumiu ou foi desativada entre a escolha e o fechamento, o pagamento
 // volta à regra da forma e perde os campos da maquininha (não grava nome sem a taxa correspondente).
 function comDadosDaForma(p){
-  if(p.maquininhaId){
+  if(p.maquininhaId && !(p.partial && Number.isFinite(p.taxaPct))){ // parcial já traz o retrato da hora do recebimento
     const r = retratoMaquininha(p.method, p.maquininhaId, p.parcelas||1);
     if(r) return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method), ...r };
     const { maquininhaId, maquininhaNome, parcelas, ...resto } = p;
@@ -87,6 +87,7 @@ function openPaymentModal(mode, comandaId){
       <div class="row"><button class="btn btn-sm" id="payDiscAuthCancel">Voltar</button><button class="btn btn-sm btn-primary" id="payDiscAuthOk">Autorizar</button></div>
     </div>
     <label class="comp-switch pag-rachar"${contaColaborador?' style="display:none!important"':''}><input type="checkbox" id="paySplitToggle" ${contaColaborador?'disabled':''}><span></span> Rachar a conta</label>
+    ${mode==='comanda' && comandaId && !contaColaborador ? `<button type="button" class="btn btn-sm" id="paySplitItems">Dividir por produto</button>` : ''}
     <div class="pag-aviso" id="paySplitBox" style="display:none">
       <div class="field pag-mb0"><label>Dividir em quantas partes?</label><input id="paySplitCount" type="number" min="2" value="2"></div>
       <p class="sub pag-m8-topo">Cada parte: <b class="mono" id="paySplitPerPart">R$ 0,00</b> — clique numa forma de pagamento pra lançar cada parte.</p>
@@ -161,6 +162,13 @@ function openPaymentModal(mode, comandaId){
     if(splitActive()) document.getElementById('paySplitPerPart').textContent = fmt(finalTotal/splitCount());
   }
   document.getElementById('paySplitToggle').onchange = updateSplitInfo;
+  // 02/12 (pedido do dono): cada pessoa paga só o que consumiu (vendas/dividir-conta.js).
+  const splitItens = document.getElementById('paySplitItems');
+  if(splitItens) splitItens.onclick = ()=>{
+    if(tempPayments.length){ toast('Remova os pagamentos já lançados antes de dividir por produto.'); return; }
+    if(discount>0){ toast('Tire o desconto para dividir por produto. Ele pode ser dado no pagamento do que faltar.'); return; }
+    abrirDividirConta(comandaId);
+  };
   document.getElementById('paySplitCount').oninput = updateSplitInfo;
   // t-maq (30/11): escolha da maquininha (e das parcelas no crédito) logo abaixo das formas, só quando há
   // maquininha ativa para o tipo. Com uma só, já vem marcada. Não é lembrada de um pagamento para o outro.
@@ -533,7 +541,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
       currentSaleDraft.items = merged.items;
       // OP-13: os parciais entram nas formas de pagamento da venda (marcados partial, já contados
       // no caixa quando foram recebidos) e o total da venda volta a ser o total cheio.
-      const parts = (cur.partialPayments||[]).filter(p=>!p.reversed).map(p=>({method:p.method, amount:Number(p.amount)||0, partial:true, partialId:p.id, at:p.at, taxaPct:p.taxaPct, prazoDias:p.prazoDias, who:p.who||'', operatorName:p.operatorName||''}));
+      const parts = (cur.partialPayments||[]).filter(p=>!p.reversed).map(p=>({method:p.method, amount:Number(p.amount)||0, partial:true, partialId:p.id, at:p.at, taxaPct:p.taxaPct, prazoDias:p.prazoDias, who:p.who||'', operatorName:p.operatorName||'', ...(p.maquininhaId?{maquininhaId:p.maquininhaId, maquininhaNome:p.maquininhaNome, parcelas:p.parcelas}:{})}));
       if(parts.length){ sale.payments=[...parts, ...sale.payments]; total=arredondaCentavos(total+parts.reduce((t,p)=>t+p.amount,0)); sale.total=total; }
     }
   }
