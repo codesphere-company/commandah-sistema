@@ -25,3 +25,8 @@ A conta ia em texto. O dono pediu que ela tivesse cara de comanda (como um compr
 - O aparelho manda a imagem e também o texto e o QR de antes. A função antiga ignora a imagem; a nova usa a imagem e ignora o resto. Assim, a ordem de publicação não quebra nada.
 - Se o aparelho não conseguir desenhar (sem a biblioteca de QR, comanda enorme), a conta vai em texto, como antes.
 - O Pix continua estático: não confirma o pagamento; o caixa confere o comprovante.
+
+## Acréscimo (02/12, aprovado pelo dono)
+
+- Cada produto mostra a data e a hora em que foi lançado; iguais no mesmo minuto ficam numa linha só.
+- "Conta anterior" mostra os produtos do fiado ainda em aberto (o pagamento quita primeiro os mais antigos), na comanda aberta, na cobrança e no fiado automático. Lançamento sem comanda sai como "Fiado lançado", sem a anotação interna.
