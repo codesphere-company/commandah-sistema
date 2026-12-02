@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-marca-nova', data:'02/12/2026', itens:[
+    { titulo:'Logo nova do Commandah',
+      texto:'O símbolo do Commandah agora é uma comanda com o selo de confirmado, em roxo e verde-limão. Aparece no login, na aba do navegador e no ícone do celular. As cores do seu estabelecimento continuam as mesmas.',
+      onde:'Login, aba do navegador e ícone do app' },
+  ] },
   { id:'2026-12-02-categorias-conta', data:'02/12/2026', itens:[
     { titulo:'Categorias de conta',
       texto:'Quando não há categoria cadastrada, a tela agora mostra a lista vazia e o botão Criar categorias sugeridas, que grava de verdade. Na nota de compra, o botão Cadastrar categoria aparece no Pagamento.',
