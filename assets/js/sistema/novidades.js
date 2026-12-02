@@ -5,6 +5,17 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-obs-pedido', data:'01/12/2026', itens:[
+    { titulo:'Observação do pedido sai na ficha',
+      texto:'A observação digitada no pedido ("sem cebola", "ponto da carne") agora sai impressa na ficha, aparece no Monitor da cozinha e fica no histórico da comanda. No app do garçom ela não vai mais para a anotação da comanda.',
+      onde:'App do garçom › Confirmar pedido', perms:['comandas'] },
+    { titulo:'Campo Observação do pedido no computador',
+      texto:'O Novo pedido e o Adicionar produtos da comanda ganharam o campo "Observação do pedido", com o mesmo efeito do app do garçom.',
+      onde:'Comanda › Novo pedido; Comanda › Adicionar produtos', perms:['caixa','comandas'] },
+    { titulo:'Monitor da cozinha igual à ficha',
+      texto:'O ponto da carne e as outras escolhas que a ficha imprime junto do nome agora aparecem do mesmo jeito no Monitor: "1x CHAPA DE SUINO 1kg AO PONTO".',
+      onde:'Monitor da cozinha (TV)' },
+  ] },
   { id:'2026-12-01-fiado-saldo-zerado', data:'01/12/2026', itens:[
     { titulo:'Conta corrente: saldo zerado escondido ao abrir',
       texto:'A lista do fiado abre mostrando só quem tem saldo. Para ver também quem está zerado, marque "Saldo Zerado" nos filtros.',
