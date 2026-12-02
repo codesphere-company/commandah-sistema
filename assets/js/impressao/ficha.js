@@ -155,6 +155,9 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
         if(c.mostrarObs && typeof kitchenItemNote==='function'){ const n = kitchenItemNote(it); if(n) L.push({ label:'  OBS: ', value:n, size:1, bold:true }); }
         if(showPrices) L.push({ label:'', value:fmt((Number(it.price)||0)*(Number(it.qty)||0)), size:1, bold:false });
       });
+      // 01/12: observação do pedido (garçom, Novo pedido, Adicionar produtos), uma vez por ficha.
+      const obsPed = typeof obsPedidoDe==='function' ? obsPedidoDe(items) : '';
+      if(obsPed){ sep('-'); L.push({ label:'OBS DO PEDIDO: ', value:obsPed, size:1, bold:true }); }
       const segurar = (items||[]).some(i=>i.levarJunto), juntoCom = [...new Set((items||[]).map(i=>i.levarJuntoCom).filter(Boolean))].join(', ');
       if(segurar){ sep('*'); ['*** SEGURAR ***','LEVAR JUNTO','COM A COMIDA'].forEach(t=>L.push({ label:'', value:t, size:2, bold:false })); sep('*'); }
       if(juntoCom){ sep('*'); L.push({ label:'', value:'LEVAR JUNTO:', size:2, bold:false }); L.push({ label:'', value:juntoCom, size:1, bold:false }); L.push({ label:'', value:'(bebida no bar)', size:1, bold:false }); sep('*'); }

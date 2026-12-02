@@ -56,6 +56,7 @@ async function carregarDados(){
   }
   stripIntegrationTokens(state.settings);
   setCashMovementsBase(state.cashMovements);
+  definirBaseDosMovimentos(state.stockMovements); // 01/12: só as linhas novas sobem (pushStockMovements)
   setInsumosBase(state.insumos);
   setProdutosAtivoBase(state.products); // 08/11: mescla do "active" no save('products') (caixa-multiaparelho.js)
   // Egress (26/11): a versão do catálogo que acabou de chegar; sem ela o poll de 30 s baixava tudo de novo.
@@ -134,11 +135,38 @@ async function migratePendingStaffAsOwner(){
   if(changed) await save('users');
 }
 // 08/11: 'products' na nuvem vai por pushProducts (mescla o "active" pausado em outro aparelho).
+/* Histórico de estoque (01/12, pedido do dono): antes o blob cantina2:stockMovements subia inteiro a cada venda (pesado
+   em Wi-Fi fraco) e o último aparelho a gravar apagava as linhas do outro. Agora sobem só as linhas que o servidor
+   ainda não tem (RPC stock_movements_append, que junta sem repetir id). Quem lê o histórico (relatório Entradas e
+   Saídas, Histórico de Estoque) busca a versão do servidor antes (atualizarMovimentosDoServidor). */
+let movimentosBase = new Set();
+function definirBaseDosMovimentos(lista){ movimentosBase = new Set((lista||[]).map(m=>m && m.id).filter(Boolean)); }
+async function pushStockMovements(){
+  const novos = (state.stockMovements||[]).filter(m=>m && m.id && !movimentosBase.has(m.id));
+  if(!novos.length) return;
+  const { error } = await supabaseClient.rpc('stock_movements_append', { p_novos: novos });
+  if(error) throw error;
+  novos.forEach(m=>movimentosBase.add(m.id));
+}
+// Lê o histórico do servidor e junta as linhas daqui que ainda não subiram (ficam na frente: são as mais novas).
+async function atualizarMovimentosDoServidor(){
+  if(!isCloudMode()) return false;
+  try{
+    const r = await storageApi.get(STORE.stockMovements);
+    const servidor = r ? JSON.parse(r.value) : [];
+    if(!Array.isArray(servidor)) return false;
+    const ids = new Set(servidor.map(m=>m && m.id).filter(Boolean));
+    const pendentes = (state.stockMovements||[]).filter(m=>m && m.id && !ids.has(m.id) && !movimentosBase.has(m.id));
+    state.stockMovements = pendentes.concat(servidor);
+    movimentosBase = ids;
+    return true;
+  }catch(e){ return false; }
+}
 async function save(key){
   if(!STORE[key]){ toast('Erro interno: conjunto de dados desconhecido.'); return false; }
   const payload = JSON.stringify(state[key]);
   const previous = saveQueues[key] || Promise.resolve(true);
-  const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : storageApi.set(STORE[key], payload));
+  const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
   try{ await operation; clearSaveFailBanner(key); return true; }
   catch(e){ saveFailBanner(key); return false; }

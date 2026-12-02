@@ -50,8 +50,7 @@ async function boot(){
     return;
   }
   if(bootRetryTimer!==null) hideBootNetworkError();
-  // t-controle-saude (30/11): fetch medido para o sinal saber o tempo de resposta (core/sinal.js).
-  if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, typeof fetchMedido==='function' ? { global: { fetch: fetchMedido } } : undefined);
+  if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   // Escritório contábil (t-escritorio, 30/11): ?escritorio abre a página do escritório e nunca chega ao PIN.
   if(typeof escritorioQuerAbrir==='function' && escritorioQuerAbrir()){ abrirEscritorio(); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();

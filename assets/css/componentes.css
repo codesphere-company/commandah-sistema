@@ -269,6 +269,9 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 #modalRoot .tam-sel{cursor:pointer;border:1px solid var(--c-border-strong,#c9d0d9);border-radius:6px;padding:8px 10px}
 #modalRoot .tam-sel-on{border:2px solid var(--c-primary,#2f6fd6)}
 #modalRoot .tam-sel-topo{display:flex;justify-content:space-between;align-items:center}
+/* 01/12 (pedido do dono): caixinha do tamanho com texto, para desativar o que está em falta */
+.tam-sel-ativo{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.tam-pausado .tam-sel-ativo{color:var(--c-danger, #b42318)}
 #modalRoot .tam-sel-sigla{font-size:18px}
 #modalRoot .tam-sel-linha{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
 #modalRoot .tam-painel{flex:1;min-width:0}
