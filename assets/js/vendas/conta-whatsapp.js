@@ -1,6 +1,7 @@
 /* ============ MANDAR CONTA PELO WHATSAPP (25/11, WhatsApp etapa 3) ============
    Da comanda aberta (e do painel do cliente na tela WhatsApp), o caixa manda a conta pelo número da lanchonete:
-   texto com os itens e o total, o Pix copia e cola sozinho, o QR do Pix e o pedido do comprovante (tela aprovada
+   a comanda em imagem com o QR do Pix (02/12, conta-whatsapp-imagem.js; sem imagem, o texto com os itens e o QR à
+   parte), o Pix copia e cola sozinho e o pedido do comprovante (tela aprovada
    em https://claude.ai/artifact/HnigvmnkXEXP9Wf5DEAta2#artboard-FecharComanda). A comanda continua aberta, com o
    selo "Conta enviada · aguardando Pix" (sale.contaEnviada); o caixa confere o comprovante e dá baixa como hoje.
    Nunca para colaborador (o fiado dele é descontado do salário). Plano Pro e permissão whatsapp. */
@@ -30,22 +31,26 @@ async function contaWhatsappDestino(m){
   return jid ? { jid, tel:m.phone } : null;
 }
 function contaWhatsappQtd(q){ const n = Number(q)||0; return Number.isInteger(n) ? String(n) : n.toFixed(3).replace('.', ','); }
-// Itens iguais (mesmo nome e preço) numa linha só, como no cupom.
-function contaWhatsappLinhas(s){
+// Itens iguais (mesmo nome e preço) numa linha só, como no cupom. Usado no texto e na imagem.
+function contaWhatsappGrupos(items){
   const grupos = new Map();
-  (s.items||[]).filter(i=>!i.canceled).forEach(i=>{
+  (items||[]).filter(i=>!i.canceled).forEach(i=>{
     const nome = typeof itemNomeTela==='function' ? itemNomeTela(i) : (i.name||'Item');
     const k = nome + '|' + Number(i.price);
     const g = grupos.get(k) || { nome, preco:Number(i.price)||0, qtd:0 };
     g.qtd += Number(i.qty)||0; grupos.set(k, g);
   });
-  return [...grupos.values()].map(g=>`${contaWhatsappQtd(g.qtd)}× ${g.nome} — ${fmt(g.preco*g.qtd)}`);
+  return [...grupos.values()];
+}
+function contaWhatsappLinhas(s){ return contaWhatsappGrupos(s.items).map(g=>`${contaWhatsappQtd(g.qtd)}× ${g.nome} — ${fmt(g.preco*g.qtd)}`); }
+function contaWhatsappPrimeiroNome(n){
+  const p = String(n||'').trim().split(/\s+/)[0] || '';
+  return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
 }
 function contaWhatsappTotais(s){ return gcComandaTotals(s); }
 function contaWhatsappTexto(s, comPix){
   const m = contaWhatsappMembro(s), t = contaWhatsappTotais(s);
-  const primeiro = String((m && m.name) || s.customerName || '').trim().split(/\s+/)[0] || '';
-  const nome = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : '';
+  const nome = contaWhatsappPrimeiroNome((m && m.name) || s.customerName);
   const linhas = [`Olá${nome ? ', ' + nome : ''}! Segue a conta da comanda${s.orderNumber ? ' #' + s.orderNumber : ''}:`, ...contaWhatsappLinhas(s)];
   if(t.service > TOLERANCIA_CENTAVO) linhas.push(`Serviço (${serviceRatePct()}%) — ${fmt(t.service)}`);
   if(t.creditApplied > TOLERANCIA_CENTAVO) linhas.push(`Crédito — − ${fmt(t.creditApplied)}`);
@@ -82,7 +87,7 @@ function contaWhatsappQrPng(brcode){
 }
 
 // Janela comum (25/11): a conta da comanda (abrirMandarConta) e a cobrança do fiado (abrirMandarCobranca) usam a
-// mesma janela e o mesmo envio (enviar_conta). envio = { tipo, m, valorFn, textoFn(comPix), nota, botao, podeEnviar, aoEnviar(jid, valor), semPro }.
+// mesma janela e o mesmo envio (enviar_conta). envio = { tipo, m, valorFn, textoFn(comPix), dadosFn, legendaFn(comPix), nota, botao, podeEnviar, aoEnviar(jid, valor), semPro }.
 async function contaWaAbrirJanela(titulo, envio){
   if(typeof toggleComandaOrderOptions==='function') toggleComandaOrderOptions(false);
   openModal(titulo, `<div id="contaWaBox" class="conta-wa" aria-live="polite"><p class="sub">Procurando o WhatsApp do cliente…</p></div>`);
@@ -123,6 +128,8 @@ async function abrirMandarConta(saleId){
     nota:'A comanda fica aberta como "Conta enviada · aguardando Pix". Quando o comprovante chegar, confira e dê baixa como sempre.',
     valorFn:()=>{ const v = venda(); return v ? contaWhatsappTotais(v).total : 0; },
     textoFn:comPix=>{ const v = venda(); return v ? contaWhatsappTexto(v, comPix) : ''; },
+    dadosFn:()=>{ const v = venda(); return v ? contaImagemDadosComanda(v) : null; },
+    legendaFn:comPix=>{ const v = venda(); return v ? contaImagemLegendaComanda(v, comPix) : ''; },
     podeEnviar:()=>{ const v = venda(); return v && v.status==='open' ? '' : 'Esta comanda não está mais aberta.'; },
     aoEnviar:(jid, valor)=>{
       const v = venda(); if(!v) return;
@@ -136,10 +143,10 @@ async function abrirMandarConta(saleId){
 // 25/11 (pedido do dono): o fiado também manda pelo WhatsApp do Commandah, sem abrir o WhatsApp Web.
 // Texto com a hora do fechamento, o consumo de hoje e o total em aberto (a pendência inteira vai no Pix,
 // decisão do desenho de 25/11).
-function cobrancaWhatsappTexto(m, comPix){
+// semItens (02/12): legenda da imagem, que já traz os itens.
+function cobrancaWhatsappTexto(m, comPix, semItens){
   const clube = (state.settings && state.settings.clubName) || 'a lanchonete';
-  const primeiro = String(m.name||'').trim().split(/\s+/)[0] || '';
-  const nome = primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : '';
+  const nome = contaWhatsappPrimeiroNome(m.name);
   const hoje = typeof todaysSalesForMember==='function' ? todaysSalesForMember(m.id) : [];
   const fechada = hoje.filter(s=>s.status==='closed' && s.closedAt).sort((a,b)=>String(b.closedAt).localeCompare(String(a.closedAt)))[0];
   const quando = fechada ? new Date(fechada.closedAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', ' às') : '';
@@ -147,9 +154,9 @@ function cobrancaWhatsappTexto(m, comPix){
   linhas.push(quando ? `Sua comanda foi fechada no fiado em ${quando}.` : 'Você tem uma conta em aberto conosco.');
   const itens = [];
   hoje.forEach(s=>(s.items||[]).filter(i=>!i.canceled).forEach(i=>itens.push(`${contaWhatsappQtd(i.qty)}× ${typeof itemNomeTela==='function' ? itemNomeTela(i) : i.name} — ${fmt((Number(i.price)||0)*(Number(i.qty)||0))}`)));
-  if(itens.length) linhas.push('Consumo de hoje:', ...itens);
+  if(itens.length && !semItens) linhas.push('Consumo de hoje:', ...itens);
   linhas.push(`*Total em aberto: ${fmt(Math.max(0, Number(m.debt)||0))}*`);
-  if(comPix) linhas.push('Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
+  if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
   else if(String((state.settings||{}).pixKey||'').trim()) linhas.push('Chave Pix para pagamento: ' + String(state.settings.pixKey).trim());
   linhas.push('Assim que o pagamento for feito, o consumo é liberado normalmente.');
   return linhas.join('\n');
@@ -163,15 +170,22 @@ async function abrirMandarCobranca(memberId, semPro){
     nota:'Quando o comprovante chegar, confira e dê baixa no fiado como sempre. O pagamento libera o consumo.',
     valorFn:()=>Math.max(0, Number(membro().debt)||0),
     textoFn:comPix=>cobrancaWhatsappTexto(membro(), comPix),
+    dadosFn:()=>contaImagemDadosFiado(membro()),
+    legendaFn:comPix=>cobrancaWhatsappTexto(membro(), comPix, true),
     podeEnviar:()=>Number(membro().debt) > TOLERANCIA_CENTAVO ? '' : 'Este cliente não tem mais conta em aberto.',
     aoEnviar:(jid, valor)=>{ logAction('Cobrança do fiado mandada pelo WhatsApp do Commandah para ' + membro().name + ' (' + fmt(valor) + ')'); toast('Cobrança enviada pelo WhatsApp.'); }
   });
 }
 function contaWaPrevia(){
   const el = document.getElementById('contaWaPrevia'); if(!el || !contaWaAtual) return;
+  const atual = contaWaAtual;
+  let brcode = '';
+  if(atual.comPix){ try { brcode = contaWhatsappBrCode(atual.valorFn()); } catch(e){ /* o erro aparece ao mandar */ } }
+  const dados = atual.dadosFn(), img = dados ? contaImagemPng(dados, brcode) : '';
   // *texto* é negrito no WhatsApp: a prévia mostra como o cliente vê.
-  const txt = contaWaAtual.textoFn(contaWaAtual.comPix) + (contaWaAtual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '') + '\n\n' + CONTA_WA_RODAPE;
-  el.innerHTML = h(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  const corpo = img ? atual.legendaFn(!!brcode) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
+  const txt = corpo + '\n\n' + CONTA_WA_RODAPE;
+  el.innerHTML = (img ? `<img class="conta-wa-img" alt="${h('Comanda que o cliente recebe: ' + dados.titulo + ', total ' + dados.total)}" src="data:image/png;base64,${img}">` : '') + h(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
 }
 async function mandarConta(){
   if(contaWaEnviando || !contaWaAtual) return;
@@ -185,12 +199,13 @@ async function mandarConta(){
     try { brcode = contaWhatsappBrCode(valor); } catch(e){ if(err) err.textContent = e.message; return; }
     qr = contaWhatsappQrPng(brcode);
   }
+  const dados = atual.dadosFn(), imagem = dados ? contaImagemPng(dados, brcode) : '';
   contaWaEnviando = true;
   if(btn){ btn.disabled = true; btn.textContent = 'Mandando…'; }
   if(err) err.textContent = '';
   let r;
   try {
-    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto:atual.textoFn(!!brcode), brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor });
+    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto:atual.textoFn(!!brcode), brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? atual.legendaFn(!!brcode) : '' });
   } finally { contaWaEnviando = false; }
   if(!r || !r.ok){
     if(btn){ btn.disabled = false; btn.textContent = atual.botao; }
