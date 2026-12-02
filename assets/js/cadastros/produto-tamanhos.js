@@ -203,6 +203,7 @@ function toggleSizeActive(sizeId, on){
   const e = productSizesDraft.sizes[sizeId]; if(!e) return;
   e.active = !!on;
   refreshProductGradeUi();
+  renderProductSizesPane(); // 01/12: o rótulo Ativo / Em falta acompanha a caixinha
 }
 function setSizeField(field, value){
   const d = productSizesDraft, e = d&&d.sizes[d.sel]; if(!e) return;
@@ -240,7 +241,7 @@ function renderProductSizesPane(product){
     const x = d.sizes[s.id], n = parseFloat(x.price), on = s.id===d.sel;
     return `<div onclick="selectProductSize(${jsArg(s.id)})" class="tam-sel${on?' tam-sel-on':''}${x.active?'':' tam-pausado'}">
       <div class="tam-sel-topo"><b class="tam-sel-sigla">${h(s.sigla||s.nome)}</b>
-        <input type="checkbox" title="Oferecer este tamanho" ${x.active?'checked':''} onclick="event.stopPropagation()" onchange="toggleSizeActive(${jsArg(s.id)},this.checked)"></div>
+        <label class="tam-sel-ativo" title="Desmarque quando o tamanho estiver em falta: ele some da venda até marcar de novo" onclick="event.stopPropagation()"><input type="checkbox" ${x.active?'checked':''} onchange="toggleSizeActive(${jsArg(s.id)},this.checked)"> ${x.active?'Ativo':'Em falta'}</label></div>
       <div class="tam-sel-linha"><span>${h(s.nome)}</span><span data-size-price="${h(s.id)}">${Number.isFinite(n)?h(fmt(n)):'—'}</span></div></div>`;
   }).join('');
   const ch = e ? e.channels : {};

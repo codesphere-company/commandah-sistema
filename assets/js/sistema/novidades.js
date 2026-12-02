@@ -5,6 +5,42 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-01-nomes-inteiros', data:'01/12/2026', itens:[
+    { titulo:'Nomes inteiros nos cards',
+      texto:'O nome do produto e da categoria agora aparece inteiro nos cards (Ficha, Novo pedido, app do garçom e blocos de categoria): o card cresce em vez de cortar o texto.',
+      onde:'Ficha; Novo pedido; App do garçom' },
+  ] },
+  { id:'2026-12-01-tamanho-em-falta', data:'01/12/2026', itens:[
+    { titulo:'Tamanho em falta',
+      texto:'No produto com tamanhos, cada tamanho tem a caixinha Ativo / Em falta. Desmarque e salve: o tamanho some da venda (caixa, garçom, cardápio) até marcar de novo.',
+      onde:'Produtos › Editar › Tamanhos', perms:['produtos'] },
+  ] },
+  { id:'2026-12-01-ficha-local', data:'01/12/2026', itens:[
+    { titulo:'Ficha: local de entrega',
+      texto:'Abaixo do nome para chamar, a Ficha ganhou o local de entrega (opcional). Escolhido, ele sai na ficha impressa (Pra onde) e no Monitor; sem escolher, continua retirar no balcão.',
+      onde:'Ficha', perms:['caixa'] },
+  ] },
+  { id:'2026-12-01-fiado-busca-cota', data:'01/12/2026', itens:[
+    { titulo:'Conta corrente: buscar pela cota',
+      texto:'A lista do fiado ganhou a coluna Cota, e a pesquisa aceita o número da cota (só números = cota exata) ou o nome.',
+      onde:'Financeiro › Conta corrente', perms:['associados','receber-fiado'] },
+  ] },
+  { id:'2026-12-01-obs-pedido', data:'01/12/2026', itens:[
+    { titulo:'Observação do pedido sai na ficha',
+      texto:'A observação digitada no pedido ("sem cebola", "ponto da carne") agora sai impressa na ficha, aparece no Monitor da cozinha e fica no histórico da comanda. No app do garçom ela não vai mais para a anotação da comanda.',
+      onde:'App do garçom › Confirmar pedido', perms:['comandas'] },
+    { titulo:'Campo Observação do pedido no computador',
+      texto:'O Novo pedido e o Adicionar produtos da comanda ganharam o campo "Observação do pedido", com o mesmo efeito do app do garçom.',
+      onde:'Comanda › Novo pedido; Comanda › Adicionar produtos', perms:['caixa','comandas'] },
+    { titulo:'Monitor da cozinha igual à ficha',
+      texto:'O ponto da carne e as outras escolhas que a ficha imprime junto do nome agora aparecem do mesmo jeito no Monitor: "1x CHAPA DE SUINO 1kg AO PONTO".',
+      onde:'Monitor da cozinha (TV)' },
+  ] },
+  { id:'2026-12-01-fiado-saldo-zerado', data:'01/12/2026', itens:[
+    { titulo:'Conta corrente: saldo zerado escondido ao abrir',
+      texto:'A lista do fiado abre mostrando só quem tem saldo. Para ver também quem está zerado, marque "Saldo Zerado" nos filtros.',
+      onde:'Financeiro › Conta corrente', perms:['associados','receber-fiado'] },
+  ] },
   { id:'2026-12-01-garcom-revisar', data:'01/12/2026', itens:[
     { titulo:'App do garçom: Revisar depois da busca',
       texto:'Produto escolhido pela busca agora libera o botão "Revisar" na hora (antes só funcionava escolhendo pela categoria).',
