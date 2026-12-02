@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-insumos-sem-produto', data:'02/12/2026', itens:[
+    { titulo:'Insumos sem os produtos',
+      texto:'A tela Insumos e a contagem dela mostram só os insumos. O estoque dos produtos continua em Produtos › Estoque dos produtos.',
+      onde:'Insumos', perms:['insumos'] },
+    { titulo:'Como a conta foi paga',
+      texto:'Na compra sem nota já paga e na conta a pagar, informe a forma de pagamento e a conta usada. As contas já usadas aparecem como sugestão.',
+      onde:'Notas de compra e Contas a pagar', perms:['contas'] },
+  ] },
   { id:'2026-12-02-comanda-imagem', data:'02/12/2026', itens:[
     { titulo:'Comanda em imagem no WhatsApp',
       texto:'A conta e a cobrança do fiado agora vão como uma comanda em imagem, com os itens, o total e o QR do Pix. Em seguida vai o código Pix sozinho, para o cliente copiar e colar. Para sair o Pix, preencha a chave, o nome e a cidade em Configurações › Sistema › Ajustes do Cupom.',
