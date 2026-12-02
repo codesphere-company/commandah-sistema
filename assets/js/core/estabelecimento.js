@@ -138,6 +138,8 @@ function startApp(){
       if(changedOrders || changedSales){
         const cozView = document.getElementById('view-cozinha');
         if(cozView && cozView.classList.contains('active')) renderCozinha();
+        const monView = document.getElementById('view-monitor-pedidos');
+        if(monView && monView.classList.contains('active')) renderMonitorPedidos(); // 02/12: TV do cliente acompanha a cozinha
         const garcomApp = document.getElementById('garcomApp');
         if(garcomApp && garcomApp.classList.contains('show') && (!gcFlow || gcFlow.step==='home')) gcRenderHome();
         renderScoreboard();

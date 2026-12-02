@@ -174,6 +174,9 @@ async function contaImagemPng(dados, brcode){
         y += 366;
         centro('Leia o QR no app do banco', 23);
         centro('ou copie o código abaixo', 23);
+        y += 8;
+        centro('Chave Pix', 23);
+        centro(contaWhatsappChavePix(), 28, true);
         risco();
       }
       centro('NÃO É DOCUMENTO FISCAL', 24, true);
@@ -197,6 +200,6 @@ const CONTA_IMG_PIX_FRASE = 'Para pagar pelo Pix, leia o QR da imagem ou copie o
 function contaImagemLegendaComanda(s, comPix){
   const m = contaWhatsappMembro(s), nome = contaWhatsappPrimeiroNome((m && m.name) || s.customerName);
   const linhas = [`Olá${nome ? ', ' + nome : ''}! Segue a sua comanda${s.orderNumber ? ' #' + s.orderNumber : ''}.`, `*Total: ${fmt(contaWhatsappTotais(s).total)}*`];
-  if(comPix) linhas.push(CONTA_IMG_PIX_FRASE);
+  if(comPix) linhas.push(CONTA_IMG_PIX_FRASE, 'Chave Pix: ' + contaWhatsappChavePix());
   return linhas.join('\n');
 }

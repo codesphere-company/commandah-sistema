@@ -1,0 +1,351 @@
+/* ============ MONITOR DE PEDIDOS ============
+   02/12 (desenho aprovado pelo dono): TV para o cliente, ligada ao Monitor de Cozinha. Três colunas só com o nome
+   (Na fila, Em preparo, Pronto) e, embaixo, os últimos chamados. "Iniciar preparo" faz o nome saltar para Em preparo;
+   "Pronto" faz o nome explodir, ocupar a tela e cair nos últimos chamados. Fundo: Brasa, Piscina ou foto do
+   estabelecimento (settings.monitorPedidos.fundo / fundoFoto). O Painel de Senhas continua à parte. A tela é montada uma vez e só recebe as mudanças
+   (sync): refazer o HTML mataria as animações. */
+let monitorPedidos = null;      // monitor montado na tela (só com a tela aberta)
+let monitorFotoNova = null;     // foto escolhida na janela Configurar, ainda não salva
+const MONITOR_ULTIMOS = 8;
+
+function renderMonitorPedidos(){
+  const el = document.getElementById('view-monitor-pedidos');
+  if(!el.classList.contains('active')){ if(monitorPedidos){ monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; } return; }
+  const cfg = state.settings.monitorPedidos||{};
+  if(!monitorPedidos || !el.querySelector('.pn-tv')){
+    if(monitorPedidos) monitorPedidos.parar();
+    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os nomes mudam de coluna pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar</button></div></div>
+      <div class="pn-tv"><canvas class="pn-bg"></canvas><img class="pn-foto" alt=""><div class="pn-veu"></div>
+        <div class="pn-cena">
+          <section class="pn-bloco pn-fila"><h3>Na fila <b>0</b></h3><div class="pn-lista" data-l="pendente"></div></section>
+          <section class="pn-bloco pn-prep"><h3>Em preparo <b>0</b></h3><div class="pn-lista" data-l="preparo"></div></section>
+          <section class="pn-bloco pn-pron"><h3>Pronto <b>0</b></h3><div class="pn-lista" data-l="pronto"></div></section>
+          <section class="pn-bloco pn-ult"><h3>Últimos chamados</h3><div class="pn-lista" data-l="ult"></div></section>
+        </div>
+        <div class="pn-escuro"></div><div class="pn-raios"></div><div class="pn-camada"></div><div class="pn-clarao"></div><canvas class="pn-fx"></canvas>
+      </div>`;
+    monitorPedidos = criarMonitorPedidos(el.querySelector('.pn-tv'));
+  }
+  monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
+  monitorPedidos.sync(monitorPedidosLista());
+}
+// O que o monitor mostra agora: os mesmos pedidos do Monitor de Cozinha; pronto fica pelo tempo de permanência.
+function monitorPedidosLista(){
+  const cfg = state.settings.monitorPedidos||{}, corte = Date.now()-(Number(cfg.minutes)||10)*60000;
+  const quando = o=>new Date(kitchenReadyAt(o)).getTime();
+  const vivo = o=>(o.items||[]).some(i=>!i.canceled);
+  const lista = state.orders.filter(o=>vivo(o) && (o.status==='pronto' ? quando(o)>=corte
+    : (o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && !i.canceled)));
+  const chamados = state.orders.filter(o=>vivo(o) && (o.status==='pronto'||o.status==='entregue') && (o.statusHistory||[]).some(x=>x.to==='pronto') && quando(o)>=Date.now()-3*3600000)
+    .sort((a,b)=>quando(b)-quando(a)).slice(0,MONITOR_ULTIMOS);
+  const simples = o=>({ id:o.id, nome:String(o.who||'').trim()||'Cliente', st:o.status, em:o.status==='pronto'?-quando(o):new Date(o.createdAt).getTime() });
+  return { lista:lista.map(simples).sort((a,b)=>a.em-b.em), chamados:chamados.map(simples) };
+}
+
+function criarMonitorPedidos(tv){
+  const $ = s=>tv.querySelector(s), cena = $('.pn-cena'), camada = $('.pn-camada'), esc = $('.pn-escuro'), raios = $('.pn-raios');
+  const ST = ['pendente','preparo','pronto'], L = {}; [...ST,'ult'].forEach(s=>L[s] = $(`[data-l="${s}"]`));
+  const rnd = (a,b)=>a+Math.random()*(b-a), espera = ms=>new Promise(r=>setTimeout(r,ms)), lerp = (a,b,t)=>a+(b-a)*t;
+  const TV = ()=>({ w:tv.clientWidth, h:tv.clientHeight }), un = ()=>TV().w/1400;
+  const rect = e=>{ const a = tv.getBoundingClientRect(), b = e.getBoundingClientRect(); return { x:b.left-a.left, y:b.top-a.top, w:b.width, h:b.height, cx:b.left-a.left+b.width/2, cy:b.top-a.top+b.height/2 }; };
+  const fim = an=>an.finished.catch(()=>{});
+  const pedidos = new Map(); let fila = [], explodindo = false, parado = false, primeira = true, tema = '', foto = '';
+
+  /* ---------- partículas ---------- */
+  const fx = $('.pn-fx'), fc = fx.getContext('2d'); let P = [];
+  function part(o){ P.push({ x:0,y:0,vx:0,vy:0,g:0,a:.985,r:4,v:1,d:.02,c:'#fff',q:false,rot:0,vr:0,add:false, ...o }); if(P.length>1200) P.splice(0, P.length-1200); }
+  function estouro(x, y, q, o={}){
+    const u = un(), cs = o.c||['#FFF3C4','#FFD166','#FF9F1C','#FF5A1F','#A3D139'];
+    for(let i=0;i<q;i++){ const an = rnd(o.a0??0,o.a1??6.283), f = rnd(o.f0??3,o.f1??22)*u;
+      part({ x, y, vx:Math.cos(an)*f, vy:Math.sin(an)*f, g:(o.g??.28)*u, a:.972, r:rnd(o.r0??3,o.r1??9)*u, d:rnd(.008,.022), c:cs[i%cs.length], q:o.add?false:i%3===0, vr:rnd(-.3,.3), add:!!o.add }); }
+  }
+  function poeira(x, y, w){
+    const u = un();
+    for(let i=0;i<34;i++){ const l = i%2?1:-1; part({ x:x+l*rnd(0,w/2), y, vx:l*rnd(1,9)*u, vy:rnd(-3.5,-.2)*u, a:.93, r:rnd(5,14)*u, d:rnd(.03,.05), c:'rgba(241,227,207,.45)' }); }
+    estouro(x, y, 26, { a0:3.3, a1:6.1, f0:4, f1:15, r0:2, r1:5 });
+  }
+
+  /* ---------- fundo vivo (resolução limitada: TV box é fraca) ---------- */
+  const bg = $('.pn-bg'), bc = bg.getContext('2d'); let B = [];
+  function fundo(t){
+    const w = bg.width, hh = bg.height, u = w/1400;
+    const g = bc.createLinearGradient(0,0,0,hh);
+    if(tema==='piscina'){
+      g.addColorStop(0,'#0FA3D9'); g.addColorStop(1,'#063C78'); bc.fillStyle = g; bc.fillRect(0,0,w,hh);
+      bc.lineWidth = 2.4*u;
+      for(let k=0;k<11;k++){ bc.strokeStyle = `rgba(210,246,255,${.10+.05*Math.sin(t/900+k)})`; bc.beginPath();
+        for(let x=0;x<=w;x+=24*u){ const y = hh*(k/10)+Math.sin(x/(95*u)+t/1100+k*1.7)*22*u+Math.sin(x/(41*u)-t/800+k)*10*u; x?bc.lineTo(x,y):bc.moveTo(x,y); } bc.stroke(); }
+      B.forEach(b=>{ b.y -= .0022*b.s; if(b.y<-.03){ b.y = 1.03; b.x = Math.random(); }
+        const x = b.x*w+Math.sin(t/700+b.f)*14*u, y = b.y*hh, r = (4+9*b.s)*u;
+        bc.strokeStyle = 'rgba(255,255,255,.4)'; bc.lineWidth = 1.6*u; bc.beginPath(); bc.arc(x,y,r,0,7); bc.stroke(); });
+      return;
+    }
+    g.addColorStop(0,'#1A0B07'); g.addColorStop(.55,'#4A1608'); g.addColorStop(1,'#B93A08'); bc.fillStyle = g; bc.fillRect(0,0,w,hh);
+    bc.globalCompositeOperation = 'lighter';
+    for(let k=0;k<6;k++){ const x = w*(.5+.5*Math.sin(t/2600+k*1.9)), y = hh*(1.02+.05*Math.sin(t/900+k)), r = hh*(.42+.09*Math.sin(t/700+k*2)), q = bc.createRadialGradient(x,y,0,x,y,r);
+      q.addColorStop(0,'rgba(255,122,20,.42)'); q.addColorStop(1,'rgba(255,80,0,0)'); bc.fillStyle = q; bc.fillRect(0,0,w,hh); }
+    B.forEach(b=>{ b.y -= .0052*b.s; if(b.y<-.03){ b.y = 1.03; b.x = Math.random(); }
+      const x = b.x*w+Math.sin(t/600+b.f)*26*u*b.s, y = b.y*hh, r = (1.6+3*b.s)*u, al = Math.max(0,Math.min(1,b.y*1.25))*(.55+.45*Math.sin(t/130+b.f));
+      bc.fillStyle = `rgba(255,${120+90*b.s|0},50,${al*.22})`; bc.beginPath(); bc.arc(x,y,r*3.6,0,7); bc.fill();
+      bc.fillStyle = `rgba(255,${170+70*b.s|0},110,${al})`; bc.beginPath(); bc.arc(x,y,r,0,7); bc.fill(); });
+    bc.globalCompositeOperation = 'source-over';
+  }
+  let ult = 0, par = false;
+  function quadro(t){
+    if(parado) return;
+    const k = Math.min(3,(t-ult)/16.7||1); ult = t; par = !par;
+    const { w, h:alt } = TV();
+    if(w && alt){
+      if(fx.width!==w || fx.height!==alt){ fx.width = w; fx.height = alt; }
+      const bw = Math.min(960,w), bh = Math.round(bw*alt/w);
+      if(bg.width!==bw || bg.height!==bh){ bg.width = bw; bg.height = bh; }
+      if(par && !tv.classList.contains('pn-tem-foto')) fundo(t);
+      fc.clearRect(0,0,w,alt);
+      P = P.filter(p=>{
+        p.vx *= Math.pow(p.a,k); p.vy = p.vy*Math.pow(p.a,k)+p.g*k; p.x += p.vx*k; p.y += p.vy*k; p.v -= p.d*k; p.rot += p.vr*k;
+        if(p.v<=0) return false;
+        fc.globalAlpha = Math.min(1,p.v*1.4); fc.globalCompositeOperation = p.add?'lighter':'source-over'; fc.fillStyle = p.c;
+        if(p.q){ fc.save(); fc.translate(p.x,p.y); fc.rotate(p.rot); fc.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2); fc.restore(); }
+        else { fc.beginPath(); fc.arc(p.x,p.y,p.r*(.35+.65*p.v),0,7); fc.fill(); }
+        return true;
+      });
+      fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over';
+    }
+    requestAnimationFrame(quadro);
+  }
+
+  /* ---------- listas ---------- */
+  function cartao(nome){
+    const d = document.createElement('div'), s = document.createElement('span');
+    d.className = 'pn-card'; s.textContent = nome; d.append(s);
+    d.style.setProperty('--k', Math.max(.72, Math.min(1, 17/nome.length)));
+    return d;
+  }
+  // Só aparece o que cabe inteiro; nas colunas o resto vira "+ n".
+  function podar(){
+    [...ST,'ult'].forEach(s=>{
+      const box = L[s], cs = [...box.querySelectorAll('.pn-card')], cont = box.parentElement.querySelector('b');
+      box.querySelectorAll('.pn-mais,.pn-vazio').forEach(e=>e.remove()); cs.forEach(e=>{ e.hidden = false; });
+      if(cont) cont.textContent = cs.length;
+      if(!cs.length){ const v = document.createElement('div'); v.className = 'pn-vazio'; v.textContent = { pendente:'Nenhum pedido na fila', preparo:'Nada em preparo', pronto:'Nenhum pedido pronto', ult:'Ninguém chamado ainda' }[s]; box.append(v); return; }
+      const m = document.createElement('div'); m.className = 'pn-mais';
+      const passou = ()=>s==='ult' ? box.scrollWidth>box.clientWidth+1 : box.scrollHeight>box.clientHeight+1;
+      let q = 0; while(passou() && q<cs.length-1){ cs[cs.length-1-q].hidden = true; q++; if(s!=='ult'){ m.textContent = '+ '+q; box.append(m); } }
+    });
+  }
+  // Muda as listas; quem continua na tela desliza até a vaga nova.
+  function rearrumar(fn){
+    const antes = new Map([...cena.querySelectorAll('.pn-card')].map(e=>[e,rect(e)]));
+    fn(); podar();
+    if(document.hidden) return;
+    cena.querySelectorAll('.pn-card').forEach(e=>{
+      const a = antes.get(e); if(!a || !a.w || e.style.visibility==='hidden' || e.hidden) return;
+      const b = rect(e), dx = a.x-b.x, dy = a.y-b.y;
+      if(Math.abs(dx)>1 || Math.abs(dy)>1) e.animate([{ transform:`translate(${dx}px,${dy}px)` },{ transform:'none' }],{ duration:480, easing:'cubic-bezier(.2,1.25,.4,1)' });
+    });
+  }
+  function porNaLista(p, s, noTopo){ p.st = s; noTopo ? L[s].prepend(p.el) : L[s].append(p.el); p.el.classList.toggle('pn-vivo', s==='preparo'); }
+  function porChamado(p){
+    L.ult.querySelectorAll('.pn-card').forEach(e=>{ if(e.dataset.pedido===p.id) e.remove(); });
+    const c = cartao(p.nome); c.dataset.pedido = p.id; L.ult.prepend(c);
+    [...L.ult.querySelectorAll('.pn-card')].slice(MONITOR_ULTIMOS).forEach(e=>e.remove());
+    return c;
+  }
+  function fantasma(el, r, st){
+    const g = el.cloneNode(true); g.hidden = false; g.className = 'pn-card pn-c-'+st;
+    g.style.cssText = `--k:${el.style.getPropertyValue('--k')||1};left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    camada.append(g); return g;
+  }
+  function baque(lista, forca=1){ lista.parentElement.animate([{ transform:'none' },{ transform:`translateY(${1.3*forca}cqh)` },{ transform:`translateY(${-.5*forca}cqh)` },{ transform:'none' }],{ duration:380, easing:'ease-out' }); }
+  // De onde o nome sai: o lugar dele; escondido no "+ n" (ou coluna oculta), o fim da coluna; sem coluna, o centro.
+  function origem(p){
+    const alt = TV().h*.083, r = p.el.hidden || !p.el.isConnected ? null : rect(p.el);
+    if(r && r.w) return r;
+    const l = rect(L[p.st]), x = l.w ? l.x : TV().w*.35, w = l.w || TV().w*.3, y = l.w ? l.y+Math.max(0,l.h-alt) : TV().h*.45;
+    return { x, y, w, h:alt, cx:x+w/2, cy:y+alt/2 };
+  }
+
+  /* ---------- salto: agacha, pula com cambalhota, cai amassando ---------- */
+  async function saltar(p){
+    p.ocup = true;
+    const a = origem(p);
+    p.el.style.visibility = 'hidden'; rearrumar(()=>porNaLista(p,'preparo'));
+    const b = origem(p), g = fantasma(p.el, a, 'pendente'), dx = b.x-a.x, dy = b.y-a.y, K = [], u = un();
+    const pico = Math.max(TV().h*.07, Math.min(TV().h*.30, a.y+dy/2-a.h*.1)); // o ponto mais alto fica dentro da tela
+    for(let i=0;i<=60;i++){
+      const t = i/60; let x = 0, y = 0, sx = 1, sy = 1, ro = 0;
+      if(t<.2){ const e = Math.sin(t/.2*Math.PI/2); y = a.h*.22*e; sx = 1+.10*e; sy = 1-.38*e; }
+      else if(t<.76){ const v = (t-.2)/.56, f = Math.abs(1-2*v); x = dx*v; y = lerp(0,dy,v)-pico*4*v*(1-v); sx = 1-.10*f; sy = 1+.16*f; ro = 360*(v<.5 ? 2*v*v : 1-Math.pow(-2*v+2,2)/2); }
+      else { const v = (t-.76)/.24, m = Math.cos(v*Math.PI*3)*Math.exp(-v*3.6); x = dx; y = dy+a.h*.24*Math.max(0,m)-a.h*.5*Math.max(0,-m); sx = 1+.16*m; sy = 1-.46*m; ro = 360; }
+      K.push({ transform:`translate(${x}px,${y}px) rotate(${ro}deg) scale(${sx},${sy})` });
+    }
+    const an = g.animate(K,{ duration:1350, fill:'forwards' }); let vivo = true, solo = false;
+    const rastro = ()=>{
+      if(!vivo || parado) return;
+      const f = (an.currentTime||0)/1350;
+      if(f>.2 && f<.76){ const r = rect(g); for(let i=0;i<5;i++) part({ x:r.cx+rnd(-.3,.3)*a.w*.6, y:r.cy+rnd(-.4,.4)*a.h, vx:rnd(-1,1)*u, vy:rnd(-.5,2)*u, g:.05*u, r:rnd(3,8)*u, d:rnd(.02,.04), c:['#FFD166','#FF9F1C','#FFF3C4'][i%3], add:true }); }
+      if(f>.45) g.className = 'pn-card pn-c-preparo';
+      if(f>=.76 && !solo){ solo = true; poeira(b.x+b.w/2, b.y+b.h, b.w); baque(L.preparo); }
+      requestAnimationFrame(rastro);
+    };
+    rastro();
+    try { await fim(an); } finally { vivo = false; g.remove(); p.el.style.visibility = ''; p.ocup = false; }
+  }
+
+  /* ---------- explosão: carrega, estoura, o nome toma a tela e cai nos últimos chamados ---------- */
+  function montarGigante(nome){
+    const { w, h:alt } = TV(), pal = nome.split(/\s+/).slice(0,6), m = document.createElement('canvas').getContext('2d');
+    m.font = "800 100px 'Plus Jakarta Sans',system-ui,sans-serif";
+    let melhor = null;
+    for(let q=1;q<=Math.min(3,pal.length);q++){
+      (function testar(i, linhas){
+        if(linhas.length===q){
+          if(i<pal.length) return;
+          const tam = Math.min(w*.94/Math.max(...linhas.map(l=>m.measureText(l).width))*100, alt*.68/(q*.98));
+          if(!melhor || tam>melhor.tam) melhor = { tam, linhas };
+          return;
+        }
+        for(let j=i+1;j<=pal.length;j++) testar(j,[...linhas,pal.slice(i,j).join(' ')]);
+      })(0,[]);
+    }
+    const g = document.createElement('div'); g.className = 'pn-gigante'; g.style.fontSize = melhor.tam+'px';
+    melhor.linhas.forEach(l=>{ const d = document.createElement('div'); [...l].forEach(c=>{ const i = document.createElement('i'); i.textContent = c===' '?' ':c; d.append(i); }); g.append(d); });
+    camada.append(g); return g;
+  }
+  async function explodir(p){
+    p.ocup = true; p.el.classList.remove('pn-vivo');
+    const { w, h:alt } = TV(), u = un(), a = origem(p), g = fantasma(p.el, a, p.st), soltos = [g];
+    p.el.style.visibility = 'hidden';
+    let vivo = true, gira = null;
+    try {
+      const K = []; for(let i=0;i<=44;i++){ const f = (i/44)**2; K.push({ transform:`translate(${rnd(-1,1)*16*f*u}px,${rnd(-1,1)*12*f*u}px) rotate(${rnd(-1,1)*4*f}deg) scale(${1+.34*f})`, filter:`brightness(${1+.9*f})` }); }
+      const puxa = ()=>{ if(!vivo || parado) return; for(let i=0;i<5;i++){ const q = rnd(0,6.28), d = rnd(120,300)*u; part({ x:a.cx+Math.cos(q)*d, y:a.cy+Math.sin(q)*d, vx:-Math.cos(q)*d/22, vy:-Math.sin(q)*d/22, a:1, r:rnd(2,6)*u, d:.045, c:'#FFE08A', add:true }); } requestAnimationFrame(puxa); };
+      puxa(); await fim(g.animate(K,{ duration:1050, fill:'forwards' })); vivo = false; g.remove();
+      if((state.settings.monitorPedidos||{}).sound && typeof waBip==='function') waBip();
+      $('.pn-clarao').animate([{ opacity:.95 },{ opacity:0 }],{ duration:420, easing:'ease-out' });
+      for(let i=0;i<3;i++){ const o = document.createElement('div'); o.className = 'pn-onda'; o.style.left = a.cx+'px'; o.style.top = a.cy+'px'; tv.append(o); soltos.push(o);
+        fim(o.animate([{ width:0, height:0, opacity:1 },{ width:w*1.7+'px', height:w*1.7+'px', opacity:0 }],{ duration:900, delay:i*130, easing:'cubic-bezier(.1,.7,.3,1)', fill:'both' })).then(()=>o.remove()); }
+      estouro(a.cx,a.cy,190,{ f0:4, f1:34, r0:3, r1:13 }); estouro(a.cx,a.cy,90,{ f0:2, f1:17, r0:4, r1:12, add:true });
+      cena.animate(Array.from({ length:16 },(_,i)=>({ transform:`translate(${rnd(-1,1)*(16-i)*1.6*u}px,${rnd(-1,1)*(16-i)*1.6*u}px)` })).concat({ transform:'none' }),{ duration:620 });
+      esc.animate([{ opacity:0 },{ opacity:1 }],{ duration:260, fill:'forwards' }); raios.animate([{ opacity:0 },{ opacity:1 }],{ duration:600, fill:'forwards' });
+      gira = raios.animate([{ rotate:'0deg' },{ rotate:'36deg' }],{ duration:6000, iterations:Infinity });
+      const G = montarGigante(p.nome), letras = [...G.querySelectorAll('i')]; soltos.push(G);
+      letras.forEach((e,i)=>{ const r = rect(e); e.animate([{ transform:`translate(${a.cx-r.cx}px,${a.cy-r.cy}px) scale(.04) rotate(${rnd(-540,540)}deg)`, opacity:0 },{ opacity:1, offset:.2 },{ transform:'translate(0,0) scale(1.22) rotate(0deg)', offset:.66 },{ transform:'scale(.94)', offset:.84 },{ transform:'none' }],{ duration:820, delay:60+i*26, easing:'cubic-bezier(.2,.75,.3,1)', fill:'backwards' }); });
+      const selo = document.createElement('div'); selo.className = 'pn-selo'; selo.textContent = 'Pedido pronto!'; camada.append(selo); soltos.push(selo);
+      selo.animate([{ transform:'translateX(-50%) scale(4) rotate(-14deg)', opacity:0 },{ transform:'translateX(-50%) scale(.88) rotate(-3deg)', opacity:1, offset:.7 },{ transform:'translateX(-50%) scale(1) rotate(-3deg)', opacity:1 }],{ duration:430, delay:1000, easing:'ease-in', fill:'forwards' });
+      await espera(1330); estouro(w/2, alt*.88, 60, { a0:3.4, a1:6, f0:6, f1:20 });
+      letras.forEach((e,i)=>e.animate([{ transform:'none' },{ transform:'translateY(-.07em) rotate(-2deg)' },{ transform:'none' }],{ duration:760, delay:i*55, iterations:3 }));
+      for(let i=0, n=fila.length?3:7;i<n && !parado;i++){ estouro(rnd(.08,.92)*w, rnd(.08,.5)*alt, 44, { f0:2, f1:13, g:.16 }); await espera(300); } // com mais nomes esperando, mostra por menos tempo
+      selo.animate([{ opacity:1 },{ opacity:0 }],{ duration:180, fill:'forwards' });
+      const gb = rect(G); let c;
+      rearrumar(()=>{ porNaLista(p,'pronto',true); c = porChamado(p); c.style.visibility = 'hidden'; });
+      const b = rect(c), ex = b.w/(gb.w||1)*.86, ey = Math.min(ex, b.h/(gb.h||1)*.9), bx = b.cx-gb.cx, by = b.cy-gb.cy, Q = [];
+      for(let i=0;i<=40;i++){
+        const t = i/40; let x = 0, y, s, sv;
+        if(t<.28){ const e = Math.sin(t/.28*Math.PI/2); y = -alt*.07*e; s = sv = 1-.10*e; }
+        else { const k = (t-.28)/.72, e = k*k*k; x = bx*e; y = lerp(-alt*.07,by,e); s = lerp(.90,ex,Math.pow(k,.85)); sv = lerp(.90,ey,Math.pow(k,.85))*(1+.28*Math.sin(k*Math.PI)); }
+        Q.push({ transform:`translate(-50%,-50%) translate(${x}px,${y}px) scale(${s},${sv})` });
+      }
+      setTimeout(apagarPalco, 400);
+      await fim(G.animate(Q,{ duration:820, fill:'forwards' })); G.remove();
+      const f = fantasma(c, b, 'ult'); soltos.push(f);
+      poeira(b.cx, b.y+b.h, b.w*1.5); baque(L.ult,1.8); estouro(b.cx, b.y, 70, { a0:3.5, a1:5.9, f0:5, f1:22, c:['#A3D139','#E6FF9E','#FFFFFF','#FFD166'] });
+      await fim(f.animate([{ transform:'scale(1.35,.5) translateY(30%)' },{ transform:'scale(.88,1.28) translateY(-22%)', offset:.3 },{ transform:'scale(1.1,.84)', offset:.55 },{ transform:'scale(.97,1.05)', offset:.78 },{ transform:'none' }],{ duration:720, easing:'ease-out' }));
+      c.style.visibility = ''; p.el.style.visibility = '';
+      if(!p.el.hidden){ const q = rect(p.el); estouro(q.cx,q.cy,40,{ f0:2, f1:12, c:['#A3D139','#E6FF9E','#fff'] }); baque(L.pronto,.7); p.el.animate([{ transform:'scale(.2)', opacity:0 },{ transform:'scale(1.16)', opacity:1, offset:.55 },{ transform:'scale(.95)', offset:.8 },{ transform:'none' }],{ duration:520, easing:'ease-out' }); }
+    } catch(e){ console.warn('[monitor]', e); }
+    finally {
+      // Qualquer falha no meio não pode deixar a TV presa na tela escura nem um nome escondido.
+      vivo = false; if(gira) gira.cancel(); soltos.forEach(e=>e.remove()); if(p.st!=='pronto'){ apagarPalco(); rearrumar(()=>{ porNaLista(p,'pronto',true); porChamado(p); }); }
+      p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
+    }
+  }
+  function apagarPalco(){ [esc,raios].forEach(e=>e.animate([{ opacity:1 },{ opacity:0 }],{ duration:300, fill:'forwards' })); }
+  async function rodar(){
+    if(explodindo) return; explodindo = true;
+    while(fila.length && !parado){ const p = fila.shift(); p.naFila = false; if(pedidos.get(p.id)===p) await explodir(p); }
+    explodindo = false;
+    if(!parado) sync(monitorPedidosLista()); // o que mudou durante as animações
+  }
+  function sair(p){
+    pedidos.delete(p.id);
+    const tirar = ()=>{ if(p.el.isConnected) rearrumar(()=>p.el.remove()); };
+    if(document.hidden || p.el.hidden) return tirar();
+    fim(p.el.animate([{ transform:'none' },{ transform:'translateY(-130%) scale(.6)', opacity:0 }],{ duration:340, easing:'ease-in' })).then(tirar);
+  }
+
+  /* ---------- recebe os pedidos e anima só o que mudou ---------- */
+  function sync({ lista, chamados }){
+    if(primeira){
+      primeira = false;
+      lista.forEach(o=>{ const p = { id:o.id, nome:o.nome, el:cartao(o.nome) }; pedidos.set(p.id,p); porNaLista(p,o.st); });
+      [...chamados].reverse().forEach(porChamado); podar(); return;
+    }
+    const vistos = new Set(lista.map(o=>o.id));
+    [...pedidos.values()].forEach(p=>{ if(!vistos.has(p.id) && !p.ocup && !p.naFila) sair(p); });
+    lista.forEach(o=>{
+      let p = pedidos.get(o.id);
+      if(p && (p.ocup || p.naFila)) return; // em animação: o rodar() confere de novo no fim
+      if(p && p.nome!==o.nome){ const novo = cartao(o.nome); novo.classList.toggle('pn-vivo',p.st==='preparo'); p.el.replaceWith(novo); p.el = novo; p.nome = o.nome; podar(); }
+      if(!p){
+        p = { id:o.id, nome:o.nome, el:cartao(o.nome) }; pedidos.set(p.id,p);
+        rearrumar(()=>porNaLista(p, o.st==='pronto'?'preparo':o.st));
+        if(!document.hidden && o.st!=='pronto') p.el.animate([{ transform:'translateX(-60%) scale(.7) rotate(-6deg)', opacity:0 },{ transform:'translateX(4%) scale(1.04) rotate(1deg)', opacity:1, offset:.65 },{ transform:'none' }],{ duration:620, easing:'cubic-bezier(.2,.8,.3,1)' });
+      }
+      if(p.st===o.st) return;
+      if(o.st==='pronto'){ if(document.hidden) rearrumar(()=>{ porNaLista(p,'pronto',true); porChamado(p); }); else { p.naFila = true; fila.push(p); } }
+      else if(o.st==='preparo' && p.st==='pendente' && !document.hidden) saltar(p).then(()=>{ if(!parado) sync(monitorPedidosLista()); });
+      else rearrumar(()=>{ if(p.st==='pronto') L.ult.querySelectorAll('.pn-card').forEach(e=>{ if(e.dataset.pedido===p.id) e.remove(); }); porNaLista(p,o.st); }); // voltou de etapa
+    });
+    if(fila.length) rodar();
+  }
+
+  const aoMudarTamanho = new ResizeObserver(()=>podar()); aoMudarTamanho.observe(tv);
+  const relogio = setInterval(()=>{ if(!parado && currentUser) sync(monitorPedidosLista()); }, 5000); // tira o pronto que passou do tempo
+  requestAnimationFrame(quadro);
+  return {
+    sync,
+    fundo(nome, src){
+      if(nome!==tema){ tema = nome; B = Array.from({ length:nome==='piscina'?46:95 },()=>({ x:Math.random(), y:Math.random(), s:rnd(.3,1), f:rnd(0,6.28) })); }
+      const usa = nome==='foto' && /^data:image\//.test(src);
+      if(usa && src!==foto){ foto = src; $('.pn-foto').src = src; }
+      tv.classList.toggle('pn-tem-foto', usa);
+    },
+    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); }
+  };
+}
+function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
+
+/* ---------- Configurar ---------- */
+function openMonitorPedidosConfig(){
+  const c=state.settings.monitorPedidos||{}, f=c.fundo||'brasa'; monitorFotoNova=null;
+  openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
+    <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
+    <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
+    <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
+    <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
+  document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');
+}
+// A foto vai nas configurações, que todo aparelho baixa: até 1280 px e cerca de 200 KB (egress, 26/11).
+async function escolherFotoMonitor(input){
+  const msg=document.getElementById('monitorFotoMsg'), file=input.files&&input.files[0]; if(!file) return;
+  if(!file.type.startsWith('image/')||file.size>25*1024*1024){ input.value=''; msg.textContent='Escolha uma imagem de até 25 MB.'; return; }
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image(); img.src=url; await img.decode();
+    const k=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)), cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(img.naturalWidth*k)); cv.height=Math.max(1,Math.round(img.naturalHeight*k));
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    let dado=''; for(const q of [.8,.65,.5,.35]){ dado=cv.toDataURL('image/jpeg',q); if(dado.length<=270000) break; }
+    monitorFotoNova=dado; msg.textContent='Foto pronta. Toque em Salvar.';
+    const sel=document.getElementById('monitorFundo'); if(sel) sel.value='foto';
+  }catch(e){ input.value=''; msg.textContent='Não foi possível ler esta imagem. Tente outra.'; }
+  finally{ URL.revokeObjectURL(url); }
+}
+function saveMonitorPedidosConfig(){
+  if(!requirePerm('config-sistema'))return;
+  const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
+  if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,fundo,fundoFoto:foto};
+  monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
+}

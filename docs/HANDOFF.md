@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-02, madrugada** — queda do Supabase em 01/12 à noite (servidor subiu para Small), Centro de controle trocado pelo Grafana Cloud, #438 e #440–#446 publicados. Resumo no topo das Pendências.
+Última atualização: **2026-12-02, tarde** — #452 publicado, #453 (Monitor de Pedidos e chave Pix) aprovado e marcado para as 03:00 de 03/12, Grafana com uso/livre/total e GitHub. Resumo no topo das Pendências.
 
 ## O que é
 
@@ -12,7 +12,7 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 - **Front:** HTML/CSS/JS puro, sem build (`CLAUDE.md`, `docs/ARQUITETURA.md`).
 - **Endereço oficial:** **https://commandah.com.br** (e `www`), Cloudflare Workers com arquivos estáticos (projeto `commandah-sistema`, conta Cloudflare do Fabricio). O antigo `https://codesphere-company.github.io/commandah-sistema/` desvia para commandah.com.br (#354, script no `<head>` do `index.html`); o GitHub Pages fica no ar só pelos arquivos de `downloads/`, porque o agente de impressão instalado busca a atualização lá. Domínio no Registro.br (conta do dono, ~R$ 40/ano), DNS no Cloudflare.
 - **Back:** Supabase `ezfoymdesmarpunmixbs`, **plano Pro (US$ 25/mês desde 25/11), servidor Small (2 GB) desde 01/12 à noite** (era Nano 0,5 GB: sem memória, usava swap, gastou o Disk IO Budget e travou) — o grátis estourou o egress (9,5 de 5 GB) por causa das consultas periódicas dos aparelhos. RLS é a barreira de segurança; Edge Functions `nfce`, `staff-auth`, `cadastro`, `whatsapp`.
-  - **Monitoramento:** Grafana Cloud `https://merryjasmine1953.grafana.net` (grátis, região sa-east-1), painel **Commandah — Visão geral** (`/d/commandah-geral`), 14 alertas por e-mail na pasta Commandah (site, login do Supabase, memória/swap/CPU/espera de disco/conexões/disco do banco, VPS). Supabase lido pela integração hospedada (chave secreta `grafana` guardada só no Grafana); VPS pelo Grafana Alloy (`/etc/alloy/config.alloy`, Fleet Management + bloco node_exporter); testes de fora `commandah-site` e `supabase-auth` (cabeçalho `apikey` = chave pública). Não depende do banco.
+  - **Monitoramento:** Grafana Cloud `https://merryjasmine1953.grafana.net` (grátis, região sa-east-1), painel **Commandah — Visão geral** (`/d/commandah-geral`), 15 alertas por e-mail na pasta Commandah (site, login do Supabase, memória/swap/CPU/espera de disco/conexões/disco do banco, VPS). Supabase lido pela integração hospedada (chave secreta `grafana` guardada só no Grafana); VPS pelo Grafana Alloy (`/etc/alloy/config.alloy`, Fleet Management + bloco node_exporter); testes de fora `commandah-site` e `supabase-auth` (cabeçalho `apikey` = chave pública). Não depende do banco.
   - **Egress (26/11, medido):** o aparelho parado gasta pouco (~2 MB em 14 h); o peso é cada abertura do sistema, que baixa produtos (1,2 MB, 815 KB são 13 fotos antigas em base64) e configurações (761 KB, quase tudo os dois logos). Corrigido: o catálogo não é mais baixado duas vezes na abertura; cliente com conta zerada e liberação antiga não é recarregado a cada 30 s; logo novo é reduzido (máx. 640 px, WebP). **Falta:** reduzir uma vez as imagens já gravadas (logos e as 13 fotos antigas), que é escrita em produção. Medidor: `e2e/medir-trafego.js` na bancada.
 - **Tenant do clube:** `clube-olimpico-maringa-y8mt` (plano `isento`, que vale como Pro).
 - **Impressão:** agente C# (`agente-impressao/`), versão 2.4 com atualização assinada.
@@ -78,7 +78,20 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
-**02/12/2026 madrugada — ler primeiro:**
+**02/12/2026 tarde — ler primeiro:**
+- **#452 publicado ~15:15** (autorizado de dia; site `?v=20261202l`): Insumos sem os produtos, forma e conta do pagamento nas contas e notas, conta no WhatsApp com data, hora e produtos da conta anterior, Clientes não volta ao início da lista, painel do Grafana.
+- **#453, etiqueta `publicar-3h`** (`?v=20261202o`, sem migration), aprovado pelo dono ("ficou perfeito, pode colocar tudo"):
+  - **Monitor de Pedidos** (`operacao/monitor-pedidos.js`, Apps › Ferramentas, permissão do Painel de Senhas, que continua). Decisões do dono: três colunas só com o nome (Na fila, Em preparo, Pronto); a linha de baixo são os últimos chamados; o nome salta para Em preparo e, no Pronto, explode, ocupa a tela e cai na linha de baixo. Fundo Brasa, Piscina ou foto (`settings.monitorPedidos`). Spec `2026-12-02-monitor-pedidos-design.md`, bancada t129.
+  - **Chave Pix escrita** na conta do WhatsApp, junto do QR (comanda e fiado); vem de Ajustes do Cupom. Bancada t76.
+  - Conferir na manhã de 03/12: se o robô fez o merge (a regra de aprovação extra pode barrar o `GITHUB_TOKEN`), o `?v=` no ar e a execução de `publicar-cloudflare`. Se falhar, pedir autorização antes de publicar de dia.
+- **Estoque dos fiados migrados do Saipos devolvido** em 02/12 (234 comandas, 195 itens, 1.372 un; cópia `backup-estoque-saipos-20261202` em `app_data`, linhas `saipos-*` no histórico). **Não reaplicar.**
+- **Grafana:** painel com usado %, usado, livre e total; testes `github-actions` e `github-git` (githubstatus, a cada 2 min) e alerta `cmd-github-fora`. Fonte em `infra/grafana/`.
+- **GitHub Actions fora de 13h26 até a tarde** de 02/12 (incidente deles); voltou e o check rodou sem mudança nossa.
+- **Falta do dono:** preencher chave, nome e cidade do Pix em Configurações › Sistema › Ajustes do Cupom (os três estão vazios em produção: sem eles não sai QR nem chave; gravar por ele exige o "sim", o nome e a cidade) e testar um envio real; recarregar aparelhos; testar o Monitor de Pedidos na TV real e criar um colaborador só para ela (sessão única: o mesmo PIN não fica em dois aparelhos; o perfil precisa da permissão Painel de Senhas).
+- **Testes que já falham na main:** t2 (6), t26 (1), t28, t67, t125, t126.
+- **Limpar worktrees já publicados:** `limpar-centro`, `categorias-conta`, `cobranca-fiado`, `commandah-marca`, `comanda-wa` e, depois do #453, `insumos-sem-produto`.
+
+**02/12/2026 madrugada:**
 - **Queda 01/12 ~21:10–21:32:** login e dados do Supabase pararam (coincidiu com incidente do Supabase de Auth); voltou com **Restart project**. Causa de fundo: servidor Nano (450 MB) sem memória, swap crescendo, 4 GB lidos do disco em 3 min, Disk IO Budget no fim. Dono trocou para **Small (2 GB)**: swap 0, 1,4 GB livres. Roteiro se cair de novo: status.supabase.com → Restart project → Reports › Database › Disk IO Budget.
 - **#444 publicado:** `members_list()`/`member_dependents_list()` montavam o registro uma vez por coluna (`(jsonb_populate_record(...)).*`): 3,4 s → 98 ms com `cross join lateral` (migration `20261212000000`, conferido com EXCEPT ALL: 0 diferenças). Era a consulta mais pesada do banco.
 - **Publicados 02/12 ~03:00–04:45:** #440 (fiado abre sem saldo zerado), #441 (robô 03:00), #442 (observação do pedido na ficha/Monitor/histórico; Monitor mostra opções de escolha única junto do nome igual à ficha), #443 (conta corrente com coluna e busca por cota; local de entrega opcional na Ficha; tamanho Ativo/Em falta; nomes inteiros nos cards), #438 (estoque append, migration `20261211030000`), #445 (Centro de controle fora), #446 (opção "Uma pessoa pode abrir vários caixas", `settings.caixaVariosPorPessoa`, migration `20261213000000`). Site `?v=20261202d`.
