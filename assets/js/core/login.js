@@ -24,7 +24,6 @@ function renderLogin(){
   overlay.classList.remove('hide');
   document.getElementById('app').classList.remove('show');
   ligarBuscaDoLogin();
-  if(typeof controleNaEntrada==='function') controleNaEntrada(); // centro de controle, etapa 2 (28/11): botão/abertura para o operador da plataforma (sistema/controle.js)
 }
 /* Auditoria 11/11: estabelecimento novo na nuvem não ganha mais Administrador com PIN 1234.
    Sem colaborador ativo, a sessão do dono cria o Administrador aqui, já com PIN próprio de
@@ -267,7 +266,6 @@ if(typeof document.addEventListener==='function') document.addEventListener('vis
 function afterLogin(){
   iniciarSessaoUnica();
   if(currentUser) lembrarUltimoLogin(currentUser.id); // 08/11: o aparelho lembra quem entrou por último
-  if(typeof iniciarSinalDoAparelho==='function') iniciarSinalDoAparelho(); // centro de controle (27/11): sinal a cada ~60 s (core/sinal.js)
   document.getElementById('loginOverlay').classList.add('hide');
   detectLocalPrintAgent();
   if(currentUser.role==='cozinha'){
@@ -320,7 +318,6 @@ function avisosAoEntrar(){
    acesso de admin no banco. */
 document.getElementById('btnLogout').onclick = async ()=>{
   if(currentUser){ logAction('Logout realizado'); }
-  if(typeof pararSinalDoAparelho==='function') await pararSinalDoAparelho(); // centro de controle (27/11): sinal de saída
   pararSessaoUnica();
   currentUser=null;
   try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}

@@ -4,8 +4,6 @@
 const TOLERANCIA_CENTAVO = 0.009;
 function arredondaCentavos(v){ return Math.round(v*100)/100; }
 function dataHoraBR(d){ return new Date(d).toLocaleString('pt-BR'); }
-// t-controle-saude (30/11): painel dos servidores no Grafana Cloud (Centro de controle › Servidores). Vazio = sem botão.
-const CONTROLE_GRAFANA_URL = '';
 const STORE = {
   users:'cantina2:users', insumos:'cantina2:insumos', products:'cantina2:products',
   members:'cantina2:members', sales:'cantina2:sales', orders:'cantina2:orders',
