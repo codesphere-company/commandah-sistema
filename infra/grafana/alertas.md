@@ -15,3 +15,13 @@ O WhatsApp de alerta sai da própria VPS; por isso os alertas de servidor vão p
 
 Os nomes das métricas do Supabase e da Cloudflare podem variar com a versão: conferir no *Explore* antes de salvar a
 regra e ajustar aqui se mudar.
+
+## GitHub (02/12)
+
+Dois testes HTTP em *Testing & synthetics › Synthetics*, a cada 5 min, uma sonda, URL `https://www.githubstatus.com/api/v2/components.json`,
+que falham quando o corpo não casa com a expressão:
+
+- `github-actions`: `"name":"Actions","status":"operational"`
+- `github-git`: `"name":"Git Operations","status":"operational"`
+
+Alerta "GitHub Actions fora": `min by (job) (probe_success{job=~"github-actions|github-git"})` < 1 por 10 min. O painel da pasta Commandah é `painel-geral.json` (uid `commandah-geral`).
