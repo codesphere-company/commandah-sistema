@@ -152,6 +152,13 @@ function logPinFail(){
   }
   save('logs');
 }
+async function cadastroTrocadoNoLogin(){
+  let lista = null;
+  try{ const r = await storageApi.get(STORE.users); lista = r ? JSON.parse(r.value) : null; }catch(e){ lista = null; }
+  pinBuffer = '';
+  if(Array.isArray(lista) && lista.length){ state.users = lista; pinTargetUser = null; renderLogin(); toast('Este cadastro mudou. Escolha seu nome de novo.'); }
+  else { updatePinDots(); toast('Este cadastro não vale mais. Feche o Commandah, abra de novo e escolha seu nome.','erro'); }
+}
 async function attemptPinLogin(){
   const pin = pinBuffer;
   pinTrocaObrigatoria = null;
@@ -167,6 +174,10 @@ async function attemptPinLogin(){
         if(!msg && error&&error.context&&typeof error.context.json==='function'){
           try{ const body = await error.context.json(); msg = body&&body.error; }catch(e){}
         }
+        // 02/12: colaborador apagado e criado de novo: o aparelho com a lista antiga tentava o cadastro que não vale mais,
+        // por mais que o PIN fosse trocado. Relê a lista e volta para a escolha do nome.
+        const st = error&&error.context&&error.context.status;
+        if(st===403 || st===404){ await cadastroTrocadoNoLogin(); return; }
         logPinFail(); toast(msg||'PIN incorreto.'); pinBuffer=''; updatePinDots();
         return;
       }
