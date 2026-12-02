@@ -81,7 +81,8 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **02/12/2026 tarde — ler primeiro:**
 - **#455 PUBLICADO 02/12 ~18h, autorizado de dia** (3c3bbd0, site `?v=20261202s` conferido, migration `20261215000000` aplicada): Novo Pedido em duas etapas (modelo 5), busca por nome ou cota no Histórico, fiado de comanda reaberta, motivo da recusa do PIN e avisos do WhatsApp por colaborador, separar sabores sem tamanho.
 - **#456 PUBLICADO 02/12 à noite, autorizado** (307e279, site `?v=20261202v` conferido, sem migration): local de entrega com busca, consumo na Conta Corrente, caixa abre Conta do Cliente.
-- **#457 (botão Ver comanda na Conta Corrente, só consulta)** aberto, sem migration, `?v=20261202x`, NÃO publicado.
+- **#457 (Ver comanda), #458 (busca do local), #459 (garçom do caixa dá baixa no fiado; pagamento a mais vira crédito; migration 20261216000000 aplicada) e #460 (ficha de item antigo de produto sem tamanho) PUBLICADOS** em 02/12 à noite, `?v=20261202zb`.
+- 48 produtos de um tamanho só viraram preço único em produção (cópia `cantina2:backup-tamanhos-20261202`, products e insumos inteiros). Outros 26 com tipo "tamanho" e sem grade aguardam o dono.
   - Fiado perdido por reabertura LANÇADO em 02/12 com o "sim" (`<venda>-fiado-r1`, R$ 277,50, pedidos #288, #501 e #701; cópia `backup-fiado-reaberto-20261202`). Não relançar; nenhum outro caso no clube.
   - 10 colaboradores do clube sem conta de acesso (o servidor nunca criou a conta; causa provável: PIN óbvio): salvar de novo com outro PIN. Onivaldo: falta saber o login usado.
 - **#452 publicado ~15:15** (autorizado de dia; site `?v=20261202l`): Insumos sem os produtos, forma e conta do pagamento nas contas e notas, conta no WhatsApp com data, hora e produtos da conta anterior, Clientes não volta ao início da lista, painel do Grafana.
