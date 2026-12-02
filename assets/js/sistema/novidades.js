@@ -5,6 +5,23 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-novo-pedido-etapas', data:'02/12/2026', itens:[
+    { titulo:'Novo Pedido em duas etapas',
+      texto:'Primeiro os itens, com a lista na altura toda da janela; depois quem está pedindo, o local e a observação. Cada item ocupa uma linha. Para alterar um item, toque no lápis.',
+      onde:'Comandas › Novo Pedido', perms:['comandas'] },
+    { titulo:'Buscar por nome ou cota no Histórico de Pedidos',
+      texto:'Digite o nome ou a cota na busca do alto da tela. Ela procura dentro do período escolhido.',
+      onde:'Relatórios › Histórico de Pedidos', perms:['relatorios','relatorios-gerencia'] },
+    { titulo:'Colaborador novo: o motivo aparece quando o PIN é recusado',
+      texto:'Se o servidor recusar o PIN, a janela fica aberta e diz o motivo. Antes o cadastro era salvo sem acesso. Também dá para desligar os avisos do WhatsApp de um colaborador.',
+      onde:'Configurações › Colaboradores › Acesso e Permissões', perms:['usuarios'] },
+    { titulo:'Separar sabores de produto sem tamanho',
+      texto:'O botão Separar sabores agora serve também para produto sem tamanho. Escolha qual pergunta é o sabor; cada sabor vira um produto, e o valor a mais do sabor entra no preço.',
+      onde:'Produtos › Separar sabores', perms:['produtos'] },
+    { titulo:'Fiado de comanda reaberta',
+      texto:'Ao reabrir uma comanda do fiado e fechar de novo, o valor corrigido entra na Conta Corrente. Antes ficava só o lançamento estornado.',
+      onde:'Financeiro › Conta Corrente (Fiado)', perms:['contas','receber-fiado'] },
+  ] },
   { id:'2026-12-02-monitor-pedidos', data:'02/12/2026', itens:[
     { titulo:'Monitor de Pedidos para a TV do cliente',
       texto:'Três colunas com o nome (Na fila, Em preparo e Pronto) e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou em Pronto, o nome se move com animação. Dá para trocar o fundo, inclusive por uma foto.',

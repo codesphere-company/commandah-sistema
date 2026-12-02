@@ -288,17 +288,17 @@ function openNovoPedidoModal(saleId, avulsoNome){
     ? `<option value="">— Selecione —</option><option value="holder:${member.id}" ${memberBlockedByDebt(member)?'disabled':''}>Titular — ${h(member.name)}${memberBlockedByDebt(member)?' (bloqueado — deve '+fmt(member.debt)+')':''}</option>${(member.dependents||[]).map(d=>`<option value="dependent:${d.id}" ${d.canOrder===false||memberBlockedByDebt(member)?'disabled':''}>Dependente — ${h(d.name)}${d.canOrder===false?' (bloqueado)':memberBlockedByDebt(member)?' (bloqueado — cota com pendência)':''}</option>`).join('')}`
     : `<option value="guest">${h(s.customerName||'Cliente avulso')}</option>`;
   const requesterSection = member ? `
-    <div class="np-section">
+    <div class="np-section np-e2">
       <label class="np-label">Quem está pedindo *</label>
       <select id="npRequester">${requesterOptions}</select>
       <p id="npRequesterWarn" class="sub cmd-erro" style="display:none">Esta pessoa está bloqueada para consumir nesta cota.</p>
       ${memberBlockedByDebt(member)?`<button class="btn btn-sm cmd-mt6" onclick="openWhatsAppCollection(${jsArg(member.id)})">📱 &nbsp; Cobrar via WhatsApp</button>${currentUser&&(currentUser.role==='admin'||sessionIsOwner)?` <button class="btn btn-sm cmd-mt6" onclick="releaseMemberDebtBlock(${jsArg(member.id)},${jsArg(saleId)})">🔓 &nbsp; Liberar (administrador)</button>`:''}`:''}
     </div>` : `<select id="npRequester" style="display:none">${requesterOptions}</select>`;
-  // Novo Pedido em duas colunas (pedido do dono, 09/10): cardápio à esquerda com cartões
-  // legíveis e aba "Já pedidos"; à direita, sempre visíveis, quem pede, local, itens,
-  // total e Confirmar (antes ficavam abaixo do cardápio, fora da tela).
+  // Novo Pedido em duas colunas (pedido do dono, 09/10): cardápio à esquerda com cartões legíveis.
+  // 02/12 (modelo 5 do dono): à direita, duas etapas. 1 = itens, com a altura toda; 2 = quem pede, local e
+  // observação, com o Confirmar (npIrEtapa; o data-etapa do .np-layout decide o que aparece).
   openModal('Novo Pedido — '+(member?member.name+(member.code?' · Cota '+member.code:''):(s.customerName||'Cliente avulso')), `
-    <div class="np-layout">
+    <div class="np-layout" data-etapa="1">
       <section class="np-menu">
         <div class="np-search-row"><input id="npProductSearch" type="search" placeholder="Buscar produto pelo nome..." oninput="renderNpProductGrid(this.value)" autocomplete="off"><span class="sub" id="npResultCount"></span></div>
         <div class="np-cat-tabs" id="npCatTabs"></div>
@@ -306,21 +306,22 @@ function openNovoPedidoModal(saleId, avulsoNome){
         <div id="npProductGrid" class="np-product-grid np-menu-grid"></div>
       </section>
       <aside class="np-side">
+        <div class="np-etapas"><button type="button" data-e="1" onclick="npIrEtapa(1)">1 · Itens <span id="npItemCount"></span></button><button type="button" data-e="2" onclick="npIrEtapa(2)">2 · Entrega</button></div>
         ${requesterSection}
-        <div class="np-section">
+        <div class="np-section np-e2">
           <label class="np-label">Local de entrega</label><select id="npLocal">${localEntregaOptionsHtml(localEntregaObrigatorio() ? '' : s.local)}</select>
           <div class="np-origin-badge" title="Origem deste pedido">${h(origemLabel(currentUser.origem)||'Caixa')} · ${h(currentUser.name)}</div>
         </div>
-        <div class="np-section">
+        <div class="np-section np-e2">
           <label class="np-label" for="npObs">Observação do pedido</label><input id="npObs" maxlength="200" placeholder="Ex.: sem cebola, ponto da carne..." autocomplete="off">
         </div>
-        <div class="np-section np-cart">
-          <div class="np-cart-head"><label class="np-label cmd-m0">Itens do pedido</label><span class="sub" id="npItemCount"></span></div>
+        <div class="np-section np-cart np-e1">
           <div id="npCartList"></div>
         </div>
         <div class="np-side-foot">
           <div class="np-total"><span>Total</span><span class="mono" id="npCartTotal">R$ 0,00</span></div>
-          <div class="np-actions">${npAvulso ? `<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Ir para o pagamento</button>` : `<button class="btn" onclick="closeModal();openComanda(${jsArg(saleId)},true)">Cancelar</button><button class="btn btn-primary" id="npConfirmBtn">Confirmar e imprimir</button>`}${fichaModoHtml()}</div>
+          <div class="np-actions np-e1"><button class="btn" onclick="closeModal()${npAvulso ? '' : `;openComanda(${jsArg(saleId)},true)`}">Cancelar</button><button class="btn btn-primary" id="npContinuarBtn" onclick="npIrEtapa(2)">Continuar para a entrega</button></div>
+          <div class="np-actions np-e2"><button class="btn" onclick="npIrEtapa(1)"><span class="b-ic" aria-hidden="true">${ICN.chevLeft}</span> Itens</button><button class="btn btn-primary" id="npConfirmBtn">${npAvulso ? 'Ir para o pagamento' : 'Confirmar e imprimir'}</button>${fichaModoHtml()}</div>
         </div>
       </aside>
     </div>
@@ -328,6 +329,8 @@ function openNovoPedidoModal(saleId, avulsoNome){
   const modal = document.querySelector('#modalRoot .modal'); modal.classList.add('record-modal','np-modal');
   npCategory = ''; // 26/11 (opção A do dono): abre sempre nos blocos de categoria; "Já pedidos" é o primeiro bloco
   renderNpCatTabs(); renderNpProductGrid(''); renderNpCart();
+  // Cota bloqueada: abre na Entrega, onde estão o aviso e os botões de cobrar e liberar, antes de montar o pedido.
+  npMostraEtapa(member && memberBlockedByDebt(member) ? 2 : 1);
   setTimeout(()=>{ const q=document.getElementById('npProductSearch'); if(q && window.matchMedia && matchMedia('(pointer:fine)').matches) q.focus(); }, 50);
   document.getElementById('npRequester').onchange = (e)=>{
     const opt = e.target.selectedOptions[0];
@@ -339,6 +342,18 @@ function openNovoPedidoModal(saleId, avulsoNome){
     return;
   }
   document.getElementById('npConfirmBtn').onclick = ()=>confirmNovoPedidoModal(saleId);
+}
+function npMostraEtapa(n){
+  const l = document.querySelector('.np-layout'); if(!l) return;
+  l.dataset.etapa = n;
+  l.querySelectorAll('.np-etapas button').forEach(b=>{ if(Number(b.dataset.e)===n) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
+}
+function npIrEtapa(n){
+  if(n===2 && !npCart.length){ toast('Adicione ao menos um produto.'); return; }
+  npMostraEtapa(n);
+  if(n!==2) return;
+  const q = document.getElementById('npRequester'), alvo = q && q.style.display!=='none' && !q.value ? q : document.getElementById('npLocal');
+  if(alvo) alvo.focus();
 }
 // Avulso (15/11): nada vai para a cozinha nem é gravado aqui. O Pagamento (modo balcão) envia os itens
 // com a ficha e fecha a venda pelo finalizeSale (close_sale, conferido no servidor). Fechar o Pagamento
@@ -468,6 +483,7 @@ function rebuildRepeatChoice(item, product){
 }
 function npCartAdd(productId){
   cartAddProduct(npCart, productId, ()=>{
+    npMostraEtapa(1); // lançou (ou bipou) com a Entrega aberta: volta aos itens, para ver o que entrou
     renderNpCart();
     renderNpProductGrid(document.getElementById('npProductSearch')?.value||'');
     renderNpHistoryGrid();
@@ -532,13 +548,15 @@ function renderNpCart(){
   const el = document.getElementById('npCartList'); if(!el) return;
   el.innerHTML = npCart.length ? npCart.map((i,idx)=>`
     <div class="np-line">
-      <div class="np-line-top"><span class="np-line-name">${h(itemNomeTela(i))}${cartLineOptionsHtml(i,'display:block;font-weight:400;color:var(--c-text-3)')}${i.weight?'':`<button type="button" class="link-btn np-editar" onclick="npCartEdit(${idx})">Editar</button>`}</span><span class="mono np-line-sub">${fmt(i.price*i.qty)}</span></div>
-      ${i.weight?`<div class="np-line-ctrl"><span class="sub mono">${h(i.notes||'')}</span><div class="qty-ctrl"><span class="mono">${fmtKg(i.weight.kg)}</span><button onclick="npCartChangeQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div></div>`
-      :`<div class="np-line-ctrl"><span class="sub mono">${fmt(i.price)} cada</span><div class="qty-ctrl"><button onclick="npCartChangeQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.qty}</span><button onclick="npCartChangeQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div></div>`}
-      ${i.copos!=null?`<div class="np-line-ctrl"><span class="sub">Copos</span><div class="qty-ctrl"><button onclick="npCartChangeCopos(${idx},-1)" aria-label="Menos copos"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.copos||0}</span><button onclick="npCartChangeCopos(${idx},1)" aria-label="Mais copos"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div></div>`:''}
+      ${i.weight?`<div class="qty-ctrl"><button type="button" onclick="npCartChangeQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button><span class="mono">${fmtKg(i.weight.kg)}</span></div>`
+      :`<div class="qty-ctrl"><button type="button" onclick="npCartChangeQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.qty}</span><button type="button" onclick="npCartChangeQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div>`}
+      <span class="np-line-name">${h(itemNomeTela(i))}${cartLineOptionsHtml(i,'display:block;font-weight:400;color:var(--c-text-3)')}<small>${i.weight?h(i.notes||''):fmt(i.price)+' cada'}</small></span>
+      ${i.weight?'<span></span>':`<button type="button" class="np-editar" onclick="npCartEdit(${idx})" aria-label="Editar ${h(itemNomeTela(i))}" title="Editar"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span></button>`}
+      <span class="mono np-line-sub">${fmt(i.price*i.qty)}</span>
+      ${i.copos!=null?`<div class="np-line-copos"><span class="sub">Copos</span><div class="qty-ctrl"><button type="button" onclick="npCartChangeCopos(${idx},-1)" aria-label="Menos copos"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${i.copos||0}</span><button type="button" onclick="npCartChangeCopos(${idx},1)" aria-label="Mais copos"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div></div>`:''}
     </div>`).join('') + levarJuntoBox(npCart,'np') : '<p class="np-empty">Toque nos produtos à esquerda para adicionar.</p>';
   const totEl = document.getElementById('npCartTotal'); if(totEl) totEl.textContent = fmt(npCart.reduce((a,i)=>a+i.price*i.qty,0));
-  const countEl = document.getElementById('npItemCount'); if(countEl){ const n=npCart.reduce((a,i)=>a+i.qty,0); countEl.textContent = n?n+(n===1?' item':' itens'):''; }
+  const countEl = document.getElementById('npItemCount'); if(countEl){ const n=npCart.reduce((a,i)=>a+i.qty,0); countEl.textContent = n?'('+n+')':''; }
 }
 async function confirmNovoPedidoModal(saleId){
   const s = state.sales.find(x=>x.id===saleId); if(!s) return;

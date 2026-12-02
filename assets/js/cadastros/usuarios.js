@@ -47,6 +47,7 @@ function openUserModal(id){
       ${state.origens.map(o=>`<option value="${h(o.chave)}" ${(u&&u.origem===o.chave)||(!u&&o.chave==='caixa')?'selected':''}>${h(o.nome)}</option>`).join('')}
     </select><p class="sub">Define para qual impressora o pedido vai quando esse usuário confirma um "Novo Pedido" (bar e churrasqueira têm impressoras diferentes por origem). Cadastre novas origens em Configurações → Áreas do Clube → Origens de Pedido.</p></div>
     <div class="field" id="uCaixaPrinterBox" style="display:${!u||u.origem!=='app'?'block':'none'}"><label>Impressora local deste usuário (nome exato no Windows)</label><input id="uCaixaPrinter" value="${h(u?u.caixaPrinterOsName||'':'')}" placeholder="Ex: POS-80C (Caixa 1)"><p class="sub">Se este usuário fica num ponto fixo com impressora própria (caixa, totem etc.), informe o nome exato dela. Toda venda de balcão feita por este usuário imprime automaticamente aqui, além de ir pra cozinha/bar/churrasqueira normalmente.</p></div>
+    <label class="item-line"><span>Receber avisos do WhatsApp</span><input id="uAvisoWhats" type="checkbox" ${u&&u.semAvisoWhatsapp?'':'checked'}></label>
     <label class="item-line"><span>Colaborador ativo</span><input id="uActive" type="checkbox" ${!u||u.active!==false?'checked':''}></label><p class="sub">O perfil define quais módulos podem ser acessados. O PIN é usado para entrar e trocar de operador.</p></section><div class="record-actions"><button class="op-btn" onclick="closeModal()">Voltar</button><button class="op-btn primary" id="uSaveBtn">Salvar e Voltar</button></div></div>`,true);
   document.querySelector('#modalRoot .modal').classList.add('record-modal','janela-m'); // 25/11 (padrão, lote 9): largura M (720); eram 1000 px para 3 campos
   atualizarBlocoPermissoesProprias();
@@ -64,6 +65,7 @@ function openUserModal(id){
     const data = { name, username, role:document.getElementById('uRole').value, origem:document.getElementById('uOrigem').value, caixaPrinterOsName:document.getElementById('uCaixaPrinter').value.trim(), email:document.getElementById('uEmail').value.trim(), phone:document.getElementById('uPhone').value.trim(), active:document.getElementById('uActive').checked };
     if(changingPin){ data.pin = pin; data.pinLength = pin.length; }
     // Caixa por operador (13/11): caixa sempre opera; admin não usa a marcação; garçom/cozinha seguem a caixa de seleção.
+    data.semAvisoWhatsapp = !document.getElementById('uAvisoWhats').checked;
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
     const proprias = permissoesPropriasDoFormulario(data.role);
     if(proprias) data.permissions = proprias;
@@ -76,6 +78,8 @@ function openUserModal(id){
     if(u && isMigrated && data.role==='admin' && u.role!=='admin' && !changingPin && pinLengthFor(u)!==6){ toast('Para virar administrador, digite um PIN novo de 6 dígitos.'); return; }
     const id = u ? u.id : uid();
     await syncStaffAuth(id, u, data);
+    // 02/12: sem acesso criado no servidor o colaborador não entra; a janela fica aberta para corrigir o PIN (antes salvava sem login).
+    if(isCloudMode() && !isMigrated && !data.migratedAuth) return;
     // O blob app_data do tenant é legível por QUALQUER operador autenticado (a RLS isola por
     // tenant, não por papel). Então, assim que o servidor passa a validar o PIN, ele não pode
     // sobreviver aqui em texto puro — senão um caixa lê o PIN do admin e loga como admin.
@@ -136,11 +140,11 @@ async function syncStaffAuth(id, existing, data){
   const needsCreateOrReset = !isMigrated || !!data.pin;
   if(needsCreateOrReset){
     const action = isMigrated ? 'reset_pin' : 'create_operator';
-    try{
-      const { data: fnData, error } = await supabaseClient.functions.invoke('staff-auth', { body:{ action, staff_id:id, name:data.name, role:data.role, pin:data.pin, by:currentUser&&currentUser.name } });
-      if(error || !fnData || fnData.error) toast('Não foi possível criar o acesso deste colaborador agora ('+((fnData&&fnData.error)||'sem conexão')+'). O cadastro foi salvo sem o PIN: abra de novo e salve com o PIN para liberar o login.','erro');
-      else data.migratedAuth = true;
-    }catch(e){ toast('Não foi possível criar o acesso deste colaborador agora. O cadastro foi salvo sem o PIN: abra de novo e salve com o PIN para liberar o login.','erro'); }
+    // 02/12: o motivo da recusa (ex.: PIN fácil demais) vem no corpo do erro; antes aparecia sempre "sem conexão".
+    let erro = 'sem conexão';
+    try{ const r = await staffAuthCall({ action, staff_id:id, name:data.name, role:data.role, pin:data.pin, by:currentUser&&currentUser.name }); erro = r.error || ''; }catch(e){}
+    if(!erro) data.migratedAuth = true;
+    else toast(isMigrated ? 'O PIN não mudou: '+erro : 'Colaborador não salvo: '+erro,'erro');
   } else {
     data.migratedAuth = true;
   }

@@ -580,6 +580,9 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
     const idx = state.sales.findIndex(s=>s.id===sale.id);
     if(idx>-1) state.sales[idx] = savedSale; else state.sales.push(savedSale);
     markSaleServer(savedSale);
+    // 02/12: comanda reaberta: o close_sale grava com '-r<n>' no id (o da primeira vez está estornado). O extrato em memória usa o mesmo.
+    const reab = ((savedSale||{}).reopenHistory||[]).length;
+    if(reab) debtEntries.forEach(e=>{ e.id += '-r'+reab; });
   } else {
     if(mode==='comanda' && comandaId){
       const idx = state.sales.findIndex(s=>s.id===comandaId);
@@ -602,7 +605,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
       m.debtHistory = m.debtHistory||[];
       debtEntries.forEach(e=>{ if(!m.debtHistory.some(x=>x.id===e.id)) m.debtHistory.unshift(debtEntryFromRow({ ...e, at:sale.closedAt })); });
       recalcMemberDebtLocal(m);
-      if(debtEntries.some(e=>e.id===sale.id+'-fiado')) fiadoMemberForPrompt = m;
+      if(debtEntries.some(e=>e.id.startsWith(sale.id+'-fiado'))) fiadoMemberForPrompt = m;
     }
   } else {
   if(fiadoTotal>0 && memberId){
