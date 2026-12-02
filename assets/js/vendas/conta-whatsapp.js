@@ -176,12 +176,13 @@ async function abrirMandarCobranca(memberId, semPro){
     aoEnviar:(jid, valor)=>{ logAction('Cobrança do fiado mandada pelo WhatsApp do Commandah para ' + membro().name + ' (' + fmt(valor) + ')'); toast('Cobrança enviada pelo WhatsApp.'); }
   });
 }
-function contaWaPrevia(){
+async function contaWaPrevia(){
   const el = document.getElementById('contaWaPrevia'); if(!el || !contaWaAtual) return;
-  const atual = contaWaAtual;
+  const atual = contaWaAtual, comPix = atual.comPix;
   let brcode = '';
   if(atual.comPix){ try { brcode = contaWhatsappBrCode(atual.valorFn()); } catch(e){ /* o erro aparece ao mandar */ } }
-  const dados = atual.dadosFn(), img = dados ? contaImagemPng(dados, brcode) : '';
+  const dados = atual.dadosFn(), img = dados ? await contaImagemPng(dados, brcode) : '';
+  if(contaWaAtual !== atual || !el.isConnected || atual.comPix !== comPix) return; // a janela fechou ou o Pix foi desmarcado no meio
   // *texto* é negrito no WhatsApp: a prévia mostra como o cliente vê.
   const corpo = img ? atual.legendaFn(!!brcode) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
   const txt = corpo + '\n\n' + CONTA_WA_RODAPE;
@@ -199,13 +200,15 @@ async function mandarConta(){
     try { brcode = contaWhatsappBrCode(valor); } catch(e){ if(err) err.textContent = e.message; return; }
     qr = contaWhatsappQrPng(brcode);
   }
-  const dados = atual.dadosFn(), imagem = dados ? contaImagemPng(dados, brcode) : '';
   contaWaEnviando = true;
   if(btn){ btn.disabled = true; btn.textContent = 'Mandando…'; }
   if(err) err.textContent = '';
   let r;
   try {
-    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto:atual.textoFn(!!brcode), brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? atual.legendaFn(!!brcode) : '' });
+    // Textos e dados tirados junto com o valor, antes de esperar a imagem.
+    const texto = atual.textoFn(!!brcode), legenda = atual.legendaFn(!!brcode), dados = atual.dadosFn();
+    const imagem = dados ? await contaImagemPng(dados, brcode) : '';
+    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '' });
   } finally { contaWaEnviando = false; }
   if(!r || !r.ok){
     if(btn){ btn.disabled = false; btn.textContent = atual.botao; }

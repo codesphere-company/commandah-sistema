@@ -10,6 +10,7 @@ A conta ia em texto. O dono pediu que ela tivesse cara de comanda (como um compr
 
 - Ordem das mensagens: imagem da comanda (com o QR dentro e uma legenda curta), código Pix sozinho, pedido do comprovante.
 - Vale para a conta da comanda, a cobrança do fiado e o fiado automático.
+- A logo do estabelecimento (tema claro) sai ao lado do nome; sem logo, só o nome.
 - O papel diz "Não é documento fiscal". A NFC-e continua separada.
 - Serviço, crédito, conta anterior e já pago só aparecem quando existem. No fiado, os itens são das comandas fechadas hoje no fiado, e as linhas somam sempre o saldo em aberto.
 - Sem Pix configurado: imagem sem QR e sem código.

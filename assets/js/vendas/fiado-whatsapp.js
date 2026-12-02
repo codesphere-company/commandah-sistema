@@ -41,8 +41,9 @@ async function fiadoWaMandar(m, tipo){
       try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ brcode = ''; qr = ''; }
     }
     texto = cobrancaWhatsappTexto(m, !!brcode);
-    imagem = contaImagemPng(contaImagemDadosFiado(m), brcode); // 02/12: a conta vai em imagem; '' = texto
-    if(imagem) legenda = cobrancaWhatsappTexto(m, !!brcode, true);
+    legenda = cobrancaWhatsappTexto(m, !!brcode, true);
+    imagem = await contaImagemPng(contaImagemDadosFiado(m), brcode); // 02/12: a conta vai em imagem; '' = texto
+    if(!imagem) legenda = '';
     rodape = CONTA_WA_RODAPE;
   } else texto = liberacaoWhatsappTexto(m);
   const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda });

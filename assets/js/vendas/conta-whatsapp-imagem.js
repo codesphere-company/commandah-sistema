@@ -51,10 +51,22 @@ function contaImagemQrCanvas(brcode){
   new QRCode(box, { text:brcode, width:360, height:360, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
   return box.querySelector('canvas');
 }
+// Logo do estabelecimento (02/12): sempre a do tema claro, porque o papel é branco. Só a guardada no sistema
+// (data:), para o navegador deixar exportar o desenho. Sem logo ou com logo estragada, sai só o nome.
+function contaImagemLogo(){
+  const src = String((state.settings && state.settings.brandLogo) || '');
+  if(!/^data:image\//.test(src)) return Promise.resolve(null);
+  return new Promise(ok=>{
+    const img = new Image(), prazo = setTimeout(()=>ok(null), 3000);
+    img.onload = ()=>{ clearTimeout(prazo); ok(img.naturalWidth && img.naturalHeight ? img : null); };
+    img.onerror = ()=>{ clearTimeout(prazo); ok(null); };
+    img.src = src;
+  });
+}
 // PNG em base64 (sem o prefixo data:). '' = não deu; quem chama manda o texto de sempre.
-function contaImagemPng(dados, brcode){
+async function contaImagemPng(dados, brcode){
   try {
-    const qr = contaImagemQrCanvas(brcode);
+    const qr = contaImagemQrCanvas(brcode), logo = await contaImagemLogo();
     if(brcode && !qr) return '';
     const W = CONTA_IMG_LARGURA, M = 34, util = W - M*2;
     const cv = document.createElement('canvas'), cx = cv.getContext('2d');
@@ -103,9 +115,23 @@ function contaImagemPng(dados, brcode){
       if(pintar){ cx.setLineDash([8, 6]); cx.strokeStyle = '#555'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(M, y); cx.lineTo(W - M, y); cx.stroke(); cx.setLineDash([]); }
       y += 4;
     };
+    // Logo ao lado do nome, os dois centralizados juntos; o nome quebra no espaço que sobra.
+    const cabecalho = nome=>{
+      if(!logo){ centro(nome, 34, true); return; }
+      const k = Math.min(200/logo.naturalWidth, 120/logo.naturalHeight), lw = Math.round(logo.naturalWidth*k), lh = Math.round(logo.naturalHeight*k);
+      cx.font = fonte(34, true);
+      const linhas = quebra(nome, util - lw - 20), alt = linhas.length*44, bloco = Math.max(lh, alt);
+      const larg = Math.max(...linhas.map(l=>cx.measureText(l).width)), x = Math.round((W - (lw + 20 + larg))/2);
+      if(pintar){
+        cx.drawImage(logo, x, y + (bloco - lh)/2, lw, lh);
+        cx.textAlign = 'left';
+        linhas.forEach((l, i)=>cx.fillText(l, x + lw + 20, y + (bloco - alt)/2 + i*44 + 33));
+      }
+      y += bloco + 6;
+    };
     const papel = ()=>{
       y = 24;
-      centro(((state.settings && state.settings.clubName) || 'Comanda').toUpperCase(), 34, true);
+      cabecalho(((state.settings && state.settings.clubName) || 'Comanda').toUpperCase());
       centro(dados.titulo, 26);
       risco();
       dados.infos.filter(x=>x[1]).forEach(x=>info(x[0], String(x[1]), 25));
