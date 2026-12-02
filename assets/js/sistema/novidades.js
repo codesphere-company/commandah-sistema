@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-conta-chave-pix', data:'02/12/2026', itens:[
+    { titulo:'Chave Pix escrita na conta do WhatsApp',
+      texto:'Além do QR e do copia e cola, a conta da comanda aberta e a do fiado mostram a chave Pix de Ajustes do Cupom.',
+      onde:'Comanda e Fiado › Mandar pelo WhatsApp', perms:['whatsapp'] },
+  ] },
   { id:'2026-12-02-clientes-rolagem', data:'02/12/2026', itens:[
     { titulo:'Clientes não volta mais ao início da lista',
       texto:'Ao salvar um cliente ou quando a tela se atualiza sozinha, a lista fica no ponto em que você estava.',

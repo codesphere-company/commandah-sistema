@@ -91,7 +91,7 @@ function contaWhatsappTexto(s, comPix){
   if(t.debt > TOLERANCIA_CENTAVO) linhas.push(`Conta anterior em aberto — ${fmt(t.debt)}`, ...contaWhatsappAnteriorLinhas(contaWhatsappAnterior(m, t.debt, [s.id]), 1500).map(l=>'  ' + l));
   if(t.partialPaid > TOLERANCIA_CENTAVO) linhas.push(`Já pago — − ${fmt(t.partialPaid)}`);
   linhas.push(`*Total: ${fmt(t.total)}*`);
-  if(comPix) linhas.push('Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
+  if(comPix) linhas.push('Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.', 'Chave Pix: ' + contaWhatsappChavePix());
   return linhas.join('\n');
 }
 // Pix configurado? Devolve o motivo em português quando falta algo.
@@ -102,6 +102,8 @@ function contaWhatsappPixFalta(valor){
   if(!(valor > TOLERANCIA_CENTAVO)) return 'Sem valor a pagar nesta comanda.';
   return '';
 }
+// 02/12: a chave vai escrita, além do QR (a mesma de Ajustes do Cupom, no formato usado no QR).
+function contaWhatsappChavePix(){ return pixNormalizarChave((state.settings||{}).pixKey); }
 function contaWhatsappBrCode(valor){
   const st = state.settings || {};
   return pixBrCode({ chave:st.pixKey, nome:st.pixNome, cidade:st.pixCidade, valor });
@@ -193,7 +195,7 @@ function cobrancaWhatsappTexto(m, comPix, semItens){
     if(ant.length) linhas.push('Conta anterior:', ...ant);
   }
   linhas.push(`*Total em aberto: ${fmt(Math.max(0, Number(m.debt)||0))}*`);
-  if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.');
+  if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.', 'Chave Pix: ' + contaWhatsappChavePix());
   else if(String((state.settings||{}).pixKey||'').trim()) linhas.push('Chave Pix para pagamento: ' + String(state.settings.pixKey).trim());
   linhas.push('Assim que o pagamento for feito, o consumo é liberado normalmente.');
   return linhas.join('\n');
