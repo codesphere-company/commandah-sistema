@@ -13,6 +13,16 @@ const NOVIDADES = [
       texto:'O pedido feito pelo celular do cliente vai para a cozinha e para as impressoras pela mesma regra do app do garçom: ficha por estação, quantidade de copos, observação do pedido e "levar junto".',
       onde:'Cardápio do QR', perms:['caixa'] },
   ] },
+  { id:'2026-12-03-escritorio-notas-situacao', data:'03/12/2026', itens:[
+    { titulo:'Escritório de contabilidade: notas separadas por situação',
+      texto:'A aba "Notas fiscais" agora separa Autorizadas, Canceladas e Rejeitadas, com a quantidade de cada uma. Abre nas autorizadas (as notas válidas, transmitidas e aceitas pela SEFAZ), com a chave de acesso e o protocolo. As rejeitadas mostram o motivo. O botão "Baixar XML (.zip)" continua igual.',
+      onde:'commandah.com.br/?escritorio › Notas fiscais' },
+  ] },
+  { id:'2026-12-03-cupom-lista', data:'03/12/2026', itens:[
+    { titulo:'Produtos do cupom alinhados',
+      texto:'Na edição do cupom, a lista de categorias e produtos com desconto ficou alinhada: caixinha à esquerda, nome ao lado e categoria à direita.',
+      onde:'Marketing › Cupons', perms:['cupons'] },
+  ] },
   { id:'2026-12-02-monitor-fecha', data:'02/12/2026', itens:[
     { titulo:'Monitor de Pedidos fecha junto com a cozinha',
       texto:'Fora do Horário da Cozinha e sem pedido em preparo, a TV mostra só o logo e quando a cozinha abre de novo.',
