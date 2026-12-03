@@ -416,6 +416,11 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 
 /* 01/12: cupom com produtos */
 .cp-produtos .cp-linha{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--c-border)}
+/* 03/12 (pedido do dono): dentro de .field a caixinha herdava width:100%, padding e borda dos campos e empurrava o nome
+   para a direita, cada linha num lugar. Caixinha no tamanho dela, alinhada à esquerda; nome e categoria logo depois. */
+.cp-produtos .cp-linha{margin:0;font-weight:400;color:var(--c-text);text-align:left;cursor:pointer}
+.field .cp-produtos .cp-linha input[type=checkbox]{flex:none;width:16px;height:16px;min-height:0;margin:0;padding:0;border-radius:3px}
+.cp-produtos .cp-linha .sub{margin-left:auto;text-align:right}
 /* 01/12: desconto manual na cobrança */
 .pag-desc-linha{display:flex;gap:6px}
 .pag-desc-linha input{flex:1;min-width:0}
