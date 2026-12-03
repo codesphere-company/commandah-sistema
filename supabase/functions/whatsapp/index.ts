@@ -208,11 +208,38 @@ async function situacoesMensagens(tenantId: string, data: unknown) {
   }
 }
 
+// 03/12/2026: o WhatsApp registra muitos celulares do Brasil SEM o 9 (55 + DDD + 8 dígitos). O jid montado do
+// telefone do cadastro (com o 9) não bate e a Evolution recusa o envio: falhavam o código do cardápio e a liberação
+// do fiado de quem nunca tinha conversado com a casa. Antes de mandar para um jid de 13 dígitos, pergunta à
+// Evolution o jid registrado. null = o número não tem WhatsApp; resposta estranha = tenta o jid como veio.
+// Evolution fora do ar (timeout/rede) LANÇA: quem chama devolve FORA_DO_AR sem esperar o envio também (t72).
+async function jidRegistrado(tenantId: string, jid: string): Promise<string | null> {
+  const m = /^(55\d{11})@s\.whatsapp\.net$/.exec(jid);
+  if (!m) return jid;
+  const r = await evolution("POST", `/chat/whatsappNumbers/${encodeURIComponent(tenantId)}`, { numbers: [m[1]] });
+  const x = (Array.isArray(r.body) ? r.body[0] : null) as Item | null;
+  if (r.ok && x && x.exists === true && typeof x.jid === "string" && individual(x.jid)) return x.jid;
+  if (r.ok && x && x.exists === false) return null;
+  return jid;
+}
+async function jidParaEnviar(tenantId: string, jid: string): Promise<{ jid?: string; resposta?: Response }> {
+  let registrado: string | null;
+  try { registrado = await jidRegistrado(tenantId, jid); } catch (e) {
+    console.error("[whatsapp] jidRegistrado:", e);
+    return { resposta: json({ ok: false, erro: FORA_DO_AR }, 503) };
+  }
+  return registrado ? { jid: registrado } : { resposta: json({ ok: false, erro: SEM_WHATSAPP }, 400) };
+}
+const SEM_WHATSAPP = "Este celular não tem WhatsApp. Confira o número no cadastro do cliente.";
+
 async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown; texto?: unknown }) {
-  const jid = typeof body.jid === "string" ? body.jid : "";
+  let jid = typeof body.jid === "string" ? body.jid : "";
   const txt = typeof body.texto === "string" ? body.texto.trim() : "";
   if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
   if (!txt || txt.length > 4096) return json({ ok: false, erro: "Escreva a mensagem (até 4096 caracteres)." }, 400);
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  jid = destino.jid;
   let r;
   try {
     r = await evolution("POST", `/message/sendText/${encodeURIComponent(tenantId)}`, { number: jid, text: txt });
@@ -225,7 +252,7 @@ async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown
   const quando = new Date().toISOString();
   const telefone = jid.endsWith("@lid") ? null : telefoneDe(jid);
   await registrar(tenantId, { jid, telefone, nome: null, evoId, direcao: "saida", tipo: "texto", texto: txt, arquivo: null, mime: null, enviadaPor: nome, quando });
-  return json({ ok: true, mensagem: { evo_id: evoId, criada_em: quando } });
+  return json({ ok: true, jid, mensagem: { evo_id: evoId, criada_em: quando } });
 }
 
 // ---------- Etapa 3: mandar a conta ----------
@@ -244,7 +271,7 @@ const brl = (v: number) => "R$ " + v.toFixed(2).replace(".", ",");
 // Manda, em ordem: o texto da conta, o Pix copia e cola sozinho (fácil de copiar), o QR e o rodapé. Para no
 // primeiro envio que falhar (503 com quantas foram), para o cliente não receber metade fora de ordem.
 async function enviarConta(tenantId: string, nome: string, body: Record<string, unknown>) {
-  const jid = typeof body.jid === "string" ? body.jid : "";
+  let jid = typeof body.jid === "string" ? body.jid : "";
   const texto = typeof body.texto === "string" ? body.texto.trim() : "";
   const rodape = typeof body.rodape === "string" ? body.rodape.trim() : "";
   const brcode = typeof body.brcode === "string" ? body.brcode.trim() : "";
@@ -258,6 +285,9 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   if (qr && (qr.length > 200000 || !/^[A-Za-z0-9+/=]+$/.test(qr))) return json({ ok: false, erro: "QR do Pix inválido." }, 400);
   if (imagem && (imagem.length > 2000000 || !imagem.startsWith("iVBORw0KGgo") || !/^[A-Za-z0-9+/=]+$/.test(imagem))) return json({ ok: false, erro: "Imagem da comanda inválida." }, 400);
   if (legendaImagem.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  jid = destino.jid;
   const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [imagem ? { tipo: "imagem", conteudo: imagem } : { tipo: "texto", conteudo: texto }];
   if (brcode) passos.push({ tipo: "texto", conteudo: brcode });
   if (qr && !imagem) passos.push({ tipo: "imagem", conteudo: qr });
@@ -284,7 +314,7 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
     });
     enviadas++;
   }
-  return json({ ok: true, enviadas });
+  return json({ ok: true, jid, enviadas });
 }
 
 async function midia(tenantId: string, body: { evo_id?: unknown }) {

@@ -257,8 +257,9 @@ async function mandarConta(){
   }
   // Revisão final: a conversa criada pelo envio fica ligada ao cliente (a ligação automática não liga quando
   // dois cadastros têm o mesmo telefone), para o painel e o filtro "Conta enviada" acharem.
-  if(atual.m) supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:atual.jid, p_member_id:atual.m.id }).then(()=>{}, ()=>{});
-  atual.aoEnviar(atual.jid, valor);
+  const jidEnviado = r.jid || atual.jid; // 03/12: a função devolve o jid registrado no WhatsApp (celular sem o 9)
+  if(atual.m) supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:jidEnviado, p_member_id:atual.m.id }).then(()=>{}, ()=>{});
+  atual.aoEnviar(jidEnviado, valor);
   contaWaAtual = null;
   closeModal();
   renderAll();
