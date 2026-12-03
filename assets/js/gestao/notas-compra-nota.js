@@ -269,7 +269,7 @@ function notaCompraHtml(){
   return `<div class="hub-trilha">${voltar}<h2>${h(ncDocumento(n))}</h2></div>
     <div class="hub-corpo ncn" data-nota="${h(n.chave)}">
       <div class="ncn-cab"><div><b class="ncn-forn">${h(forn)}</b><span class="sub">${n.emitente_cnpj?'CNPJ '+h(n.emitente_cnpj)+' · ':''}Emissão ${h(ncData(n.emissao))} · Valor <b class="mono">${n.valor==null?'—':fmt(n.valor)}</b></span></div><div class="ncn-etapas">${pills}</div></div>
-      ${aviso?`<p class="ncn-aviso">${h(aviso)}</p>`:''}${n.aviso?`<p class="ncn-aviso">${h(n.aviso)}</p>`:''}
+      ${aviso?`<p class="ncn-aviso">${h(aviso)}</p>`:''}${n.fora && isAdminUser() ? `<div class="ncn-acoes">${bt('ncnTratarSistema','Tratar no sistema',`notaCompraTratarNoSistema(${J})`)}<p class="sub">Traz só esta nota para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.</p></div>` : ''}${n.aviso?`<p class="ncn-aviso">${h(n.aviso)}</p>`:''}
       <section><h3>Itens</h3><div class="ncn-itens">${itens.map(it=>ncnItemHtml(n, it, acao && podeIns && !n.estoque_em)).join('') || '<p class="hub-vazio">Sem itens.</p>'}</div></section>
       ${semNota}${acao && podeContas ? ncnPagamentoHtml(n) : ''}${acoes}${escritorio}${desfazer}</div>`;
 }
@@ -458,6 +458,20 @@ const notaCompraEscritorio = singleFlight('notaCompra', async function(chave, ob
   logAction('Nota de compra: escritório conferiu ('+chave.slice(-8)+')');
   await notasCompraRecarregar();
   toast('Conferência do escritório registrada.');
+});
+// 03/12 (pedido do dono): nota emitida antes da data de início ("tratada fora") volta para o sistema, só ela.
+// O banco guarda a marca (tratar_no_sistema): mudar a data ou a busca completar o XML não a devolvem para "fora".
+const notaCompraTratarNoSistema = singleFlight('notaCompra', async function(chave){
+  const n = ncnNota(chave);
+  if(!n || !n.fora){ toast('Esta nota já está no sistema.'); return; }
+  if(!isAdminUser()){ toast('Só o administrador traz uma nota tratada fora para o sistema.'); return; }
+  if(!await confirmarAcao('Tratar esta nota no sistema?', { message:'Ela passa a ficar pendente: conferir, dar entrada no estoque e lançar as contas. Se a mercadoria já foi usada, não dê entrada no estoque.', confirmLabel:'Tratar no sistema' })) return;
+  const r = await ncnRpc('notas_entrada_tratar_no_sistema', { p_chave:chave, p_por:(currentUser && currentUser.name) || '' });
+  if(r.error){ toast(/sem permissao/i.test(r.error.message||'') ? 'Só o administrador traz uma nota tratada fora para o sistema.' : 'Não foi possível agora. Confira a conexão e tente de novo.', 'error'); return; }
+  logAction('Nota de compra trazida para o sistema ('+chave.slice(-8)+')');
+  await notasCompraRecarregar();
+  if(notaCompraAberta && notaCompraAberta.chave===chave) await abrirNotaCompra(chave);
+  toast('Nota no sistema: agora ela está pendente.');
 });
 const notaCompraDesfazer = singleFlight('notaCompra', async function(chave){
   const n = ncnNota(chave);
