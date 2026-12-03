@@ -122,10 +122,12 @@ function openPaymentModal(mode, comandaId){
   const modal=document.querySelector('#modalRoot .modal'); modal.classList.add('record-modal','pay-modal','janela-g'); // 25/11 (padrão, lote 11): largura G (960) da escala do lote 9, no lugar do style.width
   const selMember = document.getElementById('paySelMember');
   let discountKind = '', discountBy = '', discountPct = null; // 01/12: desconto manual (R$ ou %) ou cupom
-  let staffDiscount = 0, finalTotal = subtotal, discount = 0, selectedMethodKey = 'A', creditApplied = 0, changeDecision = 'troco', appliedCouponCode = '', serviceAmount = 0, debtIncluded = 0;
+  let staffDiscount = 0, finalTotal = subtotal, discount = 0, selectedMethodKey = '', creditApplied = 0, changeDecision = 'troco', appliedCouponCode = '', serviceAmount = 0, debtIncluded = 0;
   tempPayments = [];
   if(preselected) selMember.value = preselected;
-  function currentMethod(){ return methods.find(m=>m.key===selectedMethodKey)||methods[0]||{key:'',method:'',label:'',icon:''}; }
+  // 03/12 (pedido do dono): nenhuma forma vem marcada; sem escolher, não lança pagamento (não cai mais no Dinheiro).
+  function currentMethod(){ return methods.find(m=>m.key===selectedMethodKey)||{key:'',method:'',label:'',icon:''}; }
+  function desmarcarForma(){ selectedMethodKey = ''; limparMaquininha(); document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active')); }
   function recomputeTotals(){
     const member = selMember.value ? state.members.find(m=>m.id===selMember.value) : null;
     // Crédito do sócio é abatido sozinho (decisão do dono, 18/10). A conta é a mesma do garçom
@@ -255,6 +257,7 @@ function openPaymentModal(mode, comandaId){
   function addCurrentPayment(){
     if(semFormas){ toast(avisoSemFormas); return false; }
     const method = currentMethod().method; const amount = parseFloat(document.getElementById('payPartAmount').value);
+    if(!method){ toast('Escolha a forma de pagamento.'); return false; }
     const member = selMember.value ? state.members.find(m=>m.id===selMember.value) : null;
     if(!amount || amount<=0){ toast('Informe o valor desta forma de pagamento.'); return false; }
     if(method==='fiado' && (!member || memberBlockedByDebt(member))){ toast(!member?'Selecione um associado para usar fiado.':'Associado com pendência não pode usar fiado.'); return false; }
@@ -264,16 +267,16 @@ function openPaymentModal(mode, comandaId){
       const r = maqEscolha && retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas);
       if(!r){ toast('Escolha a maquininha.'); return false; }
       tempPayments.push({ method, amount, maquininhaId:r.maquininhaId, maquininhaNome:r.maquininhaNome, parcelas:r.parcelas });
-      limparMaquininha(); renderPaymentParts(); return true;
+      desmarcarForma(); renderPaymentParts(); return true;
     }
-    tempPayments.push({method,amount}); renderPaymentParts(); return true;
+    tempPayments.push({method,amount}); desmarcarForma(); renderPaymentParts(); return true; // a próxima parte também precisa escolher a forma
   }
   // D4, 08/11 (pedido do dono): na comanda do colaborador o restante inteiro vai para a conta dele no Confirmar;
   // "+ Adicionar" e "Rachar a conta" ficam escondidos e travados (não mudavam nada e confundiam).
   document.getElementById('addPaymentBtn').onclick = ()=>{ if(contaColaborador) return; addCurrentPayment(); };
   document.getElementById('payPartAmount').addEventListener('input', mostrarTroco);
   document.getElementById('payPartAmount').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addPaymentBtn').click(); } });
-  if(methods.length) selectPayMethod(methods[0].key);
+  if(contaColaborador && methods.length) selectPayMethod(methods[0].key); // colaborador: a única forma é a conta dele (D3)
   recomputeTotals();
   document.getElementById('applyCouponBtn').onclick = ()=>{
     const code = document.getElementById('payCoupon').value.trim().toUpperCase();
