@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-escala-visual', data:'03/12/2026', itens:[
+    { titulo:'Letras e cantos no mesmo padrão em todas as telas',
+      texto:'Textos que estavam com 15 px passaram para 16 px (tabelas para 14 px), e os cantos arredondados seguem os mesmos três tamanhos em todo o sistema. Selos e barras de progresso ficaram bem redondos.',
+      onde:'Sistema inteiro' },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
