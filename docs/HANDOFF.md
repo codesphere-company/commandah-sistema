@@ -80,7 +80,40 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 - **Telas:** Configurações › Integrações › **Recebimentos** (`sistema/recebimentos.js`, só admin) e Financeiro › **Cobranças** com a aba Conferir (`gestao/cobrancas.js`, só aparece com recebimento cadastrado). `recebimentosAtivo(uso)` é a porta para as etapas 3 (fiado por link) e 4 (caixa/garçom).
 - **Publicação (só com "sim" do dono, às 03:00):** 1) migrations 20261217000000, 010000, 020000 + `migration repair`; 2) `openssl rand -hex 32` → `npx supabase secrets set COBRANCA_SEGREDO=<segredo> --project-ref ezfoymdesmarpunmixbs` e `select vault.create_secret('<segredo>','cobranca_segredo','Segredo do cron da função cobranca');` (o mesmo valor nos dois); 3) `npx supabase functions deploy cobranca --project-ref ezfoymdesmarpunmixbs --use-api --no-verify-jwt --yes`; 4) merge. Sem fornecedor real, a tela Recebimentos mostra "Nenhum fornecedor disponível ainda".
 - **Bancada:** `db/t-recebimentos.js` (32), `fn/t-cobranca.test.mts` (38), `e2e/t152-recebimentos-config.js` (22), `e2e/t153-cobrancas.js` (16). O `fakesupa.js` roda a função `cobranca` de verdade e agora passa lista JS como `text[]` nas RPCs (igual ao PostgREST). Banco da bancada: `BENCH_PG_LOG=db/pg-rec.log` (o `db/pg.log` pode estar preso por outra sessão).
-- **Próximas etapas:** 2 (aviso ao admin no WhatsApp só para Conferir e devoluções), 3 (fiado por link, 3 dias, só Pix, visitante com nome e celular obrigatórios), 4 (caixa e garçom), 5 (primeiro fornecedor real; candidatos: ConnectTEF, PayGo, Pix do Itaú). TEF local pelo agente do PC: **não** (decisão do dono 03/12).
+- **Etapa 2 — fiado por link (03/12, PR com base na etapa 1; plano `docs/superpowers/plans/2026-12-03-recebimentos-etapa2.md`):** com um recebimento de Pix ativo, a Conta Corrente ganha **Cobrar por Pix** (link de 3 dias com o saldo lido no servidor; cobrar de novo cancela o anterior; anterior já paga recusa) e **Cobrar todos** (lista e total, confirma, gera um por um; colaboradores fora), com selo "Link enviado · vence dd/mm" / "Conferindo" (`gestao/cobranca-fiado.js`). O cliente paga em **`pagar.html`** (`publico/pagar.js`, CSP própria, só Pix, atualiza a cada 5 s). Pago → gatilho `cobrancas_fiado_baixa` lança o pagamento no fiado (`member_debt_entries` id `cob:<id>`, idempotente) e o cliente desbloqueia; devolvida estorna. Pago por fora com link aberto → o cron cancela o link. Mensagens (cliente "Recebemos…"; administrador só Conferir e devoluções, telefone em Recebimentos › Avisos) vão para `cobranca_mensagens` e saem pela função `whatsapp` (ação `mensagens_cobranca`, cron `cobranca-mensagens`, instância do próprio estabelecimento, plano Pro; 3 tentativas). Migration 20261218000000.
+- **Publicação da etapa 2 (só com "sim" do dono, às 03:00, depois da etapa 1):** 1) migration 20261218000000 + `migration repair`; 2) `COBRANCA_SEGREDO` (o mesmo da etapa 1) **também vale para a função `whatsapp`** — os secrets são do projeto, então basta já existir; conferir com `npx supabase secrets list`; 3) `npx supabase functions deploy cobranca --project-ref ezfoymdesmarpunmixbs --use-api --no-verify-jwt --yes` e o mesmo para `whatsapp`; 4) merge (publica `pagar.html`); 5) NOVIDADES.
+- **Bancada da etapa 2:** `db/t-recebimentos-fiado.js` (19), `fn/t-cobranca-fiado.test.mts` (13), `e2e/t154-cobrar-fiado.js` (17), `e2e/t155-pagar.js` (10), `e2e/t156-whatsapp-cobranca.js` (12). t103 (`alertas_enviar`) falha desde a remoção do Centro de controle (tabela `controle_avisos` apagada). t100 27/29 (as 2 falhas já existem na main).
+- **Revisão final da etapa 2 (sonnet), corrigido com teste:**
+  - C1: pago no caixa e também pelo Pix → Conferir `pago_por_fora`, sem baixa dupla, com aviso ao admin. Fica no gatilho BEFORE `cobrancas_fiado_conferir`.
+  - I6: cliente inexistente → Conferir `sem_cliente`.
+  - I4: o `cobrar` genérico recusa origem fiado; só o `cobrarFiado` cria, com o saldo do servidor.
+  - I2: limite da página pública subiu para 600/min por IP. O IP vem de `cf-connecting-ip`, depois `x-real-ip`, depois o último valor do `x-forwarded-for`.
+  - I3: mensagens esperam 1, 5 e 30 min entre tentativas, até 10 tentativas ou 24 h. Sem Pro, a tentativa não conta.
+- **Decisões da etapa 2 (com o custo se estiver errado):**
+  - Encerrada à mão como paga lança no fiado (o admin conferiu). Custo: baixa sem confirmação do fornecedor.
+  - Link aberto e vencido aparece como "venceu", sem QR.
+  - A chave do link é `fiado:<membro>:<uuid>`; cada Cobrar é um pedido novo e cancela o anterior. Custo: duplo clique de outra aba cancela e recria.
+  - Anterior "desconhecida" impede um link novo (409; o admin encerra antes).
+  - Limite por IP e intervalo de consulta ficam na memória da função. Custo: várias instâncias somam o limite.
+  - "Cobrar por Pix" pede "Gerar link" antes de criar. Custo: um clique a mais.
+  - "Cobrar todos" deixa os colaboradores de fora.
+  - Quando o link sai da lista de abertos, a tela relê o cliente na hora (`MembersStore.refreshOne`). Custo: até 20 leituras extras por rodada.
+  - "Conferindo" = cobrança desconhecida; link vencido fica sem selo.
+  - Textos da página:
+    - cancelada ou recusada: "Este link não vale mais. Peça um novo…";
+    - devolvida: "Este pagamento foi devolvido.";
+    - desconhecida: "Estamos confirmando o pagamento".
+  - Em 429 a página mantém a tela e segue consultando.
+  - **Fica para a etapa 5 (I5):** encerrar como paga não cancela o QR no fornecedor. A página esconde o QR, mas quem copiou o código antes ainda pode pagar. Custo: pagamento em dobro sem aviso até o extrato.
+- **Pontos menores adiados (etapa 2):**
+  - Mensagens podem sair duplicadas se duas execuções do cron se sobrepõem; falta reservar a linha.
+  - `sw.js` não exclui `pagar.html`: num aparelho com o app instalado e rede lenta, abre o app em vez da página.
+  - Qualquer staff lê `token_publico` e `exibir` das cobranças.
+  - "Pago por fora" usa o relógio do aparelho (`at`), e qualquer pagamento posterior cancela o link.
+  - Telefone de 10 dígitos (sem o 9) é recusado pela Evolution.
+  - "Estamos confirmando" depende do cron (até 1 min).
+  - `cobrarFiado` no servidor não recusa colaborador; só a tela recusa.
+- **Próximas etapas:** 3 (caixa e garçom: Pix na tela, link de cartão e maquininha), 4 (cardápio: visitante com nome e celular obrigatórios, CPF opcional), 5 (primeiro fornecedor real; candidatos: ConnectTEF, PayGo, Pix do Itaú). TEF local pelo agente do PC: **não** (decisão do dono 03/12).
 
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 

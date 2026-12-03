@@ -8,7 +8,7 @@
    - Lê pelo RLS (pagamento_conectores, pagamento_usos, pagamento_terminais); grava só pela função.
    - Sem nenhum recebimento cadastrado, nenhuma outra tela muda (recebimentosAtivo devolve null). */
 let recebimentosSecao = '';  // '' = lista; 'novo'; ou o id do conector em edição
-const recebimentosEstado = { carregado:false, carregando:false, erro:'', conectores:[], usos:{}, terminais:[], fornecedores:null, msg:'', msgOk:true };
+const recebimentosEstado = { carregado:false, carregando:false, erro:'', conectores:[], usos:{}, terminais:[], fornecedores:null, msg:'', msgOk:true, avisoFone:'' };
 const REC_CAPACIDADES = { pix:'Pix com QR', link_cartao:'Link de cartão', maquininha:'Maquininha' };
 const REC_FORA_DO_AR = 'Não foi possível falar com o servidor. Tente de novo.';
 
@@ -48,16 +48,18 @@ async function recebimentosCarregar(){
   if(!(typeof isCloudMode==='function' && isCloudMode() && supabaseClient)) return;
   recebimentosEstado.carregando = true; recebimentosEstado.erro = '';
   try{
-    const [k, u, t] = await Promise.all([
+    const [k, u, t, cfg] = await Promise.all([
       supabaseClient.from('pagamento_conectores').select('id,fornecedor,apelido,capacidades,ambiente,situacao,dados_publicos,segredos_em,criado_em').order('criado_em'),
       supabaseClient.from('pagamento_usos').select('uso,conector_id'),
       supabaseClient.from('pagamento_terminais').select('id,maquininha_id,conector_id,codigo'),
+      supabaseClient.from('pagamento_config').select('aviso_fone').maybeSingle(), // t-rec2: WhatsApp do administrador
     ]);
     const erro = k.error || u.error || t.error;
     if(erro) throw new Error(erro.message||'erro');
     recebimentosEstado.conectores = k.data||[];
     recebimentosEstado.usos = {}; (u.data||[]).forEach(x=>{ recebimentosEstado.usos[x.uso] = x.conector_id; });
     recebimentosEstado.terminais = t.data||[];
+    recebimentosEstado.avisoFone = (cfg && !cfg.error && cfg.data && cfg.data.aviso_fone) || '';
     recebimentosEstado.carregado = true;
   }catch(e){ recebimentosEstado.erro = 'Não foi possível carregar os recebimentos: '+(e.message||'erro'); }
   recebimentosEstado.carregando = false;
@@ -131,6 +133,7 @@ function recebimentosListaHtml(){
     ${vazio}
     <div class="cc-lista">${itens}<button type="button" class="cc-item" onclick="recebimentosAbrir('novo')"><span class="ic">${ICN.plus}</span><span class="tx"><span class="t">Adicionar recebimento</span><span class="d">Escolher o fornecedor e informar os dados da conta.</span></span><span class="go">${ICN.chevRight}</span></button></div>
     ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Qual atende cada uso</h2><div class="hub-form">${usos}</div></section>`:''}
+    ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Avisos</h2><div class="hub-form"><div class="field"><label for="recAvisoFone">WhatsApp do administrador para avisos</label><input id="recAvisoFone" type="tel" inputmode="tel" maxlength="20" placeholder="(44) 99999-0000" value="${h(E.avisoFone)}"><p class="sub">Recebe só o que precisa de conferência (valor diferente, pago depois de encerrar) e as devoluções. Vazio desliga. Sai pelo WhatsApp do Commandah.</p></div><button type="button" class="btn btn-primary hub-acao" id="recAvisoSalvar" onclick="recebimentosAvisoSalvar()">Salvar aviso</button></div></section>`:''}
     <p id="recMsg" class="rec-msg ${E.msgOk?'is-ok':'is-erro'}" role="status">${h(E.msg)}</p>`;
 }
 
@@ -231,6 +234,14 @@ const recebimentosPausar = singleFlight('recebimentos-pausar', async function(){
   if(r.falha){ recebimentosMensagem(r.falha, false); return; }
   await recebimentosCarregar(); recebimentosDesenhar();
   recebimentosMensagem(situacao==='pausado' ? 'Pausado: não recebe até reativar.' : 'Reativado.', true);
+});
+// t-rec2: WhatsApp do administrador para os avisos de conferência e devolução (função cobranca, ação config).
+const recebimentosAvisoSalvar = singleFlight('recebimentos-aviso', async function(){
+  const i = document.getElementById('recAvisoFone'); if(!i) return;
+  const r = await recebimentosChamar({ acao:'config', avisoFone:i.value.trim() });
+  if(r.falha){ recebimentosMensagem(r.falha, false); return; }
+  await recebimentosCarregar(); recebimentosDesenhar();
+  recebimentosMensagem(recebimentosEstado.avisoFone ? 'Aviso salvo.' : 'Avisos desligados.', true);
 });
 const recebimentosUso = singleFlight('recebimentos-uso', async function(uso, conectorId){
   const r = await recebimentosChamar({ acao:'uso', uso, conectorId:conectorId||null });

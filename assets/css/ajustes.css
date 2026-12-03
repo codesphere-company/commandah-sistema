@@ -1752,3 +1752,20 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cob-sit.is-recusada,.cob-sit.is-desconhecida{background:var(--c-danger-soft);color:var(--c-danger)}
 .cob-escolha{display:flex;gap:18px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--r-md)}
 .cob-escolha label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+/* t-rec2 (03/12): Conta Corrente › Cobrar por Pix */
+.cobf-selo{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--c-info-soft);color:var(--c-text);vertical-align:middle;white-space:nowrap}
+.cobf-selo.is-conferir{background:var(--c-warning-soft)}
+.cobf{display:flex;flex-direction:column;gap:10px;max-width:560px}
+.cobf p{margin:0}
+.cobf-aviso{padding:8px 10px;border-radius:var(--r-md);background:var(--c-warning-soft);color:var(--c-text)}
+.cobf-valor{font-size:28px;font-weight:700;color:var(--c-text)}
+.cobf-link{width:100%;min-height:44px;font-family:var(--font-mono,monospace);font-size:13px}
+.cobf-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.cobf-acoes .op-btn{min-height:44px}
+.cobf-lista{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;border:1px solid var(--c-border);border-radius:var(--r-md)}
+.cobf-lista li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--c-border)}
+.cobf-lista li:last-child{border-bottom:0}
+.cobf-links{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+.cobf-linha{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto;gap:8px;align-items:center}
+.cobf-linha input{min-height:44px;font-size:13px}
+.cobf-linha .op-btn{min-height:44px}

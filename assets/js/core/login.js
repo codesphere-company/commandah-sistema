@@ -287,6 +287,7 @@ function iniciarSessaoUnica(){
 if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) conferirSessaoUnica(); });
 function afterLogin(){
   if(typeof recebimentosSondaPara!=='undefined') recebimentosSondaPara = null; // t-rec (03/12): cada login relê se há recebimento (menu Cobranças)
+  if(typeof cobFiado!=='undefined') cobFiado.sondaPara = null; // t-rec2 (03/12): e se há Pix ativo para o link do fiado
   iniciarSessaoUnica();
   if(currentUser) lembrarUltimoLogin(currentUser.id); // 08/11: o aparelho lembra quem entrou por último
   document.getElementById('loginOverlay').classList.add('hide');

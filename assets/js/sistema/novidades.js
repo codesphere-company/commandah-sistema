@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-fiado-por-pix', data:'03/12/2026', itens:[
+    { titulo:'Cobrar o fiado por link de Pix',
+      texto:'Com um recebimento de Pix ativo, a Conta Corrente ganha "Cobrar por Pix": gera um link de 3 dias com o saldo do cliente, para mandar pelo WhatsApp. Quando o cliente paga, a baixa entra no fiado sozinha e ele desbloqueia. Sem Pix ativo, tudo fica como antes.',
+      onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] },
+  ] },
   { id:'2026-12-04-recebimentos', data:'04/12/2026', itens:[
     { titulo:'Recebimentos integrados (preparação)',
       texto:'Nova tela para cadastrar o fornecedor de recebimento (maquininha integrada, Pix, link de pagamento) e a tela Cobranças para acompanhar e conferir. Os fornecedores entram aos poucos: o primeiro será a ConnectTEF, para as maquininhas L400 da Rede e P2 da Stone.',
