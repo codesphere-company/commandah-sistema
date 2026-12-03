@@ -23,6 +23,9 @@ export const TPAG: Record<string, string> = {
 const UNIDADE: Record<string, string> = { un: "UN", kg: "KG", l: "L", g: "G", ml: "ML" };
 // CSOSN com ICMS-ST (Simples Nacional): exigem CEST no item.
 const CSOSN_ST = ["201", "202", "203", "500"];
+// 03/12 (pedido do dono): CFOP 5908 = remessa em comodato (caixa térmica, Marinex emprestado). A NFC-e não aceita;
+// o escritório disse que vai em NF-e modelo 55. O item fica fora da nota e o resto da comanda sai normal.
+export const CFOP_FORA_DA_NOTA = ["5908"];
 const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 const cents = (v: number) => Math.round(v * 100) / 100;
 
@@ -41,14 +44,16 @@ export function buildNfcePayload(sale: Sale, products: Product[], opts: { ambien
   // vira uma linha só na nota com a quantidade somada (o cupom mostrava 8 linhas de "1 UN x 3,00").
   // Venda por peso fica uma linha por peça (cada uma tem peso e valor próprios).
   const grupos = new Map<string, SaleItem>();
-  for (const i of (sale.items || []).filter((i) => !i.canceled && Number(i.qty) > 0)) {
+  const fora = (i: SaleItem) => { const p = byId.get(String(i.productId || "")); return !!p && CFOP_FORA_DA_NOTA.includes(digits(p.fiscal && p.fiscal.cfop)); };
+  const validos = (sale.items || []).filter((i) => !i.canceled && Number(i.qty) > 0);
+  for (const i of validos.filter((i) => !fora(i))) {
     const key = i.weight ? "peso:" + grupos.size : [i.productId || "", cents(Number(i.price) || 0), String(i.name || "").trim()].join("|");
     const g = grupos.get(key);
     if (g) g.qty = Math.round(((Number(g.qty) || 0) + (Number(i.qty) || 0)) * 10000) / 10000;
     else grupos.set(key, { ...i });
   }
   const itens = [...grupos.values()];
-  if (!itens.length) problems.push("A comanda não tem itens.");
+  if (!itens.length) problems.push(validos.length ? "A comanda só tem itens emprestados (fora da nota): não há NFC-e a emitir." : "A comanda não tem itens.");
 
   const produtos = itens.map((i, idx) => {
     const p = byId.get(String(i.productId || ""));

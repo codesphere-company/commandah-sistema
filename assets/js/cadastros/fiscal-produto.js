@@ -3,7 +3,7 @@
    Só dígitos nos códigos (é assim que o emissor espera). status 'conferir' = falta o contador confirmar.
    As sugestões seguem o que o Saipos usa hoje (comida 2106.90.90 / 5101 / 102, conferido em 12/10)
    e a planilha codigos-fiscais-sugeridos.xlsx (bebidas: NCM e CSOSN 500 iguais ao Saipos; CEST e CFOP a conferir). */
-const FISCAL_CSOSN = [['102','102 · Tributada pelo Simples sem permissão de crédito'],['103','103 · Isenta pelo Simples (faixa de receita)'],['300','300 · Imune'],['400','400 · Não tributada'],['500','500 · ICMS já cobrado por substituição tributária'],['900','900 · Outros']];
+const FISCAL_CSOSN = [['101','101 · Tributada pelo Simples com permissão de crédito'],['102','102 · Tributada pelo Simples sem permissão de crédito'],['103','103 · Isenta pelo Simples (faixa de receita)'],['300','300 · Imune'],['400','400 · Não tributada'],['500','500 · ICMS já cobrado por substituição tributária'],['900','900 · Outros']];
 const FISCAL_ORIGEM = [['0','0 · Nacional'],['1','1 · Estrangeira, importação direta'],['2','2 · Estrangeira, comprada no Brasil'],['3','3 · Nacional, mais de 40% importado'],['5','5 · Nacional, até 40% importado'],['8','8 · Nacional, mais de 70% importado']];
 const FISCAL_FOOD_CATS = /\b(LANCHE|LANCHES|MASSA|MASSAS|MISTO|MISTOS|OVO|OVOS|PASTEL|PASTEIS|PASTÉIS|PORCAO|PORCOES|PORÇÃO|PORÇÕES|PRATO|PRATOS|REFEICAO|REFEICOES|REFEIÇÃO|REFEIÇÕES|KIDS|ESPETINHO|ESPETINHOS|SOBREMESA|SOBREMESAS|SALGADO|SALGADOS|PIZZA|PIZZAS)\b/;
 const FISCAL_BEER = /\b(CERVEJA|CERVEJAS|LONG NECK|LONGNECK|CHOPP|CHOPE|AMSTEL|HEINEKEN|BRAHMA|SKOL|BUDWEISER|CORONA|EISENBAHN|ORIGINAL|SPATEN|STELLA|ANTARTICA|ANTARCTICA|MICHELOB|PATAGONIA|MALZBIER|ITAIPAVA|BOHEMIA|DEVASSA|IMPERIO|IMPÉRIO)\b/;
