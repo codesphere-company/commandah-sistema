@@ -115,6 +115,7 @@ function openPaymentModal(mode, comandaId){
         <div><small class="sub">Total Pago</small><br><b class="mono" id="payReceived">R$ 0,00</b></div>
         <div class="pag-direita"><small class="sub" id="payBalanceLabel">Falta pagar</small><br><b class="mono" id="payBalance">R$ 0,00</b></div>
       </div>
+      <div class="cash-order-total" id="payTroco" role="status" hidden><span>Troco para o cliente</span><span class="mono" id="payTrocoValor"></span></div>
       <div class="pag-linha" id="payChangeChoice" style="display:none"></div>
     </div>
     <button class="btn btn-primary btn-block" id="confirmPayBtn">Confirmar pagamento</button></div></div>`,true);
@@ -206,7 +207,7 @@ function openPaymentModal(mode, comandaId){
     const share = Math.round(finalTotal/splitCount()*100)/100;
     const suggested = splitActive() ? (remaining-share < 0.05 ? remaining : Math.min(remaining, share)) : remaining;
     document.getElementById('payPartAmount').value = suggested.toFixed(2);
-    checkFiado();
+    checkFiado(); mostrarTroco();
   };
   function checkFiado(){
     const opt = selMember.options[selMember.selectedIndex];
@@ -240,6 +241,14 @@ function openPaymentModal(mode, comandaId){
     } else {
       choiceBox.style.display = 'none'; choiceBox.innerHTML = '';
     }
+    mostrarTroco();
+  }
+  // 02/12 (pedido do dono): conta de 25 e nota de 50, o troco aparece enquanto o caixa digita o valor recebido.
+  function mostrarTroco(){
+    const pago = tempPayments.reduce((a,p)=>a+p.amount,0), falta = finalTotal-pago, digitado = parseFloat(document.getElementById('payPartAmount').value)||0;
+    const vaiEntrar = falta>TOLERANCIA_CENTAVO && currentMethod().method!=='fiado' ? digitado : 0, troco = arredondaCentavos(pago+vaiEntrar-finalTotal);
+    document.getElementById('payTroco').hidden = !(troco>TOLERANCIA_CENTAVO) || (selMember.value && changeDecision==='credito' && pago>finalTotal) || contaColaborador;
+    document.getElementById('payTrocoValor').textContent = fmt(Math.max(0,troco));
   }
   window.renderPaymentPartsGlobal = renderPaymentParts;
   window.setPayChangeDecision = function(v){ changeDecision=v; renderPaymentParts(); };
@@ -262,6 +271,7 @@ function openPaymentModal(mode, comandaId){
   // D4, 08/11 (pedido do dono): na comanda do colaborador o restante inteiro vai para a conta dele no Confirmar;
   // "+ Adicionar" e "Rachar a conta" ficam escondidos e travados (não mudavam nada e confundiam).
   document.getElementById('addPaymentBtn').onclick = ()=>{ if(contaColaborador) return; addCurrentPayment(); };
+  document.getElementById('payPartAmount').addEventListener('input', mostrarTroco);
   document.getElementById('payPartAmount').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addPaymentBtn').click(); } });
   if(methods.length) selectPayMethod(methods[0].key);
   recomputeTotals();
@@ -413,6 +423,7 @@ function openPaymentModal(mode, comandaId){
       if(mode==='balcao') document.getElementById('modalRoot').dataset.confirmPdv='false';
       delete document.getElementById('modalRoot').dataset.avulsoPendente; // avulso pago: fechar não é cancelar
       closeModal();
+      if(change-creditFromChange>TOLERANCIA_CENTAVO) avisoTroco(change-creditFromChange);
     }
   };
 }

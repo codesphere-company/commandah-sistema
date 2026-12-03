@@ -112,6 +112,8 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 .confirm-box h3{margin:0;font-size:var(--fs-xl)}
 .confirm-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .confirm-actions .btn{min-height:44px;padding:0 16px}
+.troco-fundo{z-index:450}.troco-box{max-width:360px;text-align:center}.troco-box .confirm-actions{justify-content:center}.troco-box .btn{min-width:160px}
+.troco-valor{margin:0;font-size:calc(var(--fs-3xl)*1.6);font-weight:800;color:var(--c-text);line-height:1.1}
 /* UX-14: Totem é tela de toque */
 #view-totem .btn,#view-totem .op-btn{min-height:48px;padding-left:18px;padding-right:18px}
 #view-totem input,#view-totem select{min-height:48px;font-size:var(--fs-lg)}

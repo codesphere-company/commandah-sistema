@@ -37,6 +37,16 @@ function askConfirm(opts){
     root.querySelector('[data-a="no"]').focus();
   });
 }
+// 02/12 (pedido do dono): troco em janela por cima de tudo, só sai no OK (sem Esc e sem clique fora).
+function avisoTroco(valor){
+  const old = document.getElementById('trocoRoot'); if(old) old.remove();
+  const root = document.createElement('div');
+  root.id = 'trocoRoot'; root.className = 'confirm-backdrop troco-fundo';
+  root.innerHTML = `<div class="confirm-box troco-box" role="alertdialog" aria-modal="true" aria-labelledby="trocoTitulo" aria-describedby="trocoMsg"><h3 id="trocoTitulo">Troco</h3><p class="troco-valor mono">${h(fmt(valor))}</p><p id="trocoMsg" class="sub">Confira se o troco foi certo.</p><div class="confirm-actions"><button type="button" class="btn btn-primary" data-a="ok">OK</button></div></div>`;
+  root.querySelector('[data-a="ok"]').onclick = ()=>root.remove();
+  document.body.appendChild(root);
+  root.querySelector('[data-a="ok"]').focus();
+}
 // Auditoria 03/11 (B6): o confirm() do navegador saiu do sistema; tudo usa a confirmação própria (UX-04),
 // em que Enter e Esc nunca confirmam por engano. O texto vira o título; o botão leva o verbo da ação.
 function confirmarAcao(texto, opcoes){
