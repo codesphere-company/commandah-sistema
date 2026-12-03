@@ -10,7 +10,7 @@ const STORE = {
   requests:'cantina2:requests', scheduled:'cantina2:scheduled', cashSession:'cantina2:cashSession', cashHistory:'cantina2:cashHistory', cashMovements:'cantina2:cashMovements',
   categorias:'cantina2:categorias', complementos:'cantina2:complementos', observacoes:'cantina2:observacoes',
   perguntas:'cantina2:perguntas',
-  fornecedores:'cantina2:fornecedores', paymentMethods:'cantina2:paymentMethods', maquininhas:'cantina2:maquininhas', cardBrands:'cantina2:cardBrands', contaCategorias:'cantina2:contaCategorias',
+  fornecedores:'cantina2:fornecedores', paymentMethods:'cantina2:paymentMethods', maquininhas:'cantina2:maquininhas', cardBrands:'cantina2:cardBrands', contaCategorias:'cantina2:contaCategorias', contasBancarias:'cantina2:contasBancarias' /* 03/12: de onde sai o pagamento (Itaú, Sicoob, Cofre) */,
   contas:'cantina2:contas', settings:'cantina2:settings', logs:'cantina2:logs', coupons:'cantina2:coupons', orderCounter:'cantina2:orderCounter',
   stockMovements:'cantina2:stockMovements', eventQueue:'cantina2:eventQueue', locais:'cantina2:locais', quemLevou:'cantina2:quemLevou', impressoras:'cantina2:impressoras', estacoes:'cantina2:estacoes', origens:'cantina2:origens'
 };
@@ -160,7 +160,7 @@ const RIBBON_TABS = [
       { label:'Relacionamento', items:[ {label:'Disparador Inteligente', desc:'Campanhas automáticas para os clientes.', icon:ICN.megaphone, perm:'cupons', action:'toggleMarketingRibbonMenu', actionArg:'disparador'} ] }
   ]},
   { id:'financeiro', label:'Financeiro', central:true, busca:'Buscar no financeiro', vazio:'Nada no financeiro', groups:[
-      { label:'Organização de Contas', items:[ {label:'Formas de Pagamento', desc:'Dinheiro, cartões, Pix e as outras formas aceitas.', icon:ICN.card, view:'pagamentos'}, {label:'Maquininhas', desc:'Taxas e prazos de cada maquininha de cartão.', icon:ICN.card, perm:'pagamentos', view:'maquininhas'} /* t-maq (30/11) */, {label:'Categoria de Contas', desc:'Grupos das contas a pagar e a receber.', icon:ICN.folder, view:'contascategorias'}, {label:'Fornecedores', desc:'Cadastro de quem vende para a casa.', icon:ICN.truck, view:'fornecedores'} ] },
+      { label:'Organização de Contas', items:[ {label:'Formas de Pagamento', desc:'Dinheiro, cartões, Pix e as outras formas aceitas.', icon:ICN.card, view:'pagamentos'}, {label:'Maquininhas', desc:'Taxas e prazos de cada maquininha de cartão.', icon:ICN.card, perm:'pagamentos', view:'maquininhas'} /* t-maq (30/11) */, {label:'Categoria de Contas', desc:'Grupos das contas a pagar e a receber.', icon:ICN.folder, view:'contascategorias'}, {label:'Contas Bancárias', desc:'Itaú, Sicoob, Cofre: de onde sai o pagamento das contas e notas.', icon:ICN.card, perm:'contascategorias', view:'contasbancarias'} /* 03/12 */, {label:'Fornecedores', desc:'Cadastro de quem vende para a casa.', icon:ICN.truck, view:'fornecedores'} ] },
       { label:'Conferência', items:[ {label:'Conferência de pagamentos', desc:'Vendas em que o servidor achou diferença no pagamento.', icon:ICN.listCheck, perm:'conferir-pagamentos', soAdmin:true, view:'conferencia'}, {label:'Cobranças', desc:'Pix, link e maquininha integrados, e o que precisa conferir.', icon:ICN.listCheck, perm:'conferir-pagamentos', soAdmin:true, view:'cobrancas', escondeSemPerm:true, soComRecebimentos:true /* t-rec (03/12): só com recebimento cadastrado */} ] },
       { label:'Contas a Pagar / Receber', items:[ {label:'Contas a Pagar', desc:'Boletos e despesas, com vencimento e baixa.', icon:ICN.arrowUpBox, perm:'contas', action:'openFinancialView', actionArg:'pagar'}, {label:'Contas a Receber', desc:'Valores que a casa tem para receber.', icon:ICN.arrowDownBox, perm:'contas', action:'openFinancialView', actionArg:'receber'}, {label:'Notas de compra', desc:'Notas dos fornecedores: conferir, lançar a conta e o estoque.', icon:ICN.receipt, view:'notascompra', perm:'contas', escondeSemPerm:true /* t-notas (27/11) */} ] },
       { label:'Fiado', items:[ {label:'Conta Corrente (Fiado)', desc:'O que cada cliente deve e o que já pagou.', icon:ICN.idcard, perm:'receber-fiado', action:'openFinancialView', actionArg:'fiado'} ] },
@@ -291,7 +291,7 @@ function requirePerm(token){
 const UNIT_OPTIONS = ['g','kg','ml','l','un','porção'];
 
 let state = { users:[], insumos:[], products:[], members:[], sales:[], orders:[], requests:[], scheduled:[], cashSession:null, cashHistory:[], cashMovements:[],
-  categorias:[], complementos:[], observacoes:[], perguntas:[], fornecedores:[], paymentMethods:[], maquininhas:[], cardBrands:[], contaCategorias:[], contas:[], settings:{}, logs:[], coupons:[], orderCounter:0, stockMovements:[], eventQueue:[], locais:[], quemLevou:[], impressoras:[], estacoes:[], origens:[] };
+  categorias:[], complementos:[], observacoes:[], perguntas:[], fornecedores:[], paymentMethods:[], maquininhas:[], cardBrands:[], contaCategorias:[], contasBancarias:[], contas:[], settings:{}, logs:[], coupons:[], orderCounter:0, stockMovements:[], eventQueue:[], locais:[], quemLevou:[], impressoras:[], estacoes:[], origens:[] };
 let currentUser = null;
 let currentSaleDraft = null;
 let cardapioDraft = null;

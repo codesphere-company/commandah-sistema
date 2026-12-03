@@ -10,6 +10,31 @@ const NOVIDADES = [
       texto:'Nova tela para cadastrar o fornecedor de recebimento (maquininha integrada, Pix, link de pagamento) e a tela Cobranças para acompanhar e conferir. Os fornecedores entram aos poucos: o primeiro será a ConnectTEF, para as maquininhas L400 da Rede e P2 da Stone.',
       onde:'Configurações › Integrações › Recebimentos', perms:['config-sistema'] },
   ] },
+  { id:'2026-12-03-conta-e-forma-na-nota', data:'03/12/2026', itens:[
+    { titulo:'De qual conta sai o pagamento',
+      texto:'Cadastre as contas da casa (Itaú, Sicoob, Cofre…) em Financeiro › Contas Bancárias. Ao lançar uma nota de compra, escolha a forma de pagamento (Pix, boleto, cartão, dinheiro…) e a conta, mesmo que ainda não tenha pago. Na próxima nota do mesmo fornecedor elas já vêm escolhidas.',
+      onde:'Financeiro › Contas Bancárias; Notas de compra; Contas a Pagar', perms:['contas'] },
+  ] },
+  { id:'2026-12-03-fichas-no-novo-pedido', data:'03/12/2026', itens:[
+    { titulo:'Fichas: tudo junto ou uma por item, sempre à vista no Novo pedido',
+      texto:'Na etapa Entrega do Novo pedido da comanda, a linha "Fichas" mostra Tudo junto ou Uma por item. Uma por item separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas). A escolha fica guardada neste aparelho. Caixa e administrador.',
+      onde:'Comandas › Novo pedido' },
+  ] },
+  { id:'2026-12-03-escala-visual', data:'03/12/2026', itens:[
+    { titulo:'Letras e cantos no mesmo padrão em todas as telas',
+      texto:'Textos que estavam com 15 px passaram para 16 px (tabelas para 14 px), e os cantos arredondados seguem os mesmos três tamanhos em todo o sistema. Selos e barras de progresso ficaram bem redondos.',
+      onde:'Sistema inteiro' },
+  ] },
+  { id:'2026-12-03-acessibilidade-lote1', data:'03/12/2026', itens:[
+    { titulo:'Botões mais fáceis de tocar',
+      texto:'Na tela de entrada, o campo do nome e a lista de pessoas ficaram um pouco mais altos, e no iPhone a tela não dá mais zoom ao tocar no campo. Os atalhos de período em Contas (Hoje, Ontem…) ficaram mais fáceis de acertar.',
+      onde:'Tela de entrada e Contas' },
+  ] },
+  { id:'2026-12-03-pagamento-sem-forma', data:'03/12/2026', itens:[
+    { titulo:'Forma de pagamento sempre escolhida na hora',
+      texto:'Ao fechar a comanda (e na Ficha e no delivery), nenhuma forma vem marcada: escolha Dinheiro, Crédito, Débito, Pix ou outra antes de confirmar. Sem escolher, o pagamento não é lançado. Com mais de uma forma, escolha a forma de cada parte.',
+      onde:'Comandas › Pagamento', perms:['caixa'] },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',

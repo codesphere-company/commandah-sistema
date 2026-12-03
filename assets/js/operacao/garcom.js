@@ -101,7 +101,7 @@ function gcToggleTheme(){
   gcToggleMenu();
   if(!gcFlow||gcFlow.step==='home') gcRenderHome();
 }
-function gcToggleMenu(){ const p=document.getElementById('gcMenuPanel'); if(p) p.classList.toggle('open'); }
+function gcToggleMenu(){ const p=document.getElementById('gcMenuPanel'); if(!p) return; const aberto=p.classList.toggle('open'); const b=document.querySelector('.gc-menu-btn'); if(b) b.setAttribute('aria-expanded',aberto?'true':'false'); }
 async function gcLogout(){ logAction('Logout realizado'); currentUser=null; try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){} sessionIsOwner=false; document.getElementById('garcomApp').classList.remove('show'); renderLogin(); }
 
 function gcOpenFlow(saleId){
@@ -184,7 +184,7 @@ function gcChargeTotal(){
   return s ? gcComandaTotals(s).total : 0;
 }
 function gcBarHtml(title, sub){
-  return `<div class="gc-bar"><div class="gc-title">${h(title)}${sub?`<small>${h(sub)}</small>`:''}</div><button class="gc-menu-btn" onclick="gcToggleMenu()">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>`;
+  return `<div class="gc-bar"><div class="gc-title">${h(title)}${sub?`<small>${h(sub)}</small>`:''}</div><button class="gc-menu-btn" onclick="gcToggleMenu()" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="gcMenuPanel">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>`;
 }
 function gcFooterHtml(backFn){
   const count = gcCart.reduce((a,i)=>a+i.qty,0);
