@@ -350,9 +350,34 @@ function escPintarNotas(lista){
     </section>`;
   const aut = lista.filter(n => n.status === 'autorizada'), canc = lista.filter(n => n.status === 'cancelada');
   if(!lista.length) return escTrilha('Notas fiscais') + exportar + `<p class="hub-vazio esc-nada">Nenhuma NFC-e neste mês.</p>`;
-  const linhas = lista.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Número', h(String(n.numero == null ? '—' : n.numero)) + (n.serie != null ? ` <small class="sub">série ${h(String(n.serie))}</small>` : ''))}${escTd('Situação', h(ESC_NOTA_STATUS[n.status] || n.status || '—'))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Chave', n.chave ? `<small class="mono">${h(n.chave)}</small>` : '—')}</tr>`);
+  escNotasLista = lista; escEstado.notas = 'autorizada'; // cada mês abre nas autorizadas
   return escTrilha('Notas fiscais', `${escPlural(aut.length, 'autorizada', 'autorizadas')} · ${fmt(escSoma(aut, n => n.valor))}${canc.length ? ' · ' + escPlural(canc.length, 'cancelada', 'canceladas') : ''}`)
-    + exportar + escTabela(['Emissão', 'Número', 'Situação', 'Valor', 'Chave'], linhas);
+    + exportar + escNotasMiolo();
+}
+// 03/12 (pedido do dono): separar por situação. Abre nas autorizadas (válidas, transmitidas e aceitas pela SEFAZ),
+// com chave e protocolo; canceladas à parte; rejeitadas (e erros de envio) com o motivo. Não vão ao contador.
+let escNotasLista = [];
+const ESC_NOTAS_FILTROS = [['autorizada', 'Autorizadas'], ['cancelada', 'Canceladas'], ['rejeitada', 'Rejeitadas']];
+const escNotaGrupo = n => n.status === 'autorizada' || n.status === 'cancelada' ? n.status : 'rejeitada';
+function escNotasMiolo(){
+  const filtro = ESC_NOTAS_FILTROS.some(([id]) => id === escEstado.notas) ? escEstado.notas : 'autorizada';
+  const doGrupo = escNotasLista.filter(n => escNotaGrupo(n) === filtro);
+  const botoes = ESC_NOTAS_FILTROS.map(([id, nome]) => {
+    const qtd = escNotasLista.filter(n => escNotaGrupo(n) === id).length;
+    return `<button type="button" data-notas="${id}" aria-pressed="${id === filtro}" class="${id === filtro ? 'active' : ''}" onclick="escNotasFiltro(${jsArg(id)})">${h(nome)} <b>${qtd}</b></button>`;
+  }).join('');
+  const ajuda = { autorizada:'Autorizadas são as notas válidas: transmitidas e aceitas pela SEFAZ.', cancelada:'Notas autorizadas e depois canceladas dentro do prazo.', rejeitada:'Notas que a SEFAZ recusou ou que não chegaram a ser enviadas. Não têm valor fiscal.' }[filtro];
+  const numero = n => h(String(n.numero == null ? '—' : n.numero)) + (n.serie != null ? ` <small class="sub">série ${h(String(n.serie))}</small>` : '');
+  let corpo;
+  if(!doGrupo.length) corpo = `<p class="hub-vazio esc-nada">Nenhuma nota ${{ autorizada:'autorizada', cancelada:'cancelada', rejeitada:'rejeitada' }[filtro]} neste mês.</p>`;
+  else if(filtro === 'rejeitada') corpo = escTabela(['Emissão', 'Situação', 'Valor', 'Motivo'], doGrupo.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Situação', h(ESC_NOTA_STATUS[n.status] || n.status || '—'))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Motivo', escTexto(n.motivo))}</tr>`));
+  else corpo = escTabela(['Emissão', 'Número', 'Valor', 'Chave de acesso', 'Protocolo'], doGrupo.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Número', numero(n))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Chave de acesso', n.chave ? `<small class="mono">${h(n.chave)}</small>` : '—')}${escTd('Protocolo', n.protocolo ? `<small class="mono">${h(n.protocolo)}</small>` : '—')}</tr>`));
+  return `<div id="escNotasCaixa"><div class="seg-toggle esc-notas-filtro" role="group" aria-label="Situação das notas">${botoes}</div><p class="sub esc-notas-ajuda">${h(ajuda)}</p><div id="escNotasCorpo">${corpo}</div></div>`;
+}
+function escNotasFiltro(id){
+  escEstado.notas = id;
+  const caixa = document.getElementById('escNotasCaixa');
+  if(caixa) caixa.outerHTML = escNotasMiolo();
 }
 const escBaixarXml = singleFlight('escBaixarXml', async function(){
   const de = (document.getElementById('escXmlDe') || {}).value, ate = (document.getElementById('escXmlAte') || {}).value, btn = document.getElementById('escXmlBtn');

@@ -1564,6 +1564,8 @@ body.esc-aberto{overflow:hidden}
 .esc-xml .field{min-width:160px}
 .esc-xml input[type=date]{min-width:160px}
 .esc-xml-ajuda{flex-basis:100%;margin:0}
+.esc-notas-filtro{margin:0 0 6px}
+.esc-notas-ajuda{margin:0 0 12px}
 .esc-cliente-nome{display:block;padding:8px 0;font-size:var(--fs-lg)}
 .esc-filtros .esc-novo{flex:0 1 auto;width:auto;margin-left:auto}
 .esc-novo .esc-linha-campo{flex-wrap:nowrap}
