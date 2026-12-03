@@ -22,7 +22,7 @@ export type ProdutoPublico = {
 };
 export type Grupo = { id: string; nome: string; min: number; max: number; incluidos: number; opcoes: { id: string; nome: string; preco: number }[] };
 export type CardapioPublico = {
-  nome: string; mesa: string; logo: boolean;
+  nome: string; mesa: string; logo: boolean; cor: string | null;
   cozinha: { aberta: boolean; texto: string };
   categorias: { nome: string; fotoId: string | null }[];
   produtos: ProdutoPublico[];
@@ -105,6 +105,12 @@ function tamanhos(p: Obj, complementos: Obj[]): { id: string; nome: string; prec
   return out;
 }
 
+// Cor de destaque da marca (Configurações › cores; 03/12, dono: o cardápio segue a cor do estabelecimento).
+// As cores padrão (atual e antiga) não vão: o cardápio fica com o verde dele.
+export function corDaMarca(v: unknown): string | null {
+  const c = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return /^#[0-9a-f]{6}$/.test(c) && c !== "#0d9e79" && c !== "#0ea57e" ? c : null;
+}
 export function montarCardapio(settings: Obj, products: unknown, categorias: unknown, complementos: unknown, locais: unknown, mesaId: string, agora: Date): CardapioPublico {
   const comps = arr(complementos);
   const cats = arr(categorias);
@@ -141,6 +147,7 @@ export function montarCardapio(settings: Obj, products: unknown, categorias: unk
     nome: str(settings.clubName, 120) || "Cardápio",
     mesa: mesa ? str(mesa.nome, 80) : "",
     logo: typeof settings.brandLogo === "string" && /^data:image\//.test(settings.brandLogo),
+    cor: corDaMarca(settings.brandAccent),
     cozinha: cozinhaAgora(settings, agora),
     categorias: usadas.map((nome) => ({ nome, fotoId: produtos.find((p) => p.categoria === nome && p.foto)?.id || null })),
     produtos,
