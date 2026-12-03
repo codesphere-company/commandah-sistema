@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-pagamento-sem-forma', data:'03/12/2026', itens:[
+    { titulo:'Forma de pagamento sempre escolhida na hora',
+      texto:'Ao fechar a comanda (e na Ficha e no delivery), nenhuma forma vem marcada: escolha Dinheiro, Crédito, Débito, Pix ou outra antes de confirmar. Sem escolher, o pagamento não é lançado. Com mais de uma forma, escolha a forma de cada parte.',
+      onde:'Comandas › Pagamento', perms:['caixa'] },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
