@@ -78,6 +78,8 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+**03/12/2026 — cardápio em passo a passo (PR aberto, NÃO publicado):** branch `feat/cardapio-passo-a-passo`. Desenho `docs/superpowers/specs/2026-12-03-cardapio-passo-a-passo-design.md`, plano `docs/superpowers/plans/2026-12-03-cardapio-passo-a-passo.md`. Sem migration. **Publicar junto:** redeploy da função `cardapio` (pedido `requer: 3`, ação `em_aberto`, código vai também a quem deve) + merge do site; aparelhos de caixa precisam recarregar (versão 3 do processador; os velhos não pegam pedido novo). Pedido do cardápio agora lança e imprime pela função comum `enviarPedidoComanda` (igual ao garçom). Bancada: t146, t147, t148 novos; t88 e t90 ajustados ao fluxo novo. Falhas antigas (iguais no main): t92 5/6 e fluxos 23/29 — a investigar.
+
 **02/12/2026 noite (22h–23h30) — ler primeiro:**
 - **Publicados às 22:12, à mão pelo Claude** (horário autorizado pelo dono): #454 (handoff), #462 (botão Trocar tipo), #463 (dividir conta por produto + Monitor só com a cozinha), #464 (login avisa quando o PIN não pôde ser conferido), #465 (troco na tela do pagamento). publicar-cloudflare verde no c485d73; site `?v=20261202zj` conferido. Merges em série cancelaram os runs do meio, como esperado; o último publicou certo.
 - **Robô `publicar-3h`:** o disparo das 22:00 não aconteceu (estava agendado numa sessão já fechada). Até agora ele só rodou uma vez (02/12 08:05, "Nada a publicar") e **nunca fez merge real**. Este handoff foi mergeado à mão (pedido do dono), então o robô continua sem teste real: no próximo PR que puder esperar, usar a etiqueta e conferir se o ruleset barra o `GITHUB_TOKEN`.
