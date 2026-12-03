@@ -192,6 +192,10 @@ const RIBBON_TABS = [
           {label:'NFC-e (nota fiscal)', icon:ICN.receipt, perm:'config-sistema', action:'openNfceSettings', desc:'Emissor, série e ambiente da nota fiscal.'},
           {label:'WhatsApp', icon:ICN.bot, perm:'whatsapp', action:'openWhatsAppSettings', desc:'Conectar o número do estabelecimento.'} /* 25/11: WhatsApp etapa 1 (Evolution, plano Pro) */
       ]},
+      // 03/12 (t-rec, etapa 1): recebimentos integrados (TEF house, Pix do banco, link de cartão), qualquer fornecedor.
+      { label:'Integrações', items:[
+          {label:'Recebimentos', icon:ICN.plug, perm:'config-sistema', soAdmin:true, view:'recebimentos', desc:'Pix, link e maquininha integrados: cadastre os fornecedores.'}
+      ]},
       { label:'Equipe e acesso', items:[
           {label:'Colaboradores', icon:ICN.briefcase, view:'usuarios', desc:'Quem usa o sistema, PIN e permissões.'},
           {label:'Alterar Minha Senha', icon:ICN.key, perm:'senha-propria', action:'openChangePinModal', desc:'Trocar o seu próprio PIN.'},

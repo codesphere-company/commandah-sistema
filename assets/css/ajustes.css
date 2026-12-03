@@ -1719,3 +1719,21 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .comanda-consulta .cash-order-main{overflow-y:auto}
 .comanda-consulta .cash-order-side p{margin:8px 0 0}
 .comanda-consulta .cmd-batch-toggle{cursor:default}.comanda-consulta .cmd-batch-toggle:after{content:none!important}
+
+/* t-rec (03/12): Configurações › Integrações › Recebimentos (sistema/recebimentos.js) */
+.rec-page .rec-intro{margin:0 0 14px;max-width:760px}
+.rec-page .rec-usos{margin-top:22px}
+.rec-page .rec-caps{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--r-md)}
+.rec-page .rec-caps legend{padding:0 4px;font-size:var(--fs-sm);color:var(--c-text-2)}
+.rec-page .rec-cap{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.rec-page .rec-cap input{width:20px;height:20px}
+.rec-page .rec-terminais{display:grid;gap:10px}
+.rec-page .rec-terminais[hidden]{display:none}
+.rec-page .rec-sub{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--c-text)}
+.rec-page .rec-botoes{display:flex;flex-wrap:wrap;gap:10px}
+.rec-page .rec-botoes .hub-acao{flex:1 1 160px}
+.rec-page .rec-msg{margin:12px 0 0;min-height:1.4em;font-size:var(--fs-sm)}
+.rec-page .rec-msg.is-ok{color:var(--c-text-2)}
+.rec-page .rec-msg.is-erro{color:var(--c-danger)}
+.rec-selo{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;vertical-align:middle}
+.rec-selo.is-pausado{background:var(--c-surface-2);color:var(--c-text-2)}
