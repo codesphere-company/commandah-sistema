@@ -25,7 +25,8 @@ const NC_LIMITE = 500;
 // 29/11 (pedido do dono): até a virada (05/01/2027) o Saipos também busca as notas na Brasil NFe, e dois sistemas
 // buscando se bloqueiam. O clube foi liberado só para importar XML e lançar compra sem nota; "Buscar agora" (que só
 // exige a liberação) e a chave "Busca automática" ficam escondidos. Na virada: desligar o Saipos e trocar para true.
-const NC_BUSCA_VISIVEL = false;
+// 03/12 (dono): Saipos parou de buscar e a Brasil NFe ativou a conta em produção: busca automática visível.
+const NC_BUSCA_VISIVEL = true;
 const NC_FORA_DO_AR = 'Não foi possível falar com o servidor das notas agora. Tente de novo em alguns segundos.';
 const NC_ETAPAS = [['conferida','Conferida'],['contabilidade','Contabilidade'],['pagamento','Pagamento'],['estoque','Estoque']];
 const NC_SECOES = { config:'Configuração', arquivo:'Arquivo do mês', semnota:'Compra sem nota' }; // t-semnota (27/11)

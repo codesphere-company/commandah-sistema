@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-notas-entrada-busca', data:'03/12/2026', itens:[
+    { titulo:'Notas de compra chegam sozinhas',
+      texto:'Em Notas de compra voltaram o botão "Buscar agora" e a chave "Busca automática": com ela ligada, as notas emitidas contra o CNPJ do estabelecimento chegam sozinhas a cada 2 horas, sem precisar importar o XML.',
+      onde:'Notas de compra', perms:['contas'] },
+  ] },
   { id:'2026-12-03-cardapio-passo', data:'03/12/2026', itens:[
     { titulo:'Cardápio do QR em passo a passo',
       texto:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código no WhatsApp) ou visitante (nome), escolhe na lista com fotos (bebida pergunta quantos copos) e vai ao pagamento. Sócio marca na cota; Pix e cartão pelo celular chegam em breve. Sócio com conta em aberto vê a comanda e não pede.',
