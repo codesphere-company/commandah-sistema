@@ -2,7 +2,7 @@
 // Cada fornecedor real (TEF house, Pix de banco, link de cartão) entra aqui como UM item a mais, com o
 // módulo que traduz a API dele para o contrato (contrato.ts). As telas leem este catálogo: nada muda nelas.
 import type { Capacidade, Conector } from "./contrato.ts";
-import { criarSimulado } from "./simulado.ts";
+import { criarSimulado, type EstadoSimulado } from "./simulado.ts";
 
 export type Campo = { nome: string; rotulo: string; segredo: boolean; obrigatorio: boolean };
 export type Fornecedor = {
@@ -15,7 +15,7 @@ export type Fornecedor = {
 };
 
 // Estado do simulado por conector, enquanto a função está quente (só bancada).
-const estadosSimulado = new Map<string, Map<string, never>>();
+const estadosSimulado = new Map<string, EstadoSimulado>();
 
 const SIMULADO: Fornecedor = {
   id: "simulado",
@@ -28,9 +28,9 @@ const SIMULADO: Fornecedor = {
   terminal: { rotulo: "Código do terminal" },
   fabrica(publicos, segredos) {
     const chave = String(publicos.loja || "") + "|" + String(segredos.token || "");
-    let estado = estadosSimulado.get(chave);
-    if (!estado) { estado = new Map(); estadosSimulado.set(chave, estado); }
-    return criarSimulado(segredos, estado as Map<string, never>);
+    const estado: EstadoSimulado = estadosSimulado.get(chave) || new Map();
+    estadosSimulado.set(chave, estado);
+    return criarSimulado(segredos, estado);
   },
 };
 

@@ -6,7 +6,7 @@
 // Aviso: corpo {"referencia":"..."} com cabeçalho x-simulado-assinatura = HMAC-SHA256(corpo, token) em hex.
 import { type Conector, type PedidoCobranca, type Resultado, ErroFornecedor } from "./contrato.ts";
 
-type Registro = { pedido: PedidoCobranca; consultas: number; situacao: Resultado["situacao"]; resultado?: Resultado };
+export type Registro = { pedido: PedidoCobranca; consultas: number; situacao: Resultado["situacao"]; resultado?: Resultado };
 
 let sequencia = 0;
 
@@ -22,7 +22,9 @@ function iguais(a: string, b: string): boolean {
   return d === 0;
 }
 
-export function criarSimulado(segredos: Record<string, string>, estado: Map<string, Registro> = new Map()): Conector {
+export type EstadoSimulado = Map<string, Registro>;
+
+export function criarSimulado(segredos: Record<string, string>, estado: EstadoSimulado = new Map()): Conector {
   const token = String(segredos.token || "");
   return {
     async criar(p) {
