@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-notas-pela-chave', data:'03/12/2026', itens:[
+    { titulo:'Lançar nota de compra pela chave',
+      texto:'Nota que não chegou sozinha: em Notas de compra, "Lançar pela chave" e digite ou bipe os 44 números do papel da nota. O sistema busca a nota completa, com os itens, e ela entra na lista para conferir.',
+      onde:'Estoque › Notas de compra', perms:['insumos'] },
+  ] },
   { id:'2026-12-03-nfce-emprestados', data:'03/12/2026', itens:[
     { titulo:'Itens emprestados ficam fora da nota fiscal',
       texto:'Produto com CFOP 5908 (caixa térmica, Marinex emprestado) não entra na NFC-e: a nota sai com os outros itens da comanda. A lista de CSOSN do cadastro ganhou o 101.',

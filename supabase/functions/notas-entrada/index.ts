@@ -10,6 +10,9 @@
 //                                            { tenants, novas, completas, canceladas }
 // POST { action: "buscar_agora" }         -> dono/administrador: o mesmo só para o próprio estabelecimento (exige liberada)
 // POST { action: "importar_xml", xml }    -> quem tem "contas" ou "insumos": grava a nota do XML (origem xml_manual)
+// POST { action: "importar_chave", chave } -> quem tem "contas" ou "insumos" (03/12, pedido do dono): pede o XML da nota
+//                                            à Brasil NFe pela chave de acesso (44 números, do papel da nota) e grava como
+//                                            o importar_xml, com origem brasilnfe. Erros: chave_invalida, sem_emissor, nao_achou.
 // POST { action: "arquivo_mes", mes }     -> quem tem "contas": { nome, base64 } do ZIP (XML + resumo.csv)
 //
 // Sem JWT no cron: publicar com --no-verify-jwt (como a whatsapp); as ações do app conferem o JWT aqui dentro.
@@ -300,11 +303,32 @@ async function buscarRegistrando(cfg: Config, c: Contagem): Promise<string | nul
 
 const CAMPOS_CONFIG = "tenant_id, liberada, busca_ligada, inicio, ultima_busca_ok, cnpj";
 
-async function importarXml(q: Quem, xmlBruto: unknown) {
+// Lançar pela chave (03/12): mesma gravação do XML importado; o XML vem da Brasil NFe pelo token do emissor.
+async function importarChave(q: Quem, chaveBruta: unknown) {
+  const chave = soDigitos(chaveBruta);
+  if (!/^\d{44}$/.test(chave)) return json({ erro: "chave_invalida" });
+  const { data: ex, error: errEx } = await admin.from("notas_entrada").select("situacao")
+    .eq("tenant_id", q.tenantId).eq("chave", chave).maybeSingle();
+  if (errEx) throw errEx;
+  if (ex && ex.situacao !== "resumo") return json({ ja: true, chave });
+  const token = await tokenDo(q.tenantId);
+  if (!token) return json({ erro: "sem_emissor" });
+  const r = await brasilNfe(token, "ObterArquivoNotaFiscal", { ChaveNF: chave, FileType: 1, TipoDocumentoFiscal: 0 });
+  if (!r.ok || typeof r.body !== "string" || !r.body) {
+    console.error(`[notas-entrada] ${q.tenantId} importar_chave ${chave}: HTTP ${r.status} ${r.text}`);
+    return json({ erro: "nao_achou" });
+  }
+  let xml = "";
+  try { xml = b64ParaTexto(r.body); } catch { return json({ erro: "nao_achou" }); }
+  return await importarXml(q, xml, "chave", chave);
+}
+
+async function importarXml(q: Quem, xmlBruto: unknown, como: "xml" | "chave" = "xml", chaveEsperada = "") {
   if (typeof xmlBruto !== "string" || !xmlBruto.trim()) return json({ erro: "xml_invalido" });
   if (xmlBruto.length > XML_MAX) return json({ erro: "xml_grande" });
   let lida: NotaLida;
-  try { lida = lerNotaXml(xmlBruto); } catch { return json({ erro: "xml_invalido" }); }
+  try { lida = lerNotaXml(xmlBruto); } catch { return json({ erro: como === "chave" ? "nao_achou" : "xml_invalido" }); }
+  if (chaveEsperada && lida.chave !== chaveEsperada) return json({ erro: "nao_achou" });
   const xml = xmlBruto.charCodeAt(0) === 0xFEFF ? xmlBruto.slice(1) : xmlBruto;
   const settings = await settingsDo(q.tenantId);
   const dest = lida.destinatarioCnpj;
@@ -312,9 +336,14 @@ async function importarXml(q: Quem, xmlBruto: unknown) {
   const { data: cfgC, error: errC } = await admin.from("notas_entrada_config").select("cnpj, inicio").eq("tenant_id", q.tenantId).maybeSingle();
   if (errC) throw errC;
   const inicio = cfgC ? cfgC.inicio : null;
-  if (dest) {
+  if (dest || como === "chave") {
     const cnpj = cnpjDo(cfgC ? cfgC.cnpj : null, settings);
     if (!cnpj) return json({ erro: "sem_cnpj" });
+    // Revisão final (03/12): pela chave é o servidor que busca um XML que o usuário não tinha (e o token pode
+    // ser de conta compartilhada). Só entra nota de compra deste CNPJ: com destinatário igual e sem ser venda
+    // emitida pelo próprio estabelecimento (venda para CPF não tem dest.CNPJ).
+    if (como === "chave" && lida.emitente.cnpj === cnpj) return json({ erro: "nota_propria" });
+    if (como === "chave" && !dest) return json({ erro: "nao_destinatario" });
     if (dest !== cnpj) return json({ erro: "outro_cnpj" });
   }
   // Caminho antigo ("Alterar Estoque com NFe"): a mesma nota já entrou no estoque por lá.
@@ -333,7 +362,7 @@ async function importarXml(q: Quem, xmlBruto: unknown) {
     return json({ ok: true, chave: lida.chave, completou: true });
   }
   const linha = {
-    tenant_id: q.tenantId, chave: lida.chave, origem: "xml_manual", ...camposDoXml(lida, xml, inicio),
+    tenant_id: q.tenantId, chave: lida.chave, origem: como === "chave" ? "brasilnfe" : "xml_manual", ...camposDoXml(lida, xml, inicio),
     aviso: dest ? null : AVISO_SEM_DEST,
   };
   const { data, error } = await admin.from("notas_entrada").upsert(linha, { onConflict: "tenant_id,chave", ignoreDuplicates: true }).select("chave");
@@ -341,7 +370,7 @@ async function importarXml(q: Quem, xmlBruto: unknown) {
   if (!data || !data.length) return json({ ja: true, chave: lida.chave }); // dois envios ao mesmo tempo
   await admin.from("audit_log").insert({
     tenant_id: q.tenantId, actor_name: q.nome, entity: "nota_entrada", entity_id: lida.chave,
-    action: `Nota de compra importada (XML): nº ${lida.numero} de ${lida.emitente.nome || lida.emitente.cnpj}`, meta: { chave: lida.chave },
+    action: `Nota de compra importada (${como === "chave" ? "pela chave" : "XML"}): nº ${lida.numero} de ${lida.emitente.nome || lida.emitente.cnpj}`, meta: { chave: lida.chave },
   }).then(({ error: e }) => { if (e) console.error("[notas-entrada] audit_log:", e); });
   return json({ ok: true, chave: lida.chave });
 }
@@ -361,7 +390,7 @@ async function arquivoMes(q: Quem, mes: unknown) {
 
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
-  let body: { action?: string; xml?: unknown; mes?: unknown };
+  let body: { action?: string; xml?: unknown; mes?: unknown; chave?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
 
   try {
@@ -393,6 +422,10 @@ Deno.serve(comCors(async (req) => {
     if (body.action === "importar_xml") {
       if (!(await pode(q, "contas")) && !(await pode(q, "insumos"))) return json({ error: "Sem permissão para importar nota de compra." }, 403);
       return await importarXml(q, body.xml);
+    }
+    if (body.action === "importar_chave") {
+      if (!(await pode(q, "contas")) && !(await pode(q, "insumos"))) return json({ error: "Sem permissão para lançar nota de compra." }, 403);
+      return await importarChave(q, body.chave);
     }
     if (body.action === "arquivo_mes") {
       if (!(await pode(q, "contas"))) return json({ error: "Só quem cuida das contas baixa o arquivo do mês." }, 403);

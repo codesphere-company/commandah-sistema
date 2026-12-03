@@ -29,7 +29,7 @@ const NC_LIMITE = 500;
 const NC_BUSCA_VISIVEL = true;
 const NC_FORA_DO_AR = 'Não foi possível falar com o servidor das notas agora. Tente de novo em alguns segundos.';
 const NC_ETAPAS = [['conferida','Conferida'],['contabilidade','Contabilidade'],['pagamento','Pagamento'],['estoque','Estoque']];
-const NC_SECOES = { config:'Configuração', arquivo:'Arquivo do mês', semnota:'Compra sem nota' }; // t-semnota (27/11)
+const NC_SECOES = { config:'Configuração', arquivo:'Arquivo do mês', semnota:'Compra sem nota', chave:'Lançar pela chave' }; // t-semnota (27/11)
 const NC_MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
 const ncSoDigitos = x => String(x==null?'':x).replace(/\D/g,'');
@@ -124,6 +124,7 @@ function notasCompraCasca(corpo){
   const acoes = [
     NC_BUSCA_VISIVEL && isAdminUser() ? bt('ncBuscarAgora','refresh','Buscar agora','notasCompraBuscarAgora()') : '',
     notasCompraPodeImportar() ? bt('ncImportarBtn','fileIn','Importar XML',"document.getElementById('ncXmlArquivo').click()") : '',
+    notasCompraPodeImportar() ? bt('ncChaveBtn','hash','Lançar pela chave',"notasCompraAbrir('chave')") : '', // 03/12 (pedido do dono): nota à mão pela chave
     notasCompraPodeImportar() ? bt('ncSemNotaBtn','plus','Compra sem nota','abrirCompraSemNota()') : '', // t-semnota (27/11)
     hasPerm('contas') ? bt('ncArquivoBtn','download','Arquivo do mês',"notasCompraAbrir('arquivo')") : '',
     isAdminUser() ? bt('ncConfigBtn','gear','Configuração','notasCompraConfig()') : ''
@@ -211,7 +212,7 @@ function notasCompraListaHtml(){
 }
 
 function notasCompraSecaoHtml(){
-  const corpo = notasCompraSecao==='config' ? ncConfigHtml() : ncArquivoHtml();
+  const corpo = notasCompraSecao==='config' ? ncConfigHtml() : notasCompraSecao==='chave' ? ncChaveHtml() : ncArquivoHtml();
   return `<div class="hub-trilha"><button type="button" class="cc-voltar" onclick="notasCompraAbrir('')">${ICN.chevLeft}Notas de compra</button><h2>${NC_SECOES[notasCompraSecao]}</h2></div><div class="hub-corpo">${corpo}</div>`;
 }
 
@@ -228,6 +229,34 @@ function ncConfigHtml(){
     ${NC_BUSCA_VISIVEL ? `<p class="sub nc-ultima">Última busca: <b>${c.ultima_busca_ok ? h(dataHoraBR(c.ultima_busca_ok)) : 'nenhuma ainda'}</b>${c.ultimo_erro ? `<br>Último erro: <b class="nc-erro-txt">${h(c.ultimo_erro)}</b>` : ''}</p>` : ''}
     <button type="button" class="btn btn-primary hub-acao" id="ncSalvar" onclick="notasCompraConfigSalvar()">Salvar</button></div>`;
 }
+// 03/12 (pedido do dono): lançar a nota à mão pela chave de acesso (44 números do papel da nota, digitados ou
+// lidos com o leitor de código de barras). A função pede o XML à Brasil NFe e grava como a busca automática.
+function ncChaveHtml(){
+  return `<div class="hub-form"><div class="field"><label for="ncChave">Chave de acesso (44 números)</label><input id="ncChave" inputmode="numeric" autocomplete="off" maxlength="60" placeholder="Digite ou bipe o código de barras do papel da nota" onkeydown="if(event.key==='Enter'){event.preventDefault();notasCompraChaveLancar();}"><small class="sub">Fica no papel da nota (DANFE), embaixo do código de barras. Pode colar com ou sem espaços.</small></div>
+    <button type="button" class="btn btn-primary hub-acao" id="ncChaveBuscar" onclick="notasCompraChaveLancar()">Buscar a nota</button></div>`;
+}
+const NC_MSG_CHAVE = {
+  chave_invalida:'A chave de acesso tem 44 números. Confira e tente de novo.',
+  nao_destinatario:'Esta nota não foi emitida para o CNPJ deste estabelecimento.',
+  nota_propria:'Esta nota foi emitida por este estabelecimento (é uma venda), não é nota de compra.',
+  sem_emissor:'A emissão de nota (Brasil NFe) ainda não está configurada neste estabelecimento.',
+  nao_achou:'A Brasil NFe ainda não tem esta nota. Ela costuma aparecer algumas horas depois da emissão; se o fornecedor mandou o XML, use "Importar XML".'
+};
+const notasCompraChaveLancar = singleFlight('notasCompraChaveLancar', async function(){
+  if(!notasCompraPodeImportar()){ toast('Sem permissão para lançar nota de compra.'); return; }
+  const campo = document.getElementById('ncChave');
+  const chave = String(campo ? campo.value : '').replace(/\D/g,'');
+  if(chave.length!==44){ toast(NC_MSG_CHAVE.chave_invalida, 'error'); if(campo) campo.focus(); return; }
+  const bt = document.getElementById('ncChaveBuscar'); if(bt){ bt.disabled = true; bt.textContent = 'Buscando…'; }
+  const r = await notasCompraChamar({ action:'importar_chave', chave });
+  if(bt){ bt.disabled = false; bt.textContent = 'Buscar a nota'; }
+  const res = r.erro && NC_MSG_CHAVE[r.erro] ? { tipo:'falha', msg:NC_MSG_CHAVE[r.erro] } : ncResultadoImportar(r);
+  toast(res.tipo==='ok' ? 'Nota lançada.' : res.msg, res.tipo==='falha' ? 'error' : undefined);
+  if(res.tipo==='falha') return;
+  if(res.tipo==='ok') logAction('Notas de compra: nota lançada pela chave '+chave);
+  notasCompraSecao = '';
+  await notasCompraRecarregar();
+});
 function ncArquivoHtml(){
   const mes = notasCompraMes || ncMesAtual();
   return `<div class="hub-form"><div class="field"><label for="ncArquivoMes">Mês</label><input id="ncArquivoMes" type="month" value="${h(mes)}"></div>
