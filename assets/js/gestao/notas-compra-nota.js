@@ -54,6 +54,17 @@ function ncnEscolhaLembrada(n, it){
 }
 // Ruling da tarefa 5: categoria lembrada = a da conta a pagar mais recente desse fornecedor; senão a de
 // notas_entrada_config.categorias[cnpj]; senão vazia (escolher antes do Pagamento). Esta tela não grava a config.
+// 03/12 (pedido do dono): forma e conta do pagamento lembradas da conta a pagar mais recente desse fornecedor
+// (ex.: o distribuidor que sempre vai no boleto do Itaú). A conta só volta se ainda estiver no cadastro.
+function ncnPagamentoLembrado(n){
+  const f = ncnFornecedor(n), vazio = { forma:'', conta:'' };
+  if(!f) return vazio;
+  const ult = (state.contas||[]).filter(c=>c.tipo==='pagar' && c.fornecedorId===f.id && (c.formaPagamento || c.contaOrigem))
+    .sort((a,b)=>String(a.createdAt||a.lancamento||'').localeCompare(String(b.createdAt||b.lancamento||''))).pop();
+  if(!ult) return vazio;
+  const conta = String(ult.contaOrigem||'').trim();
+  return { forma:String(ult.formaPagamento||''), conta: contaPagaContas().includes(conta) ? conta : '' };
+}
 function ncnCategoriaLembrada(n){
   const cats = state.contaCategorias||[], existe = id => cats.some(c=>c.id===id), f = ncnFornecedor(n);
   if(f){
@@ -71,7 +82,8 @@ function ncnPreparar(chave){
   const n = ncnNota(chave); if(!n) return null;
   const escolhas = {};
   ncnItens(n).forEach(it=>{ const e = ncnEscolhaLembrada(n, it); if(e) escolhas[it.n] = e; });
-  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:false, pagoEm:todayStr(), formaPagamento:'', contaOrigem:'', venc:ncnEmissaoDia(n) };
+  const lemb = ncnPagamentoLembrado(n);
+  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:false, pagoEm:todayStr(), formaPagamento:lemb.forma, contaOrigem:lemb.conta, venc:ncnEmissaoDia(n) };
   return n;
 }
 // Revisão final (achado 2): a lista não traz `dados` de toda nota; a que abre sem eles (estoque já feito, fora,
@@ -231,13 +243,12 @@ function ncnPagamentoHtml(n){
   return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<div class="ncn-pag-campos">
     <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
     <label class="ncn-check"><input type="checkbox" id="ncnJaPaga" ${A.jaPaga?'checked':''} onchange="ncnSet('jaPaga',this.checked)"> Já paga em</label>
-    <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div>${A.jaPaga && ncSemNota(n) ? `
+    <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div>
     <div class="field"><label for="ncnForma">Forma de pagamento</label><select id="ncnForma" onchange="ncnSet('formaPagamento',this.value)">${contaPagaFormasHtml(A.formaPagamento)}</select></div>
-    <div class="field"><label for="ncnOrigem">Pago com a conta</label><input id="ncnOrigem" list="ncnOrigens" maxlength="60" autocomplete="off" placeholder="Ex.: Itaú, Cofre" value="${h(A.contaOrigem)}" oninput="ncnSet('contaOrigem',this.value)"><datalist id="ncnOrigens">${contaPagaOrigensHtml()}</datalist></div>` : ''}</div></section>`;
+    <div class="field"><label for="ncnOrigem">${A.jaPaga?'Pago com a conta':'Pagar com a conta'}</label><select id="ncnOrigem" onchange="ncnSet('contaOrigem',this.value)">${contaPagaContasHtml(A.contaOrigem)}</select></div></div>${contaPagaSemContasHtml()}</section>`;
 }
 // 02/12: compra sem nota já lançada mostra como foi paga (o que está na conta a pagar dela).
 function ncnPagoComHtml(n){
-  if(!ncSemNota(n)) return '';
   const t = [...new Set((state.contas||[]).filter(c=>c.notaChave===n.chave).map(contaPagaTexto).filter(Boolean))];
   return t.length ? `<p class="sub ncn-pago-com">Pago com: ${h(t.join('; '))}.</p>` : '';
 }
@@ -317,7 +328,7 @@ async function ncnPagamento(n){
     if((state.contas||[]).some(c=>c.notaChave===n.chave && String(c.notaDup)===dup)) return;
     criadas.push({ id:uid(), tipo:'pagar', descricao:`${ncDocumento(n)}${dups.length>1?` parcela ${i+1}/${dups.length}`:''} — ${forn.nome}`, valor, vencimento:x.vencimento,
       categoriaId:A.categoriaId, fornecedorId:forn.id, lancamento:todayStr(), pago:A.jaPaga, dataPagamento:A.jaPaga ? A.pagoEm : '', desconto:0, juros:0,
-      valorPago:A.jaPaga ? valor : 0, formaPagamento:A.jaPaga && ncSemNota(n) ? A.formaPagamento : '', contaOrigem:A.jaPaga && ncSemNota(n) ? A.contaOrigem.trim() : '', frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:agora, notaChave:n.chave, notaDup:dup });
+      valorPago:A.jaPaga ? valor : 0, formaPagamento:A.formaPagamento, contaOrigem:A.contaOrigem.trim() /* 03/12: em toda nota, paga ou prevista */, frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:agora, notaChave:n.chave, notaDup:dup });
   });
   if(criadas.length){
     state.contas.push(...criadas);

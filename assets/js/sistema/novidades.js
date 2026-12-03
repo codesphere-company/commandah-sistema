@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-conta-e-forma-na-nota', data:'03/12/2026', itens:[
+    { titulo:'De qual conta sai o pagamento',
+      texto:'Cadastre as contas da casa (Itaú, Sicoob, Cofre…) em Financeiro › Contas Bancárias. Ao lançar uma nota de compra, escolha a forma de pagamento (Pix, boleto, cartão, dinheiro…) e a conta, mesmo que ainda não tenha pago. Na próxima nota do mesmo fornecedor elas já vêm escolhidas.',
+      onde:'Financeiro › Contas Bancárias; Notas de compra; Contas a Pagar', perms:['contas'] },
+  ] },
   { id:'2026-12-03-fichas-no-novo-pedido', data:'03/12/2026', itens:[
     { titulo:'Fichas: tudo junto ou uma por item, sempre à vista no Novo pedido',
       texto:'Na etapa Entrega do Novo pedido da comanda, a linha "Fichas" mostra Tudo junto ou Uma por item. Uma por item separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas). A escolha fica guardada neste aparelho. Caixa e administrador.',
