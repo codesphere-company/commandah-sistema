@@ -4,7 +4,7 @@ let activeViewRibbonTab = null, viewHistory = [];
 let activeRibbonAction = '';
 const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
   categorias:'Categorias',complementos:'Complementos e Tamanhos',observacoes:'Observações',perguntas:'Perguntas',fornecedores:'Fornecedores',pagamentos:'Formas de Pagamento',
-  contascategorias:'Categorias de Contas',conferencia:'Conferência de pagamentos',recebimentos:'Recebimentos',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
+  contascategorias:'Categorias de Contas',conferencia:'Conferência de pagamentos',recebimentos:'Recebimentos',cobrancas:'Cobranças',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
   'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
 function buildNav(){
   const allowed = userPermissions(currentUser);
@@ -71,7 +71,8 @@ window.addEventListener('resize', ()=>{ if(currentUser) updateShellGap(); });
 // Nome no menu lateral das telas da área Principal (no ribbon eram rótulos de botão).
 // cofre (16/11): o item Cofre só aparece com o caixa por operador ligado (soModoCaixa).
 // caixa-lista (27/11): foraDoMenu = a tela existe, mas a entrada é por outra tela (o Cofre fica no fim da lista do Caixa).
-function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
+// t-rec (03/12): Financeiro › Cobranças só aparece com ao menos um recebimento cadastrado (soComRecebimentos).
+function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soComRecebimentos && !(typeof recebimentosTemConector==='function' && recebimentosTemConector())) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
 const SIDEBAR_LABELS = {caixa:'Caixa', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
 // Visual A (22/10): o menu lateral mostra direto as telas da primeira área ("Principal": caixa,
 // comandas, balcão...) e, abaixo, as outras áreas; clicar numa área abre a faixa de atalhos dela.
@@ -420,6 +421,7 @@ function renderAll(){
   if(allowed.includes('contascategorias')) renderCrudView('view-contascategorias','contaCategorias');
   if(allowed.includes('conferir-pagamentos') && activeView==='conferencia') renderConferencia(document.getElementById('view-conferencia'));
   if(allowed.includes('config-sistema') && activeView==='recebimentos') renderRecebimentos(); // t-rec (03/12)
+  if(allowed.includes('conferir-pagamentos') && activeView==='cobrancas') renderCobrancas(document.getElementById('view-cobrancas')); // t-rec (03/12)
   if((allowed.includes('contas') || allowed.includes('insumos')) && activeView==='notascompra') renderNotasCompra(); // t-notas (27/11)
   if(allowed.includes('locais')) renderCrudView('view-locais','locais');
   if(allowed.includes('quemlevou')) renderCrudView('view-quemlevou','quemLevou');

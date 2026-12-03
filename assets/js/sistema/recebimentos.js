@@ -19,6 +19,20 @@ function recebimentosAtivo(uso){
   return k ? { conectorId:k.id, apelido:k.apelido } : null;
 }
 
+// t-rec (03/12): o menu pergunta se há recebimento cadastrado (Financeiro › Cobranças só aparece com um).
+// Lê uma vez a cada login (três consultas pequenas, só para o administrador); depois usa o que já tem.
+// Sair (core/login.js) zera recebimentosSondaPara, então entrar de novo relê.
+let recebimentosSondaPara = null;
+function recebimentosTemConector(){
+  const quem = currentUser ? String(currentUser.id||currentUser.name||'') : '';
+  const nuvem = typeof isCloudMode==='function' && isCloudMode() && supabaseClient;
+  if(nuvem && quem && recebimentosSondaPara!==quem && isAdminUser() && !recebimentosEstado.carregando){
+    recebimentosSondaPara = quem;
+    recebimentosCarregar().then(()=>{ if(recebimentosEstado.conectores.length){ renderRibbonTabs(); renderRibbonToolbar(); renderAll(); } });
+  }
+  return recebimentosSondaPara===quem && recebimentosEstado.conectores.length>0;
+}
+
 async function recebimentosChamar(body){
   try{
     const r = await supabaseClient.functions.invoke('cobranca', { body });
