@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-acessibilidade-lote1', data:'03/12/2026', itens:[
+    { titulo:'Botões mais fáceis de tocar',
+      texto:'Na tela de entrada, o campo do nome e a lista de pessoas ficaram um pouco mais altos, e no iPhone a tela não dá mais zoom ao tocar no campo. Os atalhos de período em Contas (Hoje, Ontem…) ficaram mais fáceis de acertar.',
+      onde:'Tela de entrada e Contas' },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
