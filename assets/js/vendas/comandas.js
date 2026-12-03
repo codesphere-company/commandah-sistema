@@ -389,7 +389,7 @@ function openNovoPedidoModal(saleId, avulsoNome){
         </div>
         <div class="np-section np-e2">
           <label class="np-label" for="npObs">Observação do pedido</label><input id="npObs" maxlength="200" placeholder="Ex.: sem cebola, ponto da carne..." autocomplete="off">
-        </div>
+        </div>${npAvulso ? '' : npFichasHtml()}
         <div class="np-section np-cart np-e1">
           <div id="npCartList"></div>
         </div>
@@ -661,7 +661,7 @@ async function confirmNovoPedidoModal(saleId){
     return { estacao, items:groups[estacao], printer: printer?printer.nome:null };
   });
   logAction('Pedido registrado para '+who+(local?' — local: '+local:'')+' — origem: '+origemLabel(origem));
-  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber, { perguntarFichas:true });
+  printNovoPedidoTickets(who, member?member.code:'', local, printJobs, s.orderNumber, { fichaModo: fichaPorUnidade() ? 'unidade' : 'junto' }); // 03/12: escolha à vista na tela
   // UX lote 3 (06/11): "enviado para a cozinha" aparecia junto com "Estação Bar sem impressora".
   // A confirmação diz só o que é certo; para onde cada ficha foi, quem diz é o aviso da impressão.
   toast('Pedido confirmado.');
@@ -673,7 +673,16 @@ async function confirmNovoPedidoModal(saleId){
 const FICHA_MODO_KEY = 'commandah:fichaModo';
 function fichaModoPermitido(){ return !!currentUser && (currentUser.role==='caixa' || (typeof isAdminUser==='function' && isAdminUser())); }
 function fichaPorUnidade(){ if(!fichaModoPermitido()) return false; try{ return localStorage.getItem(FICHA_MODO_KEY)==='unidade'; }catch(e){ return false; } }
-function setFichaModo(v){ try{ localStorage.setItem(FICHA_MODO_KEY, v==='unidade' ? 'unidade' : 'junto'); }catch(e){} document.querySelectorAll('.ficha-modo select').forEach(sel=>{ sel.value = v==='unidade' ? 'unidade' : 'junto'; }); }
+function setFichaModo(v){ try{ localStorage.setItem(FICHA_MODO_KEY, v==='unidade' ? 'unidade' : 'junto'); }catch(e){} document.querySelectorAll('.ficha-modo select').forEach(sel=>{ sel.value = v==='unidade' ? 'unidade' : 'junto'; }); npFichasMarcar(); }
+/* 03/12 (pedido do dono, "quero escolher sempre"): no Novo pedido da comanda a escolha fica à vista na etapa Entrega,
+   sem a janela. "Uma por item" = uma ficha para cada item (mesmo 1 de cada) e uma por unidade (3 cervejas = 3 fichas).
+   Lembrada neste aparelho; caixa e administrador. Ficha e adição rápida continuam com a janela (perguntarModoFichas). */
+function npFichasHtml(){
+  if(!fichaModoPermitido()) return '';
+  const u = fichaPorUnidade(), b = (modo, txt, on) => `<button type="button" role="radio" data-modo="${modo}" aria-checked="${on}" class="${on?'active':''}" onclick="setFichaModo('${modo}')">${txt}</button>`;
+  return `<div class="np-section np-e2 np-fichas"><span class="np-label" id="npFichasRot">Fichas</span><div class="seg-toggle" role="radiogroup" aria-labelledby="npFichasRot">${b('junto','Tudo junto',!u)}${b('unidade','Uma por item',u)}</div></div>`;
+}
+function npFichasMarcar(){ const u = fichaPorUnidade(); document.querySelectorAll('.np-fichas [data-modo]').forEach(x=>{ const on = (x.dataset.modo==='unidade')===u; x.classList.toggle('active', on); x.setAttribute('aria-checked', on?'true':'false'); }); }
 function fichaModoHtml(){
   return ''; // 01/12 (dono): virou janela na hora de enviar (perguntarModoFichas); o seletor saiu da tela
   if(!fichaModoPermitido()) return '';
@@ -711,7 +720,8 @@ async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, 
   // Venda por peso, 05/11: peça pesada não imprime ficha de preparo (a linha leva estacao 'nenhuma',
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
   let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
-  if(opts && opts.perguntarFichas && await perguntarModoFichas(jobsToPrint)) jobsToPrint = fichasPorUnidade(jobsToPrint);
+  if(opts && opts.fichaModo){ if(opts.fichaModo==='unidade') jobsToPrint = fichasPorUnidade(jobsToPrint); } // 03/12: escolhido na tela (Novo pedido)
+  else if(opts && opts.perguntarFichas && await perguntarModoFichas(jobsToPrint)) jobsToPrint = fichasPorUnidade(jobsToPrint);
   if(!jobsToPrint.length) return;
   jobsToPrint.forEach((job, idx)=>{
     setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber), idx*700);

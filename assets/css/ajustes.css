@@ -1719,3 +1719,5 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .comanda-consulta .cash-order-main{overflow-y:auto}
 .comanda-consulta .cash-order-side p{margin:8px 0 0}
 .comanda-consulta .cmd-batch-toggle{cursor:default}.comanda-consulta .cmd-batch-toggle:after{content:none!important}
+/* 03/12: Fichas (Tudo junto | Uma por item) à vista na etapa Entrega do Novo pedido */
+.np-side .np-fichas{display:flex;align-items:center;gap:12px;padding:6px 12px}.np-fichas .np-label{margin:0;flex:none}.np-fichas .seg-toggle{display:flex;flex:1}.np-fichas .seg-toggle button{flex:1}

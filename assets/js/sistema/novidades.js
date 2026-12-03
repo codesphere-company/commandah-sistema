@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-fichas-no-novo-pedido', data:'03/12/2026', itens:[
+    { titulo:'Fichas: tudo junto ou uma por item, sempre à vista no Novo pedido',
+      texto:'Na etapa Entrega do Novo pedido da comanda, a linha "Fichas" mostra Tudo junto ou Uma por item. Uma por item separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas). A escolha fica guardada neste aparelho. Caixa e administrador.',
+      onde:'Comandas › Novo pedido' },
+  ] },
   { id:'2026-12-03-escala-visual', data:'03/12/2026', itens:[
     { titulo:'Letras e cantos no mesmo padrão em todas as telas',
       texto:'Textos que estavam com 15 px passaram para 16 px (tabelas para 14 px), e os cantos arredondados seguem os mesmos três tamanhos em todo o sistema. Selos e barras de progresso ficaram bem redondos.',
