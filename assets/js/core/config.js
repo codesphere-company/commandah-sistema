@@ -161,7 +161,7 @@ const RIBBON_TABS = [
   ]},
   { id:'financeiro', label:'Financeiro', central:true, busca:'Buscar no financeiro', vazio:'Nada no financeiro', groups:[
       { label:'Organização de Contas', items:[ {label:'Formas de Pagamento', desc:'Dinheiro, cartões, Pix e as outras formas aceitas.', icon:ICN.card, view:'pagamentos'}, {label:'Maquininhas', desc:'Taxas e prazos de cada maquininha de cartão.', icon:ICN.card, perm:'pagamentos', view:'maquininhas'} /* t-maq (30/11) */, {label:'Categoria de Contas', desc:'Grupos das contas a pagar e a receber.', icon:ICN.folder, view:'contascategorias'}, {label:'Contas Bancárias', desc:'Itaú, Sicoob, Cofre: de onde sai o pagamento das contas e notas.', icon:ICN.card, perm:'contascategorias', view:'contasbancarias'} /* 03/12 */, {label:'Fornecedores', desc:'Cadastro de quem vende para a casa.', icon:ICN.truck, view:'fornecedores'} ] },
-      { label:'Conferência', items:[ {label:'Conferência de pagamentos', desc:'Vendas em que o servidor achou diferença no pagamento.', icon:ICN.listCheck, perm:'conferir-pagamentos', soAdmin:true, view:'conferencia'} ] },
+      { label:'Conferência', items:[ {label:'Conferência de pagamentos', desc:'Vendas em que o servidor achou diferença no pagamento.', icon:ICN.listCheck, perm:'conferir-pagamentos', soAdmin:true, view:'conferencia'}, {label:'Cobranças', desc:'Pix, link e maquininha integrados, e o que precisa conferir.', icon:ICN.listCheck, perm:'conferir-pagamentos', soAdmin:true, view:'cobrancas', escondeSemPerm:true, soComRecebimentos:true /* t-rec (03/12): só com recebimento cadastrado */} ] },
       { label:'Contas a Pagar / Receber', items:[ {label:'Contas a Pagar', desc:'Boletos e despesas, com vencimento e baixa.', icon:ICN.arrowUpBox, perm:'contas', action:'openFinancialView', actionArg:'pagar'}, {label:'Contas a Receber', desc:'Valores que a casa tem para receber.', icon:ICN.arrowDownBox, perm:'contas', action:'openFinancialView', actionArg:'receber'}, {label:'Notas de compra', desc:'Notas dos fornecedores: conferir, lançar a conta e o estoque.', icon:ICN.receipt, view:'notascompra', perm:'contas', escondeSemPerm:true /* t-notas (27/11) */} ] },
       { label:'Fiado', items:[ {label:'Conta Corrente (Fiado)', desc:'O que cada cliente deve e o que já pagou.', icon:ICN.idcard, perm:'receber-fiado', action:'openFinancialView', actionArg:'fiado'} ] },
       { label:'Integrações', items:[ {label:'Pix Online', desc:'Receber Pix com QR na hora da venda.', icon:ICN.pix, perm:'config-sistema', action:'openPixOnlineConfig'} ] }
@@ -191,6 +191,10 @@ const RIBBON_TABS = [
           {label:'Numeração de Pedidos', icon:ICN.hash, perm:'config-sistema', action:'openNumberingSettings', desc:'Número inicial e sequência dos pedidos.'},
           {label:'NFC-e (nota fiscal)', icon:ICN.receipt, perm:'config-sistema', action:'openNfceSettings', desc:'Emissor, série e ambiente da nota fiscal.'},
           {label:'WhatsApp', icon:ICN.bot, perm:'whatsapp', action:'openWhatsAppSettings', desc:'Conectar o número do estabelecimento.'} /* 25/11: WhatsApp etapa 1 (Evolution, plano Pro) */
+      ]},
+      // 03/12 (t-rec, etapa 1): recebimentos integrados (TEF house, Pix do banco, link de cartão), qualquer fornecedor.
+      { label:'Integrações', items:[
+          {label:'Recebimentos', icon:ICN.plug, perm:'config-sistema', soAdmin:true, view:'recebimentos', desc:'Pix, link e maquininha integrados: cadastre os fornecedores.'}
       ]},
       { label:'Equipe e acesso', items:[
           {label:'Colaboradores', icon:ICN.briefcase, view:'usuarios', desc:'Quem usa o sistema, PIN e permissões.'},

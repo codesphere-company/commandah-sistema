@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-recebimentos', data:'04/12/2026', itens:[
+    { titulo:'Recebimentos integrados (preparação)',
+      texto:'Nova tela para cadastrar o fornecedor de recebimento (maquininha integrada, Pix, link de pagamento) e a tela Cobranças para acompanhar e conferir. Os fornecedores entram aos poucos: o primeiro será a ConnectTEF, para as maquininhas L400 da Rede e P2 da Stone.',
+      onde:'Configurações › Integrações › Recebimentos', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-03-conta-e-forma-na-nota', data:'03/12/2026', itens:[
     { titulo:'De qual conta sai o pagamento',
       texto:'Cadastre as contas da casa (Itaú, Sicoob, Cofre…) em Financeiro › Contas Bancárias. Ao lançar uma nota de compra, escolha a forma de pagamento (Pix, boleto, cartão, dinheiro…) e a conta, mesmo que ainda não tenha pago. Na próxima nota do mesmo fornecedor elas já vêm escolhidas.',
