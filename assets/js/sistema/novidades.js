@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-trocar-tipo', data:'02/12/2026', itens:[
+    { titulo:'Trocar entre Produto e Produto por Tamanho',
+      texto:'Selecione o produto e toque em Trocar tipo. O preço, a ficha, o código de barras e o estoque vão junto.',
+      onde:'Produtos', perms:['produtos'] },
+  ] },
   { id:'2026-12-02-sem-impressao', data:'02/12/2026', itens:[
     { titulo:'Colaborador que só lança, sem imprimir',
       texto:'Desmarque Imprimir fichas e comprovantes no cadastro do colaborador: os pedidos dele não imprimem em lugar nenhum e continuam indo para a tela da cozinha.',
