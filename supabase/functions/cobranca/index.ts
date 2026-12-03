@@ -11,9 +11,12 @@
 // POST { acao: "consultar", id } / { acao: "cancelar", id } -> quem recebe
 // POST { acao: "verificar" } + cabeçalho x-segredo = COBRANCA_SEGREDO  -> pg_cron, a cada minuto
 // POST /cobranca/aviso/<conectorId>                      -> aviso do fornecedor (sem JWT; a autenticidade é do conector)
+// POST /cobranca/aviso/connecttef                        -> aviso único da ConnectTEF (t-ctef; Bearer = CONNECTTEF_TOKEN_AVISO)
 //
 // Sem JWT no cron e no aviso: publicar com --no-verify-jwt (como a whatsapp); o resto confere o JWT aqui dentro.
 // COBRANCA_SIMULADO=1 só na bancada: liga o fornecedor simulado. NUNCA criar em produção.
+// ConnectTEF (revenda do Commandah, t-ctef): CONNECTTEF_CHAVE_TESTE e/ou CONNECTTEF_CHAVE (produção) e CONNECTTEF_TOKEN_AVISO
+// (a mesma senha cadastrada no portal da ConnectTEF › Integração, com o endereço .../functions/v1/cobranca/aviso/connecttef).
 // Deploy: npx supabase functions deploy cobranca --project-ref ezfoymdesmarpunmixbs --use-api --no-verify-jwt --yes
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
@@ -24,6 +27,12 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SEGREDO = Deno.env.get("COBRANCA_SEGREDO") || "";
 const SIMULADO = Deno.env.get("COBRANCA_SIMULADO") === "1";
+const CONNECTTEF = {
+  chaveTeste: Deno.env.get("CONNECTTEF_CHAVE_TESTE") || "",
+  chaveProducao: Deno.env.get("CONNECTTEF_CHAVE") || "",
+  tokenAviso: Deno.env.get("CONNECTTEF_TOKEN_AVISO") || "",
+  url: Deno.env.get("CONNECTTEF_URL") || "", // só bancada (ConnectTEF falsa); em produção não existe
+};
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 function json(body: unknown, status = 200) {
@@ -53,8 +62,29 @@ const banco: Banco = {
     const { data } = await admin.from("cobrancas").select("*").eq("conector_id", conectorId).eq("referencia", referencia).maybeSingle();
     return data || null;
   },
+  async cobrancaPorReferenciaGlobal(referencia) {
+    if (!UUID.test(referencia)) return null; // referência da ConnectTEF é UUID gerado por nós
+    const { data, error } = await admin.from("cobrancas").select("*").eq("referencia", referencia).limit(2);
+    if (error) throw new Error(error.message); // vira 500: a ConnectTEF reenvia
+    if (!data || data.length !== 1) return null;
+    return data[0];
+  },
+  async documentoEmOutro(fornecedor, campo, documento, tenantId) {
+    const { data, error } = await admin.from("pagamento_conectores").select("dados_publicos").eq("fornecedor", fornecedor).neq("tenant_id", tenantId);
+    if (error) throw new Error(error.message);
+    return (data || []).some((k: { dados_publicos?: Record<string, unknown> }) => String(k.dados_publicos?.[campo] ?? "").replace(/\D/g, "") === documento);
+  },
+  async terminalEmOutro(fornecedor, codigo, tenantId) {
+    const { data: ks, error } = await admin.from("pagamento_conectores").select("id").eq("fornecedor", fornecedor).neq("tenant_id", tenantId);
+    if (error) throw new Error(error.message);
+    const ids = (ks || []).map((k: { id: string }) => k.id);
+    if (!ids.length) return false;
+    const { data: ts, error: e2 } = await admin.from("pagamento_terminais").select("codigo").in("conector_id", ids);
+    if (e2) throw new Error(e2.message);
+    return (ts || []).some((t: { codigo?: string }) => String(t.codigo || "").trim().toLowerCase() === codigo.trim().toLowerCase());
+  },
 };
-const regras = servico({ banco, env: { simulado: SIMULADO }, agora: () => new Date() });
+const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date() });
 
 // Mesma regra da nfce/notas-entrada: dono com 2 etapas ligada só vale numa sessão aal2.
 async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
@@ -101,13 +131,14 @@ function iguais(a: string, b: string): boolean {
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ error: "Método não permitido" }, 405);
   try {
-    // Aviso do fornecedor: /cobranca/aviso/<conectorId>
-    const m = new URL(req.url).pathname.match(/\/aviso\/([0-9a-f-]{36})\/?$/i);
-    if (m) {
+    // Aviso do fornecedor: /cobranca/aviso/<conectorId>, ou /cobranca/aviso/connecttef (aviso único da revenda)
+    const caminho = new URL(req.url).pathname;
+    const m = caminho.match(/\/aviso\/([0-9a-f-]{36})\/?$/i), g = caminho.match(/\/aviso\/(connecttef)\/?$/);
+    if (m || g) {
       const corpo = (await req.text()).slice(0, 100_000);
       const cabecalhos: Record<string, string> = {};
       req.headers.forEach((v, k) => { cabecalhos[k.toLowerCase()] = v; });
-      const r = await regras.aviso(m[1], { cabecalhos, corpo });
+      const r = m ? await regras.aviso(m[1], { cabecalhos, corpo }) : await regras.avisoGlobal(g![1], { cabecalhos, corpo });
       return json({ ok: r.status === 200 }, r.status);
     }
 

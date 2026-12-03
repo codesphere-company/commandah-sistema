@@ -1,10 +1,11 @@
 // Regras da Edge Function "cobranca" (t-rec, etapa 1, 03/12/2026), sem HTTP nem Supabase: o banco entra
 // por injeção (index.ts passa o supabase-js; a bancada passa o Postgres local). Desenho: item 4.
-// - Pago só com confirmação do fornecedor: toda situação vem de consultar (o aviso só diz "olhe esta").
+// - Pago só com confirmação do fornecedor: toda situação vem de consultar (o aviso só diz "olhe esta"). Exceção t-ctef:
+//   fornecedor sem rota de consulta (semConsulta, ex. ConnectTEF) confirma no próprio aviso autenticado.
 // - A baixa é do banco (cobranca_situacao, uma vez só). Aqui só se traduz e se chama na ordem certa.
 // - Segredo nunca vai para a tela nem para o registro: toda mensagem do fornecedor passa por limpar().
-import { type Capacidade, type Conector, type Exibir, type Resultado, CAPACIDADES, ErroFornecedor } from "./contrato.ts";
-import { type Campo, catalogo, fornecedor } from "./fornecedores.ts";
+import { type Aviso, type Capacidade, type Conector, type Exibir, type Resultado, CAPACIDADES, ErroFornecedor } from "./contrato.ts";
+import { type Campo, type EnvCobranca, catalogo, fornecedor } from "./fornecedores.ts";
 
 export type Quem = { tenantId: string; papel: string; nome: string; admin: boolean; podeReceber: boolean };
 type Linha = Record<string, any>;
@@ -16,10 +17,16 @@ export type Banco = {
   terminal(id: string): Promise<Linha | null>;
   uso(tenantId: string, uso: string): Promise<string | null>;
   cobrancaPorReferencia(conectorId: string, referencia: string): Promise<Linha | null>;
+  /** t-ctef: aviso único do fornecedor revendido (um endereço para todos os estabelecimentos); a referência é UUID. */
+  cobrancaPorReferenciaGlobal(referencia: string): Promise<Linha | null>;
+  /** t-ctef (revenda): documento (só dígitos) já ligado a conector do mesmo fornecedor em OUTRO estabelecimento? */
+  documentoEmOutro(fornecedor: string, campo: string, documento: string, tenantId: string): Promise<boolean>;
+  /** t-ctef (revenda): código de maquininha já ligado a conector do mesmo fornecedor em OUTRO estabelecimento? */
+  terminalEmOutro(fornecedor: string, codigo: string, tenantId: string): Promise<boolean>;
 };
 type Deps = {
   banco: Banco;
-  env: { simulado: boolean };
+  env: EnvCobranca;
   agora: () => Date;
   /** Só para teste: troca a montagem do conector. */
   montar?: (k: Linha, segredos: Record<string, string>) => Conector;
@@ -34,6 +41,8 @@ export class ErroPublico extends Error {
 }
 
 const ORIGENS = ["fiado", "venda", "cardapio"];
+// t-ctef: fornecedor sem consulta e sem aviso por este tempo (ou passado o expira_em) expira; pago depois vai para Conferir.
+const SEM_AVISO_MS = 15 * 60 * 1000;
 const ABERTAS = ["criada", "aguardando", "desconhecida"];
 
 // Erros do banco com código → frase para a tela.
@@ -95,6 +104,7 @@ export function servico(deps: Deps) {
     const k = await banco.conector(c.conector_id);
     if (!k || !c.referencia) return c;
     const { con, segredos } = await montar(k);
+    if (con.semConsulta) return c; // t-ctef: a situação chega só pelo aviso; não grava evento a cada minuto
     try {
       return await situacao(c.id, await con.consultar(c.referencia), evento);
     } catch (e) {
@@ -134,6 +144,16 @@ export function servico(deps: Deps) {
       const publicos = pega(b.publicos, false), segredos = pega(b.segredos, true);
       let antigo: Linha | null = null;
       if (b.id) antigo = await conectorDo(q, b.id);
+      if (f.revenda) {
+        const campo = f.revenda.campoDocumento;
+        const doc = String(publicos[campo] || antigo?.dados_publicos?.[campo] || "").replace(/\D/g, "");
+        if (doc.length !== 14 && doc.length !== 11) throw new ErroPublico(400, "Informe o CNPJ do estabelecimento (14 números).");
+        if (await banco.documentoEmOutro(f.id, campo, doc, q.tenantId)) throw new ErroPublico(409, "Este CNPJ já está ligado a outro estabelecimento no Commandah. Fale com o suporte.");
+        for (const t of b.terminais || []) {
+          const cod = String(t.codigo ?? "").trim();
+          if (cod && await banco.terminalEmOutro(f.id, cod, q.tenantId)) throw new ErroPublico(409, `A maquininha ${cod} já está ligada a outro estabelecimento no Commandah.`);
+        }
+      }
       for (const c of f.campos.filter((x: Campo) => x.obrigatorio)) {
         const tem = c.segredo ? (segredos[c.nome] || (antigo && antigo.segredos_id)) : publicos[c.nome];
         if (!tem) throw new ErroPublico(400, `Preencha ${c.rotulo}.`);
@@ -201,9 +221,16 @@ export function servico(deps: Deps) {
       if (c.referencia || c.situacao !== "criada") return { cobranca: c };
 
       const { con, segredos } = await montar(k);
+      // t-ctef (revisão I1): sem consulta, o aviso é a única confirmação e pode chegar antes da resposta do criar.
+      // A referência é gerada e gravada ANTES do envio; assim o aviso sempre acha a cobrança.
+      let referencia: string | undefined;
+      if (con.semConsulta) {
+        referencia = crypto.randomUUID();
+        c = await situacao(c.id, { situacao: "criada" }, "criar", referencia);
+      }
       try {
         const r = await con.criar({
-          chave: c.chave, valorCentavos: c.valor_centavos, capacidade: b.capacidade as Capacidade,
+          chave: c.chave, valorCentavos: c.valor_centavos, capacidade: b.capacidade as Capacidade, referencia,
           terminal: terminal ? terminal.codigo : undefined, expiraEm: b.expiraEm, descricao: `${b.origem} ${origemId}`.slice(0, 60),
         });
         c = await situacao(c.id, { situacao: "aguardando" }, "criar", r.referencia);
@@ -243,6 +270,9 @@ export function servico(deps: Deps) {
       const k = await banco.conector(c.conector_id);
       if (!c.referencia || !k) return { cobranca: await situacao(c.id, { situacao: "cancelada" }, "cancelar") };
       const { con, segredos } = await montar(k);
+      // t-ctef (revisão I2): sem rota de cancelar no fornecedor, encerra só aqui (o caixa cancela na maquininha).
+      // Se o cliente pagou mesmo assim, o aviso de pago vira Conferir (pago_apos_encerrar): nunca some.
+      if (con.semConsulta) return { cobranca: await situacao(c.id, { situacao: "cancelada", motivo: "Cancelada no Commandah" }, "cancelar") };
       let r: { cancelado: boolean };
       try { r = await con.cancelar(c.referencia); }
       catch (e) {
@@ -258,12 +288,45 @@ export function servico(deps: Deps) {
       const k = conectorId ? await banco.conector(conectorId) : null;
       if (!k) return { status: 404 };
       const { con } = await montar(k);
-      let lido: { referencia: string } | null = null;
+      let lido: Aviso | null = null;
       try { lido = await con.lerAviso(req); } catch { lido = null; }
       if (!lido) return { status: 401 };
       const c = await banco.cobrancaPorReferencia(k.id, lido.referencia);
       if (!c) return { status: 404 };
+      if (con.semConsulta) {
+        if (!lido.resultado) return { status: 200 };
+        try { await situacao(c.id, lido.resultado, "aviso"); } catch { return { status: 500 }; }
+        return { status: 200 };
+      }
       try { await consultarNoFornecedor(c, "aviso"); } catch { return { status: 502 }; }
+      return { status: 200 };
+    },
+
+    // t-ctef: aviso único de fornecedor revendido pelo Commandah (/cobranca/aviso/<fornecedorId>). A senha do aviso é
+    // do servidor (env), então o conector monta sem dados do estabelecimento. A cobrança é achada pela referência (UUID)
+    // e só vale se for deste fornecedor. Evento sem efeito ou referência desconhecida: 200 (não fica reenviando).
+    async avisoGlobal(fornecedorId: string, req: { cabecalhos: Record<string, string>; corpo: string }): Promise<{ status: number }> {
+      const f = fornecedor(fornecedorId, env);
+      if (!f) return { status: 404 };
+      const con = f.fabrica({}, {}, "producao");
+      if (!con.semConsulta) return { status: 404 };
+      let lido: Aviso | null = null;
+      try { lido = await con.lerAviso(req); } catch { lido = null; }
+      if (!lido) return { status: 401 };
+      if (!lido.resultado || !lido.referencia) return { status: 200 };
+      let c: Linha | null;
+      try { c = await banco.cobrancaPorReferenciaGlobal(lido.referencia); } catch { return { status: 500 }; } // erro do banco: a ConnectTEF tenta de novo
+      if (!c) { console.error("[cobranca] aviso sem cobrança:", fornecedorId, lido.referencia); return { status: 200 }; }
+      const k = c.conector_id ? await banco.conector(c.conector_id) : null;
+      if (!k || k.fornecedor !== fornecedorId) return { status: 200 };
+      // Revisão m4: aviso de outra maquininha que não a da cobrança não vale.
+      if (lido.terminal && c.terminal_id) {
+        const t = await banco.terminal(c.terminal_id);
+        if (t && String(t.codigo || "").trim() !== lido.terminal) { console.error("[cobranca] aviso de outra maquininha:", c.id); return { status: 200 }; }
+      }
+      // Revisão m5: reenvio de cobrança já paga/devolvida não muda nada (nem grava evento de novo).
+      if (c.situacao === "paga" || c.situacao === "devolvida") return { status: 200 };
+      try { await situacao(c.id, lido.resultado, "aviso"); } catch { return { status: 500 }; }
       return { status: 200 };
     },
 
@@ -273,6 +336,13 @@ export function servico(deps: Deps) {
       for (const c of pendentes) {
         vistas++;
         try {
+          // t-ctef (revisão I2): fornecedor sem consulta não pode ficar aberto para sempre (trava a maquininha).
+          const kSem = c.conector_id ? await banco.conector(c.conector_id) : null;
+          if (kSem && (await montar(kSem)).con.semConsulta) {
+            const limite = c.expira_em ? new Date(c.expira_em).getTime() : new Date(c.criada_em).getTime() + SEM_AVISO_MS;
+            if (agora().getTime() > limite) await situacao(c.id, { situacao: "expirada", motivo: "Sem resposta da maquininha" }, "consulta");
+            continue;
+          }
           if (!c.referencia) {
             // Caiu antes de o fornecedor devolver a referência: não dá para consultar. O administrador encerra.
             if (c.situacao !== "desconhecida") await situacao(c.id, { situacao: "desconhecida", motivo: "Sem resposta do fornecedor ao criar" }, "consulta");
