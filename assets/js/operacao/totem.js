@@ -30,7 +30,7 @@ function renderTotem(){
       <div class="field"><label>Sou associado — digite sua cota</label><input id="totCota" inputmode="numeric" autocomplete="off" placeholder="Número da cota" value="${h(draftMember&&draftMember.code||'')}"><p class="sub" id="totCotaInfo">${draftMember?'Olá, '+h(String(draftMember.name||'').split(' ')[0])+'!':'Deixe em branco se não for associado.'}</p></div>
       <div class="field"><label>Nome (se não for associado)</label><input id="totCustomer" value="${h(cardapioDraft.customerName)}"></div>
     </div>
-    <div class="op-toolbar"><div class="op-search"><input id="totemSearch" placeholder="Pesquisar produto..." oninput="filterTotemProducts()"></div><select id="totemCategory" onchange="filterTotemProducts()"><option value="">Todas as categorias</option>${categories.map(c=>`<option>${h(c)}</option>`).join('')}</select></div>
+    <div class="op-toolbar"><div class="op-search"><input id="totemSearch" placeholder="Pesquisar produto..." oninput="filterTotemProducts()"></div><select id="totemCategory" aria-label="Categoria" onchange="filterTotemProducts()"><option value="">Todas as categorias</option>${categories.map(c=>`<option>${h(c)}</option>`).join('')}</select></div>
     <div id="totemProducts" style="margin:14px 0;display:flex;flex-direction:column;gap:8px">
       ${available.map(p=>`<div class="menu-item" data-product="${h(p.id)}" data-category="${h(p.category||'Sem categoria')}">
         <div style="display:flex;align-items:center;gap:10px;min-width:0">${p.image?`<img src="${h(p.image)}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0">`:''}<div style="min-width:0"><div class="mi-name">${h(p.name)}</div><div class="mi-cat">${h(p.category||'Sem categoria')}</div></div></div>

@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-acessibilidade-lote1', data:'03/12/2026', itens:[
+    { titulo:'Botões mais fáceis de tocar',
+      texto:'Na tela de entrada, o campo do nome e a lista de pessoas ficaram um pouco mais altos, e no iPhone a tela não dá mais zoom ao tocar no campo. Os atalhos de período em Contas (Hoje, Ontem…) ficaram mais fáceis de acertar.',
+      onde:'Tela de entrada e Contas' },
+  ] },
   { id:'2026-12-03-pagamento-sem-forma', data:'03/12/2026', itens:[
     { titulo:'Forma de pagamento sempre escolhida na hora',
       texto:'Ao fechar a comanda (e na Ficha e no delivery), nenhuma forma vem marcada: escolha Dinheiro, Crédito, Débito, Pix ou outra antes de confirmar. Sem escolher, o pagamento não é lançado. Com mais de uma forma, escolha a forma de cada parte.',
