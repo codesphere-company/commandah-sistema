@@ -22,12 +22,28 @@ function renderMonitorPedidos(){
           <section class="pn-bloco pn-pron"><h3>Pronto <b>0</b></h3><div class="pn-lista" data-l="pronto"></div></section>
           <section class="pn-bloco pn-ult"><h3>Últimos chamados</h3><div class="pn-lista" data-l="ult"></div></section>
         </div>
+        <div class="pn-fechada" hidden></div>
         <div class="pn-escuro"></div><div class="pn-raios"></div><div class="pn-camada"></div><div class="pn-clarao"></div><canvas class="pn-fx"></canvas>
       </div>`;
     monitorPedidos = criarMonitorPedidos(el.querySelector('.pn-tv'));
   }
   monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
-  monitorPedidos.sync(monitorPedidosLista());
+  const d = monitorPedidosLista();
+  monitorPedidos.sync(d);
+  monitorPedidosFechada(el.querySelector('.pn-tv'), d);
+}
+/* 02/12 (pedido do dono): o Monitor fecha junto com a cozinha (Configurações › Horário da Cozinha). Fora do horário e
+   sem pedido na fila ou em preparo, a TV mostra só o logo do estabelecimento e a próxima abertura ("Abre amanhã às
+   11:00"), em cima do fundo. Pedido que ainda falta continua na tela até sair, como no Monitor de Cozinha. */
+function monitorPedidosFechada(tv, d){
+  if(!tv) return;
+  const fechada = !cozinhaAberta() && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo');
+  tv.classList.toggle('pn-fechado', fechada);
+  const box = tv.querySelector('.pn-fechada'); if(!box) return;
+  box.hidden = !fechada;
+  if(!fechada) return;
+  const prox = proximaAberturaCozinha(), html = telaDescansoHtml(prox ? 'Abre '+prox : '');
+  if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; }
 }
 // O que o monitor mostra agora: só pedidos com item da estação Cozinha (02/12, pedido do dono; Churrasqueira e Bar ficam de
 // fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
@@ -305,7 +321,7 @@ function criarMonitorPedidos(tv){
   }
 
   const aoMudarTamanho = new ResizeObserver(()=>podar()); aoMudarTamanho.observe(tv);
-  const relogio = setInterval(()=>{ if(!parado && currentUser) sync(monitorPedidosLista()); }, 5000); // tira o pronto que passou do tempo
+  const relogio = setInterval(()=>{ if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
   requestAnimationFrame(quadro);
   return {
     sync,
