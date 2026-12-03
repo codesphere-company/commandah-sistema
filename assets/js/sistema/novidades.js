@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-cupom-lista', data:'03/12/2026', itens:[
+    { titulo:'Produtos do cupom alinhados',
+      texto:'Na edição do cupom, a lista de categorias e produtos com desconto ficou alinhada: caixinha à esquerda, nome ao lado e categoria à direita.',
+      onde:'Marketing › Cupons', perms:['cupons'] },
+  ] },
   { id:'2026-12-02-monitor-fecha', data:'02/12/2026', itens:[
     { titulo:'Monitor de Pedidos fecha junto com a cozinha',
       texto:'Fora do Horário da Cozinha e sem pedido em preparo, a TV mostra só o logo e quando a cozinha abre de novo.',
