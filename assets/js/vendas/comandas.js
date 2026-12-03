@@ -855,6 +855,8 @@ function dadosComandaParaImprimir(saleId){
   // 21/11: "Falta" usa a mesma conta da tela (crédito do sócio, serviço e desconto do colaborador).
   const tt = gcComandaTotals({ ...s, items }), falta = Math.max(0, arredondaCentavos(tt.total - tt.debt));
   const ajustes = [tt.staffDiscount>TOLERANCIA_CENTAVO ? 'Desconto colaborador: -'+fmt(tt.staffDiscount) : '', tt.creditApplied>TOLERANCIA_CENTAVO ? 'Credito do socio: -'+fmt(tt.creditApplied) : '', tt.service>TOLERANCIA_CENTAVO ? 'Servico: '+fmt(tt.service) : ''].filter(Boolean);
+  // 02/12 (pedido do dono, botão Imprimir comanda do fiado): comanda fechada imprime como foi paga (Fiado, Pix...), não "Conta em aberto".
+  if(s.status==='closed' && !(currentSaleDraft && currentSaleDraft.id===saleId)) return { who: member ? member.name : (s.customerName||'Cliente avulso'), cota: member ? member.code : '', items, orderNumber: s.orderNumber, payLines: ajustes.concat(receiptPayLines(s.payments, s.total)) };
   const payLines = ['Conta em aberto'].concat(ajustes, parcial>TOLERANCIA_CENTAVO ? ['Ja pago (parcial): '+fmt(parcial)] : [], parcial>TOLERANCIA_CENTAVO || ajustes.length ? ['Falta: '+fmt(falta)] : []);
   return { who: member ? member.name : (s.customerName||'Cliente avulso'), cota: member ? member.code : '', items, orderNumber: s.orderNumber, payLines };
 }
@@ -990,7 +992,7 @@ function verComandaConsulta(saleId){
         <div class="cash-order-total-breakdown">${linha('Subtotal', saleTotal(s.items||[]))}${extras.map(x=>linha(x[0],x[1])).join('')}<div class="cash-order-total"><span>Total</span><span class="mono">${fmt(val('total'))}</span></div>${pagos}</div>
       </main>
     </div>
-    <div class="record-actions"><button class="op-btn" onclick="closeModal()">Fechar</button></div>
+    <div class="record-actions"><button class="op-btn" onclick="imprimirComandaCompleta(${jsArg(s.id)})"><span class="icn">${ICN.printer}</span> Imprimir comanda</button><button class="op-btn" onclick="closeModal()">Fechar</button></div>
   </div>`, true);
   document.querySelector('#modalRoot .modal').classList.add('record-modal','cash-order-modal','comanda-consulta');
 }
