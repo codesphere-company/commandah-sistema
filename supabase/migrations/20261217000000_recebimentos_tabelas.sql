@@ -58,7 +58,7 @@ create table if not exists public.cobrancas (
   origem_id            text        not null,
   valor_centavos       integer     not null check (valor_centavos > 0),
   capacidade           text        check (capacidade in ('pix','link_cartao','maquininha')),
-  conector_id          uuid        references public.pagamento_conectores (id),
+  conector_id          uuid        references public.pagamento_conectores (id) on delete set null, -- conector removido: o histórico fica
   terminal_id          uuid        references public.pagamento_terminais (id) on delete set null,
   situacao             text        not null default 'criada'
                        check (situacao in ('criada','aguardando','paga','recusada','cancelada','expirada','devolvida','desconhecida')),
