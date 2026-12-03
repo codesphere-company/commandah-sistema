@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-fichas-no-novo-pedido', data:'03/12/2026', itens:[
+    { titulo:'Fichas: tudo junto ou uma por item, sempre à vista no Novo pedido',
+      texto:'Na etapa Entrega do Novo pedido da comanda, a linha "Fichas" mostra Tudo junto ou Uma por item. Uma por item separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas). A escolha fica guardada neste aparelho. Caixa e administrador.',
+      onde:'Comandas › Novo pedido' },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
