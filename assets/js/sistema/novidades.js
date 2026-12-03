@@ -10,6 +10,21 @@ const NOVIDADES = [
       texto:'Na etapa Entrega do Novo pedido da comanda, a linha "Fichas" mostra Tudo junto ou Uma por item. Uma por item separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas). A escolha fica guardada neste aparelho. Caixa e administrador.',
       onde:'Comandas › Novo pedido' },
   ] },
+  { id:'2026-12-03-escala-visual', data:'03/12/2026', itens:[
+    { titulo:'Letras e cantos no mesmo padrão em todas as telas',
+      texto:'Textos que estavam com 15 px passaram para 16 px (tabelas para 14 px), e os cantos arredondados seguem os mesmos três tamanhos em todo o sistema. Selos e barras de progresso ficaram bem redondos.',
+      onde:'Sistema inteiro' },
+  ] },
+  { id:'2026-12-03-acessibilidade-lote1', data:'03/12/2026', itens:[
+    { titulo:'Botões mais fáceis de tocar',
+      texto:'Na tela de entrada, o campo do nome e a lista de pessoas ficaram um pouco mais altos, e no iPhone a tela não dá mais zoom ao tocar no campo. Os atalhos de período em Contas (Hoje, Ontem…) ficaram mais fáceis de acertar.',
+      onde:'Tela de entrada e Contas' },
+  ] },
+  { id:'2026-12-03-pagamento-sem-forma', data:'03/12/2026', itens:[
+    { titulo:'Forma de pagamento sempre escolhida na hora',
+      texto:'Ao fechar a comanda (e na Ficha e no delivery), nenhuma forma vem marcada: escolha Dinheiro, Crédito, Débito, Pix ou outra antes de confirmar. Sem escolher, o pagamento não é lançado. Com mais de uma forma, escolha a forma de cada parte.',
+      onde:'Comandas › Pagamento', perms:['caixa'] },
+  ] },
   { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
     { titulo:'Lista de produtos até o fim no celular',
       texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
