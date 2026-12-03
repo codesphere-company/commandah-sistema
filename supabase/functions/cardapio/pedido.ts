@@ -55,7 +55,8 @@ export function bloqueadoPorFiado(member: Obj, lancamentos: Obj[]): boolean {
 
 export const LIMITE_ITENS = 20, LIMITE_TOTAL = 500;
 export type Escolhas = Record<string, Record<string, number>>; // {grupoId: {opcaoId: quantidade}} (formato do buildCustomization)
-export type ItemPedido = { produtoId: string; tamanhoId: string | null; opcoes: Escolhas; nome: string; resumo: string; preco: number; qtd: number };
+// 03/12 (passo a passo): copos (null quando o produto não pergunta) e junto (levar a bebida junto com a comida).
+export type ItemPedido = { produtoId: string; tamanhoId: string | null; opcoes: Escolhas; nome: string; resumo: string; preco: number; qtd: number; copos: number | null; junto: boolean };
 
 // Cobra só o que passa dos inclusos; os inclusos cobrem as unidades mais caras (chargedForGroup, core/opcoes.js).
 function cobradoNoGrupo(precos: number[], incluidos: number): number {
@@ -90,7 +91,7 @@ export function conferirEscolhas(grupos: Grupo[], escolhas: unknown, nome: strin
 
 // Confere o carrinho do celular contra o cardápio montado agora: só produto pedível, tamanho existente,
 // quantidade inteira de 1 a 20, cozinha aberta para itens da cozinha. Preço sempre do cadastro.
-export function conferirItens(cardapio: CardapioPublico, itens: unknown): { itens: ItemPedido[]; total: number } | { erro: string } {
+export function conferirItens(cardapio: CardapioPublico, itens: unknown, levarJunto = false): { itens: ItemPedido[]; total: number } | { erro: string } {
   if (!Array.isArray(itens) || !itens.length) return { erro: "O carrinho está vazio." };
   if (itens.length > LIMITE_ITENS) return { erro: "Pedido grande demais. Chame o garçom." };
   const out: ItemPedido[] = [];
@@ -111,7 +112,18 @@ export function conferirItens(cardapio: CardapioPublico, itens: unknown): { iten
     if (preco == null) return { erro: p.nome + ": peça ao garçom." };
     const esc = conferirEscolhas(grupos, it.opcoes, p.nome);
     if ("erro" in esc) return { erro: esc.erro };
-    out.push({ produtoId: p.id, tamanhoId, opcoes: esc.opcoes, nome, resumo: esc.resumo, preco: Math.round((preco + esc.extra) * 100) / 100, qtd });
+    // Copos: mesma regra do garçom (productAsksCopos); sem número informado, 1. Produto que não pergunta: null.
+    let copos: number | null = null;
+    if (p.copos) {
+      copos = it.copos == null ? 1 : Number(it.copos);
+      if (!Number.isInteger(copos) || copos < 0 || copos > 20) return { erro: "Quantidade de copos inválida em " + p.nome + "." };
+    }
+    out.push({ produtoId: p.id, tamanhoId, opcoes: esc.opcoes, nome, resumo: esc.resumo, preco: Math.round((preco + esc.extra) * 100) / 100, qtd, copos, junto: false });
+  }
+  // Levar junto só vale com bebida e comida no mesmo pedido (cartHasDrinkAndFood do app).
+  if (levarJunto === true) {
+    const beb = (id: string) => !!cardapio.produtos.find((x) => x.id === id)?.bebida;
+    if (out.some((i) => beb(i.produtoId)) && out.some((i) => !beb(i.produtoId))) out.forEach((i) => { i.junto = true; });
   }
   const total = Math.round(out.reduce((a, i) => a + i.preco * i.qtd, 0) * 100) / 100;
   if (total > LIMITE_TOTAL) return { erro: "Pedido acima de R$ 500,00. Chame o garçom." };

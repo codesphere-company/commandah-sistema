@@ -15,6 +15,10 @@ export type ProdutoPublico = {
   grupos: Grupo[];
   // Dá para pedir pelo celular? (por quilo: "peça ao garçom"). cozinha = sai pela cozinha.
   pedivel: boolean; cozinha: boolean;
+  // Cardápio passo a passo (03/12): pergunta quantos copos, com a mesma regra do garçom.
+  copos: boolean;
+  // Bebida (para "levar a bebida junto com a comida", regra de cartHasDrinkAndFood).
+  bebida: boolean;
 };
 export type Grupo = { id: string; nome: string; min: number; max: number; incluidos: number; opcoes: { id: string; nome: string; preco: number }[] };
 export type CardapioPublico = {
@@ -56,6 +60,14 @@ export function cozinhaAgora(settings: Obj, agora: Date): { aberta: boolean; tex
   if (ontem && ontem.f <= ontem.a && minutos < ontem.f) return { aberta: true, texto: "Cozinha aberta até " + ontem.fecha };
   return { aberta: false, texto: "Cozinha fechada agora" };
 }
+
+// Quantidade de copos: CÓPIA FIEL de productIsDrink/productAsksCopos (assets/js/operacao/cozinha.js). Mudou lá, muda aqui.
+const DRINK_RE=/(bebida|cervej|chop+e?\b|refri|suco|[áa]gua|h2oh|drink|\bdoses?\b|vinho|espumante|whisk|vodka|\bgin\b|cacha[çc]a|caipirinha|caipiroska|caipivodka|energ[ée]tico|destilad|long ?neck|\bcoca\b|guaran[áa]|\bsoda\b|t[ôo]nica|isot[ôo]nico|gatorade|heineken|stella|amstel|brahma|skol|budweiser|corona|spaten|eisenbahn|\bbaden|sprite|fanta|pepsi|schweppes|monster|red ?bull|ginger)/i;
+export function ehBebida(p: Obj): boolean {
+  if (p.askCopos === "sim") return true;
+  return p.estacao === "bar" || DRINK_RE.test(String(p.category || "")) || DRINK_RE.test(String(p.name || ""));
+}
+export function pedeCopos(p: Obj): boolean { return p.askCopos !== "nao" && ehBebida(p); }
 
 // Regras de grupo (product.groups ou sizes[id].groups) -> grupos com as opções ativas, como opcoes.js (rulesFor/opcoesGroupOf).
 export function gruposDe(regras: unknown, complementos: Obj[]): Grupo[] {
@@ -112,6 +124,8 @@ export function montarCardapio(settings: Obj, products: unknown, categorias: unk
         grupos: tam.length ? [] : gruposDe(p.groups, comps),
         pedivel: String(p.measure || "").toLowerCase() !== "kg" && (tam.length ? tam.some((t) => gruposPossiveis(t.grupos)) : gruposPossiveis(gruposDe(p.groups, comps))),
         cozinha: !p.estacao || p.estacao === "cozinha",
+        copos: pedeCopos(p),
+        bebida: ehBebida(p),
       } as ProdutoPublico;
     })
     .filter((p) => p.id && (p.preco != null || p.tamanhos.length));
