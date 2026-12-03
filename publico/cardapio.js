@@ -193,6 +193,7 @@
     function avancar(){
       if(prox.disabled) return;
       if(tipo === 'visitante'){
+        apagar(CHAVE_SESSAO); // revisão final 03/12: quem diz que não é sócio nunca pede na cota guardada neste celular
         guardar(CHAVE_QUEM, { tipo:'visitante', nome: valor().slice(0, 60), mesa: mesa }, true);
         ir('categorias'); return;
       }
@@ -221,7 +222,7 @@
         if(!r.ok){ msg.textContent = r.erro || 'Código incorreto.'; return; }
         var deps = r.dependentes || [];
         var s = { sessao:r.sessao, nome:r.nome, cota:cotaDigitada, dependentes:deps, bloqueado:!!r.bloqueado, mesa:mesa, quemId:'', quemOk: !deps.length, exp: Date.now() + 10 * 3600000 };
-        guardar(CHAVE_SESSAO, s);
+        guardar(CHAVE_SESSAO, s); apagar(CHAVE_QUEM, true); // vale a última identificação escolhida
         if(s.bloqueado) ir('aberto', null, true);
         else if(deps.length) ir('dependente', null, true);
         else ir('categorias', null, true);
@@ -278,7 +279,7 @@
       if(!document.body.contains(corpo)) return;
       if(r.sessao === 'vencida'){ apagar(CHAVE_SESSAO); ir('quem', null, true); return; }
       if(!r.ok){ corpo.textContent = ''; corpo.appendChild(el('p', { class:'erro', text: r.erro || 'Não foi possível abrir a sua conta agora.' })); return; }
-      if(!(r.comandas || []).length || !(Number(r.total) > 0.004)){
+      if(!r.bloqueado){ // o servidor decide (dívida paga ou liberada pelo caixa), como no envio do pedido
         s.bloqueado = false; s.quemOk = !(s.dependentes || []).length; guardar(CHAVE_SESSAO, s);
         ir(s.quemOk ? 'categorias' : 'dependente', null, true); return;
       }

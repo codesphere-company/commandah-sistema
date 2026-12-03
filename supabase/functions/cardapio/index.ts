@@ -132,9 +132,11 @@ async function acaoConfirmar(t: { tenant: string; settings: Obj }, body: Obj) {
 async function acaoEmAberto(t: { tenant: string }, body: Obj) {
   const s = await lerSessao(SEGREDO, body.sessao, new Date());
   if (!s || s.t !== t.tenant) return json({ ok: false, erro: "Confirme a cota de novo.", sessao: "vencida" });
-  const { data: mm } = await admin.from("members").select("id, name, code").eq("id", s.m).eq("tenant_id", t.tenant).limit(1);
+  const { data: mm } = await admin.from("members").select("id, name, code, kind, debt, debt_release").eq("id", s.m).eq("tenant_id", t.tenant).limit(1);
   const m = mm && mm[0] as Obj | undefined;
   if (!m) return json({ ok: false, erro: "Confirme a cota de novo.", sessao: "vencida" });
+  // Revisão final 03/12: o celular segura na tela 5 pela mesma regra do pedir (liberação do caixa conta), não pelo total.
+  const bloqueado = !!(await motivoDoSocio(t.tenant, m));
   const { data: lanc, error } = await admin.from("member_debt_entries").select("type, value, reason, sale_id, at, reversed")
     .eq("tenant_id", t.tenant).eq("member_id", m.id);
   if (error) throw error;
@@ -146,7 +148,7 @@ async function acaoEmAberto(t: { tenant: string }, body: Obj) {
     vendas = (vv || []).map((v) => v.data as Obj).filter(Boolean);
   }
   const r = comandasEmAberto((lanc || []) as Obj[], vendas);
-  return json({ ok: true, nome: String(m.name || "").trim().split(/\s+/)[0] || "", cota: String(m.code || ""), total: r.total, comandas: r.comandas });
+  return json({ ok: true, nome: String(m.name || "").trim().split(/\s+/)[0] || "", cota: String(m.code || ""), bloqueado, total: r.total, comandas: r.comandas });
 }
 
 async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
