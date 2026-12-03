@@ -139,24 +139,30 @@ async function savePartialPayment(saleId){
   const amount = arredondaCentavos(parseFloat(document.getElementById('ppAmount').value));
   const method = document.getElementById('ppMethod').value, who = document.getElementById('ppWho').value.trim();
   if(!Number.isFinite(amount)||amount<=0){ toast('Informe o valor recebido.'); return; }
-  if(!state.cashSession){ toast('Abra o caixa para receber pagamento.'); return; }
-  if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return; }
-  const pay = { id:uid(), method, amount, who, ...taxaDaForma(method), /* t-taxa: taxa e prazo da hora do recebimento */ at:new Date().toISOString(), operatorId:currentUser.id, operatorName:currentUser.name, cashSessionId:state.cashSession.id };
+  if(await registrarParcial(saleId, { amount, method, who })) openComanda(saleId, true);
+}
+// Grava o parcial (valor digitado ou divisão por produto): comanda, caixa e log. Devolve a comanda ou null.
+// extra: campos a mais no pagamento; conferir(c): texto de recusa com a comanda fresca.
+async function registrarParcial(saleId, { amount, method, who, extra, conferir }){
+  if(!state.cashSession){ toast('Abra o caixa para receber pagamento.'); return null; }
+  if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return null; }
+  const pay = { id:uid(), method, amount, who, ...taxaDaForma(method), /* t-taxa: taxa e prazo da hora do recebimento */ at:new Date().toISOString(), operatorId:currentUser.id, operatorName:currentUser.name, cashSessionId:state.cashSession.id, ...(extra||{}) };
   let refused = '';
   const cur = await commitSaleChange(saleId, c=>{
     if(c.status!=='open'||c.canceled){ refused='Esta comanda já foi fechada ou cancelada em outro aparelho.'; return false; }
     const due = comandaOpenDue(c);
     if(amount > due+TOLERANCIA_CENTAVO){ refused='O valor passa do que está em aberto ('+fmt(due)+').'; return false; }
+    refused = conferir ? conferir(c) : ''; if(refused) return false;
     c.partialPayments = [...(c.partialPayments||[]), pay];
   });
-  if(!cur) return;
-  if(refused){ toast(refused); return; }
+  if(!cur) return null;
+  if(refused){ toast(refused); return null; }
   const desc = 'Pagamento parcial — pedido #'+(cur.orderNumber||saleId)+(who?' ('+who+')':'');
   state.cashMovements.unshift({id:uid(), cashSessionId:state.cashSession.id, type:'suprimento', amount, method, origin:'parcial', saleId, partialId:pay.id, reason:desc, description:desc, note:'', operatorId:currentUser.id, operatorName:currentUser.name, at:pay.at});
   save('cashMovements');
   logAction('Pagamento parcial: '+fmt(amount)+' ('+paymentMethodLabel(method)+') — pedido #'+(cur.orderNumber||saleId));
   toast('Pagamento parcial de '+fmt(amount)+' registrado.');
-  openComanda(saleId, true);
+  return cur;
 }
 async function reversePartialPayment(saleId, pid){
   if(!(currentUser && (currentUser.role==='admin' || sessionIsOwner))){ toast('Só o administrador estorna pagamento parcial.'); return; }
@@ -466,7 +472,7 @@ async function finalizeKitchenItems(orderId){
   } else {
     idxs = Array.from(card.querySelectorAll('li[data-idx]')).map(li=>Number(li.dataset.idx));
   }
-  const items = o.items.map((item,idx)=> idxs.includes(idx) ? {...item, ready:true} : item);
+  const items = o.items.map((item,idx)=> idxs.includes(idx) ? {...item, ready:true, readyAt:item.readyAt||new Date().toISOString()} : item);
   await OrdersStore.setItems(orderId, items);
   // Item cancelado na comanda não fica pronto nunca: não pode travar o pedido (OP-09).
   if(items.every(item=>item.ready||item.canceled)){
