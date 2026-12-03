@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-conta-e-forma-na-nota', data:'03/12/2026', itens:[
+    { titulo:'De qual conta sai o pagamento',
+      texto:'Cadastre as contas da casa (Itaú, Sicoob, Cofre…) em Financeiro › Contas Bancárias. Ao lançar uma nota de compra, escolha a forma de pagamento (Pix, boleto, cartão, dinheiro…) e a conta, mesmo que ainda não tenha pago. Na próxima nota do mesmo fornecedor elas já vêm escolhidas.',
+      onde:'Financeiro › Contas Bancárias; Notas de compra; Contas a Pagar', perms:['contas'] },
+  ] },
   { id:'2026-12-03-acessibilidade-lote1', data:'03/12/2026', itens:[
     { titulo:'Botões mais fáceis de tocar',
       texto:'Na tela de entrada, o campo do nome e a lista de pessoas ficaram um pouco mais altos, e no iPhone a tela não dá mais zoom ao tocar no campo. Os atalhos de período em Contas (Hoje, Ontem…) ficaram mais fáceis de acertar.',

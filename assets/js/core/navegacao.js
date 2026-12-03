@@ -4,7 +4,7 @@ let activeViewRibbonTab = null, viewHistory = [];
 let activeRibbonAction = '';
 const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
   categorias:'Categorias',complementos:'Complementos e Tamanhos',observacoes:'Observações',perguntas:'Perguntas',fornecedores:'Fornecedores',pagamentos:'Formas de Pagamento',
-  contascategorias:'Categorias de Contas',conferencia:'Conferência de pagamentos',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
+  contascategorias:'Categorias de Contas',contasbancarias:'Contas Bancárias',conferencia:'Conferência de pagamentos',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
   'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
 function buildNav(){
   const allowed = userPermissions(currentUser);
@@ -417,6 +417,7 @@ function renderAll(){
   if(allowed.includes('pagamentos')) renderCrudView('view-pagamentos','paymentMethods');
   if(allowed.includes('pagamentos') && activeView==='maquininhas') renderMaquininhas(); // t-maq (30/11)
   if(allowed.includes('contascategorias')) renderCrudView('view-contascategorias','contaCategorias');
+  if(allowed.includes('contascategorias') && activeView==='contasbancarias') renderCrudView('view-contasbancarias','contasBancarias'); // 03/12
   if(allowed.includes('conferir-pagamentos') && activeView==='conferencia') renderConferencia(document.getElementById('view-conferencia'));
   if((allowed.includes('contas') || allowed.includes('insumos')) && activeView==='notascompra') renderNotasCompra(); // t-notas (27/11)
   if(allowed.includes('locais')) renderCrudView('view-locais','locais');
