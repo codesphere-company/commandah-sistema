@@ -336,9 +336,14 @@ async function importarXml(q: Quem, xmlBruto: unknown, como: "xml" | "chave" = "
   const { data: cfgC, error: errC } = await admin.from("notas_entrada_config").select("cnpj, inicio").eq("tenant_id", q.tenantId).maybeSingle();
   if (errC) throw errC;
   const inicio = cfgC ? cfgC.inicio : null;
-  if (dest) {
+  if (dest || como === "chave") {
     const cnpj = cnpjDo(cfgC ? cfgC.cnpj : null, settings);
     if (!cnpj) return json({ erro: "sem_cnpj" });
+    // Revisão final (03/12): pela chave é o servidor que busca um XML que o usuário não tinha (e o token pode
+    // ser de conta compartilhada). Só entra nota de compra deste CNPJ: com destinatário igual e sem ser venda
+    // emitida pelo próprio estabelecimento (venda para CPF não tem dest.CNPJ).
+    if (como === "chave" && lida.emitente.cnpj === cnpj) return json({ erro: "nota_propria" });
+    if (como === "chave" && !dest) return json({ erro: "nao_destinatario" });
     if (dest !== cnpj) return json({ erro: "outro_cnpj" });
   }
   // Caminho antigo ("Alterar Estoque com NFe"): a mesma nota já entrou no estoque por lá.

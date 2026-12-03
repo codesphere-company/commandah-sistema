@@ -237,6 +237,8 @@ function ncChaveHtml(){
 }
 const NC_MSG_CHAVE = {
   chave_invalida:'A chave de acesso tem 44 números. Confira e tente de novo.',
+  nao_destinatario:'Esta nota não foi emitida para o CNPJ deste estabelecimento.',
+  nota_propria:'Esta nota foi emitida por este estabelecimento (é uma venda), não é nota de compra.',
   sem_emissor:'A emissão de nota (Brasil NFe) ainda não está configurada neste estabelecimento.',
   nao_achou:'A Brasil NFe ainda não tem esta nota. Ela costuma aparecer algumas horas depois da emissão; se o fornecedor mandou o XML, use "Importar XML".'
 };
