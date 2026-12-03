@@ -83,8 +83,13 @@ const banco: Banco = {
     if (e2) throw new Error(e2.message);
     return (ts || []).some((t: { codigo?: string }) => String(t.codigo || "").trim().toLowerCase() === codigo.trim().toLowerCase());
   },
+  async fiadoAberta(tenantId, memberId) {
+    const { data } = await admin.from("cobrancas").select("*").eq("tenant_id", tenantId).eq("origem", "fiado").eq("origem_id", memberId)
+      .in("situacao", ["criada", "aguardando", "desconhecida"]).order("criada_em", { ascending: false }).limit(1).maybeSingle();
+    return data || null;
+  },
 };
-const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date() });
+const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date(), site: Deno.env.get("SITE_URL") || undefined });
 
 // Mesma regra da nfce/notas-entrada: dono com 2 etapas ligada só vale numa sessão aal2.
 async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
@@ -146,6 +151,14 @@ Deno.serve(comCors(async (req) => {
     try { body = await req.json(); } catch { return json({ error: "Corpo inválido" }, 400); }
     const acao = String(body.acao || "");
 
+    // Etapa 2: página pública de pagamento (pagar.html), sem login; o token é a chave.
+    if (acao === "publica") {
+      // Revisão final I2: o IP que a borda põe vem antes; do x-forwarded-for vale o último (o primeiro o cliente inventa).
+      const xff = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || xff[xff.length - 1] || "?";
+      return json(await regras.publica(String(body.token || ""), ip));
+    }
+
     if (acao === "verificar") {
       if (!SEGREDO || !iguais(req.headers.get("x-segredo") || "", SEGREDO)) return json({ error: "Não autorizado" }, 401);
       return json(await regras.verificar());
@@ -163,6 +176,8 @@ Deno.serve(comCors(async (req) => {
       case "cobrar": return json(await regras.cobrar(q, body as never));
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
+      case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || "") }));
+      case "config": await regras.configurar(q, { avisoFone: String(body.avisoFone ?? "") }); return json({ ok: true });
       default: return json({ error: "Ação desconhecida" }, 400);
     }
   } catch (e) {
