@@ -7,7 +7,7 @@
 let cardapioPedidosOcupado = false;
 // 26/11: versão deste processador. 2 = lança tamanho e opções (picks). O pedido diz a mínima (cardapio_pedidos.requer);
 // aparelho desatualizado não pega e deixa para outro. Subir quando o lançamento mudar de um jeito que o antigo erraria.
-const CARDAPIO_PROCESSADOR_VERSAO = 2;
+const CARDAPIO_PROCESSADOR_VERSAO = 3; // 03/12: copos e levar junto (requer 3)
 const CARDAPIO_QUEM_LANCA = 'Cardápio digital';
 
 // 26/11 (pedido do dono): qualquer aparelho com alguém logado que tenha o caixa (administrador ou caixa) pega os
@@ -83,7 +83,7 @@ function cardapioLinhasDoPedido(p){
       choice = buildCustomization({ product:prod, complementos:state.complementos, sizeId:it.tamanhoId || null, channel:'qr', picks });
       if(choice.error) return { erro:prod.name + ': ' + choice.error + ' Chame o garçom.' };
     }
-    cartAddLine(cart, prod, choice, Math.max(1, Math.min(20, parseInt(it.qtd, 10) || 1)));
+    cartAddLine(cart, prod, choice, Math.max(1, Math.min(20, parseInt(it.qtd, 10) || 1)), it.copos == null ? undefined : Math.max(0, Math.min(20, parseInt(it.copos, 10) || 0))); // 03/12: copos vindos do celular
   }
   if(!cart.length) return { erro:'Pedido vazio.' };
   if(!canFulfillItems(cart)) return { erro:'Um item acabou no estoque. Chame o garçom.' };
@@ -107,16 +107,11 @@ async function cardapioProcessarPedido(id){
       state.sales.push(s); await save('sales');
     }
     const quem = p.quem_nome || m.name, agora = new Date().toISOString();
-    const items = linhas.cart.map((i, idx)=>({ ...i, lineId:uid(), sent:false, addedAt:agora, addedBy:CARDAPIO_QUEM_LANCA, local:p.local,
-      requesterId:p.dependente_id || m.id, requesterName:quem, requesterType:p.dependente_id ? 'dependente' : 'titular',
-      notes: idx===0 && p.obs ? [i.notes, p.obs].filter(Boolean).join(' · ') : (i.notes || '') }));
-    if(!await sendItemsToKitchen(s.id, items, quem, 'cardapio', p.local)){ await cardapioConcluirPedido(id, 'erro', 'A cozinha não recebeu o pedido (fechada ou sem estoque). Chame o garçom.'); return; }
-    items.forEach(i=>i.sent = true);
-    await commitSaleChange(s.id, cur=>{ cur.items = [...(cur.items || []), ...items]; cur.total = saleTotal(cur.items); });
-    const grupos = {};
-    items.forEach(i=>{ const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
-    const jobs = Object.keys(grupos).map(estacao=>{ const pr = resolvePrinterFor(estacao, 'app'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
-    printNovoPedidoTickets(quem, m.code || '', p.local, jobs, s.orderNumber, { doCardapio:true });
+    const items = linhas.cart.map(i=>({ ...i, lineId:uid(), sent:false, addedAt:agora, addedBy:CARDAPIO_QUEM_LANCA, local:p.local,
+      requesterId:p.dependente_id || m.id, requesterName:quem, requesterType:p.dependente_id ? 'dependente' : 'titular' }));
+    // 03/12: lança e imprime pela mesma função do garçom (obs do pedido, levar junto, impressora do app por estação).
+    const junto = (p.itens || []).some(it=>it && it.junto === true);
+    if(!await enviarPedidoComanda(s, items, { who:quem, cota:m.code || '', local:p.local, obsPedido:p.obs || '', levarJunto:junto, origem:'app', doCardapio:true })){ await cardapioConcluirPedido(id, 'erro', 'A cozinha não recebeu o pedido (fechada ou sem estoque). Chame o garçom.'); return; }
     logAction('Pedido do cardápio digital — ' + quem + ' — ' + p.local + ' — comanda #' + (s.orderNumber || '') + ' (' + fmt(p.total) + ')');
     await cardapioConcluirPedido(id, 'na_cozinha', null, s.id, s.orderNumber);
     toast('Pedido do cardápio: ' + quem + ' · ' + p.local);

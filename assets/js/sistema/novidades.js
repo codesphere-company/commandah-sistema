@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-cardapio-passo', data:'03/12/2026', itens:[
+    { titulo:'Cardápio do QR em passo a passo',
+      texto:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código no WhatsApp) ou visitante (nome), escolhe na lista com fotos (bebida pergunta quantos copos) e vai ao pagamento. Sócio marca na cota; Pix e cartão pelo celular chegam em breve. Sócio com conta em aberto vê a comanda e não pede.',
+      onde:'Cardápio do QR', perms:['caixa'] },
+    { titulo:'Pedido do cardápio sai igual ao do garçom',
+      texto:'O pedido feito pelo celular do cliente vai para a cozinha e para as impressoras pela mesma regra do app do garçom: ficha por estação, quantidade de copos, observação do pedido e "levar junto".',
+      onde:'Cardápio do QR', perms:['caixa'] },
+  ] },
   { id:'2026-12-03-escritorio-notas-situacao', data:'03/12/2026', itens:[
     { titulo:'Escritório de contabilidade: notas separadas por situação',
       texto:'A aba "Notas fiscais" agora separa Autorizadas, Canceladas e Rejeitadas, com a quantidade de cada uma. Abre nas autorizadas (as notas válidas, transmitidas e aceitas pela SEFAZ), com a chave de acesso e o protocolo. As rejeitadas mostram o motivo. O botão "Baixar XML (.zip)" continua igual.',

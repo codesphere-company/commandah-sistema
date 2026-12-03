@@ -17,6 +17,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 import { imagemDeDataUrl, montarCardapio } from "./montar.ts";
 import { assinarSessao, ate4h, bloqueadoPorFiado, conferirItens, hashCodigo, jidDoTelefone, lerSessao, novoCodigo } from "./pedido.ts";
+import { comandasEmAberto } from "./aberto.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const SEGREDO = Deno.env.get("CARDAPIO_SEGREDO") || "";
@@ -90,8 +91,9 @@ const final4 = (jid: string) => jid.endsWith("@s.whatsapp.net") ? jid.split("@")
 async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj) {
   const m = await socioDaCota(t.tenant, body.cota);
   if (!m) return erro("Não achamos essa cota. Confira o número ou chame o garçom.");
-  const motivo = await motivoDoSocio(t.tenant, m);
-  if (motivo) return erro(motivo);
+  // 03/12 (passo a passo): sócio devendo também recebe o código, para ver o que deve (tela "acertar a conta");
+  // continua sem poder pedir (acaoPedir confere de novo).
+  if (m.kind === "colaborador") return erro("Colaborador faz o pedido com o garçom.");
   const desde = new Date(Date.now() - 15 * 60_000).toISOString();
   const { data: recentes } = await admin.from("cardapio_codigos").select("id").eq("member_id", m.id).gte("criado_em", desde).limit(3);
   if ((recentes || []).length >= 3) return erro("Muitos códigos pedidos para esta cota. Espere alguns minutos ou chame o garçom.");
@@ -121,8 +123,32 @@ async function acaoConfirmar(t: { tenant: string; settings: Obj }, body: Obj) {
   await admin.from("cardapio_codigos").update({ usado_em: new Date().toISOString() }).eq("id", c.id);
   const { data: deps } = await admin.from("member_dependents").select("id, name, can_order").eq("member_id", m.id);
   const sessao = await assinarSessao(SEGREDO, { t: t.tenant, m: String(m.id), exp: ate4h(new Date()) });
-  return json({ ok: true, sessao, nome: String(m.name || "").trim().split(/\s+/)[0] || "",
+  const bloqueado = !!(await motivoDoSocio(t.tenant, m));
+  return json({ ok: true, sessao, bloqueado, nome: String(m.name || "").trim().split(/\s+/)[0] || "",
     dependentes: (deps || []).filter((d) => d.can_order !== false).map((d) => ({ id: d.id, nome: d.name })) });
+}
+
+// 03/12 (passo a passo): comandas em aberto do sócio, só com a sessão do código do WhatsApp (mostra consumo).
+async function acaoEmAberto(t: { tenant: string }, body: Obj) {
+  const s = await lerSessao(SEGREDO, body.sessao, new Date());
+  if (!s || s.t !== t.tenant) return json({ ok: false, erro: "Confirme a cota de novo.", sessao: "vencida" });
+  const { data: mm } = await admin.from("members").select("id, name, code, kind, debt, debt_release").eq("id", s.m).eq("tenant_id", t.tenant).limit(1);
+  const m = mm && mm[0] as Obj | undefined;
+  if (!m) return json({ ok: false, erro: "Confirme a cota de novo.", sessao: "vencida" });
+  // Revisão final 03/12: o celular segura na tela 5 pela mesma regra do pedir (liberação do caixa conta), não pelo total.
+  const bloqueado = !!(await motivoDoSocio(t.tenant, m));
+  const { data: lanc, error } = await admin.from("member_debt_entries").select("type, value, reason, sale_id, at, reversed")
+    .eq("tenant_id", t.tenant).eq("member_id", m.id);
+  if (error) throw error;
+  const ids = [...new Set((lanc || []).map((e) => e.sale_id).filter(Boolean).map(String))];
+  let vendas: Obj[] = [];
+  if (ids.length) {
+    const { data: vv, error: ev } = await admin.from("sales").select("data").eq("tenant_id", t.tenant).in("id", ids);
+    if (ev) throw ev;
+    vendas = (vv || []).map((v) => v.data as Obj).filter(Boolean);
+  }
+  const r = comandasEmAberto((lanc || []) as Obj[], vendas);
+  return json({ ok: true, nome: String(m.name || "").trim().split(/\s+/)[0] || "", cota: String(m.code || ""), bloqueado, total: r.total, comandas: r.comandas });
 }
 
 async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
@@ -138,7 +164,7 @@ async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
   if ((ultimos || []).length > 0) return erro("Aguarde alguns segundos antes de mandar outro pedido.");
   const mesaId = String(body.m || "").slice(0, 80);
   const { cardapio } = await cardapioDe(t, mesaId);
-  const conf = conferirItens(cardapio, body.itens);
+  const conf = conferirItens(cardapio, body.itens, body.levarJunto === true);
   if ("erro" in conf) return erro(conf.erro);
   let quem = String(m.name || "Sócio"), dependente: string | null = null;
   if (body.quem) {
@@ -152,7 +178,7 @@ async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
   const { data, error } = await admin.from("cardapio_pedidos").insert({
     tenant_id: t.tenant, member_id: m.id, dependente_id: dependente, quem_nome: quem.slice(0, 120), local,
     itens: conf.itens, total: conf.total, obs: obs || null,
-    requer: 2, // 26/11: processador que lança opções (cardapio-pedidos.js, CARDAPIO_PROCESSADOR_VERSAO)
+    requer: 3, // 26/11: processador que lança opções; 03/12: copos e levar junto (cardapio-pedidos.js, CARDAPIO_PROCESSADOR_VERSAO)
   }).select("id").single();
   if (error) throw error;
   // Dependente pedindo: o titular fica sabendo pelo WhatsApp (sem travar o pedido se não der para mandar).
@@ -189,6 +215,7 @@ Deno.serve(comCors(async (req: Request) => {
       if (body.acao === "codigo") return await acaoCodigo(t, body);
       if (body.acao === "confirmar") return await acaoConfirmar(t, body);
       if (body.acao === "pedir") return await acaoPedir(t, body);
+      if (body.acao === "em_aberto") return await acaoEmAberto(t, body);
       return erro("Ação desconhecida.", 400);
     }
     if (req.method !== "GET") return json({ ok: false, erro: "Método não aceito." }, 405);
