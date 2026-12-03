@@ -537,20 +537,10 @@ async function gcConfirmOrder(){
   const origem = currentUser.origem||'app';
   const who = gcRequester.name;
   const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local:local||s.local||'', requesterId:gcRequester.id, requesterName:who, requesterType:gcRequester.type}));
-  applyLevarJunto(items, levarJunto.gc);
-  applyObsPedido(items, obsPedido);
-  if(!await sendItemsToKitchen(s.id, items, who, 'comanda', local)) return;
-  items.forEach(i=>i.sent=true);
-  await commitSaleChange(s.id, cur=>{ cur.items=[...(cur.items||[]), ...items]; cur.total=saleTotal(cur.items); });
-  const groups = {};
-  items.forEach(i=>{ const key=i.estacao||'cozinha'; (groups[key]=groups[key]||[]).push(i); });
-  const printJobs = Object.keys(groups).map(estacao=>{
-    const printer = resolvePrinterFor(estacao, origem);
-    return { estacao, items:groups[estacao], printer: printer?printer.nome:null };
-  });
-  logAction('Pedido registrado para '+who+(local?' — local: '+local:'')+' — origem: '+origemLabel(origem));
   const gcMember = s.memberId ? state.members.find(m=>m.id===s.memberId) : null;
-  printNovoPedidoTickets(who, gcMember?gcMember.code:'', local, printJobs, s.orderNumber);
+  // 03/12: mesma função do pedido do cardápio digital (lança e imprime igual).
+  if(!await enviarPedidoComanda(s, items, { who, cota:gcMember?gcMember.code:'', local, obsPedido, levarJunto:levarJunto.gc, origem })) return;
+  logAction('Pedido registrado para '+who+(local?' — local: '+local:'')+' — origem: '+origemLabel(origem));
   toast('Pedido confirmado e enviado!');
   gcRenderHome();
 }

@@ -320,6 +320,22 @@ function applyObsPedido(items, obs){
   const t=String(obs||'').trim().slice(0,200);
   if(t) items.forEach(i=>{ i.obsPedido=t; });
 }
+// 03/12 (cardápio passo a passo, pedido do dono): o pedido do cardápio digital lança e imprime pela MESMA regra do
+// app do garçom. Uma função só para os dois: levar junto, obs do pedido, cozinha, comanda, fichas por estação na
+// impressora de cada estação para a origem dada. false = a cozinha recusou (nada gravado na comanda).
+async function enviarPedidoComanda(sale, items, opts){
+  const o = opts || {};
+  applyLevarJunto(items, !!o.levarJunto);
+  applyObsPedido(items, o.obsPedido);
+  if(!await sendItemsToKitchen(sale.id, items, o.who, o.doCardapio ? 'cardapio' : 'comanda', o.local)) return false;
+  items.forEach(i=>{ i.sent = true; });
+  await commitSaleChange(sale.id, cur=>{ cur.items = [...(cur.items||[]), ...items]; cur.total = saleTotal(cur.items); });
+  const grupos = {};
+  items.forEach(i=>{ const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
+  const jobs = Object.keys(grupos).map(estacao=>{ const pr = resolvePrinterFor(estacao, o.origem || 'app'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
+  printNovoPedidoTickets(o.who, o.cota || '', o.local, jobs, sale.orderNumber, o.doCardapio ? { doCardapio:true } : undefined);
+  return true;
+}
 function obsPedidoDe(items){ return [...new Set((items||[]).filter(i=>!i.canceled).map(i=>String(i.obsPedido||'').trim()).filter(Boolean))].join(' · '); }
 function obsPedidoHtml(items){ const t=obsPedidoDe(items); return t?`<div class="kobs kobs-pedido">Obs. do pedido: ${h(t)}</div>`:''; }
 function itemStation(i){ const p=state.products.find(x=>x.id===i.productId); return p&&p.estacao?p.estacao:'cozinha'; }
