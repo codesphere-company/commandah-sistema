@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-nota-tratar-no-sistema', data:'03/12/2026', itens:[
+    { titulo:'Trazer uma nota "tratada fora" para o sistema',
+      texto:'Nota emitida antes da data de início fica só para consulta. Agora o administrador abre a nota e clica em "Tratar no sistema": só ela passa a ficar pendente para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.',
+      onde:'Estoque › Notas de compra › abrir a nota', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-03-notas-pela-chave', data:'03/12/2026', itens:[
     { titulo:'Lançar nota de compra pela chave',
       texto:'Nota que não chegou sozinha: em Notas de compra, "Lançar pela chave" e digite ou bipe os 44 números do papel da nota. O sistema busca a nota completa, com os itens, e ela entra na lista para conferir.',
