@@ -40,6 +40,7 @@ const ABERTAS = ["criada", "aguardando", "desconhecida"];
 function traduzir(e: unknown): never {
   const m = String((e as { message?: string })?.message || "");
   if (m.includes("COBRANCA_ABERTA")) throw new ErroPublico(409, "Já existe uma cobrança em andamento para isto.");
+  if (m.includes("COBRANCA_EM_ANDAMENTO")) throw new ErroPublico(409, "Esta cobrança já está sendo enviada. Aguarde um instante.");
   if (m.includes("TERMINAL_OCUPADO")) throw new ErroPublico(409, "A maquininha está ocupada com outra cobrança.");
   if (m.includes("CONECTOR_INDISPONIVEL")) throw new ErroPublico(409, "Este recebimento está pausado ou não atende esta forma.");
   if (m.includes("CONECTOR_EM_USO")) throw new ErroPublico(409, "Há cobrança em andamento neste recebimento.");
@@ -234,6 +235,11 @@ export function servico(deps: Deps) {
       podeReceber(q);
       const c = await cobrancaDo(q, id);
       if (!ABERTAS.includes(c.situacao)) return { cobranca: c };
+      // Revisão final I1: "desconhecida" = não se sabe se o fornecedor recebeu. Cancelar aqui liberaria cobrar de
+      // novo (risco de cobrança em dobro); só o administrador encerra, conferindo, em Financeiro › Cobranças.
+      if (c.situacao === "desconhecida") {
+        throw new ErroPublico(409, "Não se sabe se esta cobrança chegou ao fornecedor. O administrador confere e usa Encerrar à mão em Financeiro › Cobranças.");
+      }
       const k = await banco.conector(c.conector_id);
       if (!c.referencia || !k) return { cobranca: await situacao(c.id, { situacao: "cancelada" }, "cancelar") };
       const { con, segredos } = await montar(k);

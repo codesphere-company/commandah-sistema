@@ -5,7 +5,8 @@
    - "Conferindo" = o sistema não conseguiu saber do fornecedor (situação desconhecida); o administrador pode
      encerrar à mão (Paga ou Cancelada, motivo obrigatório) pela RPC cobranca_encerrar.
    - "Marcar como conferido" (RPC cobranca_conferido) só tira da aba Conferir: não muda valor nem situação.
-   - A aba Conferir não depende do período: mostra tudo o que ainda não foi conferido.
+   - A aba Conferir não depende do período: mostra tudo o que ainda não foi conferido e as "Conferindo"
+     (revisão final I3: a cobrança sem resposta bloqueia a origem e não pode sumir atrás do filtro de 7 dias).
    O item do menu só aparece quando há ao menos um recebimento cadastrado (soComRecebimentos). */
 const COB_SITUACOES = { criada:'Criada', aguardando:'Aguardando', paga:'Paga', recusada:'Recusada', cancelada:'Cancelada', expirada:'Vencida', devolvida:'Devolvida', desconhecida:'Conferindo' };
 const COB_CAPACIDADES = { pix:'Pix', link_cartao:'Link', maquininha:'Maquininha' };
@@ -27,11 +28,14 @@ async function cobrancasCarregar(){
   cobEstado.carregando = true; cobEstado.erro = '';
   try{
     const inicio = new Date(de+'T00:00:00').toISOString(), fim = new Date(new Date(ate+'T00:00:00').getTime()+86400000).toISOString();
-    const [linhas, conferir, conectores] = await Promise.all([
+    const [linhas, conferirMotivo, conferindo, conectores] = await Promise.all([
       fetchAllRows(()=>supabaseClient.from('cobrancas').select(COB_CAMPOS).gte('criada_em',inicio).lt('criada_em',fim).order('criada_em',{ascending:false})),
       fetchAllRows(()=>supabaseClient.from('cobrancas').select(COB_CAMPOS).not('conferir','is',null).is('conferido_em',null).order('criada_em',{ascending:false})),
+      fetchAllRows(()=>supabaseClient.from('cobrancas').select(COB_CAMPOS).eq('situacao','desconhecida').order('criada_em',{ascending:false})),
       fetchAllRows(()=>supabaseClient.from('pagamento_conectores').select('id,apelido').order('id')),
     ]);
+    const vistos = new Set(conferirMotivo.map(c=>c.id));
+    const conferir = [...conferirMotivo, ...conferindo.filter(c=>!vistos.has(c.id))].sort((a,b)=>new Date(b.criada_em)-new Date(a.criada_em));
     // Motivo de quem encerrou à mão (fica no evento "encerrar").
     const encerradas = [...linhas, ...conferir].filter(c=>c.conferir==='encerrada_a_mao').map(c=>c.id);
     const motivos = {};
@@ -66,6 +70,7 @@ function cobMotivo(c){
   if(c.conferir==='pago_apos_encerrar') return 'Pago depois de cancelada ou vencida';
   if(c.conferir==='encerrada_a_mao') return 'Encerrada à mão: '+(cobEstado.motivos[c.id]||'sem motivo registrado');
   if(c.conferir==='devolvida') return 'Devolvida';
+  if(c.situacao==='desconhecida') return 'Sem resposta do fornecedor: confira na maquininha ou no extrato e encerre à mão';
   return '';
 }
 // Só bandeira, parcelas e NSU (o servidor já guarda só o que é seguro; nada de número de cartão).
@@ -93,8 +98,8 @@ function cobrancasDesenhar(el, nuvem){
   const op = (mapa, atual)=>`<option value="">Todas</option>`+Object.keys(mapa).map(k=>`<option value="${h(k)}" ${atual===k?'selected':''}>${h(mapa[k])}</option>`).join('');
   const linhasHtml = linhas.map(c=>{
     const d = new Date(c.criada_em);
-    const acao = conferir ? `<button type="button" class="op-btn" data-cob-conferido onclick="event.stopPropagation();cobrancasConferido(${jsArg(c.id)})">Marcar como conferido</button>`
-      : (c.situacao==='desconhecida' ? `<button type="button" class="op-btn" data-cob-encerrar onclick="event.stopPropagation();cobrancasEncerrar(${jsArg(c.id)})">Encerrar à mão</button>` : '');
+    const acao = c.situacao==='desconhecida' ? `<button type="button" class="op-btn" data-cob-encerrar onclick="event.stopPropagation();cobrancasEncerrar(${jsArg(c.id)})">Encerrar à mão</button>`
+      : (conferir ? `<button type="button" class="op-btn" data-cob-conferido onclick="event.stopPropagation();cobrancasConferido(${jsArg(c.id)})">Marcar como conferido</button>` : '');
     return `<tr data-id="${h(c.id)}" data-cap="${h(c.capacidade||'')}" tabindex="0" onclick="cobrancasEventos(${jsArg(c.id)})" onkeydown="if(event.key==='Enter')cobrancasEventos(${jsArg(c.id)})">
       <td>${h(localDay(c.criada_em).split('-').reverse().join('/'))}</td><td>${h(d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</td>
       <td class="mono">${cobReais(c.valor_centavos)}</td><td>${h(COB_CAPACIDADES[c.capacidade]||'—')}</td><td>${h(cobEstado.conectores[c.conector_id]||'—')}</td>
@@ -159,7 +164,7 @@ async function cobrancasEventos(id){
 
 function cobrancasEncerrar(id){
   if(!requirePerm('conferir-pagamentos') || !isAdminUser()){ toast('Só o administrador encerra cobranças.'); return; }
-  const c = cobEstado.linhas.find(x=>x.id===id); if(!c) return;
+  const c = cobEstado.linhas.find(x=>x.id===id) || cobEstado.conferir.find(x=>x.id===id); if(!c) return;
   cobEstado.pendente = id;
   openModal('Encerrar à mão', `<p class="sub">${cobReais(c.valor_centavos)} · ${h(COB_CAPACIDADES[c.capacidade]||'')}. Confira na maquininha ou no extrato antes de escolher.</p>
     <fieldset class="cob-escolha"><legend>Como ficou</legend>

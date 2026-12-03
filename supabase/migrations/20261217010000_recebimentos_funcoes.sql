@@ -57,6 +57,11 @@ begin
   select * into v from public.cobrancas where chave = p_chave;
   if found then
     if v.tenant_id <> p_tenant then raise exception 'CHAVE_INVALIDA'; end if;
+    -- Revisão final I5: a mesma chave com o primeiro envio ainda a caminho do fornecedor (criada, sem referência,
+    -- há menos de 30 s) é recusada, para não mandar duas vezes. Depois disso (o primeiro envio morreu), reenviar vale.
+    if v.situacao = 'criada' and v.referencia is null and v.criada_em > now() - interval '30 seconds' then
+      raise exception 'COBRANCA_EM_ANDAMENTO';
+    end if;
     return v;  -- repetir o envio usa a mesma chave: a mesma cobrança
   end if;
 
@@ -75,7 +80,15 @@ begin
   perform pg_advisory_xact_lock(hashtext('cobranca:' || p_tenant || ':' || p_origem || ':' || p_origem_id));
   if p_terminal is not null then perform pg_advisory_xact_lock(hashtext('cobranca-terminal:' || p_terminal::text)); end if;
   select * into v from public.cobrancas where chave = p_chave;  -- a outra chamada com a mesma chave pode ter criado
-  if found then return v; end if;
+  if found then
+    if v.tenant_id <> p_tenant then raise exception 'CHAVE_INVALIDA'; end if;
+    -- Revisão final I5: a mesma chave com o primeiro envio ainda a caminho do fornecedor (criada, sem referência,
+    -- há menos de 30 s) é recusada, para não mandar duas vezes. Depois disso (o primeiro envio morreu), reenviar vale.
+    if v.situacao = 'criada' and v.referencia is null and v.criada_em > now() - interval '30 seconds' then
+      raise exception 'COBRANCA_EM_ANDAMENTO';
+    end if;
+    return v;
+  end if;
   if exists (select 1 from public.cobrancas where tenant_id = p_tenant and origem = p_origem and origem_id = p_origem_id
              and situacao in ('criada','aguardando','desconhecida')) then
     raise exception 'COBRANCA_ABERTA';
@@ -144,7 +157,10 @@ begin
   update public.cobrancas
      set situacao = v.situacao, referencia = v.referencia, pago_em = v.pago_em,
          valor_pago_centavos = v.valor_pago_centavos, dados_autorizacao = v.dados_autorizacao,
-         conferir = v.conferir, atualizada_em = now()
+         conferir = v.conferir, atualizada_em = now(),
+         -- Revisão final I2: motivo novo de Conferir volta para a fila mesmo que o anterior já tenha sido conferido.
+         conferido_em  = case when public.cobrancas.conferir is distinct from v.conferir then null else public.cobrancas.conferido_em end,
+         conferido_por = case when public.cobrancas.conferir is distinct from v.conferir then null else public.cobrancas.conferido_por end
    where id = v.id
   returning * into v;
   return v;
