@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-monitor-fecha', data:'02/12/2026', itens:[
+    { titulo:'Monitor de Pedidos fecha junto com a cozinha',
+      texto:'Fora do Horário da Cozinha e sem pedido em preparo, a TV mostra só o logo e quando a cozinha abre de novo.',
+      onde:'Monitor de Pedidos' },
+  ] },
   { id:'2026-12-02-imprimir-comanda-fiado', data:'02/12/2026', itens:[
     { titulo:'Imprimir a comanda do fiado',
       texto:'Na Conta Corrente (Fiado), cada fiado tem o botão Imprimir comanda, também dentro de Ver comanda. Sai com os itens, o total e a forma de pagamento.',

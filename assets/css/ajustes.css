@@ -19,6 +19,14 @@
 .pn-tv{position:relative;isolation:isolate;width:min(100%,calc((100dvh - 190px)*16/9));min-width:280px;aspect-ratio:16/9;margin:0 auto;container-type:size;background:#160B08;border-radius:var(--r-md);overflow:hidden;color:#fff;user-select:none}
 .pn-tv:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
 .pn-tv canvas,.pn-foto{position:absolute;inset:0;width:100%;height:100%}
+/* 02/12: Monitor fechado junto com a cozinha (logo e próxima abertura sobre o fundo) */
+.pn-fechado .pn-cena{visibility:hidden}
+.pn-fechada{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.pn-fechada[hidden]{display:none}
+.pn-fechada .tela-descanso{min-height:0;gap:5cqh}
+.pn-fechada .tela-descanso-logo{max-width:46cqw;max-height:52cqh;filter:drop-shadow(0 6px 24px rgba(0,0,0,.45))}
+.pn-fechada .tela-descanso-nome{color:#fff;font-size:9cqh}
+.pn-fechada .tela-descanso-msg{color:#fff;font-size:6cqh;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 .pn-foto{object-fit:cover}.pn-veu{position:absolute;inset:0;background:rgba(0,0,0,.38)}
 .pn-tv:not(.pn-tem-foto) :is(.pn-foto,.pn-veu){display:none}
 .pn-cena{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) 17cqh;gap:2.2cqh 2cqw;padding:2.6cqh 2cqw}
