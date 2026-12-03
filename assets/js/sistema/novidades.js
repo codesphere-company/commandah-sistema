@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-02-imprimir-comanda-fiado', data:'02/12/2026', itens:[
+    { titulo:'Imprimir a comanda do fiado',
+      texto:'Na Conta Corrente (Fiado), cada fiado tem o botão Imprimir comanda, também dentro de Ver comanda. Sai com os itens, o total e a forma de pagamento.',
+      onde:'Financeiro › Conta Corrente (Fiado)', perms:['contas','receber-fiado'] },
+  ] },
   { id:'2026-12-02-troco-na-tela', data:'02/12/2026', itens:[
     { titulo:'Troco na tela do pagamento',
       texto:'Digite o valor que o cliente entregou em "Valor desta forma" e o troco aparece na hora. Ao confirmar, uma janela mostra o troco até alguém tocar em OK.',
