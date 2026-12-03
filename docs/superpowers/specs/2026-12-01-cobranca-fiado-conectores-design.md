@@ -1,6 +1,7 @@
 # Recebimentos integrados (fiado, caixa, garçom e cardápio), sem depender do fornecedor
 
-Data: 01/12/2026; revisado em 02/12/2026. **Aguarda aprovação do dono.** Só documento: nada construído.
+Data: 01/12/2026; revisado em 02/12/2026. **Aprovado pelo dono em 03/12/2026** (caminho B). Etapa 1 em construção (plano
+`docs/superpowers/plans/2026-12-03-recebimentos-etapa1.md`). TEF que roda no PC do caixa (DLL pelo agente) fica fora (dono, 03/12).
 
 Pedidos do dono:
 - 01/12: "quando eu fecho o fiado, ele tem que mandar para o cara pagar, e eu conseguir identificar esse pagamento seja
@@ -32,7 +33,8 @@ número de cartão passar pelo Commandah; fornecedor fora do ar parar a venda (a
 | **B. Conector com contrato único (proposta)** | telas, regras e testes prontos antes da escolha; vários fornecedores juntos | um pouco mais de desenho no começo |
 | C. Contratar um agregador que já fala com todos | menos integrações | mais um intermediário e custo; nenhum avaliado cobre tudo |
 
-O dono pediu o desenho independente do fornecedor em 02/12, o que aponta para a B. Falta a aprovação.
+O dono pediu o desenho independente do fornecedor em 02/12 e aprovou a B em 03/12 ("precisamos conseguir cadastrar a que nos
+interessar mais": o software será vendido a outros estabelecimentos).
 
 ## 3. Conector
 
@@ -183,11 +185,11 @@ Bancada com o simulado: aprovado, recusado, demora, aviso repetido e fora de ord
 meio, dois caixas no mesmo terminal, pago depois de expirar, cancelado já pago, fiado pago no caixa com link aberto, item
 em falta depois de pago, estabelecimento A não vê cobrança do B, e o sistema sem conector igual ao de hoje.
 
-## 11. Perguntas para o dono
+## 11. Respostas do dono (03/12/2026)
 
-1. Validade do link do fiado: proponho 3 dias.
-2. "Cobrar todos": proponho só quando alguém mandar.
-3. Taxa por conta do clube (proposta) ou repassada?
-4. Aviso ao administrador por WhatsApp: proponho só para Conferir e devoluções.
-5. Cartão no link do fiado: proponho começar só com Pix.
-6. Visitante no cardápio: proponho nome e celular obrigatórios e CPF opcional.
+1. Validade do link do fiado: **3 dias**.
+2. "Cobrar todos": **só quando alguém mandar**.
+3. Taxa: **por conta do clube** (não repassada).
+4. Aviso ao administrador por WhatsApp: **só para Conferir e devoluções**.
+5. Cartão no link do fiado: **começar só com Pix**.
+6. Visitante no cardápio: **nome e celular obrigatórios**; CPF opcional.

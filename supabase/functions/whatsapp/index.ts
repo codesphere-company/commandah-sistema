@@ -29,6 +29,11 @@
 // Centro de controle (27/11/2026, etapa 1): POST { action: "alertas_enviar" } com x-segredo = secret CONTROLE_SEGREDO
 //          (pg_cron controle-avaliar, migration 20261129000000_centro_controle) -> manda até 50 avisos de
 //          controle_avisos pela instância PLATAFORMA_WHATSAPP_INSTANCIA; { enviados, falhas }. Sem JWT.
+// Recebimentos etapa 2 (03/12/2026, t-rec2): POST { action: "mensagens_cobranca" } com x-segredo = secret
+//          COBRANCA_SEGREDO (pg_cron cobranca-mensagens, migration 20261218000000) -> entrega até 50 mensagens
+//          de cobranca_mensagens (cliente: "Recebemos..."; administrador: Conferir e devoluções) pela instância do
+//          próprio estabelecimento; { enviadas, falhas }. Falha espera 1, 5, 30 min (até 10 tentativas ou 24 h);
+//          sem plano Pro não gasta tentativa.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 
@@ -38,6 +43,7 @@ const EVOLUTION_URL = (Deno.env.get("EVOLUTION_URL") || "").replace(/\/+$/, "");
 const EVOLUTION_API_KEY = Deno.env.get("EVOLUTION_API_KEY") || "";
 const WEBHOOK_URL = Deno.env.get("WHATSAPP_WEBHOOK_URL") || "";
 const CONTROLE_SEGREDO = Deno.env.get("CONTROLE_SEGREDO") || "";
+const COBRANCA_SEGREDO = Deno.env.get("COBRANCA_SEGREDO") || "";
 const PLATAFORMA_INSTANCIA = Deno.env.get("PLATAFORMA_WHATSAPP_INSTANCIA") || "";
 const EVENTOS = ["QRCODE_UPDATED", "CONNECTION_UPDATE", "MESSAGES_UPSERT", "MESSAGES_UPDATE"];
 const PRAZO_MS = 8000;
@@ -463,6 +469,31 @@ async function alertasEnviar() {
   return json({ ok: true, enviados, falhas });
 }
 
+// ---------- Recebimentos etapa 2: fila de mensagens das cobranças ----------
+async function mensagensCobranca() {
+  const { data, error } = await admin.rpc("cobranca_mensagens_pendentes", { p_limite: 50 });
+  if (error) throw error;
+  let enviadas = 0, falhas = 0;
+  const pro = new Map<string, boolean>();
+  for (const m of (data || []) as { id: number; tenant_id: string; destino: string; texto: string }[]) {
+    const resultado = async (ok: boolean, falha: string | null, conta = true) => {
+      const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
+      if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
+    };
+    if (!pro.has(m.tenant_id)) pro.set(m.tenant_id, await planoPro(m.tenant_id).catch(() => false));
+    // Revisão final I3: sem Pro não é falha da mensagem: não gasta tentativa (sai quando o Pro for ligado, até 24 h).
+    if (!pro.get(m.tenant_id)) { falhas++; await resultado(false, "Sem o plano Pro do WhatsApp", false); continue; }
+    const digitos = String(m.destino || "").replace(/\D/g, "");
+    const numero = digitos.length <= 11 ? "55" + digitos : digitos;
+    let r;
+    try { r = await evolution("POST", `/message/sendText/${encodeURIComponent(m.tenant_id)}`, { number: numero, text: m.texto }); }
+    catch (e) { r = { ok: false, status: 0, body: null }; console.error("[whatsapp] mensagens_cobranca:", e); }
+    if (r.ok) { enviadas++; await resultado(true, null); }
+    else { falhas++; await resultado(false, "Evolution " + (r.status || "sem resposta")); }
+  }
+  return json({ ok: true, enviadas, falhas });
+}
+
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ ok: false, erro: "método" }, 405);
   try {
@@ -471,9 +502,14 @@ Deno.serve(comCors(async (req) => {
     // Centro de controle: só o agendamento sabe o segredo (secret vazio = fechado). Vem antes do JWT.
     if (req.headers.get("x-segredo") !== null) {
       const seg = req.headers.get("x-segredo") || "";
-      if (!CONTROLE_SEGREDO || !iguais(seg, CONTROLE_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
       let b: { action?: string } = {};
       try { b = await req.json(); } catch { /* corpo vazio */ }
+      // t-rec2: cada agendamento tem o seu segredo; o do controle não abre a fila das cobranças.
+      if (b.action === "mensagens_cobranca") {
+        if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
+        return await mensagensCobranca();
+      }
+      if (!CONTROLE_SEGREDO || !iguais(seg, CONTROLE_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
       if (b.action === "alertas_enviar") return await alertasEnviar();
       return json({ ok: false, erro: "ação desconhecida" }, 400);
     }

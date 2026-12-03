@@ -1,0 +1,481 @@
+// Regras da Edge Function "cobranca" (t-rec, etapa 1, 03/12/2026), sem HTTP nem Supabase: o banco entra
+// por injeção (index.ts passa o supabase-js; a bancada passa o Postgres local). Desenho: item 4.
+// - Pago só com confirmação do fornecedor: toda situação vem de consultar (o aviso só diz "olhe esta"). Exceção t-ctef:
+//   fornecedor sem rota de consulta (semConsulta, ex. ConnectTEF) confirma no próprio aviso autenticado.
+// - A baixa é do banco (cobranca_situacao, uma vez só). Aqui só se traduz e se chama na ordem certa.
+// - Segredo nunca vai para a tela nem para o registro: toda mensagem do fornecedor passa por limpar().
+import { type Aviso, type Capacidade, type Conector, type Exibir, type Resultado, CAPACIDADES, ErroFornecedor } from "./contrato.ts";
+import { type Campo, type EnvCobranca, catalogo, fornecedor } from "./fornecedores.ts";
+
+export type Quem = { tenantId: string; papel: string; nome: string; admin: boolean; podeReceber: boolean };
+type Linha = Record<string, any>;
+export type Banco = {
+  /** Como o supabase-js: linha composta = objeto, setof = lista, escalar = valor, void = null. Lança Error(message). */
+  rpc(nome: string, args: Record<string, unknown>): Promise<any>;
+  conector(id: string): Promise<Linha | null>;
+  cobranca(id: string): Promise<Linha | null>;
+  terminal(id: string): Promise<Linha | null>;
+  uso(tenantId: string, uso: string): Promise<string | null>;
+  cobrancaPorReferencia(conectorId: string, referencia: string): Promise<Linha | null>;
+  /** t-ctef: aviso único do fornecedor revendido (um endereço para todos os estabelecimentos); a referência é UUID. */
+  cobrancaPorReferenciaGlobal(referencia: string): Promise<Linha | null>;
+  /** t-ctef (revenda): documento (só dígitos) já ligado a conector do mesmo fornecedor em OUTRO estabelecimento? */
+  documentoEmOutro(fornecedor: string, campo: string, documento: string, tenantId: string): Promise<boolean>;
+  /** t-ctef (revenda): código de maquininha já ligado a conector do mesmo fornecedor em OUTRO estabelecimento? */
+  terminalEmOutro(fornecedor: string, codigo: string, tenantId: string): Promise<boolean>;
+  /** Etapa 2: a cobrança de fiado aberta (criada, aguardando ou desconhecida) do cliente, ou null. */
+  fiadoAberta(tenantId: string, memberId: string): Promise<Linha | null>;
+};
+type Deps = {
+  banco: Banco;
+  env: EnvCobranca;
+  agora: () => Date;
+  /** Só para teste: troca a montagem do conector. */
+  montar?: (k: Linha, segredos: Record<string, string>) => Conector;
+  /** Etapa 2: endereço do site para o link de pagamento (padrão https://commandah.com.br). */
+  site?: string;
+  /** Só para teste: gera o token público. */
+  token?: () => string;
+};
+
+export class ErroPublico extends Error {
+  status: number;
+  constructor(status: number, msg: string) {
+    super(msg);
+    this.status = status;
+  }
+}
+
+const ORIGENS = ["fiado", "venda", "cardapio"];
+// t-ctef: fornecedor sem consulta e sem aviso por este tempo (ou passado o expira_em) expira; pago depois vai para Conferir.
+const SEM_AVISO_MS = 15 * 60 * 1000;
+// Etapa 2 (fiado por link): o link vale 3 dias (resposta 1 do dono); a página pública consulta o fornecedor no
+// máximo a cada 10 s por cobrança e cada IP faz até 60 chamadas por minuto.
+const VALIDADE_FIADO_MS = 3 * 86400000;
+const CONSULTA_PUBLICA_MS = 10000;
+// Revisão final I2: 600 (Wi-Fi do clube e CGNAT põem vários clientes no mesmo IP; cada página consulta 12 vezes por minuto).
+const LIMITE_IP_MINUTO = 600;
+const TOKEN_OK = /^[A-Za-z0-9_-]{16,128}$/;
+function tokenNovo(): string {
+  const b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+function reais(centavos: number): string {
+  return "R$ " + (centavos / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+function diaMes(d: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }).format(d);
+}
+const ABERTAS = ["criada", "aguardando", "desconhecida"];
+
+// Erros do banco com código → frase para a tela.
+function traduzir(e: unknown): never {
+  const m = String((e as { message?: string })?.message || "");
+  if (m.includes("COBRANCA_ABERTA")) throw new ErroPublico(409, "Já existe uma cobrança em andamento para isto.");
+  if (m.includes("COBRANCA_EM_ANDAMENTO")) throw new ErroPublico(409, "Esta cobrança já está sendo enviada. Aguarde um instante.");
+  if (m.includes("TERMINAL_OCUPADO")) throw new ErroPublico(409, "A maquininha está ocupada com outra cobrança.");
+  if (m.includes("CONECTOR_INDISPONIVEL")) throw new ErroPublico(409, "Este recebimento está pausado ou não atende esta forma.");
+  if (m.includes("CONECTOR_EM_USO")) throw new ErroPublico(409, "Há cobrança em andamento neste recebimento.");
+  if (m.includes("CHAVE_INVALIDA")) throw new ErroPublico(400, "Pedido inválido.");
+  if (m.includes("TELEFONE_INVALIDO")) throw new ErroPublico(400, "Telefone inválido: informe DDD e número.");
+  console.error("[cobranca] banco:", m);
+  throw new ErroPublico(500, "Não foi possível registrar agora. Tente de novo.");
+}
+
+export function servico(deps: Deps) {
+  const { banco, env, agora } = deps;
+  const site = (deps.site || "https://commandah.com.br").replace(/\/+$/, "");
+  const novoToken = deps.token || tokenNovo;
+  const porIp = new Map<string, { n: number; desde: number }>();
+  const ultimaConsulta = new Map<string, number>();
+
+  async function segredosDe(k: Linha): Promise<Record<string, string>> {
+    const s = await banco.rpc("conector_segredos", { p_id: k.id });
+    return (s && typeof s === "object") ? s as Record<string, string> : {};
+  }
+  function limpar(msg: unknown, segredos: Record<string, string>): string {
+    let t = String((msg as { message?: string })?.message ?? msg ?? "");
+    for (const v of Object.values(segredos)) if (v && String(v).length >= 3) t = t.split(String(v)).join("***");
+    return t.slice(0, 200);
+  }
+  async function montar(k: Linha): Promise<{ con: Conector; segredos: Record<string, string> }> {
+    const segredos = await segredosDe(k);
+    if (deps.montar) return { con: deps.montar(k, segredos), segredos };
+    const f = fornecedor(String(k.fornecedor), env);
+    if (!f) throw new ErroPublico(409, "Este fornecedor não está disponível.");
+    return { con: f.fabrica(k.dados_publicos || {}, segredos, k.ambiente), segredos };
+  }
+  async function conectorDo(q: Quem, id: string): Promise<Linha> {
+    const k = id ? await banco.conector(id) : null;
+    if (!k || k.tenant_id !== q.tenantId) throw new ErroPublico(404, "Recebimento não encontrado.");
+    return k;
+  }
+  async function cobrancaDo(q: Quem, id: string): Promise<Linha> {
+    const c = id ? await banco.cobranca(id) : null;
+    if (!c || c.tenant_id !== q.tenantId) throw new ErroPublico(404, "Cobrança não encontrada.");
+    return c;
+  }
+  function soAdmin(q: Quem) { if (!q.admin) throw new ErroPublico(403, "Só o administrador cadastra recebimentos."); }
+  function podeReceber(q: Quem) { if (!q.podeReceber) throw new ErroPublico(403, "Sem permissão para receber."); }
+
+  async function situacao(id: string, r: Resultado, evento: string, referencia: string | null = null): Promise<Linha> {
+    const dados: Record<string, unknown> = { ...(r.autorizacao || {}) };
+    if (r.motivo) dados.mensagem = r.motivo;
+    try {
+      return await banco.rpc("cobranca_situacao", {
+        p_id: id, p_situacao: r.situacao, p_referencia: referencia,
+        p_valor_pago: r.valorPagoCentavos ?? null, p_dados: dados, p_evento: evento,
+      });
+    } catch (e) { return traduzir(e); }
+  }
+  async function consultarNoFornecedor(c: Linha, evento: string): Promise<Linha> {
+    const k = await banco.conector(c.conector_id);
+    if (!k || !c.referencia) return c;
+    const { con, segredos } = await montar(k);
+    if (con.semConsulta) return c; // t-ctef: a situação chega só pelo aviso; não grava evento a cada minuto
+    try {
+      return await situacao(c.id, await con.consultar(c.referencia), evento);
+    } catch (e) {
+      if (e instanceof ErroPublico) throw e;
+      await situacao(c.id, { situacao: c.situacao, motivo: limpar(e, segredos) }, "erro");
+      throw new ErroPublico(502, `Não deu para falar com ${k.apelido} agora. Tente de novo.`);
+    }
+  }
+  // Pede ao fornecedor para cancelar. Se não dá mais (já paga ou já no terminal), consulta e segue até o final.
+  async function cancelarNoFornecedor(c: Linha): Promise<Linha> {
+    const k = await banco.conector(c.conector_id);
+    if (!c.referencia || !k) return await situacao(c.id, { situacao: "cancelada" }, "cancelar");
+    const { con, segredos } = await montar(k);
+    // t-ctef (revisão I2): sem rota de cancelar no fornecedor, encerra só aqui (o caixa cancela na maquininha).
+    // Se o cliente pagou mesmo assim, o aviso de pago vira Conferir (pago_apos_encerrar): nunca some.
+    if (con.semConsulta) return await situacao(c.id, { situacao: "cancelada", motivo: "Cancelada no Commandah" }, "cancelar");
+    let r: { cancelado: boolean };
+    try { r = await con.cancelar(c.referencia); }
+    catch (e) {
+      await situacao(c.id, { situacao: c.situacao, motivo: limpar(e, segredos) }, "erro");
+      throw new ErroPublico(502, `Não deu para falar com ${k.apelido} agora. Tente de novo.`);
+    }
+    if (r.cancelado) return await situacao(c.id, { situacao: "cancelada" }, "cancelar");
+    return await consultarNoFornecedor(c, "consulta");
+  }
+
+  const api = {
+    fornecedores() {
+      return catalogo(env).map(({ id, nome, capacidades, campos, terminal }) => ({ id, nome, capacidades, campos, terminal }));
+    },
+
+    async salvarConector(q: Quem, b: {
+      id?: string; fornecedor: string; apelido: string; capacidades: string[]; ambiente: string;
+      publicos: Record<string, string>; segredos?: Record<string, string>;
+      terminais?: { maquininhaId: string; codigo: string }[]; situacao?: "ativo" | "pausado";
+    }): Promise<{ id: string }> {
+      soAdmin(q);
+      const f = fornecedor(String(b.fornecedor || ""), env);
+      if (!f) throw new ErroPublico(400, "Fornecedor indisponível.");
+      const apelido = String(b.apelido || "").trim().replace(/\s+/g, " ");
+      if (apelido.length < 1 || apelido.length > 60) throw new ErroPublico(400, "O apelido precisa ter de 1 a 60 caracteres.");
+      if (b.ambiente !== "teste" && b.ambiente !== "producao") throw new ErroPublico(400, "Escolha teste ou produção.");
+      const caps = Array.isArray(b.capacidades) ? [...new Set(b.capacidades)] : [];
+      if (!caps.length || caps.some((c) => !f.capacidades.includes(c as Capacidade))) throw new ErroPublico(400, "Escolha o que este recebimento atende.");
+      const pega = (origem: Record<string, string> | undefined, segredo: boolean) => {
+        const o: Record<string, string> = {};
+        for (const c of f.campos.filter((x: Campo) => x.segredo === segredo)) {
+          const v = String(origem?.[c.nome] ?? "").trim();
+          if (v.length > 2000) throw new ErroPublico(400, `${c.rotulo}: texto longo demais.`);
+          if (v) o[c.nome] = v;
+        }
+        return o;
+      };
+      const publicos = pega(b.publicos, false), segredos = pega(b.segredos, true);
+      let antigo: Linha | null = null;
+      if (b.id) antigo = await conectorDo(q, b.id);
+      if (f.revenda) {
+        const campo = f.revenda.campoDocumento;
+        const doc = String(publicos[campo] || antigo?.dados_publicos?.[campo] || "").replace(/\D/g, "");
+        if (doc.length !== 14 && doc.length !== 11) throw new ErroPublico(400, "Informe o CNPJ do estabelecimento (14 números).");
+        if (await banco.documentoEmOutro(f.id, campo, doc, q.tenantId)) throw new ErroPublico(409, "Este CNPJ já está ligado a outro estabelecimento no Commandah. Fale com o suporte.");
+        for (const t of b.terminais || []) {
+          const cod = String(t.codigo ?? "").trim();
+          if (cod && await banco.terminalEmOutro(f.id, cod, q.tenantId)) throw new ErroPublico(409, `A maquininha ${cod} já está ligada a outro estabelecimento no Commandah.`);
+        }
+      }
+      for (const c of f.campos.filter((x: Campo) => x.obrigatorio)) {
+        const tem = c.segredo ? (segredos[c.nome] || (antigo && antigo.segredos_id)) : publicos[c.nome];
+        if (!tem) throw new ErroPublico(400, `Preencha ${c.rotulo}.`);
+      }
+      let id: string;
+      try {
+        id = await banco.rpc("conector_salvar", {
+          p_tenant: q.tenantId, p_id: b.id || null, p_fornecedor: f.id, p_apelido: apelido, p_capacidades: caps,
+          p_ambiente: b.ambiente, p_publicos: publicos, p_segredos: Object.keys(segredos).length ? segredos : null, p_por: q.nome,
+        });
+        if (b.situacao) await banco.rpc("conector_situacao", { p_tenant: q.tenantId, p_id: id, p_situacao: b.situacao, p_por: q.nome });
+        for (const t of b.terminais || []) {
+          await banco.rpc("pagamento_terminal_definir", { p_tenant: q.tenantId, p_maquininha: String(t.maquininhaId), p_conector: id, p_codigo: String(t.codigo ?? "") });
+        }
+      } catch (e) { return traduzir(e); }
+      return { id };
+    },
+
+    async definirUso(q: Quem, uso: string, conectorId: string | null): Promise<void> {
+      soAdmin(q);
+      if (!CAPACIDADES.includes(uso as Capacidade)) throw new ErroPublico(400, "Uso inválido.");
+      if (conectorId) await conectorDo(q, conectorId);
+      try { await banco.rpc("pagamento_uso_definir", { p_tenant: q.tenantId, p_uso: uso, p_conector: conectorId || null }); }
+      catch (e) { traduzir(e); }
+    },
+
+    async testarConector(q: Quem, id: string): Promise<{ ok: boolean; motivo?: string }> {
+      soAdmin(q);
+      const k = await conectorDo(q, id);
+      const { con, segredos } = await montar(k);
+      try { return await con.testar(); }
+      catch (e) { return { ok: false, motivo: limpar(e, segredos) || "O fornecedor não respondeu." }; }
+    },
+
+    async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string }, interno = false):
+      Promise<{ cobranca: Linha; exibir?: Exibir }> {
+      podeReceber(q);
+      const valor = b.valorCentavos;
+      if (!Number.isInteger(valor) || valor <= 0 || valor > 100_000_000) throw new ErroPublico(400, "Valor inválido.");
+      if (!ORIGENS.includes(b.origem)) throw new ErroPublico(400, "Origem inválida.");
+      // Revisão final I4: a de fiado vira pagamento no fiado quando paga; só o cobrarFiado cria (valor = saldo do servidor).
+      if (b.origem === "fiado" && !interno) throw new ErroPublico(400, "Pedido inválido.");
+      if (!CAPACIDADES.includes(b.capacidade as Capacidade)) throw new ErroPublico(400, "Forma inválida.");
+      const origemId = String(b.origemId || "").slice(0, 120), chave = String(b.chave || "").slice(0, 120);
+      if (!origemId || !chave) throw new ErroPublico(400, "Pedido inválido.");
+
+      let conectorId: string | null = null, terminal: Linha | null = null;
+      if (b.capacidade === "maquininha") {
+        terminal = b.terminalId ? await banco.terminal(b.terminalId) : null;
+        if (!terminal || terminal.tenant_id !== q.tenantId) throw new ErroPublico(404, "Maquininha não encontrada.");
+        conectorId = terminal.conector_id;
+      } else {
+        conectorId = await banco.uso(q.tenantId, b.capacidade);
+      }
+      if (!conectorId) throw new ErroPublico(409, "Nenhum recebimento configurado para isto.");
+      const k = await conectorDo(q, conectorId);
+
+      let c: Linha;
+      try {
+        c = await banco.rpc("cobranca_criar", {
+          p_tenant: q.tenantId, p_origem: b.origem, p_origem_id: origemId, p_valor: valor, p_capacidade: b.capacidade,
+          p_conector: k.id, p_terminal: terminal ? terminal.id : null, p_chave: `${q.tenantId}:${chave}`,
+          p_expira: b.expiraEm || null, p_por: q.nome,
+        });
+      } catch (e) { return traduzir(e); }
+      // Repetição da mesma chave: o fornecedor já recebeu (ou a cobrança já andou). Não manda de novo.
+      if (c.referencia || c.situacao !== "criada") return { cobranca: c };
+
+      const { con, segredos } = await montar(k);
+      // t-ctef (revisão I1): sem consulta, o aviso é a única confirmação e pode chegar antes da resposta do criar.
+      // A referência é gerada e gravada ANTES do envio; assim o aviso sempre acha a cobrança.
+      let referencia: string | undefined;
+      if (con.semConsulta) {
+        referencia = crypto.randomUUID();
+        c = await situacao(c.id, { situacao: "criada" }, "criar", referencia);
+      }
+      try {
+        const r = await con.criar({
+          chave: c.chave, valorCentavos: c.valor_centavos, capacidade: b.capacidade as Capacidade, referencia,
+          terminal: terminal ? terminal.codigo : undefined, expiraEm: b.expiraEm, descricao: `${b.origem} ${origemId}`.slice(0, 60),
+        });
+        c = await situacao(c.id, { situacao: "aguardando" }, "criar", r.referencia);
+        return { cobranca: c, exibir: r.exibir };
+      } catch (e) {
+        if (e instanceof ErroPublico) throw e;
+        const tipo = e instanceof ErroFornecedor ? e.tipo : "fora_do_ar";
+        const motivo = limpar(e, segredos);
+        if (tipo === "recusado") {
+          return { cobranca: await situacao(c.id, { situacao: "recusada", motivo }, "erro") };
+        }
+        if (tipo === "credencial") {
+          await situacao(c.id, { situacao: "recusada", motivo }, "erro");
+          throw new ErroPublico(502, `${k.apelido} recusou a credencial. Confira em Configurações › Recebimentos.`);
+        }
+        await situacao(c.id, { situacao: "desconhecida", motivo }, "erro");
+        throw new ErroPublico(502, `Não deu para falar com ${k.apelido}. Confira na maquininha antes de cobrar de novo.`);
+      }
+    },
+
+    async consultar(q: Quem, id: string): Promise<{ cobranca: Linha }> {
+      podeReceber(q);
+      const c = await cobrancaDo(q, id);
+      if (!ABERTAS.includes(c.situacao)) return { cobranca: c };
+      return { cobranca: await consultarNoFornecedor(c, "consulta") };
+    },
+
+    async cancelar(q: Quem, id: string): Promise<{ cobranca: Linha; naoDaMais?: boolean }> {
+      podeReceber(q);
+      const c = await cobrancaDo(q, id);
+      if (!ABERTAS.includes(c.situacao)) return { cobranca: c };
+      // Revisão final I1: "desconhecida" = não se sabe se o fornecedor recebeu. Cancelar aqui liberaria cobrar de
+      // novo (risco de cobrança em dobro); só o administrador encerra, conferindo, em Financeiro › Cobranças.
+      if (c.situacao === "desconhecida") {
+        throw new ErroPublico(409, "Não se sabe se esta cobrança chegou ao fornecedor. O administrador confere e usa Encerrar à mão em Financeiro › Cobranças.");
+      }
+      const l = await cancelarNoFornecedor(c);
+      // Não dá mais (já paga ou já no terminal): segue até a situação final.
+      return l.situacao === "cancelada" ? { cobranca: l } : { cobranca: l, naoDaMais: true };
+    },
+
+    // ---------- Etapa 2: fiado por link ----------
+    // O valor é o saldo do cliente lido no servidor (o do navegador não vale). Uma cobrança aberta por cliente:
+    // cobrar de novo cancela a anterior antes (§5.1).
+    async cobrarFiado(q: Quem, b: { memberId: string }): Promise<{ cobranca: Linha; link: string; mensagem: string; telefone: string | null }> {
+      podeReceber(q);
+      const memberId = String(b?.memberId || "").slice(0, 120);
+      if (!memberId) throw new ErroPublico(400, "Pedido inválido.");
+      const saldo = await banco.rpc("cobranca_fiado_saldo", { p_tenant: q.tenantId, p_member: memberId });
+      if (!saldo) throw new ErroPublico(404, "Cliente não encontrado.");
+      const valor = Math.round(Number(saldo.debt) * 100);
+      if (!(valor > 0)) throw new ErroPublico(409, "Este cliente não tem saldo para cobrar.");
+      const anterior = await banco.fiadoAberta(q.tenantId, memberId);
+      if (anterior) {
+        if (anterior.situacao === "desconhecida") {
+          throw new ErroPublico(409, "A cobrança anterior está sem resposta do fornecedor. O administrador confere em Financeiro › Cobranças.");
+        }
+        const l = await cancelarNoFornecedor(anterior);
+        if (l.situacao === "paga") throw new ErroPublico(409, "A cobrança anterior já foi paga. Confira o saldo do cliente.");
+        if (ABERTAS.includes(l.situacao)) throw new ErroPublico(409, "A cobrança anterior ainda não pôde ser cancelada. Tente de novo em instantes.");
+      }
+      const expira = new Date(agora().getTime() + VALIDADE_FIADO_MS);
+      const r = await api.cobrar(q, {
+        origem: "fiado", origemId: memberId, valorCentavos: valor, capacidade: "pix",
+        // Cada "Cobrar" é um pedido novo (a anterior acabou de ser cancelada); o duplo clique a tela segura.
+        chave: `fiado:${memberId}:${crypto.randomUUID()}`, expiraEm: expira.toISOString(),
+      }, true);
+      if (r.cobranca.situacao !== "aguardando" || !r.exibir) throw new ErroPublico(502, "O recebimento não criou a cobrança. Tente de novo.");
+      const token = novoToken();
+      try { await banco.rpc("cobranca_publico_definir", { p_id: r.cobranca.id, p_token: token, p_exibir: r.exibir }); }
+      catch (e) { return traduzir(e); }
+      const pub = await banco.rpc("cobranca_publica", { p_token: token });
+      const link = `${site}/pagar.html?c=${token}`;
+      const nome = String(saldo.nome || "").trim().split(/\s+/)[0] || "cliente";
+      const mensagem = `Olá, ${nome}. Seu saldo no ${String(pub?.clube || "").trim()} é ${reais(valor)}. Pague aqui: ${link}. Vale até ${diaMes(expira)}.`;
+      return { cobranca: r.cobranca, link, mensagem, telefone: saldo.telefone ? String(saldo.telefone) : null };
+    },
+
+    // Página pública (sem login): só primeiro nome, valor, vencimento, situação e o QR enquanto aberta.
+    async publica(token: string, ip: string): Promise<{ clube: string; nome: string | null; valorCentavos: number; situacao: string; expiraEm: string | null; exibir: Exibir | null }> {
+      const t = agora().getTime();
+      const chaveIp = String(ip || "?").slice(0, 64);
+      const j = porIp.get(chaveIp);
+      if (!j || t - j.desde >= 60000) porIp.set(chaveIp, { n: 1, desde: t });
+      else if (++j.n > LIMITE_IP_MINUTO) throw new ErroPublico(429, "Muitas consultas. Espere um minuto.");
+      if (porIp.size > 5000) for (const [k, v] of porIp) if (t - v.desde >= 60000) porIp.delete(k);
+      const tok = String(token || "");
+      if (!TOKEN_OK.test(tok)) throw new ErroPublico(404, "Cobrança não encontrada.");
+      let p = await banco.rpc("cobranca_publica", { p_token: tok });
+      if (!p) throw new ErroPublico(404, "Cobrança não encontrada.");
+      if ((p.situacao === "criada" || p.situacao === "aguardando") && t - (ultimaConsulta.get(p.id) || 0) >= CONSULTA_PUBLICA_MS) {
+        ultimaConsulta.set(p.id, t);
+        if (ultimaConsulta.size > 5000) ultimaConsulta.clear();
+        const c = await banco.cobranca(p.id);
+        if (c) {
+          try { await consultarNoFornecedor(c, "consulta"); } catch { /* fica como está; a verificação agendada tenta de novo */ }
+          p = (await banco.rpc("cobranca_publica", { p_token: tok })) || p;
+        }
+      }
+      return { clube: p.clube, nome: p.nome || null, valorCentavos: p.valor_centavos, situacao: p.situacao, expiraEm: p.expira_em || null, exibir: p.exibir || null };
+    },
+
+    // WhatsApp do administrador para os avisos (só Conferir e devoluções). Vazio desliga.
+    async configurar(q: Quem, b: { avisoFone?: string }): Promise<void> {
+      soAdmin(q);
+      try { await banco.rpc("pagamento_config_definir", { p_tenant: q.tenantId, p_aviso_fone: String(b?.avisoFone ?? ""), p_por: q.nome }); }
+      catch (e) { traduzir(e); }
+    },
+
+    async aviso(conectorId: string, req: { cabecalhos: Record<string, string>; corpo: string }): Promise<{ status: number }> {
+      const k = conectorId ? await banco.conector(conectorId) : null;
+      if (!k) return { status: 404 };
+      const { con } = await montar(k);
+      let lido: Aviso | null = null;
+      try { lido = await con.lerAviso(req); } catch { lido = null; }
+      if (!lido) return { status: 401 };
+      const c = await banco.cobrancaPorReferencia(k.id, lido.referencia);
+      if (!c) return { status: 404 };
+      if (con.semConsulta) {
+        if (!lido.resultado) return { status: 200 };
+        try { await situacao(c.id, lido.resultado, "aviso"); } catch { return { status: 500 }; }
+        return { status: 200 };
+      }
+      try { await consultarNoFornecedor(c, "aviso"); } catch { return { status: 502 }; }
+      return { status: 200 };
+    },
+
+    // t-ctef: aviso único de fornecedor revendido pelo Commandah (/cobranca/aviso/<fornecedorId>). A senha do aviso é
+    // do servidor (env), então o conector monta sem dados do estabelecimento. A cobrança é achada pela referência (UUID)
+    // e só vale se for deste fornecedor. Evento sem efeito ou referência desconhecida: 200 (não fica reenviando).
+    async avisoGlobal(fornecedorId: string, req: { cabecalhos: Record<string, string>; corpo: string }): Promise<{ status: number }> {
+      const f = fornecedor(fornecedorId, env);
+      if (!f) return { status: 404 };
+      const con = f.fabrica({}, {}, "producao");
+      if (!con.semConsulta) return { status: 404 };
+      let lido: Aviso | null = null;
+      try { lido = await con.lerAviso(req); } catch { lido = null; }
+      if (!lido) return { status: 401 };
+      if (!lido.resultado || !lido.referencia) return { status: 200 };
+      let c: Linha | null;
+      try { c = await banco.cobrancaPorReferenciaGlobal(lido.referencia); } catch { return { status: 500 }; } // erro do banco: a ConnectTEF tenta de novo
+      if (!c) { console.error("[cobranca] aviso sem cobrança:", fornecedorId, lido.referencia); return { status: 200 }; }
+      const k = c.conector_id ? await banco.conector(c.conector_id) : null;
+      if (!k || k.fornecedor !== fornecedorId) return { status: 200 };
+      // Revisão m4: aviso de outra maquininha que não a da cobrança não vale.
+      if (lido.terminal && c.terminal_id) {
+        const t = await banco.terminal(c.terminal_id);
+        if (t && String(t.codigo || "").trim() !== lido.terminal) { console.error("[cobranca] aviso de outra maquininha:", c.id); return { status: 200 }; }
+      }
+      // Revisão m5: reenvio de cobrança já paga/devolvida não muda nada (nem grava evento de novo).
+      if (c.situacao === "paga" || c.situacao === "devolvida") return { status: 200 };
+      try { await situacao(c.id, lido.resultado, "aviso"); } catch { return { status: 500 }; }
+      return { status: 200 };
+    },
+
+    async verificar(): Promise<{ vistas: number; porFora: number }> {
+      const pendentes: Linha[] = await banco.rpc("cobranca_pendentes", { p_limite: 200 }) || [];
+      let vistas = 0;
+      for (const c of pendentes) {
+        vistas++;
+        try {
+          // t-ctef (revisão I2): fornecedor sem consulta não pode ficar aberto para sempre (trava a maquininha).
+          const kSem = c.conector_id ? await banco.conector(c.conector_id) : null;
+          if (kSem && (await montar(kSem)).con.semConsulta) {
+            const limite = c.expira_em ? new Date(c.expira_em).getTime() : new Date(c.criada_em).getTime() + SEM_AVISO_MS;
+            if (agora().getTime() > limite) await situacao(c.id, { situacao: "expirada", motivo: "Sem resposta da maquininha" }, "consulta");
+            continue;
+          }
+          if (!c.referencia) {
+            // Caiu antes de o fornecedor devolver a referência: não dá para consultar. O administrador encerra.
+            if (c.situacao !== "desconhecida") await situacao(c.id, { situacao: "desconhecida", motivo: "Sem resposta do fornecedor ao criar" }, "consulta");
+            continue;
+          }
+          const atual = await consultarNoFornecedor(c, "consulta");
+          const venceu = atual.expira_em && new Date(atual.expira_em).getTime() < agora().getTime();
+          if (venceu && ABERTAS.includes(atual.situacao)) {
+            const k = await banco.conector(c.conector_id);
+            if (!k) continue;
+            const { con } = await montar(k);
+            const r = await con.cancelar(c.referencia);
+            if (r.cancelado) await situacao(c.id, { situacao: "expirada" }, "consulta");
+            else await consultarNoFornecedor(c, "consulta");
+          }
+        } catch (e) {
+          console.error("[cobranca] verificar:", c.id, (e as Error)?.message);
+        }
+      }
+      // Etapa 2: o cliente pagou o fiado por fora (caixa, Financeiro) com o link aberto: cancela o link (§5.1).
+      // Se o fornecedor disser que o Pix também foi pago, a baixa única leva para Conferir.
+      let porFora = 0;
+      const fora: Linha[] = await banco.rpc("cobranca_fiado_pagas_por_fora", { p_limite: 50 }) || [];
+      for (const c of fora) {
+        try { await cancelarNoFornecedor(c); porFora++; }
+        catch (e) { console.error("[cobranca] verificar por fora:", c.id, (e as Error)?.message); }
+      }
+      return { vistas, porFora };
+    },
+  };
+  return api;
+}
