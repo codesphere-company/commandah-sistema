@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
+    { titulo:'Lista de produtos até o fim no celular',
+      texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
+      onde:'App do garçom e cardápio digital' },
+  ] },
   { id:'2026-12-03-nota-tratar-no-sistema', data:'03/12/2026', itens:[
     { titulo:'Trazer uma nota "tratada fora" para o sistema',
       texto:'Nota emitida antes da data de início fica só para consulta. Agora o administrador abre a nota e clica em "Tratar no sistema": só ela passa a ficar pendente para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.',

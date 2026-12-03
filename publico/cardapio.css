@@ -62,7 +62,8 @@ h3{font-size:1rem;margin:8px 0 0}
 .mais{width:40px;height:40px;border-radius:50%;border:0;background:var(--brand);color:var(--brand-ink);font-size:1.4rem;font-weight:800;line-height:1;cursor:pointer;flex:none}
 .tam-add{border:1px solid var(--brand);background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.88rem;cursor:pointer}
 .nota{color:var(--ink-2);font-size:.85rem;margin-top:6px}
-.barra-carrinho{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(to top,var(--bg) 70%,transparent);display:flex;justify-content:center}
+/* 03/12: sticky (não fixed) para a barra ocupar o próprio espaço no fim e não esconder os últimos produtos. */
+.barra-carrinho{position:sticky;bottom:0;z-index:10;padding:10px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:linear-gradient(to top,var(--bg) 70%,transparent);display:flex;justify-content:center}
 .barra-carrinho .btn{max-width:560px}
 .carrinho{display:grid;gap:12px;margin-top:14px}
 .item-carrinho{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}

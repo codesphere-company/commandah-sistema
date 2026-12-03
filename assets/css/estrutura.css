@@ -177,7 +177,10 @@ tr:hover td{background:var(--c-surface-3);}
 #garcomApp{display:none;min-height:100vh;}
 /* html/body têm overflow:hidden (tela do computador): o app do garçom precisa rolar sozinho,
    senão as categorias e produtos que passam da tela ficam fora de alcance no celular. */
-#garcomApp.show{display:block;height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+/* 03/12 (dono: os últimos produtos ficavam escondidos no celular): o app ocupa exatamente a tela visível
+   (fixed + inset, sem depender de 100vh/100dvh) e o rodapé é sticky no fim do fluxo, então reserva o
+   próprio espaço em vez de cobrir a lista quando fica mais alto (barra do navegador, fonte maior). */
+#garcomApp.show{display:block;position:fixed;inset:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .gc-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;position:sticky;top:0;z-index:20;}
 .gc-bar .gc-title{font-weight:600;}
 .gc-bar .gc-menu-btn{background:none;border:none;padding:6px;display:inline-flex;align-items:center;justify-content:center;}
@@ -186,7 +189,8 @@ tr:hover td{background:var(--c-surface-3);}
 .gc-menu-panel.open{display:block;}
 .gc-menu-panel button{display:block;width:100%;text-align:left;padding:12px 16px;border:none;background:var(--c-surface);font-size:var(--fs-md);color:var(--ink);border-bottom:1px solid var(--c-border);}
 .gc-menu-panel button:last-child{border-bottom:0;}
-.gc-body{padding:16px;max-width:520px;margin:0 auto;padding-bottom:90px;}
+#gcScreen{display:flex;flex-direction:column;min-height:100%;}
+.gc-body{padding:16px;max-width:520px;margin:0 auto;padding-bottom:24px;flex:1 0 auto;width:100%;box-sizing:border-box;}
 .gc-section-label{margin:18px 0 10px;}
 .gc-tile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
 .gc-tile{aspect-ratio:1;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;padding:4px;}
@@ -202,7 +206,7 @@ tr:hover td{background:var(--c-surface-3);}
 .gc-cat-all{padding:16px 10px;font-weight:600;font-size:var(--fs-md);grid-column:1/-1;text-align:left;}
 .gc-prod-tile{padding:14px 12px;display:flex;align-items:flex-start;text-align:left;}
 .gc-prod-tile .gc-price-badge{position:absolute;bottom:8px;right:10px;font-weight:700;border-radius:10px;}
-.gc-footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:10px;padding:12px 16px;z-index:15;}
+.gc-footer{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 16px;z-index:15;}
 .gc-btn-back{flex:1;padding:14px;font-weight:700;font-size:var(--fs-md);display:flex;align-items:center;justify-content:center;gap:8px;}
 .gc-btn-review{flex:1;border:none;padding:14px;font-weight:700;font-size:var(--fs-md);display:flex;align-items:center;justify-content:center;gap:8px;}
 /* Cobrança do avulso no app do garçom (17/10) */
