@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-whatsapp-sem-o-nove', data:'03/12/2026', itens:[
+    { titulo:'WhatsApp chega para quem nunca conversou com a casa',
+      texto:'O código do cardápio digital e os avisos do fiado (consumo liberado, conta) não chegavam para quem nunca tinha mandado mensagem para a casa: o WhatsApp registra muitos celulares sem o 9. Agora o sistema descobre o número certo antes de enviar. Celular sem WhatsApp mostra o aviso para conferir o cadastro.',
+      onde:'Cardápio digital, fiado e Mandar conta' },
+  ] },
   { id:'2026-12-03-fiado-por-pix', data:'03/12/2026', itens:[
     { titulo:'Cobrar o fiado por link de Pix',
       texto:'Com um recebimento de Pix ativo, a Conta Corrente ganha "Cobrar por Pix": gera um link de 3 dias com o saldo do cliente, para mandar pelo WhatsApp. Quando o cliente paga, a baixa entra no fiado sozinha e ele desbloqueia. Sem Pix ativo, tudo fica como antes.',

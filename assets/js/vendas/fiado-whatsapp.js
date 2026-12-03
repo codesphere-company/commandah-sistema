@@ -51,7 +51,7 @@ async function fiadoWaMandar(m, tipo){
     const parte = r && r.enviadas ? ` Parte já foi (${r.enviadas} ${r.enviadas>1?'mensagens':'mensagem'}): confira a conversa antes de reenviar.` : '';
     return { ok:false, erro:((r && r.erro) || WA_FALHA) + parte };
   }
-  supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:destino.jid, p_member_id:m.id }).then(()=>{}, ()=>{});
+  supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:r.jid || destino.jid, p_member_id:m.id }).then(()=>{}, ()=>{}); // 03/12: r.jid = o registrado no WhatsApp (sem o 9)
   return { ok:true, valor };
 }
 
