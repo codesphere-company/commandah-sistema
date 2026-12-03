@@ -5,6 +5,26 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-recebimentos', data:'04/12/2026', itens:[
+    { titulo:'Recebimentos integrados (preparação)',
+      texto:'Nova tela para cadastrar o fornecedor de recebimento (maquininha integrada, Pix, link de pagamento) e a tela Cobranças para acompanhar e conferir. Os fornecedores entram aos poucos: o primeiro será a ConnectTEF, para as maquininhas L400 da Rede e P2 da Stone.',
+      onde:'Configurações › Integrações › Recebimentos', perms:['config-sistema'] },
+  ] },
+  { id:'2026-12-03-rolagem-ate-o-fim', data:'03/12/2026', itens:[
+    { titulo:'Lista de produtos até o fim no celular',
+      texto:'No app do garçom e no cardápio digital, os últimos produtos da lista ficavam escondidos atrás da barra de baixo. Agora a lista rola até o último produto.',
+      onde:'App do garçom e cardápio digital' },
+  ] },
+  { id:'2026-12-03-nota-tratar-no-sistema', data:'03/12/2026', itens:[
+    { titulo:'Trazer uma nota "tratada fora" para o sistema',
+      texto:'Nota emitida antes da data de início fica só para consulta. Agora o administrador abre a nota e clica em "Tratar no sistema": só ela passa a ficar pendente para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.',
+      onde:'Estoque › Notas de compra › abrir a nota', perms:['config-sistema'] },
+  ] },
+  { id:'2026-12-03-notas-pela-chave', data:'03/12/2026', itens:[
+    { titulo:'Lançar nota de compra pela chave',
+      texto:'Nota que não chegou sozinha: em Notas de compra, "Lançar pela chave" e digite ou bipe os 44 números do papel da nota. O sistema busca a nota completa, com os itens, e ela entra na lista para conferir.',
+      onde:'Estoque › Notas de compra', perms:['insumos'] },
+  ] },
   { id:'2026-12-03-nfce-emprestados', data:'03/12/2026', itens:[
     { titulo:'Itens emprestados ficam fora da nota fiscal',
       texto:'Produto com CFOP 5908 (caixa térmica, Marinex emprestado) não entra na NFC-e: a nota sai com os outros itens da comanda. A lista de CSOSN do cadastro ganhou o 101.',
