@@ -9,14 +9,14 @@
 //   GET  ?c=<codigo>&m=<id do local>            -> cardápio { ok:true, nome, mesa, logo, cozinha, categorias, produtos }
 //   GET  ?c=<codigo>&foto=<id|logo>             -> a imagem (binária, cache de 1 dia) ou 404
 //   GET  ?c=<codigo>&pedido=<id>&t=<sessao>     -> { ok, status, motivo, comanda }
-//   POST { c, acao:"codigo", cota }             -> manda o código de 4 números ao WhatsApp do titular
+//   POST { c, acao:"codigo", cota }             -> manda o código de 6 números ao WhatsApp do titular (SEG-0412)
 //   POST { c, acao:"confirmar", cota, codigo }  -> { ok, sessao, nome, dependentes:[{id,nome}] }
 //   POST { c, acao:"pedir", sessao, m, balcao, quem, itens:[{produtoId,tamanhoId,qtd}], obs } -> { ok, pedido }
 // O pedido vai para cardapio_pedidos (status 'novo'); o computador "Caixa do app" processa (operacao/cardapio-pedidos.js).
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 import { imagemDeDataUrl, montarCardapio } from "./montar.ts";
-import { assinarSessao, ate4h, bloqueadoPorFiado, conferirItens, hashCodigo, jidDoTelefone, lerSessao, novoCodigo } from "./pedido.ts";
+import { assinarSessao, ate4h, bloqueadoPorFiado, conferirItens, DIGITOS_CODIGO, hashCodigo, jidDoTelefone, lerSessao, novoCodigo } from "./pedido.ts";
 import { comandasEmAberto } from "./aberto.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -103,42 +103,57 @@ async function mandarWhatsapp(tenant: string, jid: string, texto: string): Promi
     return r.ok;
   } catch { return false; }
 }
-const final4 = (jid: string) => jid.endsWith("@s.whatsapp.net") ? jid.split("@")[0].slice(-4) : "";
+// SEG-0412-2 (04/12/2026): limites por IP e por estabelecimento (antes só 3 códigos a cada 15 min por cota: um
+// script percorria as cotas, mandava WhatsApp em massa pelo número do clube e descobria quais cotas existem).
+// O Wi-Fi do clube põe muitos sócios num IP só: o limite por IP é folgado (30 por hora). O IP entra resumido (HMAC com o segredo), nunca em claro. Erro no limite fecha (recusa).
+async function ipResumido(req: Request): Promise<string> {
+  // Mesma regra da cobranca: o IP que a borda põe vem antes; do x-forwarded-for vale o último.
+  const xff = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || xff[xff.length - 1] || "?";
+  return (await hashCodigo(SEGREDO, "ip", ip)).slice(0, 32);
+}
+async function cabe(chave: string, janelaSeg: number, max: number): Promise<boolean> {
+  const { data, error } = await admin.rpc("cardapio_limite_contar", { p_chave: chave, p_janela: janelaSeg, p_max: max });
+  if (error) { console.error("[cardapio] limite:", error.message); return false; }
+  return data === true;
+}
+const MUITOS_PEDIDOS = "Muitos pedidos de código. Espere alguns minutos ou chame o garçom.";
+// SEG-0412-2: a mesma resposta para cota que não existe, colaborador e cota sem WhatsApp (não revela quem é sócio).
+const SEM_CODIGO = "Não conseguimos mandar o código para esta cota. Confira o número ou chame o garçom.";
 
-async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj) {
+async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj, ip: string) {
+  if (!await cabe(`codigo:ip:${ip}`, 3600, 30)) return erro(MUITOS_PEDIDOS);
+  if (!await cabe(`codigo:t:${t.tenant}`, 3600, 120)) return erro(MUITOS_PEDIDOS);
   const m = await socioDaCota(t.tenant, body.cota);
-  if (!m) return erro("Não achamos essa cota. Confira o número ou chame o garçom.");
+  if (!m) return erro(SEM_CODIGO);
   // 03/12 (passo a passo): sócio devendo também recebe o código, para ver o que deve (tela "acertar a conta");
-  // continua sem poder pedir (acaoPedir confere de novo).
-  if (m.kind === "colaborador") return erro("Colaborador faz o pedido com o garçom.");
+  // continua sem poder pedir (acaoPedir confere de novo). Colaborador pede com o garçom.
+  if (m.kind === "colaborador") return erro(SEM_CODIGO);
   const desde = new Date(Date.now() - 15 * 60_000).toISOString();
   const { data: recentes } = await admin.from("cardapio_codigos").select("id").eq("member_id", m.id).gte("criado_em", desde).limit(3);
-  if ((recentes || []).length >= 3) return erro("Muitos códigos pedidos para esta cota. Espere alguns minutos ou chame o garçom.");
+  if ((recentes || []).length >= 3) return erro(MUITOS_PEDIDOS);
   let jid: string | null;
   try { jid = await destinoWhatsapp(t.tenant, m); } catch { return erro("Não conseguimos mandar o código agora. Chame o garçom."); }
-  if (!jid) return erro("A cota não tem WhatsApp cadastrado. Chame o garçom.");
+  if (!jid) return erro(SEM_CODIGO);
   const codigo = novoCodigo();
   const clube = String(t.settings.clubName || "o clube");
   if (!await mandarWhatsapp(t.tenant, jid, `${codigo} é o seu código para pedir pelo cardápio de ${clube}. Se não foi você, ignore esta mensagem.`)) {
     return erro("Não conseguimos mandar o código agora. Chame o garçom.");
   }
   await admin.from("cardapio_codigos").insert({ tenant_id: t.tenant, member_id: m.id, codigo_hash: await hashCodigo(SEGREDO, String(m.id), codigo), expira_em: new Date(Date.now() + 10 * 60_000).toISOString() });
-  return json({ ok: true, para: final4(jid) });
+  // SEG-0412-2: não devolve mais os 4 finais do celular (o celular mostra só "o WhatsApp da cota").
+  return json({ ok: true });
 }
 
-async function acaoConfirmar(t: { tenant: string; settings: Obj }, body: Obj) {
+async function acaoConfirmar(t: { tenant: string; settings: Obj }, body: Obj, ip: string) {
+  if (!await cabe(`confirmar:ip:${ip}`, 900, 60)) return erro("Muitas tentativas. Espere alguns minutos ou chame o garçom.");
   const m = await socioDaCota(t.tenant, body.cota);
   const codigo = String(body.codigo || "").trim();
-  if (!m || !/^\d{4}$/.test(codigo)) return erro("Código incorreto.");
-  const { data } = await admin.from("cardapio_codigos").select("id, codigo_hash, expira_em, tentativas, usado_em")
-    .eq("member_id", m.id).is("usado_em", null).order("criado_em", { ascending: false }).limit(1);
-  const c = data && data[0];
-  if (!c || Date.parse(String(c.expira_em)) < Date.now() || Number(c.tentativas) >= 5) return erro("Código vencido. Peça outro.");
-  if (c.codigo_hash !== await hashCodigo(SEGREDO, String(m.id), codigo)) {
-    await admin.from("cardapio_codigos").update({ tentativas: Number(c.tentativas) + 1 }).eq("id", c.id);
-    return erro("Código incorreto.");
-  }
-  await admin.from("cardapio_codigos").update({ usado_em: new Date().toISOString() }).eq("id", c.id);
+  if (!m || codigo.length !== DIGITOS_CODIGO || !/^\d+$/.test(codigo)) return erro("Código incorreto ou vencido. Confira ou peça outro.");
+  // SEG-0412-1: conta a tentativa e confere numa operação só no banco (antes, pedidos em paralelo furavam o limite de 5).
+  const { data: ok, error: eConf } = await admin.rpc("cardapio_codigo_conferir", { p_member: String(m.id), p_hash: await hashCodigo(SEGREDO, String(m.id), codigo) });
+  if (eConf) throw eConf;
+  if (ok !== true) return erro("Código incorreto ou vencido. Confira ou peça outro.");
   const { data: deps } = await admin.from("member_dependents").select("id, name, can_order").eq("member_id", m.id);
   const sessao = await assinarSessao(SEGREDO, { t: t.tenant, m: String(m.id), exp: ate4h(new Date()) });
   const bloqueado = !!(await motivoDoSocio(t.tenant, m));
@@ -230,8 +245,8 @@ Deno.serve(comCors(async (req: Request) => {
       if (!CODIGO.test(codigo)) return indisponivel();
       const t = await tenantDoCodigo(codigo);
       if (!t) return indisponivel();
-      if (body.acao === "codigo") return await acaoCodigo(t, body);
-      if (body.acao === "confirmar") return await acaoConfirmar(t, body);
+      if (body.acao === "codigo") return await acaoCodigo(t, body, await ipResumido(req));
+      if (body.acao === "confirmar") return await acaoConfirmar(t, body, await ipResumido(req));
       if (body.acao === "pedir") return await acaoPedir(t, body);
       if (body.acao === "em_aberto") return await acaoEmAberto(t, body);
       return erro("Ação desconhecida.", 400);

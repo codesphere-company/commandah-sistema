@@ -13,9 +13,18 @@ async function hmac(segredo: string, dado: string): Promise<string> {
 export async function hashCodigo(segredo: string, memberId: string, codigo: string): Promise<string> {
   return hmac(segredo, "codigo|" + memberId + "|" + codigo);
 }
+// SEG-0412-1 (04/12/2026): 6 números (eram 4; com a corrida no contador, 10 mil combinações caíam em rajada).
+export const DIGITOS_CODIGO = 6;
 export function novoCodigo(): string {
   const b = new Uint32Array(1); crypto.getRandomValues(b);
-  return String(b[0] % 10000).padStart(4, "0");
+  return String(b[0] % 10 ** DIGITOS_CODIGO).padStart(DIGITOS_CODIGO, "0");
+}
+// Comparação em tempo constante (SEG-0412: a assinatura da sessão era comparada com !==).
+export function iguais(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 
 // Próximas 4h da manhã em São Paulo (UTC-3, sem horário de verão desde 2019): o celular fica lembrado até lá.
@@ -33,7 +42,7 @@ export async function assinarSessao(segredo: string, s: Sessao): Promise<string>
 export async function lerSessao(segredo: string, token: unknown, agora: Date): Promise<Sessao | null> {
   if (typeof token !== "string" || token.length > 600) return null;
   const [corpo, assin] = token.split(".");
-  if (!corpo || !assin || await hmac(segredo, corpo) !== assin) return null;
+  if (!corpo || !assin || !iguais(await hmac(segredo, corpo), assin)) return null;
   try {
     const s = JSON.parse(new TextDecoder().decode(deB64url(corpo))) as Sessao;
     if (typeof s.t !== "string" || typeof s.m !== "string" || typeof s.exp !== "number" || s.exp <= agora.getTime()) return null;

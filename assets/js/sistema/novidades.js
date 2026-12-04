@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-seguranca-cardapio', data:'05/12/2026', itens:[
+    { titulo:'Cardápio pelo celular: código de 6 números',
+      texto:'O código que o sócio recebe no WhatsApp para pedir pelo cardápio agora tem 6 números (eram 4), e o sistema limita quantos códigos podem ser pedidos de um mesmo lugar. Fica mais difícil alguém pedir na cota de outra pessoa.',
+      onde:'Cardápio digital (QR da mesa)' },
+  ] },
   { id:'2026-12-04-tef-padrao', data:'04/12/2026', itens:[
     { titulo:'TEF com menu ao lado, como as Configurações',
       texto:'Apps › TEF agora tem um menu à esquerda: Maquininhas, Fornecedores, Qual atende cada uso, No caixa e Avisos. Em Maquininhas, cada maquininha aparece numa linha com a situação (Ativada ou Não ativada) e o botão "Ativar pela maquininha" na própria linha, além de Trocar e Desativar. O cadastro do fornecedor (ConnectTEF) não tem mais os códigos das maquininhas.',

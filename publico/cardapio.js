@@ -232,10 +232,11 @@
   }
   function telaCodigo(para){
     var msg = el('p', { class:'erro', role:'alert' });
-    var cod = el('input', { id:'codigo', class:'campo codigo', inputmode:'numeric', autocomplete:'one-time-code', placeholder:'0000', maxlength:'4' });
+    var cod = el('input', { id:'codigo', class:'campo codigo', inputmode:'numeric', autocomplete:'one-time-code', placeholder:'000000', maxlength:'6' });
     var ok = el('button', { class:'btn', type:'button', id:'confirmar', onclick: confirmar }, ['Próximo passo']);
     function confirmar(){
-      var c = cod.value.trim(); if(!/^\d{4}$/.test(c)){ msg.textContent = 'Digite os 4 números do código.'; return; }
+      var c = cod.value.trim(); // SEG-0412 (04/12): o código passou a ter 6 números; 4 ainda passa enquanto a função antiga estiver no ar.
+      if(!/^(\d{4}|\d{6})$/.test(c)){ msg.textContent = 'Digite os números do código que chegou no WhatsApp.'; return; }
       ok.disabled = true; msg.textContent = '';
       post({ acao:'confirmar', cota:cotaDigitada, codigo:c }).then(function(r){
         ok.disabled = false;
@@ -253,7 +254,7 @@
       post({ acao:'codigo', cota:cotaDigitada }).then(function(r){ msg.textContent = r.ok ? 'Mandamos outro código.' : (r.erro || 'Não foi possível agora.'); });
     }
     tela([topo('Confirme que é você', voltar, seloMesa()), el('div', { class:'passo' }, [
-      el('p', { class:'aviso', text:'Mandamos um código de 4 números para o WhatsApp da cota ' + cotaDigitada + (para ? ' (final ' + para + ')' : '') + '.' }),
+      el('p', { class:'aviso', text:'Mandamos um código para o WhatsApp da cota ' + cotaDigitada + (para ? ' (final ' + para + ')' : '') + '.' }),
       el('label', { class:'rotulo', for:'codigo', text:'Código' }), cod, ok,
       el('button', { class:'link', type:'button', onclick: reenviar }, ['Mandar outro código']), msg
     ])]);

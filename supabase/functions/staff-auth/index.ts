@@ -41,12 +41,14 @@ const PIN_FRACO_MSG = "PIN fácil demais de adivinhar (como 1234, 0000 ou sequê
 function validPin(v: string) { return v.length >= 1 && v.length <= PIN_MAX_LEN; }
 
 // Auditoria 03/11 (A2): troca de perfil vai para o audit_log (aparece em Logs para o dono).
-async function logRoleChange(tenantId: string, staffId: string, from: string, to: string, by: unknown) {
+// SEG-0412 (auditoria 04/12): quem fez vem do JWT (callerContext), não do "by" que o navegador manda (dava para
+// registrar a troca no nome de outra pessoa). O "by" fica só como informação no meta (informado_por).
+async function logRoleChange(tenantId: string, staffId: string, from: string, to: string, actor: string, by: unknown) {
   const label = (r: string) => r === "admin" ? "Administrador" : r === "caixa" ? "Operador de caixa" : r === "garcom" ? "Garçom" : "Cozinha";
   const { error } = await admin.from("audit_log").insert({
-    tenant_id: tenantId, actor_name: String(by || "").slice(0, 120) || "Administrador", entity: "staff", entity_id: staffId,
+    tenant_id: tenantId, actor_name: actor, entity: "staff", entity_id: staffId,
     action: `Perfil do colaborador ${staffId} alterado: ${label(from)} → ${label(to)}`,
-    meta: { from, to },
+    meta: { from, to, informado_por: String(by || "").slice(0, 120) || null },
   });
   if (error) console.error("[staff-auth] falha ao registrar troca de perfil:", error);
 }
@@ -118,19 +120,20 @@ async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
 async function callerContext(req: Request) {
   const authHeader = req.headers.get("Authorization") || "";
   const jwt = authHeader.replace(/^Bearer\s+/i, "");
-  if (!jwt) return { tenantId: null as string | null, canManage: false };
+  const nada = { tenantId: null as string | null, canManage: false, actor: "" };
+  if (!jwt) return nada;
   const { data: userData, error } = await admin.auth.getUser(jwt);
-  if (error || !userData?.user) return { tenantId: null, canManage: false };
+  if (error || !userData?.user) return nada;
   const uid = userData.user.id;
 
   const { data: ownerRow } = await admin.from("tenant_owners").select("tenant_id").eq("user_id", uid).maybeSingle();
-  if (ownerRow) return (await donoSessaoOk(jwt, uid)) ? { tenantId: ownerRow.tenant_id as string, canManage: true } : { tenantId: null, canManage: false };
+  if (ownerRow) return (await donoSessaoOk(jwt, uid)) ? { tenantId: ownerRow.tenant_id as string, canManage: true, actor: "Dono" } : nada;
 
-  const { data: staffRow } = await admin.from("tenant_staff").select("tenant_id, role, active").eq("auth_user_id", uid).maybeSingle();
+  const { data: staffRow } = await admin.from("tenant_staff").select("id, auth_user_id, tenant_id, role, active").eq("auth_user_id", uid).maybeSingle();
   if (staffRow && staffRow.active && staffRow.role === "admin") {
-    return { tenantId: staffRow.tenant_id as string, canManage: true };
+    return { tenantId: staffRow.tenant_id as string, canManage: true, actor: (await staffName(staffRow)).slice(0, 120) };
   }
-  return { tenantId: null, canManage: false };
+  return nada;
 }
 
 // Confere o PIN de um colaborador com o mesmo controle de tentativas do login (reserva
@@ -358,7 +361,7 @@ Deno.serve(comCors(async (req) => {
     }
 
     // Ações abaixo exigem quem chama ser dono do tenant ou admin ativo.
-    const { tenantId, canManage } = await callerContext(req);
+    const { tenantId, canManage, actor } = await callerContext(req);
     if (!tenantId || !canManage) return json({ error: "Sem permissão" }, 403);
 
     if (action === "create_operator") {
@@ -418,7 +421,7 @@ Deno.serve(comCors(async (req) => {
         pin_hash: pinHash, role, ...(role !== staff.role && (role === "garcom" || role === "cozinha") ? { opera_caixa: false } : {}), failed_attempts: 0, lock_count: 0, locked_until: null, updated_at: new Date().toISOString(),
       }).eq("id", staffId);
       if (updErr) return internalError("Falha ao redefinir PIN", updErr);
-      if (role !== staff.role) await logRoleChange(tenantId, staffId, String(staff.role), role, body.by);
+      if (role !== staff.role) await logRoleChange(tenantId, staffId, String(staff.role), role, actor, body.by);
       return json({ ok: true });
     }
 
@@ -437,7 +440,7 @@ Deno.serve(comCors(async (req) => {
         if (role === "garcom" || role === "cozinha") patch.opera_caixa = false;
         const { error: updErr } = await admin.from("tenant_staff").update(patch).eq("id", staffId);
         if (updErr) return internalError("Falha ao alterar o perfil", updErr);
-        await logRoleChange(tenantId, staffId, String(staff.role), role, body.by);
+        await logRoleChange(tenantId, staffId, String(staff.role), role, actor, body.by);
       }
       return json({ ok: true, role });
     }
@@ -453,8 +456,8 @@ Deno.serve(comCors(async (req) => {
       const { error: updErr } = await admin.from("tenant_staff").update({ opera_caixa: operaCaixa, updated_at: new Date().toISOString() }).eq("id", staffId);
       if (updErr) return internalError("Falha ao alterar a marcação de caixa", updErr);
       const { error: aErr } = await admin.from("audit_log").insert({
-        tenant_id: tenantId, actor_name: String(body.by || "").slice(0, 120) || "Administrador", entity: "staff", entity_id: staffId,
-        action: `Opera caixa ${operaCaixa ? "ligado" : "desligado"}`, meta: { opera_caixa: operaCaixa },
+        tenant_id: tenantId, actor_name: actor, entity: "staff", entity_id: staffId, // SEG-0412: nome do JWT, não do navegador
+        action: `Opera caixa ${operaCaixa ? "ligado" : "desligado"}`, meta: { opera_caixa: operaCaixa, informado_por: String(body.by || "").slice(0, 120) || null },
       });
       if (aErr) console.error("[staff-auth] audit_log opera_caixa:", aErr);
       return json({ ok: true, opera_caixa: operaCaixa });
