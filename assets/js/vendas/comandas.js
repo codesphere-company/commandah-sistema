@@ -666,6 +666,7 @@ async function confirmNovoPedidoModal(saleId){
   // A confirmação diz só o que é certo; para onde cada ficha foi, quem diz é o aviso da impressão.
   toast('Pedido confirmado.');
   closeModal(); openComanda(saleId, true); renderComandas();
+  if(typeof dcVoltarDoNovoPedido==='function') dcVoltarDoNovoPedido(saleId); // 04/12: veio do Dividir por produto
 }
 /* Ficha por unidade (01/12, pedido do dono): caixa e administrador escolhem, ao lado do botão de enviar, se o pedido
    sai numa ficha só ("Tudo junto", padrão) ou uma ficha para cada unidade (10 cervejas = 10 fichas). A escolha fica

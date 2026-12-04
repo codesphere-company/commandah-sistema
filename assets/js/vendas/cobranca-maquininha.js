@@ -180,10 +180,11 @@ async function cobrarValorNaMaquininha({ method, valor, maq, term, parcelas, ori
 /* 04/12 (pedido do dono): "quando o cliente for pagar o fiado (botão Pagar do bloqueio ou Conta do Cliente), antes de
    lançar para a maquininha, perguntar se quer pegar mais alguma coisa para lançar junto". Pagamento em débito, crédito
    ou Pix. Devolve 'sim' (vai para a Ficha com o cliente e o fiado junto), 'nao' (cobra só o fiado) ou 'voltar'. */
-function perguntarLevarMais(member, valor){
+function perguntarLevarMais(member, valor, o){
+  o = o || {};
   return new Promise(res=>{
-    cobMaqTela(`<p class="gc-maq-t">Vai levar mais alguma coisa?</p><p class="sub">Fiado de ${h(member.name)}: <b class="mono">${fmt(valor)}</b></p><p class="sub">Lance os produtos e passe tudo de uma vez na maquininha.</p>`
-      + `<button type="button" class="btn btn-primary" data-r="sim">Sim, adicionar produtos</button> <button type="button" class="btn" data-r="nao">Não, só o fiado</button> <button type="button" class="btn" data-r="voltar">Voltar</button>`);
+    cobMaqTela(`<p class="gc-maq-t">${h(o.titulo||'Vai levar mais alguma coisa?')}</p><p class="sub">${o.linha?h(o.linha):`Fiado de ${h(member.name)}: <b class="mono">${fmt(valor)}</b>`}</p><p class="sub">${h(o.dica||'Lance os produtos e passe tudo de uma vez na maquininha.')}</p>`
+      + `<button type="button" class="btn btn-primary" data-r="sim">Sim, adicionar produtos</button> <button type="button" class="btn" data-r="nao">${h(o.nao||'Não, só o fiado')}</button> <button type="button" class="btn" data-r="voltar">Voltar</button>`);
     document.querySelectorAll('#cobMaqTela button[data-r]').forEach(b=>b.onclick=()=>{ cobMaqTela(''); res(b.dataset.r); });
     const p = document.querySelector('#cobMaqTela button[data-r="sim"]'); if(p) p.focus();
   });

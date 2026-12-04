@@ -145,8 +145,8 @@ function openFiadoEntry(type,preset){if(type==='debt'?!hasPerm('contas'):!(hasPe
     if(caixaTravadoAqui()){saveBtn.disabled=false;toast(textoCaixaTravado());return;}
   }
   /* 04/12 (pedido do dono): fiado pago em cartão/Pix vai direto para a maquininha ligada (TEF) e só lança aprovado. */
-  /* 04/12 (dono): débito, crédito ou Pix: antes da maquininha, pergunta se vai levar mais alguma coisa (lança junto na Ficha). */
-  if(type==='payment'&&['debito','credito','pix'].includes((formaPorMetodo(method)||{}).tipo)&&typeof perguntarLevarMais==='function'&&activeView!=='garcom'&&state.cashSession&&state.cashSession.status==='open'&&Math.abs(value-Math.max(0,Number(m.debt)||0))<=TOLERANCIA_CENTAVO){
+  /* 04/12 (dono): antes de lançar (e da maquininha), pergunta se vai levar mais alguma coisa (lança junto na Ficha). */
+  if(type==='payment'&&method!=='salario'&&typeof perguntarLevarMais==='function'&&activeView!=='garcom'&&state.cashSession&&state.cashSession.status==='open'){ /* 04/12 (dono): toda forma e todo valor; só não no caixa fechado e no garçom */
     const lev=await perguntarLevarMais(m,value);
     if(lev==='voltar'){saveBtn.disabled=false;return;}
     if(lev==='sim'){saveBtn.disabled=false;irParaFichaComFiado(m);return;}

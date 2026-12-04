@@ -4,6 +4,10 @@
    falta. O parcial guarda em "itens" o que pagou ([{ key, qty, name }]); produto pago não pode ser marcado de novo, e o
    estorno do parcial libera. A quantidade aceita fração (0,5 = item dividido por dois). */
 let dividirConta = null; // { saleId, qtd:{ key: número } }
+/* 04/12 (pedido do dono): "se a comanda está aberta e o cliente quer pagar só o que consumiu e pôr mais um pedido".
+   Antes de receber a parte, pergunta se a pessoa vai pedir mais alguma coisa. "Sim" guarda o que estava marcado, abre o
+   Novo pedido da comanda e, confirmado o pedido, volta para a divisão com o que estava marcado e o pedido novo marcado. */
+let dcPendente = null; // { saleId, qtd, forma, quem, antes:[keys], em }
 
 function dcLinhas(s){
   const pagos = {};
@@ -25,7 +29,7 @@ function dcValor(s, qtd){
   const base = arredondaCentavos(marcadas.reduce((t,l)=>t+l.valor*qtd[l.key]/l.qty, 0));
   return Math.min(due, arredondaCentavos(base+arredondaCentavos(serviceChargeAmount(base))));
 }
-function abrirDividirConta(saleId){
+function abrirDividirConta(saleId, volta){
   const s = state.sales.find(x=>x.id===saleId); if(!s) return;
   if(!state.cashSession){ toast('Abra o caixa para receber pagamento.'); return; }
   if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return; }
@@ -33,7 +37,8 @@ function abrirDividirConta(saleId){
   if(comandaOpenDue(s)<=TOLERANCIA_CENTAVO){ toast('Não há saldo a receber nesta comanda.'); return; }
   const formas = methodConfig().filter(m=>m.method!=='fiado');
   if(!formas.length){ toast('Ligue uma forma de pagamento em Formas de pagamento para receber.'); return; }
-  dividirConta = { saleId, qtd:{} };
+  if(!volta) dcPendente = null;
+  dividirConta = { saleId, qtd:{}, perguntou:!!volta };
   const linhas = dcLinhas(s);
   openModal('Dividir por produto', `<p class="sub">Marque o que esta pessoa consumiu. Falta pagar: <b class="mono">${fmt(comandaOpenDue(s))}</b>. Para dividir um item, use fração na quantidade (0,5 = metade).</p>
     <div class="hub-tabela"><table class="cont-tabela"><thead><tr><th></th><th>Produto</th><th>Quantidade</th><th>Valor</th></tr></thead><tbody>${linhas.map((l,n)=>`<tr>
@@ -47,6 +52,21 @@ function abrirDividirConta(saleId){
     <div class="field"><label for="dcQuem">Quem pagou (opcional)</label><input id="dcQuem" placeholder="Ex.: João"></div>
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><span style="flex:1"></span><button class="consumer-save" id="dcReceber" onclick="dcReceber()" disabled>Receber esta parte</button></div>`);
   dcMaquininhas();
+  if(volta){
+    if(volta.forma && formas.some(m=>m.method===volta.forma)){ document.getElementById('dcForma').value = volta.forma; dcMaquininhas(); }
+    if(volta.quem) document.getElementById('dcQuem').value = volta.quem;
+    linhas.forEach((l,n)=>{ const q = Math.min(Number(volta.qtd[l.key])||0, l.resta); if(q>0) dcDigitar(n, dcNum(q)); });
+  }
+}
+// Chamado no fim do Novo pedido da comanda (comandas.js): volta para a divisão com o pedido novo marcado.
+function dcVoltarDoNovoPedido(saleId){
+  const p = dcPendente; if(!p || p.saleId!==saleId || Date.now()-p.em>30*60000) return false;
+  dcPendente = null;
+  const s = state.sales.find(x=>x.id===saleId); if(!s) return false;
+  const qtd = { ...p.qtd };
+  dcLinhas(s).forEach(l=>{ if(!p.antes.includes(l.key) && l.resta>0) qtd[l.key] = l.resta; });
+  abrirDividirConta(saleId, { qtd, forma:p.forma, quem:p.quem });
+  return true;
 }
 function dcNum(n){ return String(Math.round(Number(n)*1000)/1000).replace('.',','); }
 function dcVenda(){ return dividirConta && state.sales.find(x=>x.id===dividirConta.saleId); }
@@ -88,6 +108,16 @@ const dcReceber = singleFlight('dcReceber', async function(){
   { // 04/12: opcional para quem não está ligado
     const [id, n] = String(document.getElementById('dcMaq').value||'').split('|');
     maq = id ? retratoMaquininha(method, id, Number(n)||1) : null; // 04/12: opcional (sem escolher, taxa geral da forma)
+  }
+  if(!dividirConta.perguntou && typeof perguntarLevarMais==='function'){
+    dividirConta.perguntou = true;
+    const r = await perguntarLevarMais(null, amount, { titulo:'Vai pedir mais alguma coisa?', linha:'Esta parte: '+fmt(amount), dica:'Lance o pedido novo e ele entra junto nesta parte.', nao:'Não, só esta parte' });
+    if(r==='voltar'){ dividirConta.perguntou = false; return; }
+    if(r==='sim'){
+      dcPendente = { saleId, qtd, forma:method, quem:document.getElementById('dcQuem').value.trim(), antes:dcLinhas(s).map(l=>l.key), em:Date.now() };
+      dividirConta = null; closeModal(); openNovoPedidoModal(saleId);
+      return;
+    }
   }
   const itens = dcLinhas(s).filter(l=>qtd[l.key]>0).map(l=>({ key:l.key, qty:qtd[l.key], name:l.nome }));
   const conferirParte = c=>{
