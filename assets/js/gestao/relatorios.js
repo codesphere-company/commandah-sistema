@@ -376,7 +376,7 @@ const receiptFilter={kind:'todos',from:'',to:'',q:'',tab:'lista'};
 function receiptFilteredEntries(){const f=receiptFilter,q=(f.q||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return receiptEntries(f.from||reportMonthStart(),f.to||todayStr()).filter(x=>(f.kind==='todos'||x.kind===f.kind)&&(!q||(x.cliente+' '+x.colaborador).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)));}
 function applyReceiptFilter(){receiptFilter.kind=(document.querySelector('input[name="receiptKind"]:checked')||{}).value||'todos';receiptFilter.from=document.getElementById('receiptFrom').value||'';receiptFilter.to=document.getElementById('receiptTo').value||'';receiptFilter.q=document.getElementById('receiptQ').value||'';renderRelatorios();}
 function setReceiptTab(tab){receiptFilter.tab=tab;renderRelatorios();}
-function renderReceiptsReport(){const f=receiptFilter,list=receiptFilteredEntries(),total=arredondaCentavos(list.filter(x=>!x.salario).reduce((a,x)=>a+x.valor,0)),salario=arredondaCentavos(list.filter(x=>x.salario).reduce((a,x)=>a+x.valor,0));let table;if(f.tab==='formas'){const map={};list.forEach(x=>{const e=map[x.forma]||(map[x.forma]={count:0,total:0,salario:x.salario});e.count++;e.total+=x.valor;});const soma=Object.values(map).filter(v=>!v.salario).reduce((a,v)=>a+v.total,0);table=`<table><thead><tr><th>Forma de Pagamento</th><th>Quantidade</th><th>Total Recebido</th><th>Participação</th></tr></thead><tbody>${Object.entries(map).sort((a,b)=>b[1].total-a[1].total).map(([n,x])=>`<tr><td>${h(n)}</td><td>${x.count}</td><td>${fmt(x.total)}</td><td>${x.salario?'não entra no caixa':(soma?(x.total/soma*100).toFixed(2).replace('.',','):'0,00')+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Não há recebimentos.</td></tr>'}</tbody></table>`;}else{const rows=list.map(x=>`<tr><td>${h(x.origem)}</td><td>${h(x.cliente)}</td><td>${h(x.colaborador)}</td><td>${h(x.codigo)}</td><td>${h(x.forma)}</td><td>${reportDateTime(x.at)}</td><td>${fmt(x.valor)}</td><td>${h(x.caixa)}</td></tr>`).join('')||'<tr><td colspan="8" class="empty rel-alt-390">Não há registros para mostrar</td></tr>';table=`<table><thead><tr><th>Origem</th><th>Cliente</th><th>Colaborador(es)</th><th>Cód. Pedido</th><th>Forma</th><th>Recebido Em</th><th>Valor</th><th>Id Caixa</th></tr></thead><tbody>${rows}</tbody></table>`;}const kind=(v,l)=>`<label><input type="radio" name="receiptKind" value="${v}" ${f.kind===v?'checked':''}> ${l}</label>`;document.getElementById('view-relatorios').innerHTML=`<section class="full-report-page"><div class="full-report-head"><span class="full-report-title">Recebimentos - Pedidos e Fiado</span><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button></div><div class="full-report-layout"><aside class="full-report-filter"><h4>Opções de Pesquisa</h4><div class="receipt-kind-grid">${kind('todos','Todos')}${kind('fiado','Fiado')}${kind('pedido','Pedidos')}${kind('avulso','Avulsos')}</div>${reportPeriodFilterHtml('receipt','Período (data do recebimento)')}<input class="rel-busca" id="receiptQ" placeholder="Pesquisar por cliente e colaborador..." value="${h(f.q||'')}"><button class="report-search-button" onclick="applyReceiptFilter()"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button><p class="sub">Entra o que foi pago na hora e o fiado pago, inclusive conta antiga. O que ficou no fiado só entra quando for pago.</p></aside><main class="full-report-main"><div class="finance-tabs"><button class="${f.tab!=='formas'?'active':''}" onclick="setReceiptTab('lista')">Pedidos e Fiado</button><button class="${f.tab==='formas'?'active':''}" onclick="setReceiptTab('formas')">Formas de Pagamento</button></div><div class="finance-grid report-grid-fill">${table}</div><p class="receipt-total"><b>Total recebido: ${fmt(total)}</b>${salario?` &nbsp;·&nbsp; Descontado do salário (não entra no caixa): ${fmt(salario)}`:''}</p></main></div></section>`;const fromEl=document.getElementById('receiptFrom'),toEl=document.getElementById('receiptTo');if(fromEl)fromEl.value=f.from||reportMonthStart();if(toEl)toEl.value=f.to||todayStr();}
+function renderReceiptsReport(){const f=receiptFilter,list=receiptFilteredEntries(),total=arredondaCentavos(list.filter(x=>!x.salario).reduce((a,x)=>a+x.valor,0)),salario=arredondaCentavos(list.filter(x=>x.salario).reduce((a,x)=>a+x.valor,0));let table;if(f.tab==='formas'){const map={};list.forEach(x=>{const e=map[x.forma]||(map[x.forma]={count:0,total:0,salario:x.salario});e.count++;e.total+=x.valor;});const soma=Object.values(map).filter(v=>!v.salario).reduce((a,v)=>a+v.total,0);table=`<table><thead><tr><th>Forma de Pagamento</th><th>Quantidade</th><th>Total Recebido</th><th>Participação</th></tr></thead><tbody>${Object.entries(map).sort((a,b)=>b[1].total-a[1].total).map(([n,x])=>`<tr><td>${h(n)}</td><td>${x.count}</td><td>${fmt(x.total)}</td><td>${x.salario?'não entra no caixa':(soma?(x.total/soma*100).toFixed(2).replace('.',','):'0,00')+'%'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Não há recebimentos.</td></tr>'}</tbody></table>`;}else{const rows=list.map(x=>`<tr><td>${h(x.origem)}</td><td>${h(x.cliente)}</td><td>${h(x.colaborador)}</td><td>${h(x.codigo)}</td><td>${h(x.forma)}</td><td>${reportDateTime(x.at)}</td><td>${fmt(x.valor)}</td><td>${h(x.caixa)}</td><td>${podeTrocarForma()&&!x.salario?`<button type="button" class="op-btn btn-sm" onclick="abrirTrocaForma(${jsArg(x.saleId||'')},${x.payIdx==null?-1:x.payIdx},${jsArg(x.memberId||'')},${jsArg(x.entryId||'')})">Trocar forma</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="empty rel-alt-390">Não há registros para mostrar</td></tr>';table=`<table><thead><tr><th>Origem</th><th>Cliente</th><th>Colaborador(es)</th><th>Cód. Pedido</th><th>Forma</th><th>Recebido Em</th><th>Valor</th><th>Id Caixa</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;}const kind=(v,l)=>`<label><input type="radio" name="receiptKind" value="${v}" ${f.kind===v?'checked':''}> ${l}</label>`;document.getElementById('view-relatorios').innerHTML=`<section class="full-report-page"><div class="full-report-head"><span class="full-report-title">Recebimentos - Pedidos e Fiado</span><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button></div><div class="full-report-layout"><aside class="full-report-filter"><h4>Opções de Pesquisa</h4><div class="receipt-kind-grid">${kind('todos','Todos')}${kind('fiado','Fiado')}${kind('pedido','Pedidos')}${kind('avulso','Avulsos')}</div>${reportPeriodFilterHtml('receipt','Período (data do recebimento)')}<input class="rel-busca" id="receiptQ" placeholder="Pesquisar por cliente e colaborador..." value="${h(f.q||'')}"><button class="report-search-button" onclick="applyReceiptFilter()"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button><p class="sub">Entra o que foi pago na hora e o fiado pago, inclusive conta antiga. O que ficou no fiado só entra quando for pago.</p></aside><main class="full-report-main"><div class="finance-tabs"><button class="${f.tab!=='formas'?'active':''}" onclick="setReceiptTab('lista')">Pedidos e Fiado</button><button class="${f.tab==='formas'?'active':''}" onclick="setReceiptTab('formas')">Formas de Pagamento</button></div><div class="finance-grid report-grid-fill">${table}</div><p class="receipt-total"><b>Total recebido: ${fmt(total)}</b>${salario?` &nbsp;·&nbsp; Descontado do salário (não entra no caixa): ${fmt(salario)}`:''}</p></main></div></section>`;const fromEl=document.getElementById('receiptFrom'),toEl=document.getElementById('receiptTo');if(fromEl)fromEl.value=f.from||reportMonthStart();if(toEl)toEl.value=f.to||todayStr();}
 function showReceiptPaymentSummary(){setReceiptTab('formas');}
 // 20/11: o Resumo Financeiro usa o mesmo recebido de Recebimentos (sem o fiado em aberto, com o fiado
 // pago). Mês, ano e "Exibir por Mês" passaram a funcionar; saiu a opção "data do crédito", que não existia.
@@ -457,3 +457,68 @@ function renderRelatoriosInner(){
   if(report==='Posição por Data'){renderStockPositionReport();return;}
   renderRelatoriosDashboard();
 }
+
+/* 04/12 (pedido do dono): "Recebimentos (Pedidos e Fiado): preciso conseguir mudar a forma de pagamento caso tenha
+   colocado uma errada". Só administrador (permissão contas).
+   - Pedido: troca a forma da parte na venda (taxa e prazo da forma nova). Não troca: parte paga na maquininha
+     integrada (a forma veio dela), parte de pagamento parcial (estorne o parcial e lance de novo) e venda com nota
+     fiscal autorizada (a nota saiu com a forma antiga).
+   - Fiado: estorna o lançamento e lança de novo, mesmo valor e mesma data, na forma certa (o caixa acompanha). */
+function podeTrocarForma(){ return hasPerm('contas'); }
+let trocaForma = null;
+function abrirTrocaForma(saleId, payIdx, memberId, entryId){
+  if(!podeTrocarForma()){ toast('Só o administrador troca a forma de pagamento.'); return; }
+  let atual = '', valor = 0, titulo = '', formas = [];
+  if(saleId){
+    const s = state.sales.find(x=>x.id===saleId), p = s && (s.payments||[])[payIdx]; if(!p){ toast('Pagamento não encontrado. Atualize a tela.'); return; }
+    if(p.cobrancaId){ toast('Pago na maquininha integrada: a forma veio da maquininha e não pode ser trocada aqui.'); return; }
+    if(p.partial){ toast('Pagamento parcial: estorne o parcial na comanda e lance de novo na forma certa.'); return; }
+    atual = p.method; valor = Number(p.amount)||0; titulo = (typeLabel(s.type)||'Pedido')+' #'+(s.orderNumber||s.id);
+    formas = formasNaVenda().filter(f=>f.tipo!=='fiado');
+  } else {
+    const m = state.members.find(x=>x.id===memberId), e = m && (m.debtHistory||[]).find(x=>x.id===entryId); if(!e || e.reversed){ toast('Lançamento não encontrado. Atualize a tela.'); return; }
+    atual = e.method; valor = Number(e.value)||0; titulo = 'Fiado de '+m.name;
+    formas = formasNoFiado().filter(f=>f.tipo!=='fiado' && f.method!=='salario');
+  }
+  trocaForma = { saleId, payIdx, memberId, entryId };
+  openModal('Trocar forma de pagamento', `<div class="crud-modal-body">
+    <p class="sub">${h(titulo)} · <b class="mono">${fmt(valor)}</b> · hoje em <b>${h(paymentMethodLabel(atual))}</b></p>
+    <div class="field"><label for="trocaFormaSel">Forma certa</label><select id="trocaFormaSel">${formas.filter(f=>f.method!==atual).map(f=>`<option value="${h(f.method)}">${h(f.nome||paymentMethodLabel(f.method))}</option>`).join('')}</select></div>
+    ${saleId?'':'<p class="sub">O lançamento é estornado e lançado de novo na forma certa, com o mesmo valor e a mesma data.</p>'}
+  </div><div class="crud-modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-primary" id="trocaFormaBtn">Trocar</button></div>`);
+  document.getElementById('trocaFormaBtn').onclick = salvarTrocaForma;
+}
+const salvarTrocaForma = singleFlight('salvarTrocaForma', async function(){
+  const t = trocaForma, nova = (document.getElementById('trocaFormaSel')||{}).value; if(!t || !nova) return;
+  const bt = document.getElementById('trocaFormaBtn'); if(bt) bt.disabled = true;
+  try{
+    if(t.saleId){
+      if(typeof nfceAutorizadaDaComanda==='function'){ let nf = null; try{ nf = await nfceAutorizadaDaComanda(t.saleId); }catch(e){} if(nf){ toast('Este pedido tem nota fiscal autorizada com a forma antiga: cancele a nota antes de trocar.'); return; } }
+      const s0 = state.sales.find(x=>x.id===t.saleId);
+      if(s0 && s0.cashSessionId && !(state.cashSession && state.cashSession.id===s0.cashSessionId && state.cashSession.status==='open')){
+        if(!await askConfirm({ title:'Caixa já fechado', message:'O caixa deste pedido já foi fechado: o fechamento dele passa a mostrar a forma nova. Trocar mesmo assim?', confirmLabel:'Trocar', cancelLabel:'Voltar', danger:false })) return;
+      }
+      let antes = '';
+      const cur = await commitSaleChange(t.saleId, s=>{
+        const p = (s.payments||[])[t.payIdx]; if(!p || p.cobrancaId || p.partial) return false;
+        antes = p.method;
+        const { maquininhaId, maquininhaNome, parcelas, taxaPct, prazoDias, juros, label, tPag, received, change, bandeira, nsu, autorizacao, ...resto } = p;
+        const ehDinheiro = (formaPorMetodo(nova)||{}).tipo==='dinheiro';
+        s.payments[t.payIdx] = comDadosDaForma({ ...resto, method:nova, ...(ehDinheiro && received!=null ? { received, change } : {}), formaTrocada:{ de:p.method, por:currentUser.name, em:new Date().toISOString() } });
+      });
+      if(!cur || !antes){ toast('Não deu para trocar: o pagamento mudou em outro aparelho. Atualize a tela.'); return; }
+      logAction('Forma de pagamento trocada: '+(typeLabel(cur.type)||'Pedido')+' #'+(cur.orderNumber||cur.id)+' — '+paymentMethodLabel(antes)+' → '+paymentMethodLabel(nova));
+    } else {
+      const m = state.members.find(x=>x.id===t.memberId), e = m && (m.debtHistory||[]).find(x=>x.id===t.entryId); if(!e || e.reversed){ toast('Lançamento não encontrado.'); return; }
+      if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return; }
+      if((formaPorMetodo(nova)||{}).tipo==='dinheiro' && !state.cashSession){ toast('Abra o caixa para lançar em dinheiro.'); return; }
+      await MembersStore.reverseDebtEntry(m.id, e.id, currentUser.name);
+      reverseFiadoPaymentInCash(m, e);
+      const novoId = await MembersStore.recordDebtEntry(m.id, 'payment', Number(e.value), { reason:(e.reason||'Pagamento')+' (forma trocada de '+paymentMethodLabel(e.method)+')', info:e.info||'', method:nova, at:e.at, ...taxaDaForma(nova) });
+      if(novoId) recordFiadoPaymentInCash(m, Number(e.value), nova, novoId);
+      logAction('Forma do fiado trocada: '+m.name+' '+fmt(e.value)+' — '+paymentMethodLabel(e.method)+' → '+paymentMethodLabel(nova));
+    }
+    closeModal(); toast('Forma de pagamento trocada.'); renderRelatorios();
+  }catch(e){ console.error('[trocar forma]', e); toast('Não deu para trocar agora. Confira a internet e tente de novo.', 'erro'); }
+  finally{ if(bt) bt.disabled = false; }
+});
