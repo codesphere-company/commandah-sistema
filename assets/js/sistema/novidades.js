@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-dividir-tef', data:'05/12/2026', itens:[
+    { titulo:'Dividir a conta pela maquininha integrada', texto:'No "Dividir por produto", cada pessoa paga só o que consumiu e a parte dela vai direto para a maquininha (débito, crédito ou Pix). A parte só entra na comanda depois de aprovada.', onde:'Comanda › Fechar › Mais opções › Dividir por produto' },
+  ]},
   { id:'2026-12-05-mercado-pago', data:'05/12/2026', itens:[
     { titulo:'Fiado por Pix com o Mercado Pago', texto:'Em Configurações › Recebimentos dá para ligar o Mercado Pago (Access Token de produção da conta do estabelecimento). Depois, "Cobrar por Pix" na Conta do Cliente manda pelo WhatsApp o link com o Pix do saldo; quando o cliente paga, a baixa entra no fiado sozinha.', onde:'Configurações › Recebimentos e Conta do Cliente', perms:['contas'] },
   ]},
