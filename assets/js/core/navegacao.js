@@ -160,6 +160,39 @@ function closeOperationalWindow(){
   if(previous){activeView=previous.view;activeRibbonTab=previous.tab;activeViewRibbonTab=previous.tab;activeRibbonAction=previous.action||'';renderRibbonTabs();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+activeView).classList.add('active');renderRibbonToolbar();updateTitle();renderAll();return;}
   const home=currentUser&&currentUser.role==='cozinha'?'cozinha':'comandas';activeRibbonTab=currentUser&&currentUser.role==='cozinha'?'cozinha_tab':'principal';activeRibbonAction='';activeView=home;activeViewRibbonTab=activeRibbonTab;renderRibbonTabs();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+home).classList.add('active');renderRibbonToolbar();updateTitle();renderAll();
 }
+/* 04/12 (pedido do dono): o voltar do navegador (e o gesto de voltar do celular) faz o mesmo que o voltar do
+   sistema, em vez de sair do site. Ordem: fecha a confirmação ou a janela aberta; senão toca no botão de voltar
+   visível da tela (trilha "‹ Caixa", "‹ Notas de compra", Voltar do garçom, categorias...); senão volta para a
+   tela anterior, como o ×. O navegador só respeita entrada de histórico criada depois de um toque do usuário,
+   por isso a entrada é posta no primeiro toque e de novo a cada voltar. Na tela de login não faz nada. */
+const VOLTAR_SELETORES = '.cc-voltar,.gc-btn-back:not([onclick^="gcOpenAvulso"]),.comanda-inline-back,.balcao-cats-back,.np-cat-back,.wa-voltar';
+let voltarArmado = false;
+function voltarArmar(){
+  if(voltarArmado || typeof history==='undefined' || !history.pushState) return;
+  try{ history.pushState({ commandah:'voltar' }, ''); voltarArmado = true; }catch(e){}
+}
+function voltarDoNavegador(){
+  const conf = document.getElementById('confirmRoot');
+  if(conf){ const nao = conf.querySelector('[data-a="no"]'); if(nao) nao.click(); return; }
+  if(document.getElementById('trocoRoot') || !currentUser) return; // troco só sai no OK; login fica onde está
+  const root = document.getElementById('modalRoot');
+  if(root && root.innerHTML.trim()){ closeModal(); return; }
+  const visivel = el=>el && el.offsetParent!==null && !el.disabled;
+  const tela = document.getElementById('view-'+activeView);
+  const botao = [...(tela ? tela.querySelectorAll(VOLTAR_SELETORES) : [])].find(visivel)
+    || [...document.querySelectorAll('#ribbonToolbar .cc-voltar')].find(visivel);
+  if(botao){ botao.click(); return; }
+  if(typeof comandaAbertaId!=='undefined' && comandaAbertaId && typeof closeComandaView==='function'){ closeComandaView(); return; }
+  closeOperationalWindow();
+}
+if(typeof window!=='undefined' && typeof window.addEventListener==='function'){
+  window.addEventListener('popstate', ()=>{
+    voltarArmado = false;
+    try{ voltarDoNavegador(); }catch(e){ console.error(e); }
+    voltarArmar(); // segura o próximo voltar (se o navegador ignorar esta, o próximo toque arma de novo)
+  });
+  ['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev, voltarArmar, { capture:true, passive:true }));
+}
 function openReferenceModule(label){ activeModuleReference=label; switchView('modulos'); }
 /* Tela de Logs: exclusiva de admin/dono, coerente com o SELECT do audit_log ser
    admin-only na RLS. Hidrata state.logs a partir da tabela ANTES de trocar de

@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-voltar-navegador', data:'04/12/2026', itens:[
+    { titulo:'Voltar do navegador não sai mais do sistema',
+      texto:'O botão voltar do navegador e o gesto de voltar do celular agora fazem o mesmo que o voltar do sistema: fecham a janela aberta, voltam para a parte anterior da tela ou para a tela anterior. Não saem mais do Commandah.',
+      onde:'Todas as telas' },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
