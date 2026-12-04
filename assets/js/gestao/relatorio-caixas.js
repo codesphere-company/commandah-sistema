@@ -6,7 +6,7 @@
    - Administrador e dono: Relatórios › Caixa › "Relatório dos Caixas" (período, caixa, geral por caixa e cada turno).
    - Operador: Caixa › Fechamentos anteriores › os próprios turnos fechados, com "Ver transações".
    Só leitura: usa state.cashHistory, state.cashMovements e state.sales, como o fechamento. */
-let rcFiltro = { de:'', ate:'', caixa:'' };
+let rcFiltro = { de:'', ate:'', caixa:'', q:'' };
 
 function rcEhFiado(m){ const f = typeof formaPorMetodo==='function' ? formaPorMetodo(m) : null; return (f && f.tipo==='fiado') || normalizarMetodo(m)==='fiado'; }
 function rcNomeCaixa(t){ return t && t.caixaId ? (typeof nomeDoCaixa==='function' ? nomeDoCaixa(t.caixaId) : String(t.caixaId)) : 'Caixa'; }
@@ -148,31 +148,57 @@ function rcExportar(){
   const de = rcFiltro.de || todayStr(), ate = rcFiltro.ate || de;
   downloadCsv('relatorio-dos-caixas-'+de+(ate!==de?'-a-'+ate:'')+'.csv', linhas);
 }
+// 04/12 (pedido do dono, modelo 1 de 4 no estilo C): um grupo por dia, uma linha por turno (vendido e diferença) e
+// as transações abrindo dentro da linha; e "precisa ter como pesquisar": a busca procura em cada transação (cliente,
+// cota, para quem, tipo, forma, quem lançou, valor) e mostra só os turnos com alguma, já abertos.
+let rcAbertos = {};
+function rcBuscar(v){ rcFiltro.q = v; renderRelatorioCaixas(); const i = document.getElementById('rcBusca'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+function rcAlternar(id){ rcAbertos[id] = !rcAbertos[id]; renderRelatorioCaixas(); }
+function rcDifTxt(d){ return d==null ? 'Em aberto' : Math.abs(d)<0.01 ? 'Bateu' : (d>0?'Sobrou ':'Faltou ')+fmt(Math.abs(d)); }
+function rcDifCls(d){ return d==null ? 'ag-info-c' : Math.abs(d)<0.01 ? 'ag-ok' : 'ag-ruim'; }
+function rcPeriodoAtual(de, ate){
+  const hoje = new Date(), dia = n=>{ const d = new Date(hoje); d.setDate(hoje.getDate()+n); return localDay(d); };
+  const ini = new Date(hoje); ini.setDate(1);
+  const tabela = { hoje:[dia(0),dia(0)], ontem:[dia(-1),dia(-1)], '7':[dia(-6),dia(0)], '30':[dia(-29),dia(0)], mes:[localDay(ini),dia(0)] };
+  return Object.keys(tabela).find(k=>tabela[k][0]===de && tabela[k][1]===ate) || '';
+}
 function renderRelatorioCaixas(){
   const el = document.getElementById('view-relatorios'); if(!el) return;
-  const janela = (corpo, barra)=>`<div class="workspace-gray"><section class="op-window rc-relatorio"><header class="op-titlebar">Relatório dos Caixas</header>${barra||''}${corpo}</section></div>`;
-  if(!podeVerTotaisDoCaixa()){ el.innerHTML = janela('<div class="rc-aviso"><p class="sub">Só administrador e dono veem o relatório de todos os caixas. Os seus turnos fechados ficam em Caixa › Fechamentos anteriores.</p></div>'); return; }
+  if(!podeVerTotaisDoCaixa()){ el.innerHTML = '<div class="ag-tela"><h1 class="ag-tit">Relatório dos Caixas</h1><div class="ag-card"><p class="ag-vazio">Só administrador e dono veem o relatório de todos os caixas. Os seus turnos fechados ficam em Caixa › Fechamentos anteriores.</p></div></div>'; return; }
   const hoje = todayStr(), de = rcFiltro.de || hoje, ate = rcFiltro.ate || de;
   const caixas = [...new Set([...(state.cashHistory||[]), state.cashSession||{}].map(t=>String(t.caixaId||'')).filter(Boolean))];
-  const turnos = rcTurnosDoFiltro();
-  const porCaixa = {}; turnos.forEach(t=>{ const k = rcNomeCaixa(t); const tot = rcTotais(rcLinhas(t)); const c = porCaixa[k] = porCaixa[k] || { turnos:0, vendas:0, vendido:0, fiado:0, entradas:0, sangrias:0, pagamentos:0, contado:0, diff:0, temDiff:false };
-    c.turnos++; c.vendas += tot.vendas; c.vendido += tot.vendido; c.fiado += tot.fiado; c.entradas += tot.entradas; c.sangrias += tot.sangrias; c.pagamentos += tot.pagamentos + tot.troco;
-    if(t.countedAmount!=null) c.contado += Number(t.countedAmount)||0; if(t.diff!=null){ c.diff += Number(t.diff)||0; c.temDiff = true; } });
-  const soma = Object.values(porCaixa).reduce((a,c)=>{ Object.keys(c).forEach(k=>{ if(typeof c[k]==='number') a[k] = (a[k]||0) + c[k]; else if(c[k]) a[k] = true; }); return a; }, {});
-  const linhaGeral = (nome, c, cls)=>`<tr class="${cls||''}"><td>${h(nome)}</td><td class="mono">${c.turnos||0}</td><td class="mono">${c.vendas||0}</td><td class="mono">${fmt(c.vendido||0)}</td><td class="mono">${fmt(c.fiado||0)}</td><td class="mono">${fmt(c.entradas||0)}</td><td class="mono">${fmt(c.sangrias||0)}</td><td class="mono">${fmt(c.pagamentos||0)}</td><td class="mono">${fmt(c.contado||0)}</td><td class="mono ${c.temDiff&&Math.abs(c.diff)>=0.01?'rc-dif':''}">${c.temDiff?fmt(c.diff):'—'}</td></tr>`;
-  const geral = Object.keys(porCaixa).length
-    ? `<div class="op-grid rc-tabela"><table><thead><tr><th>Caixa</th><th>Turnos</th><th>Vendas</th><th>Vendido</th><th>Fiado recebido</th><th>Entradas</th><th>Sangrias</th><th>Pagamentos</th><th>Contado</th><th>Diferença</th></tr></thead><tbody>${Object.entries(porCaixa).map(([n,c])=>linhaGeral(n,c)).join('')}${Object.keys(porCaixa).length>1?linhaGeral('Todos os caixas', soma, 'rc-total'):''}</tbody></table></div>`
-    : '<p class="rc-vazio">Nenhum turno de caixa no período.</p>';
-  const barra = `<div class="op-toolbar"><div class="op-toolbar-spacer"></div><button type="button" class="op-btn" onclick="renderRelatorioCaixas()"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button><button type="button" class="op-btn" onclick="rcExportar()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar CSV</button><button type="button" class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button></div>`;
-  const filtros = `<aside class="rel-filtros"><b>Opções de Pesquisa</b><hr><p><b>Período</b></p>
-    <div class="grid2 rel-gap7"><button type="button" class="op-btn" onclick="rcPeriodo('hoje')">Hoje</button><button type="button" class="op-btn" onclick="rcPeriodo('ontem')">Ontem</button><button type="button" class="op-btn" onclick="rcPeriodo('7')">Últimos 7 dias</button><button type="button" class="op-btn" onclick="rcPeriodo('30')">Últimos 30 dias</button><button type="button" class="op-btn" onclick="rcPeriodo('mes')">Mês Atual</button></div>
-    <div class="field"><label for="rcDe">De</label><input type="date" id="rcDe" value="${de}" onchange="rcFiltrar('de',this.value)"></div>
-    <div class="field"><label for="rcAte">Até</label><input type="date" id="rcAte" value="${ate}" onchange="rcFiltrar('ate',this.value)"></div>
-    <div class="field"><label for="rcCaixa">Caixa</label><select id="rcCaixa" onchange="rcFiltrar('caixa',this.value)"><option value="">Todos os caixas</option>${caixas.map(c=>`<option value="${h(c)}" ${rcFiltro.caixa===c?'selected':''}>${h(typeof nomeDoCaixa==='function'?nomeDoCaixa(c):c)}</option>`).join('')}</select></div>
-    <button type="button" class="op-btn primary rel-w100" onclick="rcPesquisar()"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button></aside>`;
-  const corpo = `<div class="generic-report-layout">${filtros}<main class="rc-principal">
-    <h3 class="rc-sub">Geral${rcFiltro.caixa?'':' de todos os caixas'}</h3>${geral}
-    ${turnos.length?`<h3 class="rc-sub">Turnos e transações</h3><p class="sub rc-dica">Toque num turno para abrir as transações.</p>${turnos.map(t=>`<details class="rc-det" ${turnos.length<=3?'open':''}><summary>${h(rcNomeCaixa(t))} · ${h(t.operatorName||'—')} · ${dataHoraBR(t.openedAt)}${t.closedAt?' até '+timeFmt(t.closedAt):' · em aberto'}</summary>${rcTurnoHtml(t, true)}</details>`).join('')}`:''}
-  </main></div><footer class="op-footer"><span>Turnos: ${turnos.length}</span><span>${de===ate?new Date(de+'T12:00').toLocaleDateString('pt-BR'):new Date(de+'T12:00').toLocaleDateString('pt-BR')+' a '+new Date(ate+'T12:00').toLocaleDateString('pt-BR')}</span></footer>`;
-  el.innerHTML = janela(corpo, barra);
+  const q = semAcento(rcFiltro.q||'').trim().split(/\s+/).filter(Boolean);
+  const casa = l=>!q.length || (()=>{ const t = semAcento([l.tipo, l.detalhe, l.forma, l.quem, fmt(l.entrada||l.saida||l.prazo||0)].join(' ')); return q.every(p=>t.includes(p)); })();
+  const turnos = rcTurnosDoFiltro().map(t=>{ const todas = rcLinhas(t); return { t, todas, linhas: todas.filter(casa) }; }).filter(x=>!q.length || x.linhas.length);
+  let vendido = 0, fiado = 0, saidas = 0, dif = 0, temDif = false;
+  turnos.forEach(({t, todas})=>{ const tot = rcTotais(todas); vendido += tot.vendido; fiado += tot.fiado; saidas += tot.sangrias + tot.pagamentos + tot.troco; if(t.diff!=null){ dif += Number(t.diff)||0; temDif = true; } });
+  const resumo = `<div class="ag-card ag-resumo"><div><span class="ag-t2">Vendido</span><b>${fmt(vendido)}</b></div><div><span class="ag-t2">Fiado recebido</span><b class="ag-ok">${fmt(fiado)}</b></div><div><span class="ag-t2">Saídas</span><b class="ag-aviso">${fmt(saidas)}</b></div><div><span class="ag-t2">Diferença</span><b class="${turnos.length?rcDifCls(temDif?dif:null):''}">${turnos.length?rcDifTxt(temDif?dif:null):'—'}</b></div></div>`;
+  const dias = [...new Set(turnos.map(x=>rcDia(x.t.openedAt)))].sort().reverse();
+  const ontem = (()=>{ const d = new Date(); d.setDate(d.getDate()-1); return localDay(d); })();
+  const linhaTx = l=>{ const out = l.saida>0, v = out ? l.saida : (l.entrada||l.prazo); const cls = out ? 'ag-ruim' : l.prazo && !l.entrada ? 'ag-info-c' : 'ag-ok';
+    return `<div class="ag-tx"><span class="ag-h">${timeFmt(l.at)}</span><span class="ag-chip ${h(l.grupo)}">${h(l.tipo)}</span><span class="ag-d">${h(l.detalhe)} <span class="ag-t2">· ${h(l.forma)}${l.quem?' · '+h(l.quem):''}</span></span><b class="${cls}">${out?'− ':'+ '}${fmt(v||0)}${l.prazo&&l.entrada?` <small class="ag-info-c">(${fmt(l.prazo)} no fiado)</small>`:l.prazo?' <small class="ag-info-c">no fiado</small>':''}</b></div>`; };
+  const linhaTurno = ({t, todas, linhas})=>{
+    const tot = rcTotais(todas), aberto = !t.closedAt, d = t.diff!=null ? Number(t.diff) : (aberto ? null : undefined), mostra = !!rcAbertos[t.id] || q.length>0;
+    const difTxt = d===undefined ? 'Sem contagem' : rcDifTxt(d), difCls = d===undefined ? '' : rcDifCls(d);
+    const contagem = `<div class="ag-tx"><span class="ag-h"></span><span class="ag-d ag-t2">Abertura <b>${fmt(t.openingAmount)}</b>${t.countedAmount!=null?` · Contado <b>${fmt(t.countedAmount)}</b>`:''}${t.closedBy?' · Fechado por '+h(t.closedBy):''}${q.length?` · ${linhas.length} de ${todas.length} transações`:''}</span></div>`;
+    return `<div class="ag-row"><div class="ag-blk"><b>${timeFmt(t.openedAt)}</b><small>${aberto?'aberto':'até '+timeFmt(t.closedAt)}</small></div>
+      <div class="ag-info"><div class="ag-t1">${h(rcNomeCaixa(t))} · ${h(t.operatorName||'—')}</div><div class="ag-t2">${tot.vendas} venda${tot.vendas===1?'':'s'} · abertura ${fmt(t.openingAmount)} · saídas ${fmt(tot.sangrias+tot.pagamentos+tot.troco)}</div></div>
+      <div class="ag-valor"><b>${fmt(tot.vendido)}</b><small class="${difCls}">${difTxt}</small></div>
+      <button type="button" class="ag-bt" aria-expanded="${mostra}" onclick="rcAlternar(${jsArg(t.id)})">${mostra?'Esconder':'Ver'}</button></div>
+      ${mostra?`<div class="ag-sub">${contagem}${(q.length?linhas:todas).map(linhaTx).join('')||'<p class="ag-vazio">Nenhuma transação neste turno.</p>'}</div>`:''}`;
+  };
+  const grupos = dias.map(dia=>{ const l = turnos.filter(x=>rcDia(x.t.openedAt)===dia); const v = l.reduce((s,x)=>s+rcTotais(x.todas).vendido,0);
+    const nome = (dia===hoje?'Hoje · ':dia===ontem?'Ontem · ':'')+new Date(dia+'T12:00').toLocaleDateString('pt-BR',{weekday: dia===hoje||dia===ontem?undefined:'long',day:'2-digit',month:'2-digit'});
+    return `<section class="ag-grupo"><div class="ag-gh"><h2>${h(nome)}</h2><span class="ag-t2">${l.length} turno${l.length===1?'':'s'}</span><span class="ag-gtot">${fmt(v)}</span></div><div class="ag-card">${l.slice().reverse().map(linhaTurno).join('')}</div></section>`; }).join('');
+  const per = rcPeriodoAtual(de, ate);
+  const abas = [['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Mês atual']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${per===k}" class="${per===k?'on':''}" onclick="rcPeriodo(${jsArg(k)})">${t}</button>`).join('');
+  const periodoTxt = de===ate ? new Date(de+'T12:00').toLocaleDateString('pt-BR') : new Date(de+'T12:00').toLocaleDateString('pt-BR')+' a '+new Date(ate+'T12:00').toLocaleDateString('pt-BR');
+  el.innerHTML = `<div class="ag-tela rc-relatorio"><div class="ag-topo"><div class="ag-topo-tit"><p class="ag-kicker">${periodoTxt} · ${turnos.length} turno${turnos.length===1?'':'s'}</p></div>
+    <div class="ag-acoes"><button type="button" class="op-btn" onclick="renderRelatorioCaixas()"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button><button type="button" class="op-btn" onclick="rcExportar()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar CSV</button><button type="button" class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button></div></div>
+    <div class="ag-barra"><div class="ag-seg" role="tablist" aria-label="Período">${abas}</div>
+      <label class="ag-data">De <input type="date" id="rcDe" value="${de}" onchange="rcFiltrar('de',this.value)"></label><label class="ag-data">Até <input type="date" id="rcAte" value="${ate}" onchange="rcFiltrar('ate',this.value)"></label></div>
+    <div class="ag-barra"><input id="rcBusca" class="ag-busca" type="search" value="${h(rcFiltro.q||'')}" placeholder="Pesquisar cliente, cota, para quem, forma ou valor…" aria-label="Pesquisar nas transações" oninput="rcBuscar(this.value)">
+      <select id="rcCaixa" aria-label="Caixa" onchange="rcFiltrar('caixa',this.value)"><option value="">Todos os caixas</option>${caixas.map(c=>`<option value="${h(c)}" ${rcFiltro.caixa===c?'selected':''}>${h(typeof nomeDoCaixa==='function'?nomeDoCaixa(c):c)}</option>`).join('')}</select></div>
+    ${resumo}
+    ${grupos || `<div class="ag-card"><p class="ag-vazio">${q.length?'Nenhuma transação encontrada com essa pesquisa no período.':'Nenhum turno de caixa no período.'}</p></div>`}</div>`;
 }

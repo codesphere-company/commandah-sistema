@@ -1879,3 +1879,70 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
    de ação perigosa; o valor dos pedidos não quebra em duas linhas. */
 .cardapio-acoes .cardapio-desligar{margin-left:auto}
 table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){white-space:nowrap}
+
+/* Estilo C "agenda" (04/12, escolha do dono entre 4 modelos): Contas a Pagar, Relatório dos Caixas e Notas de
+   entrada. Abas em pílula, grupos com total no cabeçalho e linhas grandes em cartão (data à esquerda, valor e
+   ação à direita). Só tokens: o tema escuro vem junto. */
+.ag-tela{max-width:980px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.ag-topo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.ag-topo-tit{flex:1 1 260px;min-width:0}
+.ag-kicker{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--c-primary-text)}
+.ag-tit{margin:2px 0 0;font-size:var(--fs-3xl);font-weight:800;color:var(--c-text)}
+.ag-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ag-barra .ag-busca{flex:1 1 220px;min-width:0}
+.ag-barra input,.ag-barra select{min-height:var(--hit);border:1px solid var(--c-border-input);border-radius:var(--r-md);padding:0 12px;background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-md)}
+.ag-barra label.ag-data{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--c-text-3)}
+.ag-seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--c-surface-3);border-radius:14px}
+.ag-seg button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--c-text-3);font:inherit;font-size:var(--fs-md);font-weight:700;cursor:pointer}
+.ag-seg button.on{background:var(--c-surface);color:var(--c-text);box-shadow:0 1px 2px rgba(16,24,40,.14)}
+.ag-seg button .ag-n{font-weight:600;color:var(--c-text-3);margin-left:4px}
+.ag-grupo{display:flex;flex-direction:column;gap:8px}
+.ag-gh{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;padding:0 4px}
+.ag-gh h2{margin:0;font-size:var(--fs-lg);font-weight:800}
+.ag-gh .ag-gtot{margin-left:auto;font-size:var(--fs-lg);font-weight:800;font-variant-numeric:tabular-nums}
+.ag-card{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1)}
+.ag-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px}
+.ag-row+.ag-row,.ag-card>*+.ag-row{border-top:1px solid var(--c-border)}
+.ag-row.ag-sel{background:var(--c-primary-soft)}
+.ag-clicavel{cursor:pointer}.ag-clicavel:hover{background:var(--c-surface-2)}
+.ag-blk{width:64px;flex:none;text-align:center}
+.ag-blk b{display:block;font-size:var(--fs-2xl);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.ag-blk small{display:block;margin-top:3px;font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-transform:uppercase}
+.ag-info{flex:1 1 220px;min-width:0}
+.ag-t1{font-size:var(--fs-lg);font-weight:700;color:var(--c-text)}
+.ag-t2{font-size:var(--fs-sm);color:var(--c-text-3)}
+.ag-valor{text-align:right;min-width:110px}
+.ag-valor b{display:block;font-size:var(--fs-lg);font-weight:800;font-variant-numeric:tabular-nums}
+.ag-valor small{font-size:var(--fs-xs);font-weight:700}
+.ag-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.ag-bt{min-height:var(--hit);min-width:92px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--c-border-control);background:var(--c-surface);color:var(--c-text-2);font:inherit;font-size:var(--fs-md);font-weight:700;cursor:pointer}
+.ag-bt.ag-prim{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-text-inverse)}
+.ag-bt.ag-prim:hover{background:var(--c-primary-hover)}
+.ag-vazio{margin:0;padding:44px 16px;text-align:center;color:var(--c-text-3)}
+.ag-ok{color:var(--c-success)}.ag-ruim{color:var(--c-danger)}.ag-aviso{color:var(--c-warning)}.ag-info-c{color:var(--c-info)}
+.ag-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ag-resumo>div,.ag-resumo>button{padding:14px 18px;border:0;border-right:1px solid var(--c-border);background:var(--c-surface);text-align:left;font:inherit;color:var(--c-text)}
+.ag-resumo>button{cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.ag-resumo>button.on{background:var(--c-primary-soft);box-shadow:inset 0 -3px 0 var(--c-primary)}
+.ag-resumo b{display:block;font-size:var(--fs-xl);font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.ag-chip{display:inline-block;padding:2px 8px;border-radius:6px;font-size:var(--fs-xs);font-weight:700;background:var(--c-surface-3);color:var(--c-text-2)}
+.ag-chip.venda{background:var(--c-info-soft);color:var(--c-info)}.ag-chip.fiado,.ag-chip.entrada{background:var(--c-success-soft);color:var(--c-success)}
+.ag-chip.sangria,.ag-chip.troco{background:var(--c-warning-soft);color:var(--c-warning)}.ag-chip.pagamento{background:var(--c-danger-soft);color:var(--c-danger)}
+.ag-sub{background:var(--c-surface-2);border-top:1px solid var(--c-border);padding:4px 0}
+.ag-tx{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 16px 8px 94px;font-size:var(--fs-sm)}
+.ag-tx .ag-h{width:44px;color:var(--c-text-3);font-variant-numeric:tabular-nums}
+.ag-tx .ag-d{flex:1 1 180px;min-width:0}
+.ag-tx b{font-variant-numeric:tabular-nums}
+.ag-trilha{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.ag-trilha li{padding:4px 10px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;background:var(--c-surface-3);color:var(--c-text-3)}
+.ag-trilha li.feito{background:var(--c-success-soft);color:var(--c-success)}
+.ag-trilha li.prox{background:var(--c-info-soft);color:var(--c-info);box-shadow:inset 0 0 0 2px var(--c-info)}
+.ag-trilha li.na{opacity:.6}
+@media(max-width:600px){.ag-tela{padding:12px 10px 32px}.ag-tx{padding-left:16px}.ag-valor{min-width:0}.ag-blk{width:48px}}
+@media print{.ag-seg,.ag-barra,.ag-bt{display:none!important}.ag-card{box-shadow:none}}
+.ag-acoes.ag-menu-pai{position:relative}
+.ag-menu-pai .finance-options-menu{right:auto;left:0;top:calc(100% + 6px);border-radius:var(--r-md);overflow:hidden}
+.ag-lista{display:flex;flex-direction:column;gap:16px}
+/* 04/12: busca do produto/insumo ao ligar o item da nota — o campo de texto em cima e a lista aberta embaixo. */
+.ncn-busca input[type=search]{margin-bottom:6px}
+.ncn-busca select[size]:not([size="0"]){height:auto;min-height:0;padding:4px}

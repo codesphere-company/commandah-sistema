@@ -193,22 +193,64 @@ function notasCompraAbrirNota(chave){
   else toast('Abrir a nota chega na próxima versão.');
 }
 
+// 04/12 (pedido do dono: "preciso de filtros nas notas de entrada", modelo 4 de 4 no estilo C — trilha das etapas):
+// contadores do que falta em cada etapa (tocar filtra), abas de situação, período da emissão e busca por fornecedor,
+// número, CNPJ ou valor. Cada nota mostra as 4 etapas e um botão para a próxima; tocar na linha abre a nota.
+let ncEtapaFiltro = '';   // '' | 'conferida' | 'contabilidade' | 'pagamento' | 'estoque' (o que falta)
+let ncBusca = '';
+let ncPeriodo = 'tudo';   // 'tudo' | '7' | 'mes' | 'ant'
+const NC_PROXIMA = { conferida:'Conferir', contabilidade:'Contabilidade', pagamento:'Pagar', estoque:'Dar entrada' };
+const NC_MES_CURTO = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function ncFiltrarEtapa(k){ ncEtapaFiltro = ncEtapaFiltro===k ? '' : k; notasCompraDesenhar(); }
+function ncFiltrarPeriodo(k){ ncPeriodo = k; notasCompraDesenhar(); }
+function ncBuscar(v){ ncBusca = v; notasCompraDesenhar(); const i = document.getElementById('ncBusca'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+function ncNoPeriodo(n){
+  if(ncPeriodo==='tudo') return true;
+  const d = n.emissao ? localDay(n.emissao) : ''; if(!d) return false;
+  const hoje = new Date(), mes = todayStr().slice(0,7);
+  if(ncPeriodo==='7'){ const ini = new Date(hoje); ini.setDate(hoje.getDate()-6); return d>=localDay(ini); }
+  if(ncPeriodo==='mes') return d.slice(0,7)===mes;
+  const ant = new Date(hoje.getFullYear(), hoje.getMonth()-1, 1); return d.slice(0,7)===localDay(ant).slice(0,7);
+}
+function ncFaltaEtapa(n, k){ return !n.fora && n.situacao==='completa' && notasCompraEtapas(n)[k]==='falta'; }
+function ncLinhaAgHtml(n){
+  const e = notasCompraEtapas(n), pend = notasCompraPendente(n), prox = pend && n.situacao==='completa' ? NC_ETAPAS.map(([k])=>k).find(k=>e[k]==='falta') : '';
+  const novos = n.situacao==='completa' && !n.fora && e.estoque==='falta' ? notasCompraItensNovos(n) : 0;
+  const tags = [n.modelo===65?'<span class="nc-tag">NFC-e</span>':'', ncSemNota(n)?'<span class="nc-tag nc-tag-semnota">Sem nota</span>':'', n.situacao==='cancelada'?'<span class="nc-tag nc-tag-off">Cancelada</span>':'',
+    n.situacao==='resumo'?'<span class="nc-tag">Aguardando XML</span>':'', n.fora?'<span class="nc-tag">Tratada fora</span>':'', novos?`<span class="nc-tag nc-tag-novo">Itens novos: ${novos}</span>`:''].join('');
+  const forn = n.emitente_nome || (n.emitente_cnpj ? 'CNPJ '+n.emitente_cnpj : 'Fornecedor não informado'), d = n.emissao ? localDay(n.emissao) : '';
+  const trilha = NC_ETAPAS.map(([k,r])=>{ const v = e[k], cls = v==='feito' ? 'feito' : v==='nao_se_aplica' ? 'na' : k===prox ? 'prox' : '';
+    return `<li class="${cls}" title="${r}: ${v==='feito'?'feito':v==='nao_se_aplica'?'não se aplica':'falta'}">${v==='feito'?'✓ ':''}${r}</li>`; }).join('');
+  const abrir = `notasCompraAbrirNota(${jsArg(n.chave)})`;
+  return `<div class="ag-row ag-clicavel nc-linha" data-chave="${h(n.chave)}" tabindex="0" onclick="${abrir}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${abrir}}">
+    <div class="ag-blk"><b>${d?d.slice(8,10):'—'}</b><small>${d?NC_MES_CURTO[+d.slice(5,7)-1]:''}</small></div>
+    <div class="ag-info"><div class="ag-t1">${h(forn)}</div><div class="ag-t2">${h(ncDocumento(n))} · ${n.valor==null?'—':fmt(n.valor)}</div>${tags?`<span class="nc-tags">${tags}</span>`:''}${n.aviso?`<small class="nc-aviso">${h(n.aviso)}</small>`:''}</div>
+    <ol class="ag-trilha" aria-label="Etapas">${trilha}</ol>
+    <button type="button" class="ag-bt ${prox?'ag-prim':''}" onclick="event.stopPropagation();${abrir}">${prox?NC_PROXIMA[prox]:'Ver'}</button></div>`;
+}
 function notasCompraListaHtml(){
-  const d = notasCompraDados;
-  const meses = [...new Set(d.notas.map(n=>ncMesDe(n.emissao)).filter(Boolean))].sort().reverse();
-  if(notasCompraMes && !meses.includes(notasCompraMes)) meses.unshift(notasCompraMes);
-  const lista = d.notas.filter(n => (notasCompraFiltro==='pendentes' ? notasCompraPendente(n) : notasCompraFiltro==='canceladas' ? n.situacao==='cancelada' : notasCompraFiltro==='semnota' ? ncSemNota(n) : true)
-    && (!notasCompraMes || ncMesDe(n.emissao)===notasCompraMes));
-  const filtros = [['todas','Todas'],['pendentes','Pendentes'],['semnota','Sem nota'],['canceladas','Canceladas']].map(([k,t])=>`<button type="button" role="radio" aria-checked="${notasCompraFiltro===k}" class="${notasCompraFiltro===k?'on':''}" onclick="notasCompraFiltrar(${jsArg(k)})">${t}</button>`).join('');
-  const vazio = notasCompraFiltro==='pendentes' ? 'Nenhuma nota pendente. Tudo em dia.' : notasCompraFiltro==='canceladas' ? 'Nenhuma nota cancelada.'
-    : notasCompraFiltro==='semnota' ? 'Nenhuma compra sem nota. Use "Compra sem nota" para lançar a de um fornecedor que não emite nota.'
-    : 'Nenhuma nota de compra ainda. Use "Importar XML" para trazer a primeira.';
-  const tabela = lista.length ? `<div class="hub-tabela nc-tabela"><table class="cash-movement-table"><thead><tr><th>Fornecedor</th><th>Nº</th><th>Emissão</th><th class="nc-valor">Valor</th>${NC_ETAPAS.map(([,r])=>`<th class="nc-etapa">${r}</th>`).join('')}</tr></thead><tbody>${lista.map(ncLinhaHtml).join('')}</tbody></table></div>`
-    : `<p class="hub-vazio">${vazio}</p>`;
+  const d = notasCompraDados, q = semAcento(ncBusca).trim().split(/\s+/).filter(Boolean);
+  const busca = n=>!q.length || (()=>{ const t = semAcento([n.emitente_nome, n.emitente_cnpj, n.numero, ncDocumento(n), n.valor==null?'':fmt(n.valor)].join(' ')); return q.every(p=>t.includes(p)); })();
+  const base = d.notas.filter(n=>ncNoPeriodo(n) && busca(n));
+  const sit = n=>notasCompraFiltro==='pendentes' ? notasCompraPendente(n) : notasCompraFiltro==='canceladas' ? n.situacao==='cancelada' : notasCompraFiltro==='semnota' ? ncSemNota(n) : true;
+  const lista = base.filter(n=>sit(n) && (!ncEtapaFiltro || ncFaltaEtapa(n, ncEtapaFiltro)));
+  const contadores = NC_ETAPAS.map(([k])=>{ const t = {conferida:'Falta conferir',contabilidade:'Falta contabilidade',pagamento:'Falta pagar',estoque:'Falta estoque'}[k];
+    return `<button type="button" aria-pressed="${ncEtapaFiltro===k}" class="${ncEtapaFiltro===k?'on':''}" onclick="ncFiltrarEtapa(${jsArg(k)})"><span class="ag-t2">${t}</span><b class="ag-info-c">${base.filter(n=>ncFaltaEtapa(n,k)).length}</b></button>`; }).join('');
+  const abas = [['todas','Todas'],['pendentes','Pendentes'],['semnota','Sem nota'],['canceladas','Canceladas']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${notasCompraFiltro===k}" class="${notasCompraFiltro===k?'on':''}" onclick="notasCompraFiltrar(${jsArg(k)})">${t}</button>`).join('');
+  const pers = [['tudo','Tudo'],['7','7 dias'],['mes','Este mês'],['ant','Mês anterior']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${ncPeriodo===k}" class="${ncPeriodo===k?'on':''}" onclick="ncFiltrarPeriodo(${jsArg(k)})">${t}</button>`).join('');
+  const ord = (a,b)=>String(b.emissao||'').localeCompare(String(a.emissao||''));
+  const grupo = (nome, cls, l)=>l.length ? `<section class="ag-grupo"><div class="ag-gh"><h2 class="${cls}">${nome}</h2><span class="ag-t2">${l.length} ${l.length===1?'nota':'notas'}</span><span class="ag-gtot">${fmt(l.reduce((s,n)=>s+(Number(n.valor)||0),0))}</span></div><div class="ag-card">${l.sort(ord).map(ncLinhaAgHtml).join('')}</div></section>` : '';
+  const grupos = grupo('Pendentes','ag-info-c', lista.filter(notasCompraPendente))
+    + grupo('Concluídas','ag-ok', lista.filter(n=>!notasCompraPendente(n) && !n.fora && n.situacao!=='cancelada'))
+    + grupo('Tratadas fora','', lista.filter(n=>n.fora && n.situacao!=='cancelada'))
+    + grupo('Canceladas','ag-ruim', lista.filter(n=>n.situacao==='cancelada'));
+  const vazio = q.length || ncEtapaFiltro || ncPeriodo!=='tudo' ? 'Nenhuma nota com esses filtros.' : notasCompraFiltro==='pendentes' ? 'Nenhuma nota pendente. Tudo em dia.' : notasCompraFiltro==='canceladas' ? 'Nenhuma nota cancelada.'
+    : notasCompraFiltro==='semnota' ? 'Nenhuma compra sem nota. Use "Compra sem nota" para lançar a de um fornecedor que não emite nota.' : 'Nenhuma nota de compra ainda. Use "Importar XML" para trazer a primeira.';
   const limite = d.notas.length>=NC_LIMITE ? `<p class="sub">Mostrando as ${NC_LIMITE} notas mais recentes.</p>` : '';
-  return `${ncStatusHtml()}<div class="hub-corpo"><div class="hub-filtros nc-filtros"><div class="hub-escolha nc-filtro" role="radiogroup" aria-label="Filtro">${filtros}</div>
-    <div class="field"><label for="ncMes">Mês</label><select id="ncMes" onchange="notasCompraEscolherMes(this.value)"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${m===notasCompraMes?'selected':''}>${ncMesNome(m)}</option>`).join('')}</select></div></div>
-    ${tabela}${limite}</div>`;
+  return `${ncStatusHtml()}<div class="ag-lista"><div class="ag-card ag-resumo">${contadores}</div>
+    <div class="ag-barra"><div class="ag-seg" role="tablist" aria-label="Situação">${abas}</div><div class="ag-seg" role="tablist" aria-label="Emissão">${pers}</div></div>
+    <div class="ag-barra"><input id="ncBusca" class="ag-busca" type="search" value="${h(ncBusca)}" placeholder="Fornecedor, nº da nota, CNPJ ou valor…" aria-label="Pesquisar notas" oninput="ncBuscar(this.value)"></div>
+    ${grupos || `<div class="ag-card"><p class="ag-vazio">${vazio}</p></div>`}${limite}</div>`;
 }
 
 function notasCompraSecaoHtml(){

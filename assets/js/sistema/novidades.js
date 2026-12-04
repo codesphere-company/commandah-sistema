@@ -5,6 +5,23 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-telas-estilo-agenda', data:'05/12/2026', itens:[
+    { titulo:'Contas a Pagar com filtros e cara nova',
+      texto:'As contas agora aparecem em grupos: Vencidas, Vence hoje, Próximos 7 dias e Mais adiante, cada grupo com o total. As abas Em aberto, Pagas e Tudo, a pesquisa e a categoria filtram de verdade. O botão Pagar de cada conta já abre com "pago" marcado.',
+      onde:'Contas a Pagar', perms:['contas'] },
+    { titulo:'Relatório dos Caixas mais fácil de ler e com pesquisa',
+      texto:'Um grupo por dia e uma linha por turno, com o vendido e se o caixa bateu, sobrou ou faltou. Ver abre as transações do turno. A pesquisa procura cliente, cota, para quem foi o pagamento, forma ou valor e já mostra os turnos que têm.',
+      onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios-gerencia'] },
+    { titulo:'Notas de compra com filtros',
+      texto:'No topo, quantas notas faltam conferir, lançar na contabilidade, pagar e dar entrada no estoque; tocar num deles filtra. Abas de situação, período da emissão e pesquisa por fornecedor, número, CNPJ ou valor. Cada nota mostra as 4 etapas e o botão da próxima.',
+      onde:'Notas de compra', perms:['contas','insumos'] },
+    { titulo:'Escrever o nome do produto para achar na lista',
+      texto:'Ao ligar um item da nota a um produto de revenda (ou a um insumo), digite o nome, inteiro ou em pedaços, e a lista mostra só os que batem. Enter ou tocar no nome escolhe.',
+      onde:'Notas de compra › abrir a nota › itens', perms:['contas','insumos'] },
+    { titulo:'Trocar o nome da maquininha no TEF',
+      texto:'Cada maquininha da lista do TEF ganhou o botão Renomear. O nome novo vale também em Maquininhas.',
+      onde:'Configurações › Módulos › TEF', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-05-ficha-por-impressora', data:'05/12/2026', itens:[
     { titulo:'Ficha diferente para cada impressora',
       texto:'Em Modelo da ficha agora há uma aba para cada impressora. Ela usa o Padrão até você tocar em Personalizar esta impressora; aí a cozinha, a churrasqueira, o bar e o caixa podem sair cada um do seu jeito. Dá para copiar de outra impressora ou voltar ao Padrão.',

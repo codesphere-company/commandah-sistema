@@ -159,10 +159,32 @@ function recebimentosMaqHtml(){
       ? `<button type="button" class="op-btn" data-rec-trocar="${h(m.id)}" onclick="${porQr?`recebimentosAtivar(${id},${kid})`:`recebimentosInformarCodigo(${id},${kid})`}">Trocar</button><button type="button" class="op-btn" data-rec-desativar="${h(m.id)}" onclick="recebimentosDesativarMaq(${id},${kid})">Desativar</button>`
       : (porQr ? `<button type="button" class="op-btn primary" data-rec-ativar="${h(m.id)}" onclick="${ligar}">Ativar pela maquininha</button>`
                : `<button type="button" class="op-btn primary" data-rec-informar="${h(m.id)}" onclick="${ligar}">Informar código</button>`);
-    return `<tr><td data-label="Maquininha"><b>${h(m.nome||m.id)}</b></td><td data-label="Fornecedor">${h(forn.apelido)}</td><td data-label="Código">${t?h(t.codigo):'—'}</td><td data-label="Situação">${t?'<span class="tag tag-green">Ativada</span>':'<span class="tag tag-gray">Não ativada</span>'}</td><td data-label="Ações"><div class="rec-acoes">${acoes}</div></td></tr>`;
+    return `<tr><td data-label="Maquininha"><b>${h(m.nome||m.id)}</b> <button type="button" class="op-mini" data-rec-renomear="${h(m.id)}" onclick="recebimentosRenomear(${id})" aria-label="Trocar o nome de ${h(m.nome||'')}">Renomear</button></td><td data-label="Fornecedor">${h(forn.apelido)}</td><td data-label="Código">${t?h(t.codigo):'—'}</td><td data-label="Situação">${t?'<span class="tag tag-green">Ativada</span>':'<span class="tag tag-gray">Não ativada</span>'}</td><td data-label="Ações"><div class="rec-acoes">${acoes}</div></td></tr>`;
   }).join('');
   return titulo+`<p class="sub rec-intro">Cada maquininha cadastrada em Financeiro › Maquininhas aparece aqui. ${intro}</p>
     <div class="op-grid rec-grade"><table id="recMaqGrade"><thead><tr><th>Maquininha</th><th>Fornecedor</th><th>Código</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${linhas}</tbody></table></div>`+recebimentosMsgHtml();
+}
+
+// 04/12 (pedido do dono): "no TEF das maquininhas não consigo trocar o nome delas" — o nome vinha só do cadastro
+// em Financeiro › Maquininhas. Renomear direto aqui grava no mesmo cadastro (o pagamento guarda o nome, então
+// relatório velho continua com o nome antigo).
+function recebimentosRenomear(id){
+  const m = (state.maquininhas||[]).find(x=>x && x.id===id); if(!m) return;
+  if(typeof podeEditarCatalogo==='function' && !podeEditarCatalogo()){ toast('Só quem edita o cadastro pode trocar o nome.'); return; }
+  openModal('Nome da maquininha', `<div class="crud-modal-body"><div class="field"><label for="recNomeMaq">Nome</label><input id="recNomeMaq" maxlength="40" value="${h(m.nome||'')}" placeholder="Ex.: Stone do bar" onkeydown="if(event.key==='Enter'){event.preventDefault();recebimentosRenomearSalvar(${jsArg(id)});}"></div>
+    <button type="button" class="btn btn-primary btn-block" onclick="recebimentosRenomearSalvar(${jsArg(id)})">Salvar</button></div>`);
+  const i = document.getElementById('recNomeMaq'); if(i){ i.focus(); i.select(); }
+}
+async function recebimentosRenomearSalvar(id){
+  const lista = state.maquininhas||[], m = lista.find(x=>x && x.id===id); if(!m) return;
+  const nome = String((document.getElementById('recNomeMaq')||{}).value||'').trim().replace(/\s+/g,' ');
+  if(!nome){ toast('Dê um nome à maquininha.'); return; }
+  if(nome===m.nome){ closeModal(); return; }
+  if(lista.some(x=>x && x.id!==id && semAcento(x.nome)===semAcento(nome))){ toast('Já existe uma maquininha com esse nome.'); return; }
+  const antes = m.nome; m.nome = nome;
+  if(!await save('maquininhas')){ m.nome = antes; return; }
+  logAction('Renomeou a maquininha "'+antes+'" para "'+nome+'" (TEF)');
+  closeModal(); toast('Nome trocado.'); recebimentosDesenhar();
 }
 
 function recebimentosFornHtml(){
