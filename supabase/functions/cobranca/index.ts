@@ -150,13 +150,16 @@ async function quem(req: Request): Promise<Quem | null> {
   const { data: owner } = await admin.from("tenant_owners").select("tenant_id").eq("user_id", uid).maybeSingle();
   if (owner) {
     if (!(await donoSessaoOk(jwt, uid))) return null;
-    return { tenantId: owner.tenant_id as string, papel: "owner", nome: "dono", admin: true, podeReceber: true };
+    return { tenantId: owner.tenant_id as string, papel: "owner", nome: "dono", admin: true, podeReceber: true, podeCobrarVenda: true };
   }
   const { data: staff } = await admin.from("tenant_staff").select("id, tenant_id, role, active").eq("auth_user_id", uid).maybeSingle();
   if (!staff || !staff.active) return null;
   const ehAdmin = staff.role === "admin";
   const recebe = ehAdmin || (await temPermissao(jwt, "receber")) || (await temPermissao(jwt, "receber-fiado"));
-  return { tenantId: staff.tenant_id as string, papel: String(staff.role), nome: String(staff.id), admin: ehAdmin, podeReceber: recebe };
+  // 04/12 (pedido do dono): o garçom cobra na maquininha integrada pelo app dele. Quem tem "comandas" pode mandar a
+  // venda para a maquininha (e acompanhar, cancelar e ligar à venda); fiado por link e os acertos seguem com quem recebe.
+  const cobraVenda = recebe || (await temPermissao(jwt, "comandas"));
+  return { tenantId: staff.tenant_id as string, papel: String(staff.role), nome: String(staff.id), admin: ehAdmin, podeReceber: recebe, podeCobrarVenda: cobraVenda };
 }
 
 function iguais(a: string, b: string): boolean {

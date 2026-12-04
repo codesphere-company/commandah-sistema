@@ -100,6 +100,15 @@ function saveProductStockAdjustment(productId){
   effectiveProductRecipe(p).forEach(r=>{const i=state.insumos.find(x=>x.id===r.insumoId);if(!i)return;const qty=units*Number(r.qty||0),before=Number(i.stock)||0;i.stock=before+qty;state.stockMovements.unshift({id:uid(),type:'entrada',name:i.name,insumoName:i.name,productId:p.id,operation:productKind(p)==='combo'?'Ajuste pela composição do combo':'Ajuste por produto',before,qty,after:i.stock,note:reason,user:currentUser.name,at:new Date().toISOString()});});save('insumos');save('stockMovements');closeModal();renderAll();toast('Entrada proporcional registrada.');
 }
 function toggleProductOptions(){ productOptionsOpen=!productOptionsOpen; renderProdutos(); }
+// 04/12 (pedido do dono): o menu Opções fecha ao clicar fora dele (ou com Esc), sem precisar tocar de novo no botão.
+if(typeof document.addEventListener==='function'){
+  document.addEventListener('mousedown', e=>{
+    if(!productOptionsOpen || !e.target.closest) return;
+    if(e.target.closest('.product-options-menu') || e.target.closest('[onclick="toggleProductOptions()"]')) return;
+    productOptionsOpen = false; if(document.querySelector('.product-options-menu')) renderProdutos();
+  });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && productOptionsOpen){ productOptionsOpen = false; renderProdutos(); } });
+}
 // 08/11 (pedido do dono): clicar no título da coluna ordena a lista por ela. 1º clique: crescente;
 // 2º: decrescente; 3º: volta à ordem padrão (Ajustar Ordem, depois nome).
 const COLUNAS_PRODUTOS = [

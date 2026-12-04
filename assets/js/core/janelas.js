@@ -11,7 +11,12 @@ function openModal(title, bodyHtml, wide, locked=false){
   root.innerHTML = `<div class="modal-overlay" id="modalOverlay"><div class="modal${wide?' wide':''}"><button class="modal-close" id="modalCloseBtn" aria-label="Fechar" title="Fechar" ${locked?'style="display:none"':''}>${ICN.x}</button><h3 class="modal-title">${h(title)}</h3>${bodyHtml}</div></div>`;
   if(/Pergunta/i.test(title))root.querySelector('.modal').classList.add('question-record-modal');
   document.getElementById('modalCloseBtn').onclick = closeModal;
-  document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target.id==='modalOverlay') closeModal(); });}
+  // 04/12 (pedido do dono): selecionar texto num campo e soltar o mouse fora da janela não fecha mais (o clique
+  // só conta se começou no fundo). Janelas de cadastro (data-fechar-fora="nao") só fecham pelo X ou por Cancelar.
+  const ov = document.getElementById('modalOverlay'); let desceuNoFundo = false;
+  ov.addEventListener('mousedown', e=>{ desceuNoFundo = e.target===ov; });
+  ov.addEventListener('click', e=>{ const ok = desceuNoFundo; desceuNoFundo = false; if(e.target===ov && ok && root.dataset.fecharFora!=='nao') closeModal(); });
+  delete root.dataset.fecharFora;}
 if(typeof document.addEventListener==='function')document.addEventListener('click',event=>{const button=event.target.closest&&event.target.closest('.question-record-modal .record-tabs button');if(!button)return;const modal=button.closest('.question-record-modal'),buttons=[...modal.querySelectorAll('.record-tabs button')],responses=buttons.indexOf(button)===1;modal.classList.toggle('question-tab-responses',responses);buttons.forEach((b,i)=>b.classList.toggle('active',responses?i===1:i===0));});
 /* UX-04: confirmação do próprio sistema, numa camada acima dos modais (não fecha a janela
    aberta). Título com o verbo, botão de perigo dizendo a ação e botão neutro ("Manter")

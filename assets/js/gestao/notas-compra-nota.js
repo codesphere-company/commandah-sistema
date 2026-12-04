@@ -187,6 +187,28 @@ function ncnSet(campo, valor){
 }
 
 // ---------- Desenho ----------
+// 04/12 (pedido do dono): na revenda, "preciso poder escrever o produto todo e ele filtrar". Campo de busca em cima
+// da lista: cada palavra digitada (sem acento, em qualquer ordem) filtra os nomes; a lista abre mostrando o que
+// sobrou. Um resultado só já fica marcado; Enter ou tocar no nome escolhe. Vale também para o insumo.
+const ncnListas = {};
+function ncnBuscaHtml(N, campo, sid, rotulo, lista, sel, vazio){
+  ncnListas[sid] = { lista, vazio };
+  return `<div class="field ncn-busca"><label for="${sid}-q">${rotulo}</label><input id="${sid}-q" type="search" autocomplete="off" placeholder="Digite o nome para filtrar" oninput="ncnFiltrarLista('${sid}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();ncnEscolherDaBusca('${sid}',${N},'${campo}');}else if(event.key==='ArrowDown'){event.preventDefault();const s=document.getElementById('${sid}');if(s){s.focus();if(s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1;}}">
+    <select id="${sid}" aria-label="${rotulo}" onchange="ncnCampo(${N},'${campo}',this.value)">${ncnOpcoes(lista, sel, vazio)}</select></div>`;
+}
+function ncnFiltrarLista(sid, texto){
+  const s = document.getElementById(sid), d = ncnListas[sid]; if(!s || !d) return;
+  const q = semAcento(texto).trim().split(/\s+/).filter(Boolean), atual = s.value;
+  const achados = q.length ? d.lista.filter(([,t])=>{ const n = semAcento(t); return q.every(p=>n.includes(p)); }) : d.lista;
+  const vazio = q.length ? (achados.length ? achados.length+' encontrado'+(achados.length===1?'':'s') : 'Nenhum com esse nome') : d.vazio;
+  s.innerHTML = ncnOpcoes(achados, achados.length===1 ? achados[0][0] : atual, vazio);
+  s.size = q.length && achados.length>1 ? Math.min(8, achados.length+1) : 0;
+}
+function ncnEscolherDaBusca(sid, N, campo){
+  const s = document.getElementById(sid); if(!s) return;
+  const v = s.value || (s.options.length===2 ? s.options[1].value : '');
+  if(v) ncnCampo(N, campo, v); else toast('Escolha um nome da lista.');
+}
 function ncnOpcoes(lista, sel, vazio){ return `<option value="">${h(vazio)}</option>`+lista.map(([v,t])=>`<option value="${h(v)}" ${v===sel?'selected':''}>${h(t)}</option>`).join(''); }
 function ncnItemHtml(n, it, podeEscolher){
   const A = notaCompraAberta, e = A.escolhas[it.n], ok = ncnCompleta(e), N = Number(it.n);
@@ -201,7 +223,7 @@ function ncnItemHtml(n, it, podeEscolher){
       const fator = `<div class="field ncn-fator"><label for="ncnFator-${N}">1 ${un} =</label><input id="ncnFator-${N}" inputmode="decimal" value="${h(String(e.fator||''))}" onchange="ncnCampo(${N},'fator',this.value)"></div>`;
       if(e.tipo==='insumo'){
         const ins = (state.insumos||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')).map(i=>[i.id, i.name+' ('+(i.unit||'un')+')']);
-        det = `<div class="field"><label for="ncnIns-${N}">Insumo</label><select id="ncnIns-${N}" onchange="ncnCampo(${N},'insumoId',this.value)">${ncnOpcoes(ins, e.insumoId, 'Escolha o insumo')}</select></div>${fator}`;
+        det = `${ncnBuscaHtml(N, 'insumoId', 'ncnIns-'+N, 'Insumo', ins, e.insumoId, 'Escolha o insumo')}${fator}`;
       } else if(e.tipo==='novo'){
         det = `<div class="field"><label for="ncnNome-${N}">Nome do insumo</label><input id="ncnNome-${N}" maxlength="80" value="${h(e.nome||'')}" onchange="ncnCampo(${N},'nome',this.value)"></div>
           <div class="field ncn-un"><label for="ncnUn-${N}">Unidade</label><select id="ncnUn-${N}" onchange="ncnCampo(${N},'unidade',this.value)">${UNIT_OPTIONS.map(u=>`<option ${u===e.unidade?'selected':''}>${u}</option>`).join('')}</select></div>${fator}`;
@@ -217,7 +239,7 @@ function ncnItemHtml(n, it, podeEscolher){
       } else {
         const prods = (state.products||[]).filter(p=>!(typeof productKind==='function' && productKind(p)==='combo')).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')).map(p=>[p.id, p.name]);
         const p = (state.products||[]).find(x=>x.id===e.produtoId), tams = ncnTamanhos(p);
-        det = `<div class="field"><label for="ncnProd-${N}">Produto</label><select id="ncnProd-${N}" onchange="ncnCampo(${N},'produtoId',this.value)">${ncnOpcoes(prods, e.produtoId, 'Escolha o produto')}</select></div>
+        det = `${ncnBuscaHtml(N, 'produtoId', 'ncnProd-'+N, 'Produto', prods, e.produtoId, 'Escolha o produto')}
           ${tams.length ? `<div class="field ncn-un"><label for="ncnTam-${N}">Tamanho</label><select id="ncnTam-${N}" onchange="ncnCampo(${N},'tamanhoId',this.value)">${ncnOpcoes(tams.map(s=>[s.id, s.nome]), e.tamanhoId, 'Qual?')}</select></div>` : ''}${fator}`;
       }
     }

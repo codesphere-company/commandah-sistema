@@ -180,7 +180,10 @@ tr:hover td{background:var(--c-surface-3);}
 /* 03/12 (dono: os últimos produtos ficavam escondidos no celular): o app ocupa exatamente a tela visível
    (fixed + inset, sem depender de 100vh/100dvh) e o rodapé é sticky no fim do fluxo, então reserva o
    próprio espaço em vez de cobrir a lista quando fica mais alto (barra do navegador, fonte maior). */
-#garcomApp.show{display:block;position:fixed;inset:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+/* 04/12 (dono): "o botão Abrir comanda fica escondido até rolar para o final". O min-height:100vh de cima continuava
+   valendo com o app aberto: no celular 100vh é a tela sem a barra do navegador, então a caixa ficava mais alta que o
+   visível e o rodapé (sticky no fim dela) caía para baixo da borda. Com inset:0 a altura já é a da tela. */
+#garcomApp.show{display:block;position:fixed;inset:0;height:auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .gc-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;position:sticky;top:0;z-index:20;}
 .gc-bar .gc-title{font-weight:600;}
 .gc-bar .gc-menu-btn{background:none;border:none;padding:6px;display:inline-flex;align-items:center;justify-content:center;}

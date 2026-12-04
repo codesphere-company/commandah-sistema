@@ -5,6 +5,35 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-telas-estilo-agenda', data:'05/12/2026', itens:[
+    { titulo:'Maquininha do garçom', texto:'No cadastro do colaborador, escolha em "Maquininha deste colaborador" a que fica com ele. No pagamento dele ela já vem marcada.', onde:'Configurações › Equipe e acesso › Colaboradores', perms:['usuarios'] },
+    { titulo:'Maquininha fixa no caixa', texto:'No cadastro da maquininha, escolha em "Fica no caixa" o caixa onde ela fica. No computador desse caixa ela já vem marcada no pagamento; dá para trocar na hora.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },
+    { titulo:'Fornecedor no "Compra sem nota" sem duplicar', texto:'Pesquise o fornecedor pelo nome ou CPF/CNPJ. Se não aparecer, toque em Cadastrar ali mesmo. A leitura do recibo não cria mais fornecedor repetido.', onde:'Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
+    { titulo:'Menu Opções e janela do produto', texto:'O menu Opções dos produtos fecha ao clicar fora. A janela do produto não fecha mais ao clicar fora dela: feche pelo X ou por Cancelar.', onde:'Cadastros › Produtos', perms:['produtos'] },
+    { titulo:'Contas a Pagar com filtros e cara nova',
+      texto:'As contas agora aparecem em grupos: Vencidas, Vence hoje, Próximos 7 dias e Mais adiante, cada grupo com o total. As abas Em aberto, Pagas e Tudo, a pesquisa e a categoria filtram de verdade. O botão Pagar de cada conta já abre com "pago" marcado.',
+      onde:'Contas a Pagar', perms:['contas'] },
+    { titulo:'Relatório dos Caixas mais fácil de ler e com pesquisa',
+      texto:'Um grupo por dia e uma linha por turno, com o vendido e se o caixa bateu, sobrou ou faltou. Ver abre as transações do turno. A pesquisa procura cliente, cota, para quem foi o pagamento, forma ou valor e já mostra os turnos que têm.',
+      onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios-gerencia'] },
+    { titulo:'Notas de compra com filtros',
+      texto:'No topo, quantas notas faltam conferir, lançar na contabilidade, pagar e dar entrada no estoque; tocar num deles filtra. Abas de situação, período da emissão e pesquisa por fornecedor, número, CNPJ ou valor. Cada nota mostra as 4 etapas e o botão da próxima.',
+      onde:'Notas de compra', perms:['contas','insumos'] },
+    { titulo:'Escrever o nome do produto para achar na lista',
+      texto:'Ao ligar um item da nota a um produto de revenda (ou a um insumo), digite o nome, inteiro ou em pedaços, e a lista mostra só os que batem. Enter ou tocar no nome escolhe.',
+      onde:'Notas de compra › abrir a nota › itens', perms:['contas','insumos'] },
+    { titulo:'Trocar o nome da maquininha no TEF',
+      texto:'Cada maquininha da lista do TEF ganhou o botão Renomear. O nome novo vale também em Maquininhas.',
+      onde:'Configurações › Módulos › TEF', perms:['config-sistema'] },
+    { titulo:'"+ Abrir comanda" sempre à vista no celular',
+      texto:'No app do garçom o botão ficava escondido embaixo da tela até rolar até o fim. Agora fica sempre no rodapé.',
+      onde:'App do garçom', perms:['comandas'] }
+  ]},
+  { id:'2026-12-05-garcom-maquininha', data:'05/12/2026', itens:[
+    { titulo:'Garçom cobra na maquininha integrada',
+      texto:'No app do garçom, ao escolher crédito, débito ou Pix e marcar uma maquininha ativada no TEF, o valor vai sozinho para a maquininha. A venda só fecha depois de aprovada. Maquininha sem TEF continua como antes.',
+      onde:'App do garçom › Cobrar', perms:['comandas'] }
+  ]},
   { id:'2026-12-05-ficha-por-impressora', data:'05/12/2026', itens:[
     { titulo:'Ficha diferente para cada impressora',
       texto:'Em Modelo da ficha agora há uma aba para cada impressora. Ela usa o Padrão até você tocar em Personalizar esta impressora; aí a cozinha, a churrasqueira, o bar e o caixa podem sair cada um do seu jeito. Dá para copiar de outra impressora ou voltar ao Padrão.',

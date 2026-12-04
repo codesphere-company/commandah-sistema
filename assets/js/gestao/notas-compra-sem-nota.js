@@ -70,7 +70,7 @@ function compraSemNotaHtml(){
   const voltar = `<button type="button" class="cc-voltar" onclick="${C && C.chave ? `abrirNotaCompra(${jsArg(C.chave)})` : `notasCompraAbrir('')`}">${ICN.chevLeft}${C && C.chave ? 'Voltar à compra' : 'Notas de compra'}</button>`;
   if(!C) return `<div class="hub-trilha">${voltar}<h2>Compra sem nota</h2></div><div class="hub-corpo"><p class="hub-vazio">Nada aberto.</p></div>`;
   const forns = csnFornecedores(), novo = C.fornecedorId==='__novo';
-  const opcoes = `<option value="">Escolha o fornecedor</option>${forns.map(f=>`<option value="${h(f.id)}" ${f.id===C.fornecedorId?'selected':''}>${h(f.nome)}${f.documento?' · '+h(f.documento):''}</option>`).join('')}<option value="__novo" ${novo?'selected':''}>+ Fornecedor novo</option>`;
+  const opcoes = csnFornOpcoes(C.fornBusca||'');
   const ultima = !novo && !C.chave ? csnUltimaDoFornecedor(C.fornecedorId) : null;
   const linhas = C.itens.map((it,i)=>`<div class="csn-item" data-i="${i}">
       <div class="field csn-nome"><label for="csnNome-${i}">Item${csnSelo((it.origem||{}).nome,'nome-'+i)}</label><input id="csnNome-${i}" maxlength="120" autocomplete="off" list="csnSugestoes" value="${h(it.nome)}" placeholder="ex.: Tomate" oninput="csnItem(${i},'nome',this.value)"></div>
@@ -87,7 +87,7 @@ function compraSemNotaHtml(){
     <div class="hub-corpo csn">
       <p class="sub">Para fornecedor que não emite nota. Depois de salvar, a compra abre para você escolher o destino de cada item e tocar em Confirmar, como numa nota.</p>
       <section class="csn-bloco"><h3>Fornecedor e data</h3><div class="csn-linha">
-        <div class="field csn-forn"><label for="csnForn">Fornecedor${csnSelo(C.origem.fornecedor,'fornecedor')}</label><select id="csnForn" onchange="csnFornecedor(this.value)">${opcoes}</select></div>
+        <div class="field csn-forn"><label for="csnForn">Fornecedor${csnSelo(C.origem.fornecedor,'fornecedor')}</label><input id="csnFornBusca" class="ncn-busca" type="search" autocomplete="off" value="${h(C.fornBusca||'')}" placeholder="Digite o nome ou o CPF/CNPJ" aria-label="Pesquisar fornecedor" oninput="csnFornBuscar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();csnFornEnter();}"><select id="csnForn" onchange="csnFornecedor(this.value)">${opcoes}</select><div id="csnFornNovoBt">${csnFornNovoBtHtml(C.fornBusca||'')}</div></div>
         <div class="field csn-data"><label for="csnData">Data da compra${csnSelo(C.origem.data,'data')}</label><input id="csnData" type="date" value="${h(C.data)}" max="${todayStr()}" onchange="compraSemNota.data=this.value;csnLimpaSelo('data')"></div>
         <div class="field csn-num"><label for="csnNumero">Nº do recibo (opcional)${csnSelo(C.origem.numero,'numero')}</label><input id="csnNumero" maxlength="30" autocomplete="off" value="${h(C.numero)}" oninput="compraSemNota.numero=this.value;csnLimpaSelo('numero')"></div></div>
         ${novo ? `<div class="csn-linha csn-novo">
@@ -110,8 +110,47 @@ function compraSemNotaHtml(){
     </div>`;
 }
 
+// 04/12 (pedido do dono): "ao ler a foto ele cadastra o fornecedor várias vezes". Agora a pessoa pesquisa e escolhe
+// um fornecedor; se o nome digitado não aparece, "Cadastrar" cria ali mesmo (nome, CPF/CNPJ e telefone abaixo).
+// A leitura do recibo só escolhe sozinha quando o CPF/CNPJ ou o nome batem com um que já existe.
+function csnFornAchados(t){
+  const ws = semAcento(String(t||'')).toLowerCase().split(/\s+/).filter(Boolean);
+  const forns = csnFornecedores();
+  if(!ws.length) return forns;
+  return forns.filter(f=>{ const alvo = semAcento(f.nome+' '+(f.documento||'')).toLowerCase(); return ws.every(w=>alvo.includes(w.replace(/[.\/-]/g,'')) || alvo.includes(w)); });
+}
+function csnFornOpcoes(t){
+  const C = compraSemNota, lista = csnFornAchados(t), novo = C.fornecedorId==='__novo';
+  const vazio = t && !lista.length ? 'Nenhum fornecedor com esse nome' : 'Escolha o fornecedor';
+  return `<option value="">${vazio}</option>${lista.map(f=>`<option value="${h(f.id)}" ${f.id===C.fornecedorId?'selected':''}>${h(f.nome)}${f.documento?' · '+h(f.documento):''}</option>`).join('')}<option value="__novo" ${novo?'selected':''}>+ Fornecedor novo</option>`;
+}
+function csnFornNovoBtHtml(t){
+  const nome = String(t||'').trim();
+  if(!nome || compraSemNota.fornecedorId==='__novo') return '';
+  if(csnFornAchados(nome).length) return ''; // aparece na lista: escolhe um deles (Cadastrar só quando nada aparece)
+  return `<button type="button" class="op-btn csn-forn-novo" onclick="csnFornCadastrar()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Cadastrar “${h(nome)}”</button>`;
+}
+function csnFornBuscar(t){
+  const C = compraSemNota; C.fornBusca = t;
+  const sel = document.getElementById('csnForn'), bt = document.getElementById('csnFornNovoBt');
+  if(sel){ sel.innerHTML = csnFornOpcoes(t); const n = csnFornAchados(t).length; if(String(t).trim() && n>1) sel.size = Math.min(n+2, 8); else sel.removeAttribute('size'); }
+  if(bt) bt.innerHTML = csnFornNovoBtHtml(t);
+}
+function csnFornEnter(){
+  const t = compraSemNota.fornBusca||'', l = csnFornAchados(t);
+  if(String(t).trim() && l.length===1) csnFornecedor(l[0].id);
+  else if(String(t).trim() && !l.length) csnFornCadastrar();
+}
+function csnFornCadastrar(){
+  const C = compraSemNota, nome = String(C.fornBusca||'').trim();
+  C.novo = { nome: nome || C.novo.nome || '', documento: C.novo.documento || '', fone: C.novo.fone || '' };
+  C.fornecedorId = '__novo'; delete C.origem.fornecedor;
+  notasCompraDesenhar();
+  const alvo = document.getElementById(C.novo.nome ? 'csnNovoDoc' : 'csnNovoNome'); if(alvo) alvo.focus();
+}
 function csnFornecedor(v){
   compraSemNota.fornecedorId = String(v||''); delete compraSemNota.origem.fornecedor;
+  if(v && v!=='__novo') compraSemNota.fornBusca = '';
   notasCompraDesenhar();
   const alvo = document.getElementById(v==='__novo' ? 'csnNovoNome' : 'csnNome-0'); if(alvo) alvo.focus();
 }
@@ -305,9 +344,12 @@ async function csnAplicarLeitura(r){
   }
   C.origem = {};
   if(nomeEm || doc){
-    const ja = doc ? csnFornecedores().find(x=>x.documento===doc) : null;
-    if(ja) C.fornecedorId = ja.id;
-    else { C.fornecedorId = '__novo'; C.novo = { nome:nomeEm, documento:(doc.length===11||doc.length===14) ? doc : '', fone:'' }; }
+    // 04/12: escolhe sozinho só se o CPF/CNPJ ou o nome batem; senão deixa o nome lido na pesquisa para a pessoa
+    // escolher um da lista ou tocar em Cadastrar (antes virava fornecedor novo a cada foto).
+    const ja = (doc ? csnFornecedores().find(x=>x.documento===doc) : null) || (nomeEm ? csnFornecedores().find(x=>csnCodigo(x.nome)===csnCodigo(nomeEm)) : null);
+    C.novo = { nome:nomeEm, documento:(doc.length===11||doc.length===14) ? doc : '', fone:'' };
+    if(ja){ C.fornecedorId = ja.id; C.fornBusca = ''; }
+    else { C.fornecedorId = ''; C.fornBusca = nomeEm || doc; }
     C.origem.fornecedor = tipo;
   }
   if(numero){ C.numero = numero; C.origem.numero = tipo; }
@@ -323,7 +365,7 @@ async function csnAplicarLeitura(r){
 // Confere o formulário; devolve { erro, foco } ou { dados } no formato de notas_entrada_sem_nota_salvar.
 function csnMontar(){
   const C = compraSemNota;
-  if(!C.fornecedorId) return { erro:'Escolha o fornecedor.', foco:'csnForn' };
+  if(!C.fornecedorId) return { erro:'Escolha o fornecedor ou toque em Cadastrar.', foco:'csnFornBusca' };
   if(C.fornecedorId==='__novo'){
     if(!String(C.novo.nome||'').trim()) return { erro:'Escreva o nome do fornecedor.', foco:'csnNovoNome' };
     const doc = ncSoDigitos(C.novo.documento);
@@ -353,7 +395,8 @@ const compraSemNotaSalvar = singleFlight('compraSemNotaSalvar', async function()
   if(C.fornecedorId==='__novo'){
     const doc = ncSoDigitos(C.novo.documento), nome = String(C.novo.nome).trim();
     // Mesmo CPF/CNPJ de um fornecedor que já existe: usa esse (não duplica o cadastro).
-    const ja = doc ? (state.fornecedores||[]).find(f=>ncSoDigitos(f.documento)===doc) : null;
+    const ja = (doc ? (state.fornecedores||[]).find(f=>ncSoDigitos(f.documento)===doc) : null)
+      || (state.fornecedores||[]).find(f=>csnCodigo(f.nome||f.razaoSocial)===csnCodigo(nome)); // 04/12: mesmo nome também não duplica
     if(ja) forn = { id:ja.id, nome:ja.nome||nome, documento:doc, fone:ja.telefone||'' };
     else {
       forn = { id:uid(), nome, documento:doc, fone:String(C.novo.fone||'').trim() };

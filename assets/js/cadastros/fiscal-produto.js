@@ -158,6 +158,7 @@ function openProductModal(id){
     </div>
   `, true);
   document.querySelector('#modalRoot .modal').classList.add('record-modal','janela-g'); // 25/11 (padrão, lote 9): largura G (960)
+  document.getElementById('modalRoot').dataset.fecharFora = 'nao'; // 04/12 (pedido do dono): clicar fora não fecha o produto
   renderRecipeRows();
   refreshProductGradeUi();
   document.getElementById('pSaveBtn').onclick = ()=>{
