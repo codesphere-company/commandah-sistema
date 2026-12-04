@@ -47,6 +47,8 @@
 .pn-ult .pn-card,.pn-c-ult{color:#16230A;box-shadow:0 .7cqh 0 #A3D139;height:9.6cqh;font-size:2.9cqw;max-width:40cqw}
 .pn-ult .pn-card:first-child,.pn-c-ult{background:#A3D139;box-shadow:0 .7cqh 0 #5F8A10}
 .pn-vivo{animation:pn-ferve 1.1s ease-in-out infinite alternate}
+.pn-calmo .pn-vivo{animation:none} /* 03/12: versão calma do Monitor */
+@media (prefers-reduced-motion:reduce){.pn-vivo{animation:none}}
 @keyframes pn-ferve{from{transform:rotate(-.35deg)}to{transform:translateY(-.5cqh) rotate(.35deg)}}
 .pn-mais{flex:none;font-size:1.9cqw;font-weight:700;opacity:.85;padding:0 .4cqw}
 .pn-vazio{margin:auto;font-size:2cqw;opacity:.7;font-weight:600}
@@ -1731,6 +1733,13 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .rec-page .rec-cap input{width:20px;height:20px}
 .rec-page .rec-terminais{display:grid;gap:10px}
 .rec-page .rec-terminais[hidden]{display:none}
+/* t-ctef-ativar (03/12): código da maquininha + "Ativar pela maquininha" na mesma linha; janela do QR */
+.rec-page .rec-term-linha{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.rec-page .rec-term-linha input{flex:1 1 180px;min-width:0}
+.rec-page .rec-ativar{min-height:var(--hit);white-space:nowrap}
+.rec-ativacao{display:grid;gap:12px;justify-items:center;text-align:center}
+.rec-ativacao-passos{margin:0;padding-left:20px;text-align:left;font-size:var(--fs-md);line-height:1.6}
+.rec-ativacao-qr{padding:12px;background:#fff;border:1px solid var(--c-border);border-radius:var(--r-md);min-height:264px;min-width:264px;display:grid;place-items:center}
 .rec-page .rec-sub{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--c-text)}
 .rec-page .rec-botoes{display:flex;flex-wrap:wrap;gap:10px}
 .rec-page .rec-botoes .hub-acao{flex:1 1 160px}
