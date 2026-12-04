@@ -18,7 +18,11 @@ export type PedidoCobranca = {
 export type Exibir = { tipo: "qr"; copiaECola: string } | { tipo: "link"; url: string } | { tipo: "terminal" };
 export type Resultado = { situacao: Situacao; valorPagoCentavos?: number; autorizacao?: Autorizacao; motivo?: string };
 /** Aviso autêntico. resultado só vem de fornecedor sem consulta (semConsulta): o aviso dele é a confirmação. */
-export type Aviso = { referencia: string; resultado?: Resultado; /** maquininha que respondeu (conferida com a da cobrança) */ terminal?: string };
+export type Aviso = {
+  referencia: string; resultado?: Resultado; /** maquininha que respondeu (conferida com a da cobrança) */ terminal?: string;
+  /** t-ctef-ativar: a maquininha leu o QR de ativação (referencia = a da ativação); traz o código dela. */
+  identificado?: { codigo: string };
+};
 
 export interface Conector {
   /** t-ctef: true = o fornecedor não tem rota de consulta (ConnectTEF); a situação chega só pelo aviso autenticado. */
@@ -32,6 +36,8 @@ export interface Conector {
   /** Confere a autenticidade do aviso. null = não autêntico. A situação vem de consultar, salvo semConsulta (vem no aviso). */
   lerAviso(req: { cabecalhos: Record<string, string>; corpo: string }): Promise<Aviso | null>;
   testar(): Promise<{ ok: true } | { ok: false; motivo: string }>;
+  /** t-ctef-ativar: QR Code que a maquininha lê para se ligar ao estabelecimento (o código dela chega no aviso). */
+  gerarQr?(referencia: string): Promise<{ qrCode: string; expiraEm?: string }>;
 }
 
 export const SITUACOES: Situacao[] = ["criada", "aguardando", "paga", "recusada", "cancelada", "expirada", "devolvida", "desconhecida"];
