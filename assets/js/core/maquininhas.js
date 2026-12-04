@@ -31,9 +31,15 @@ function taxasDoParcelado(maq){
   }
   return out;
 }
+// t-rec3 (03/12, pedido do dono): o estabelecimento escolhe se parcela. Desligado = crédito só à vista em todo lugar.
+function permiteParcelar(){ return !(typeof state!=='undefined' && state && state.settings && state.settings.permiteParcelar===false); }
+// t-rec3: "Cobrar na maquininha pelo caixa" (Configurações › Integrações › Recebimentos). Entra desligada.
+function maquininhaNoCaixa(){ return !!(typeof state!=='undefined' && state && state.settings && state.settings.maquininhaNoCaixa===true); }
+// t-rec3: quem paga os juros do parcelado, escolhido no cadastro da maquininha. Ausente = a casa (estabelecimento).
+function jurosDoParcelado(maq){ return maq && maq.parcelado && maq.parcelado.juros==='administradora' ? 'administradora' : 'estabelecimento'; }
 function maquininhaFazBloco(maq, bloco){
   if(!maq || !bloco) return false;
-  if(bloco==='credito') return !!maq.credito || Object.keys(taxasDoParcelado(maq)).length>0;
+  if(bloco==='credito') return !!maq.credito || (permiteParcelar() && Object.keys(taxasDoParcelado(maq)).length>0);
   return !!maq[bloco];
 }
 function maquininhasDoMetodo(method){
@@ -47,6 +53,7 @@ function precisaMaquininha(method){ return maquininhasDoMetodo(method).length>0;
 function opcoesDeParcelas(maq){
   const out = [];
   if(maq && maq.credito) out.push(1);
+  if(!permiteParcelar()) return out;
   Object.keys(taxasDoParcelado(maq)).map(Number).sort((a,b)=>a-b).forEach(n=>out.push(n));
   return out;
 }
@@ -60,15 +67,19 @@ function retratoMaquininha(method, maquininhaId, parcelas){
   let n = bloco==='credito' ? Math.floor(Number(parcelas))||1 : 1;
   let taxaPct, prazoDias;
   if(bloco==='credito' && n>1){
+    if(!permiteParcelar()) return null;
     const taxas = taxasDoParcelado(maq);
     if(!(n in taxas)) return null;
-    taxaPct = taxas[n]; prazoDias = maq.parcelado.prazoDias;
+    // t-rec3: com juros para o cliente (administradora), a casa recebe como crédito à vista: taxa e prazo do à vista.
+    if(jurosDoParcelado(maq)==='administradora' && maq.credito){ taxaPct = maq.credito.taxaPct; prazoDias = maq.credito.prazoDias; }
+    else { taxaPct = taxas[n]; prazoDias = maq.parcelado.prazoDias; }
   } else {
     const b = maq[bloco];
     if(!b) return null;
     n = 1; taxaPct = b.taxaPct; prazoDias = b.prazoDias;
   }
-  return { maquininhaId: maq.id, maquininhaNome: String(maq.nome||''), parcelas: n, taxaPct: numeroOuZero(taxaPct), prazoDias: Math.floor(numeroOuZero(prazoDias)) };
+  return { maquininhaId: maq.id, maquininhaNome: String(maq.nome||''), parcelas: n, taxaPct: numeroOuZero(taxaPct), prazoDias: Math.floor(numeroOuZero(prazoDias)),
+    ...(bloco==='credito' ? { juros: n>1 ? jurosDoParcelado(maq) : 'estabelecimento' } : {}) };
 }
 function rotuloMaquininha(p){
   const nome = p && p.maquininhaNome ? String(p.maquininhaNome) : '';

@@ -73,6 +73,7 @@ function abrirEdicaoMaquininha(id){
     <fieldset class="maq-bloco" data-bloco="parcelado"><legend><label class="forma-check"><input type="checkbox" id="maqFaz_parcelado" ${parc?'checked':''}> Esta maquininha faz crédito parcelado</label></legend>
       <div class="maq-campos" id="maqCampos_parcelado" ${parc?'':'hidden'}>
         <div class="field"><label for="maqPrazo_parcelado">Cai na conta em (dias)</label><input id="maqPrazo_parcelado" inputmode="numeric" value="${parc?h(String(parc.prazoDias)):''}" placeholder="0"></div>
+        <div class="field"><label for="maqJuros">Juros do parcelado</label><select id="maqJuros"><option value="estabelecimento" ${jurosDoParcelado(m)!=='administradora'?'selected':''}>Sem juros para o cliente (a casa paga)</option><option value="administradora" ${jurosDoParcelado(m)==='administradora'?'selected':''}>Com juros para o cliente (a administradora cobra)</option></select><small class="forma-dica">Com juros para o cliente, a casa recebe como crédito à vista (vale a taxa do crédito à vista).</small></div>
         <small class="forma-dica">Taxa de cada número de parcelas. Em branco = essa opção não aparece no caixa.</small>
         <div class="maq-parcelas">${MAQ_PARCELAS.map(n=>`<label class="maq-parcela" for="maqParc_${n}"><span>${n}x</span><input id="maqParc_${n}" inputmode="decimal" value="${n in taxas?h(String(taxas[n]).replace('.',',')):''}" placeholder="—"></label>`).join('')}</div>
       </div></fieldset>
@@ -127,7 +128,7 @@ function lerFormularioMaquininha(){
       taxas[String(n)] = t;
     }
     if(!Object.keys(taxas).length) return { erro:'Preencha a taxa de pelo menos uma parcela.' };
-    item.parcelado = { prazoDias, taxas };
+    item.parcelado = { prazoDias, taxas, juros: val('maqJuros')==='administradora' ? 'administradora' : 'estabelecimento' }; // t-rec3
   } else item.parcelado = null;
   return { item };
 }
