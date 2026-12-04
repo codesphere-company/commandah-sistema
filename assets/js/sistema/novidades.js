@@ -13,7 +13,7 @@ const NOVIDADES = [
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
-      onde:'Configurações › Integrações › Recebimentos › No caixa', perms:['config-sistema'] },
+      onde:'Apps › TEF › No caixa', perms:['config-sistema'] },
     { titulo:'Permite parcelar e juros do parcelado',
       texto:'Em Configurações do sistema, "Permite parcelar" escolhe se o crédito pode ser parcelado; desligado, o crédito é só à vista. No cadastro de cada maquininha, "Juros do parcelado" diz se a casa paga (sem juros para o cliente) ou se o cliente paga (com juros): nesse caso a taxa usada é a do crédito à vista.',
       onde:'Configurações do sistema e Financeiro › Maquininhas', perms:['config-sistema','pagamentos'] },
