@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-cardapio-cor-da-marca', data:'03/12/2026', itens:[
+    { titulo:'Cardápio digital com a cor do estabelecimento',
+      texto:'O cardápio digital passa a usar a cor de destaque escolhida em Configurações › cores, no claro e no escuro. Cor clara demais é escurecida para o texto continuar legível. Sem cor escolhida, fica o verde de sempre.',
+      onde:'Cardápio digital' },
+  ] },
   { id:'2026-12-03-admin-pergunta-imprimir', data:'03/12/2026', itens:[
     { titulo:'Administrador escolhe se imprime',
       texto:'Com um administrador logado, ao lançar um pedido aparece "Imprimir as fichas?": Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom seguem imprimindo direto.',
