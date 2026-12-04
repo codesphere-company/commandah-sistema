@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-admin-pergunta-imprimir', data:'03/12/2026', itens:[
+    { titulo:'Administrador escolhe se imprime',
+      texto:'Com um administrador logado, ao lançar um pedido aparece "Imprimir as fichas?": Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom seguem imprimindo direto.',
+      onde:'Novo pedido, Ficha, adição rápida e pagamento' },
+  ] },
   { id:'2026-12-03-cozinha-desfazer', data:'03/12/2026', itens:[
     { titulo:'Cozinha: Desfazer a última ação',
       texto:'Depois de tocar em Pronto ou Iniciar preparo, aparece embaixo a barra "Desfazer" por 2 minutos. Tocou errado? Desfazer devolve o pedido para onde estava. E o Retornar do detalhe do pedido agora traz o cartão de volta para Em preparo.',
