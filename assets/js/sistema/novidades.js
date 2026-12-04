@@ -20,7 +20,10 @@ const NOVIDADES = [
       onde:'Notas de compra › abrir a nota › itens', perms:['contas','insumos'] },
     { titulo:'Trocar o nome da maquininha no TEF',
       texto:'Cada maquininha da lista do TEF ganhou o botão Renomear. O nome novo vale também em Maquininhas.',
-      onde:'Configurações › Módulos › TEF', perms:['config-sistema'] }
+      onde:'Configurações › Módulos › TEF', perms:['config-sistema'] },
+    { titulo:'"+ Abrir comanda" sempre à vista no celular',
+      texto:'No app do garçom o botão ficava escondido embaixo da tela até rolar até o fim. Agora fica sempre no rodapé.',
+      onde:'App do garçom', perms:['comandas'] }
   ]},
   { id:'2026-12-05-ficha-por-impressora', data:'05/12/2026', itens:[
     { titulo:'Ficha diferente para cada impressora',
