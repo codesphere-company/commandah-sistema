@@ -303,7 +303,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 .bc-actions .op-btn{min-height:54px;justify-content:center}
 .bc-actions .op-btn.primary{font-size:17px;font-weight:700}
 /* pagamento em duas colunas */
-.pay-modal{max-width:calc(100vw - 32px)!important}
+.pay-modal{max-width:calc(100vw - 32px)}
 .pay-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start;padding:16px 22px 20px}
 .pay-col{min-width:0}
 .pay-modal .pay-total-row{font-size:var(--fs-3xl)!important;font-weight:700}
@@ -456,7 +456,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 :is(.cash-order-modal,.comanda-inline) .cash-order-main{overflow-y:auto}
 :is(.cash-order-modal,.comanda-inline) .cash-order-main .comanda-history-panel{min-height:220px!important;flex-shrink:0}
 :is(.cash-order-modal,.comanda-inline) .cash-order-main>.np-section,:is(.cash-order-modal,.comanda-inline) #draftTotalWrap,:is(.cash-order-modal,.comanda-inline) #comandaPartialWrap{flex-shrink:0}
-:is(.cash-order-modal,.comanda-inline) .cash-order-links{margin-top:6px!important}
+:is(.cash-order-modal,.comanda-inline) .cash-order-links{margin-top:6px}
 :is(.cash-order-modal,.comanda-inline) .cash-order-links button{padding:5px 6px!important}
 /* Comanda em tela cheia (22/10, pedido do dono: "tela dentro de tela"): a busca de produto deixa
    de ser cartão dentro do cartão. Seção sem borda nem canto, separada do histórico por uma linha;
@@ -481,7 +481,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
   .comanda-inline .cash-order-layout{grid-template-columns:1fr;padding:0 12px 12px}
   .comanda-inline .cash-order-side{padding:12px 0}
   .comanda-inline .cash-order-links{flex-direction:row;flex-wrap:wrap;gap:2px 8px!important;padding:8px 0 0!important}
-  .comanda-inline .cash-order-main{overflow:visible!important;border-left:1px solid var(--c-border-strong)}
+  .comanda-inline .cash-order-main{overflow:visible;border-left:1px solid var(--c-border-strong)}
   .comanda-inline .comanda-history-panel .finance-grid{max-height:60vh;overflow:auto}
   .comanda-inline .record-actions{position:sticky;bottom:-44px;z-index:5} /* encosta no fim do <main>, descontando o respiro de baixo dele */
 }
@@ -710,7 +710,7 @@ body:not(.tv-mode) #view-cozinha .kfeed{grid-template-columns:repeat(auto-fill,m
    tamanho só (40×22) e ajustes no celular (rodapé numa linha, categorias da Ficha numa faixa). */
 .pay-summary{background:transparent;border:0;border-bottom:1px solid var(--c-border);border-radius:0;padding:0 0 12px}
 .pay-progress-panel{background:transparent;border:0;border-top:1px solid var(--c-border);border-radius:0;padding:12px 0 0}
-.pay-col .row:has(>#applyCouponBtn,>#addPaymentBtn){display:flex!important;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:flex-end}
+.pay-col .row:has(>#applyCouponBtn,>#addPaymentBtn){display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;align-items:flex-end}
 .pay-col .row:has(>#applyCouponBtn,>#addPaymentBtn)>.field{flex:1;min-width:0;margin-bottom:0}
 #addPaymentBtn{height:40px;flex:none;min-width:130px}
 #applyCouponBtn{height:40px;min-width:96px;flex:none}
@@ -1291,7 +1291,7 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .cash-summary-line>b{white-space:nowrap;margin-left:auto}
 .cash-window-actions .op-btn.cash-fechar{min-height:56px;min-width:170px;font-size:var(--fs-lg);font-weight:700}
 @media(max-width:1050px){.cash-open-layout{overflow:clip}.cash-window-actions{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(0,0,0,.10)}.cash-window-actions .op-btn.cash-fechar{flex:1 1 100%;order:-1}}
-#modalRoot .modal.pay-modal{background:var(--c-surface)!important}
+#modalRoot .modal.pay-modal{background:var(--c-surface)}
 @media(max-width:1100px){.statusbar{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:14px;scrollbar-width:none}.statusbar .st-metrics{flex-wrap:nowrap;gap:14px}}
 /* 26/11 — telas "no padrão do app do garçom" (maquete aprovada; Cofre primeiro, depois Caixa): início com a
    situação no topo (.hub-status) e as escolhas em .cc-lista/.cc-item (os mesmos da central de Configurações);

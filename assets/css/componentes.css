@@ -88,7 +88,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--c-primary)}
 .comp-switch input:checked+span{background:var(--c-primary)!important}
 
 /* Pagamento: total grande, forma escolhida com contorno verde, atalho legível */
-.pay-summary .pay-total-row{font-size:24px!important;color:var(--c-text);font-weight:700}
+.pay-summary .pay-total-row{font-size:24px;color:var(--c-text);font-weight:700}
 .pay-method-btn{border:1px solid var(--c-border-control)!important;border-radius:var(--r-md);background:var(--c-surface)!important;color:var(--c-text)!important;min-height:64px}
 .pay-method-btn:hover{background:var(--c-surface-2)!important}
 .pay-method-btn.active{background:var(--c-primary-soft)!important;border:2px solid var(--c-primary)!important;color:var(--c-primary-text)!important}
