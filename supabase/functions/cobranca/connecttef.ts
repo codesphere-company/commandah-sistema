@@ -31,6 +31,7 @@ function iguais(a: string, b: string): boolean {
 const texto = (v: unknown, max = 120) => (v === undefined || v === null || v === "") ? undefined : String(v).slice(0, max);
 
 export function criarConnectTef(o: OpcoesConnectTef): Conector {
+  o = { ...o, chave: String(o.chave || "").trim(), tokenAviso: String(o.tokenAviso || "").trim() }; // espaço ou quebra de linha colados junto com o secret
   const documento = digitos(o.documento);
   const f = o.fetch || ((url, init) => fetch(url, init));
   const base = (o.base || CONNECTTEF_URL).replace(/\/+$/, "");
@@ -125,7 +126,12 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
       try { r = await chamar("GET", `/v1/customers/${documento}`); }
       catch (e) { return { ok: false as const, motivo: e instanceof ErroFornecedor && e.tipo === "credencial" ? "A chave da ConnectTEF não está configurada no servidor." : "A ConnectTEF não respondeu. Tente de novo." }; }
       if (r.status >= 200 && r.status < 300) return { ok: true as const };
-      if (r.status === 401 || r.status === 403) return { ok: false as const, motivo: "A ConnectTEF recusou a chave da API (ou ela não vale para este CNPJ)." };
+      // 03/12 (diagnóstico pedido pelo dono): mostra o status e o código/mensagem devolvidos, para saber se é a chave
+      // (gateway: {"message":"Forbidden"}) ou o CNPJ (erro.codigo da ConnectTEF). Nada disso é segredo.
+      if (r.status === 401 || r.status === 403) {
+        const det = texto(r.json?.erro?.codigo, 60) || texto(r.json?.erro?.mensagem, 140) || texto(r.json?.message, 80);
+        return { ok: false as const, motivo: `A ConnectTEF recusou a chave da API (ou ela não vale para este CNPJ). Resposta ${r.status}${det ? ": " + det : ""}.` };
+      }
       if (r.status === 404) {
         if (!o.razaoSocial) return { ok: false as const, motivo: "CNPJ ainda não cadastrado na ConnectTEF. Preencha a razão social para o Commandah cadastrar." };
         let c: { status: number; json: any };
