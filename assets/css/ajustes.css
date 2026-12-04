@@ -47,6 +47,8 @@
 .pn-ult .pn-card,.pn-c-ult{color:#16230A;box-shadow:0 .7cqh 0 #A3D139;height:9.6cqh;font-size:2.9cqw;max-width:40cqw}
 .pn-ult .pn-card:first-child,.pn-c-ult{background:#A3D139;box-shadow:0 .7cqh 0 #5F8A10}
 .pn-vivo{animation:pn-ferve 1.1s ease-in-out infinite alternate}
+.pn-calmo .pn-vivo{animation:none} /* 03/12: versão calma do Monitor */
+@media (prefers-reduced-motion:reduce){.pn-vivo{animation:none}}
 @keyframes pn-ferve{from{transform:rotate(-.35deg)}to{transform:translateY(-.5cqh) rotate(.35deg)}}
 .pn-mais{flex:none;font-size:1.9cqw;font-weight:700;opacity:.85;padding:0 .4cqw}
 .pn-vazio{margin:auto;font-size:2cqw;opacity:.7;font-weight:600}
