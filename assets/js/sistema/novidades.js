@@ -18,6 +18,10 @@ const NOVIDADES = [
     { titulo:'Maquininhas em grade, como os outros cadastros',
       texto:'Financeiro › Maquininhas virou uma grade com pesquisa, Editar, Desativar e Nova maquininha, uma coluna por forma (taxa e dias) e a coluna TEF, que mostra se a maquininha está ativada. Na janela de editar, cada forma é uma linha (faz, taxa e dias), as taxas do parcelado ficam embaixo e tudo cabe numa tela, com "Maquininha ativa" no fim.',
       onde:'Financeiro › Maquininhas', perms:['pagamentos'] },
+  { id:'2026-12-04-relatorio-caixas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Relatório dos Caixas igual aos outros relatórios',
+      texto:'As Opções de Pesquisa ficam à esquerda (Hoje, Ontem, Últimos 7 e 30 dias, Mês Atual, De, Até e Caixa) e o geral de todos os caixas à direita, com os turnos e as transações embaixo. Atualizar, Exportar CSV (uma linha por transação) e Imprimir ficam no alto.',
+      onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios'] },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
