@@ -305,25 +305,42 @@ function buildTicketText(who, cota, local, estacao, items, orderNumber, columns,
 }
 
 /* ---------- Tela: Configurações › Impressoras › Modelo da ficha ---------- */
-let fichaDraft = null, fichaDirty = false, fichaPreviewPaper = 80, fichaPreviewSample = 'anon';
+// 04/12 (dono): uma aba Padrão e uma por impressora. fichaDraft é o Padrão (com porImpressora e
+// cortePorImpressora); fichaAba é '' (Padrão) ou a chave da impressora (chaveCorteImpressora).
+let fichaDraft = null, fichaDirty = false, fichaPreviewPaper = 80, fichaPreviewSample = 'anon', fichaAba = '';
 function fichaSample(kind){
   const nomeUser = (currentUser && currentUser.name) || 'João';
   const items = [
-    { qty:1, name:'X-Bacon', price:28, addedBy:nomeUser, customization:{ complements:[{ name:'Bacon extra' }], notes:'sem cebola' } },
-    { qty:2, name:'Espeto de alcatra', price:15, addedBy:nomeUser }
+    { qty:1, name:'X-Bacon', price:28, addedBy:nomeUser, customization:{ complements:[{ name:'Bacon extra' }], notes:'sem cebola' }, obsPedido:'levar junto com a bebida' },
+    { qty:10, name:'Espeto de alcatra', price:8, addedBy:nomeUser }
   ];
   if(kind==='socio') return ['Maria Silva', '1801', 'Mesa 7', 'cozinha', items, 41, null, ''];
-  if(kind==='caixa') return ['', '', '', 'caixa', items, 43, ['Pix: '+fmt(58)], state.settings.receiptFooter||''];
+  if(kind==='caixa') return ['', '', '', 'caixa', items, 43, ['Pix: '+fmt(108)], state.settings.receiptFooter||''];
   return ['', '', '', 'cozinha', items, 42, null, ''];
 }
+// Modelo de uma impressora no rascunho: normalizado, sem as partes que só o Padrão guarda.
+function fichaModeloLimpo(raw){ const m = JSON.parse(JSON.stringify(fichaConfig(raw||{}))); delete m.porImpressora; delete m.cortePorImpressora; return m; }
+function fichaRascunho(){
+  if(!fichaDraft){
+    fichaDraft = JSON.parse(JSON.stringify(fichaConfig()));
+    Object.keys(fichaDraft.porImpressora).forEach(k=>{ fichaDraft.porImpressora[k] = fichaModeloLimpo(fichaDraft.porImpressora[k]); });
+  }
+  return fichaDraft;
+}
+// Impressoras com chave (IP ou nome no Windows), sem repetir a chave.
+function fichaImpressoras(){
+  const vistos = new Set();
+  return (state.impressoras||[]).map(p=>({ k:chaveCorteImpressora(p.ip, p.osName), nome:p.nome||p.osName||p.ip, imp:p })).filter(x=>x.k && !vistos.has(x.k) && vistos.add(x.k));
+}
+// O modelo que a aba aberta edita (o Padrão ou a ficha própria da impressora); null = impressora no Padrão.
+function fichaAtual(){ const d = fichaRascunho(); return fichaAba ? (d.porImpressora[fichaAba] || null) : d; }
 function renderTicketConfigHtml(){
   // Só quem grava settings vê o bloco (o banco recusaria o "Salvar").
   if(!hasPerm('config-sistema')) return '';
   return `<div id="fichaConfigBox" class="ps-block">${fichaConfigInner()}</div>`;
 }
-function fichaConfigInner(){
-  if(!fichaDraft) fichaDraft = JSON.parse(JSON.stringify(fichaConfig()));
-  const d = fichaDraft, n = d.campos.length;
+function fichaEditorHtml(d, impressora){
+  const n = d.campos.length, tam = v=>Object.entries(FICHA_TAMANHOS).map(([k,t])=>`<option value="${k}" ${v===k?'selected':''}>${t}</option>`).join('');
   const rows = d.campos.map((x, i)=>{
     const def = FICHA_CAMPOS.find(f=>f.k===x.k), hint = FICHA_HINT[x.k];
     const move = `<span class="fc-move"><button type="button" class="btn btn-sm" ${i===0?'disabled':''} onclick="fichaMove(${i},-1)" aria-label="Subir ${h(def.n)}">↑</button><button type="button" class="btn btn-sm" ${i===n-1?'disabled':''} onclick="fichaMove(${i},1)" aria-label="Descer ${h(def.n)}">↓</button></span>`;
@@ -332,36 +349,65 @@ function fichaConfigInner(){
       <div class="fc-opts">
         <label>Tamanho <select onchange="fichaSet('nomeProdutoTamanho',this.value)"><option value="normal" ${d.nomeProdutoTamanho==='normal'?'selected':''}>Normal</option><option value="grande" ${d.nomeProdutoTamanho==='grande'?'selected':''}>Grande (2x)</option><option value="extra" ${d.nomeProdutoTamanho==='extra'?'selected':''}>Extra grande (3x)</option></select></label>
         <label><input type="checkbox" ${d.mostrarAdicionais?'checked':''} onchange="fichaSet('mostrarAdicionais',this.checked)"> Adicionais</label>
-        <label>Tamanho dos adicionais <select data-k="tamanhoAdicionais" ${d.mostrarAdicionais?'':'disabled'} onchange="fichaSet('tamanhoAdicionais',this.value)">${Object.entries(FICHA_TAMANHOS).map(([v,t])=>`<option value="${v}" ${d.tamanhoAdicionais===v?'selected':''}>${t}</option>`).join('')}</select></label>
+        <label>Tamanho dos adicionais <select data-k="tamanhoAdicionais" ${d.mostrarAdicionais?'':'disabled'} onchange="fichaSet('tamanhoAdicionais',this.value)">${tam(d.tamanhoAdicionais)}</select></label>
         <label><input type="checkbox" ${d.mostrarObs?'checked':''} onchange="fichaSet('mostrarObs',this.checked)"> Observação do item</label>
+        <label>Tamanho da observação do item <select ${d.mostrarObs?'':'disabled'} onchange="fichaSet('tamanhoObs',this.value)">${tam(d.tamanhoObs)}</select></label>
+        <label>Tamanho da observação do pedido <select onchange="fichaSet('tamanhoObsPedido',this.value)">${tam(d.tamanhoObsPedido)}</select></label>
         <label><input type="checkbox" ${d.mostrarPrecoProducao?'checked':''} onchange="fichaSet('mostrarPrecoProducao',this.checked)"> Preço nas estações</label>
+        <label>Preço na linha <select onchange="fichaSet('precoLinha',this.value)"><option value="nao" ${d.precoLinha==='nao'?'selected':''}>Não mostrar</option><option value="total" ${d.precoLinha==='total'?'selected':''}>Total da linha</option><option value="detalhe" ${d.precoLinha==='detalhe'?'selected':''}>Detalhado (10 x 8,00 = 80,00)</option></select></label>
+        <label><input type="checkbox" ${d.separarProdutos?'checked':''} onchange="fichaSet('separarProdutos',this.checked)"> Linha separando os produtos</label>
       </div>${move}</div>`;
     return `<div class="fc-row${x.on?'':' off'}">
       <div class="fc-main"><label><input type="checkbox" ${x.on?'checked':''} onchange="fichaCampo(${i},'on',this.checked)"> <b>${h(def.n)}</b></label>${hint?`<span class="sub fc-hint">${h(hint)}</span>`:''}</div>
-      <div class="fc-opts"><label>Tamanho <select ${x.on?'':'disabled'} onchange="fichaCampo(${i},'tamanho',this.value)">${Object.entries(FICHA_TAMANHOS).map(([v,t])=>`<option value="${v}" ${x.tamanho===v?'selected':''}>${t}</option>`).join('')}</select></label>
+      <div class="fc-opts"><label>Tamanho <select ${x.on?'':'disabled'} onchange="fichaCampo(${i},'tamanho',this.value)">${tam(x.tamanho)}</select></label>
       <label><input type="checkbox" ${x.negrito?'checked':''} ${x.on?'':'disabled'} onchange="fichaCampo(${i},'negrito',this.checked)"> Negrito</label></div>${move}</div>`;
   }).join('');
-  const W = fichaPreviewPaper===58 ? 32 : 48;
-  const preview = ticketLinesToHtml(buildTicketLines(...fichaSample(fichaPreviewSample), d), W);
-  return `<div class="ps-head"><h3>Modelo da ficha</h3>
-      <div class="ps-actions">${fichaDirty?'<span class="tag tag-amber">Alterações não salvas</span>':''}
-      <button type="button" class="btn btn-sm" onclick="fichaReset()">Voltar ao padrão</button>
-      <button type="button" class="btn btn-sm btn-primary" ${fichaDirty?'':'disabled'} onclick="saveTicketConfig()">Salvar modelo</button></div></div>
-    <p class="sub" style="margin:0 0 10px">Escolha o que sai na ficha das estações e no comprovante do caixa, e em que ordem. Tamanho e negrito valem nas impressoras de rede (IP). Na impressora ligada no Windows a ficha sai em texto simples, na mesma ordem.</p>
-    <div class="fc-grid">
-      <div class="fc-list">${rows}
-        <div class="fc-compat"><b>Compatibilidade das impressoras</b>
+  const linhas = impressora && d.corte!=='avancar' ? `<label class="fc-corte-linhas">Linhas antes do corte <input type="number" min="0" max="15" value="${h(String(d.corteLinhas!=null?d.corteLinhas:FICHA_CORTE_LINHAS[d.corte]))}" onchange="fichaSet('corteLinhas',fichaLinhasCorte(this.value))"></label>` : '';
+  return `${rows}
+        <div class="fc-compat"><b>Compatibilidade ${impressora ? 'desta impressora' : 'das impressoras'}</b>
           <label><input type="checkbox" ${d.fonteA?'checked':''} onchange="fichaSet('fonteA',this.checked)"> Usar sempre a letra padrão (fonte A), para todas as impressoras saírem com a mesma letra</label>
           <label><input type="checkbox" ${d.letraGrandeDupla?'checked':''} onchange="fichaSet('letraGrandeDupla',this.checked)"> Letra grande compatível com mais impressoras (manda os dois comandos de tamanho)</label>
           <label><input type="checkbox" ${d.semGsExclamacao?'checked':''} onchange="fichaSet('semGsExclamacao',this.checked)"> Impressora não entende o comando GS ! (sai um ! na ficha)</label>
           <label>Corte do papel <select onchange="fichaSet('corte',this.value)"><option value="avancar" ${d.corte==='avancar'?'selected':''}>Avançar só até a guilhotina e cortar (menos sobra)</option><option value="padrao" ${d.corte==='padrao'?'selected':''}>3 linhas em branco e cortar (como era antes)</option><option value="bema" ${d.corte==='bema'?'selected':''}>Bematech em modo ESC/Bema (não corta com os outros)</option></select></label>
-          ${fichaCortesHtml(d)}
-        </div>
-      </div>
+          ${linhas}
+        </div>`;
+}
+function fichaConfigInner(){
+  const d0 = fichaRascunho(), imps = fichaImpressoras();
+  if(fichaAba && !imps.some(x=>x.k===fichaAba)) fichaAba = '';
+  const aba = imps.find(x=>x.k===fichaAba), d = fichaAtual();
+  const abas = `<div class="fc-abas" role="tablist" aria-label="Ficha de cada impressora">
+      <button type="button" role="tab" class="fc-aba ${fichaAba?'':'is-ativa'}" aria-selected="${!fichaAba}" onclick="fichaIrAba('')">Padrão<small>vale para todas</small></button>
+      ${imps.map(x=>`<button type="button" role="tab" class="fc-aba ${fichaAba===x.k?'is-ativa':''}" aria-selected="${fichaAba===x.k}" onclick="fichaIrAba(${jsArg(x.k)})">${h(x.nome)}<small>${d0.porImpressora[x.k]?'ficha própria':'usa o Padrão'}</small></button>`).join('')}
+    </div>`;
+  const W = aba ? paperColumns(aba.imp) : (fichaPreviewPaper===58 ? 32 : 48);
+  const preview = ticketLinesToHtml(buildTicketLines(...fichaSample(fichaPreviewSample), d || d0), W);
+  const head = `<div class="ps-head"><h3>Modelo da ficha</h3>
+      <div class="ps-actions">${fichaDirty?'<span class="tag tag-amber">Alterações não salvas</span>':''}
+      ${fichaAba ? '' : '<button type="button" class="btn btn-sm" onclick="fichaReset()">Voltar ao de fábrica</button>'}
+      <button type="button" class="btn btn-sm btn-primary" ${fichaDirty?'':'disabled'} onclick="saveTicketConfig()">Salvar modelo</button></div></div>
+    <p class="sub" style="margin:0 0 10px">Escolha o que sai na ficha das estações e no comprovante do caixa, e em que ordem. Cada impressora usa o Padrão ou a ficha própria dela. Tamanho e negrito valem nas impressoras de rede (IP). Na impressora ligada no Windows a ficha sai em texto simples, na mesma ordem.</p>`;
+  let esquerda;
+  if(aba && !d){
+    const o = (d0.cortePorImpressora||{})[aba.k] || {}, m = o.modo || '';
+    esquerda = `<div class="fc-usa-padrao"><p><b>${h(aba.nome)}</b> usa a ficha Padrão.</p>
+        <button type="button" class="btn btn-primary" onclick="fichaPersonalizar()">Personalizar esta impressora</button>
+        <div class="fc-corte-imp"><span>Corte desta impressora</span><select aria-label="${h('Corte — '+aba.nome)}" onchange="fichaSetCorteImp(${jsArg(aba.k)},'modo',this.value)"><option value="" ${m?'':'selected'}>Igual ao Padrão</option><option value="avancar" ${m==='avancar'?'selected':''}>Avançar até a guilhotina</option><option value="padrao" ${m==='padrao'?'selected':''}>Linhas em branco e cortar</option><option value="bema" ${m==='bema'?'selected':''}>Bematech (ESC/Bema)</option></select>${m && m!=='avancar' ? `<label class="fc-corte-linhas">Linhas antes do corte <input type="number" min="0" max="15" value="${h(String(o.linhas!=null?o.linhas:FICHA_CORTE_LINHAS[m]))}" onchange="fichaSetCorteImp(${jsArg(aba.k)},'linhas',this.value)"></label>` : ''}</div>
+      </div>`;
+  } else {
+    const outras = aba ? imps.filter(x=>x.k!==aba.k && d0.porImpressora[x.k]) : [];
+    const barra = aba ? `<div class="fc-imp-barra ps-actions">
+        <label>Copiar de <select onchange="fichaCopiarDe(this.value);this.value=''"><option value="">Escolha…</option><option value="__padrao">Padrão</option>${outras.map(x=>`<option value="${h(x.k)}">${h(x.nome)}</option>`).join('')}</select></label>
+        <button type="button" class="btn btn-sm" onclick="fichaVoltarPadrao()">Voltar a usar o Padrão</button></div>` : '';
+    esquerda = barra + fichaEditorHtml(d, !!aba);
+  }
+  return `${head}${abas}
+    <div class="fc-grid">
+      <div class="fc-list">${esquerda}</div>
       <div class="fc-preview">
         <div class="ps-actions" style="margin-bottom:8px">
           <label>Exemplo <select onchange="fichaPreviewSample=this.value;renderFichaConfig()"><option value="anon" ${fichaPreviewSample==='anon'?'selected':''}>Ficha sem identificação</option><option value="socio" ${fichaPreviewSample==='socio'?'selected':''}>Ficha com sócio</option><option value="caixa" ${fichaPreviewSample==='caixa'?'selected':''}>Comprovante do caixa</option></select></label>
-          <label>Papel <select onchange="fichaPreviewPaper=Number(this.value);renderFichaConfig()"><option value="80" ${W===48?'selected':''}>80 mm</option><option value="58" ${W===32?'selected':''}>58 mm</option></select></label>
+          ${aba ? `<span class="sub">Papel ${W===32?'58':'80'} mm (cadastro da impressora)</span>` : `<label>Papel <select onchange="fichaPreviewPaper=Number(this.value);renderFichaConfig()"><option value="80" ${W===48?'selected':''}>80 mm</option><option value="58" ${W===32?'selected':''}>58 mm</option></select></label>`}
         </div>
         <div class="fc-paper">${preview}</div>
         <p class="sub" style="margin:6px 0 0">Prévia aproximada. Na impressora de rede os acentos saem sem acento.</p>
@@ -369,29 +415,44 @@ function fichaConfigInner(){
     </div>`;
 }
 function renderFichaConfig(){ const box = document.getElementById('fichaConfigBox'); if(box) box.innerHTML = fichaConfigInner(); }
-function fichaCampo(i, prop, val){ const x = fichaDraft && fichaDraft.campos[i]; if(!x) return; x[prop] = val; fichaDirty = true; renderFichaConfig(); }
-// 01/12: corte por impressora (uma linha por impressora cadastrada com IP ou nome no Windows).
-function fichaCortesHtml(d){
-  const vistos = new Set(), imps = (state.impressoras||[]).map(p=>({ k:chaveCorteImpressora(p.ip, p.osName), nome:p.nome })).filter(x=>x.k && !vistos.has(x.k) && vistos.add(x.k));
-  if(!imps.length) return '';
-  const cortes = d.cortePorImpressora || {};
-  const linha = x=>{ const o = cortes[x.k] || {}, m = o.modo || '';
-    return `<div class="fc-corte-imp"><span>${h(x.nome)}</span><select aria-label="${h('Corte — '+x.nome)}" onchange="fichaSetCorteImp(${jsArg(x.k)},'modo',this.value)"><option value="" ${m?'':'selected'}>Igual ao geral</option><option value="avancar" ${m==='avancar'?'selected':''}>Avançar até a guilhotina</option><option value="padrao" ${m==='padrao'?'selected':''}>Linhas em branco e cortar</option><option value="bema" ${m==='bema'?'selected':''}>Bematech (ESC/Bema)</option></select>${m && m!=='avancar' ? `<label class="fc-corte-linhas">Linhas antes do corte <input type="number" min="0" max="15" value="${h(String(o.linhas!=null?o.linhas:FICHA_CORTE_LINHAS[m]))}" onchange="fichaSetCorteImp(${jsArg(x.k)},'linhas',this.value)"></label>` : ''}</div>`; };
-  return `<div class="fc-cortes"><b>Corte por impressora</b><small class="sub">Texto cortado ou baixo demais: aumente as linhas antes do corte daquela impressora.</small>${imps.map(linha).join('')}</div>`;
+function fichaIrAba(k){ fichaAba = k || ''; renderFichaConfig(); }
+// Personalizar: copia o Padrão; o corte que a impressora já tinha (corte por impressora) vem junto.
+function fichaPersonalizar(){
+  const d = fichaRascunho(); if(!fichaAba) return;
+  const m = fichaModeloLimpo(d), o = (d.cortePorImpressora||{})[fichaAba];
+  if(o){ m.corte = o.modo; m.corteLinhas = o.linhas; }
+  d.porImpressora[fichaAba] = m; fichaDirty = true; renderFichaConfig();
 }
+function fichaCopiarDe(origem){
+  const d = fichaRascunho(); if(!fichaAba || !origem) return;
+  const src = origem==='__padrao' ? d : d.porImpressora[origem]; if(!src) return;
+  d.porImpressora[fichaAba] = fichaModeloLimpo(src); fichaDirty = true; renderFichaConfig();
+}
+async function fichaVoltarPadrao(){
+  const aba = fichaImpressoras().find(x=>x.k===fichaAba); if(!aba) return;
+  const ok = await askConfirm({ title:'Voltar a usar o Padrão?', message:'A ficha própria da '+aba.nome+' é apagada quando você salvar, e ela volta a imprimir com a ficha Padrão.', confirmLabel:'Voltar ao Padrão', cancelLabel:'Manter' });
+  if(!ok) return;
+  const d = fichaRascunho(); delete d.porImpressora[aba.k]; fichaDirty = true; renderFichaConfig();
+}
+function fichaCampo(i, prop, val){ const d = fichaAtual(), x = d && d.campos[i]; if(!x) return; x[prop] = val; fichaDirty = true; renderFichaConfig(); }
 function fichaSetCorteImp(k, campo, val){
-  if(!fichaDraft) return;
-  const cortes = fichaDraft.cortePorImpressora = Object.assign({}, fichaDraft.cortePorImpressora||{});
+  const d = fichaRascunho();
+  const cortes = d.cortePorImpressora = Object.assign({}, d.cortePorImpressora||{});
   if(campo==='modo'){ if(!val) delete cortes[k]; else cortes[k] = { modo:val, linhas:FICHA_CORTE_LINHAS[val] }; }
   else if(cortes[k]){ const n = Math.round(Number(val)); cortes[k] = { ...cortes[k], linhas: Number.isFinite(n) ? Math.min(15, Math.max(0, n)) : FICHA_CORTE_LINHAS[cortes[k].modo] }; }
   fichaDirty = true; renderFichaConfig();
 }
-function fichaSet(prop, val){ if(!fichaDraft) return; fichaDraft[prop] = val; fichaDirty = true; renderFichaConfig(); }
+function fichaSet(prop, val){ const d = fichaAtual(); if(!d) return; d[prop] = val; fichaDirty = true; renderFichaConfig(); }
 function fichaMove(i, dir){
-  const a = fichaDraft && fichaDraft.campos, j = i+dir; if(!a || j<0 || j>=a.length) return;
+  const d = fichaAtual(), a = d && d.campos, j = i+dir; if(!a || j<0 || j>=a.length) return;
   [a[i], a[j]] = [a[j], a[i]]; fichaDirty = true; renderFichaConfig();
 }
-function fichaReset(){ fichaDraft = JSON.parse(JSON.stringify(fichaConfig({}))); fichaDirty = true; renderFichaConfig(); }
+// Valores de fábrica só no Padrão; as fichas próprias e o corte de cada impressora ficam.
+function fichaReset(){
+  const d = fichaRascunho(), fab = JSON.parse(JSON.stringify(fichaConfig({})));
+  fichaDraft = Object.assign(fab, { porImpressora:d.porImpressora, cortePorImpressora:d.cortePorImpressora });
+  fichaDirty = true; renderFichaConfig();
+}
 async function saveTicketConfig(){
   if(!requirePerm('config-sistema') || !fichaDraft) return;
   const d = fichaDraft;
@@ -400,6 +461,6 @@ async function saveTicketConfig(){
   state.settings.ticketConfig = Object.assign({}, state.settings.ticketConfig||{}, JSON.parse(JSON.stringify(d)), { entregaDestaque: !!(praOnde && praOnde.negrito) });
   await save('settings');
   fichaDirty = false; fichaDraft = null; renderFichaConfig();
-  logAction('Impressão: modelo da ficha alterado');
+  logAction('Impressão: modelo da ficha alterado'+(fichaAba ? ' (impressora '+fichaAba+')' : ''));
   toast('Modelo da ficha salvo. As próximas fichas já saem assim.');
 }
