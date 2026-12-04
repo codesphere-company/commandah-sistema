@@ -118,7 +118,7 @@ export function montarCardapio(settings: Obj, products: unknown, categorias: unk
   const produtos: ProdutoPublico[] = arr(products)
     .filter((p) => p.active !== false && ((p.channels || {}) as Obj).qr !== false && str(p.name))
     .filter((p) => !inativas.has(str(p.category, 120) || "Outros"))
-    .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || str(a.name).localeCompare(str(b.name), "pt-BR"))
+    .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || str(a.name).localeCompare(str(b.name), "pt-BR", { numeric: true })) // UX-0412-4: "Produto 2" antes de "Produto 10"
     .map((p) => {
       const tam = tamanhos(p, comps);
       return {

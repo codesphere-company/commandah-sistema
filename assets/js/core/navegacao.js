@@ -92,6 +92,8 @@ function renderRibbonTabs(){
     return `<button class="sb-link ${t.id===activeRibbonTab?'active':''}" data-tab="${t.id}"><span class="ic">${(first&&first.icon)||''}</span>${t.label}${temNotas?`<span class="sb-badge" aria-label="${notasAvisoQtd} notas de compra pendentes">${notasAvisoQtd>99?'99+':notasAvisoQtd}</span>`:''}</button>`;
   }).join('');
   el.innerHTML = links + (areaLinks ? `<div class="sb-sep">Gestão</div>${areaLinks}` : '');
+  // UX-0412-3: no celular o menu é uma faixa que rola para o lado; a tela aberta fica sempre à vista.
+  if(window.matchMedia && matchMedia('(max-width:760px)').matches){ const at=el.querySelector('.sb-link.active'); if(at) at.scrollIntoView({block:'nearest',inline:'center'}); }
   // Trocar de área abre a primeira tela da faixa (pedido do dono, 22/10): antes só a faixa mudava e
   // a tela da área anterior continuava no meio.
   el.onclick = (e)=>{ const btn=e.target.closest('button[data-tab]'); if(!btn) return;

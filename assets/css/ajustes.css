@@ -1851,3 +1851,31 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .rc-relatorio .rc-tabela{min-height:0}
 .rc-relatorio .rc-vazio,.rc-relatorio .rc-aviso{padding:20px 4px;color:var(--c-text-2)}
 .rc-relatorio .rc-aviso{padding:20px}
+
+/* UX-0412-1 (auditoria de UX 04/12): no Pagamento, o que é raro (CPF na nota, cupom, desconto, dividir, associado
+   de balcão) fica em "Mais opções"; o caso comum (forma, valor e Confirmar) aparece sozinho. */
+.pag-mais{margin:14px 0 6px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface)}
+.pag-mais>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:10px 12px;font-weight:600;min-height:44px;box-sizing:border-box}
+.pag-mais>summary::-webkit-details-marker{display:none}
+.pag-mais>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-right:2px;transition:transform .15s ease;align-self:center}
+.pag-mais[open]>summary::before{transform:rotate(45deg)}
+.pag-mais-dica{font-weight:400;font-size:var(--fs-sm);color:var(--c-text-2)}
+.pag-mais>:not(summary){margin-left:12px;margin-right:12px}
+.pag-mais>:last-child{margin-bottom:12px}
+.pag-mais .pag-mais-assoc{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.pag-mais>summary::before{transition:none}}
+
+/* UX-0412-3 (auditoria de UX 04/12): administrador no celular. A barra de status cortava o texto ("Caixa: Fech")
+   e a faixa do menu não mostrava que rola para o lado. No celular a barra mostra só quem está, a conexão e o caixa;
+   o resto continua no computador. O menu ganha um esmaecido na borda direita. */
+@media(max-width:760px){
+  .statusbar .st-opc,.statusbar .st-rotulo,#sbUserRole{display:none}
+  .statusbar{overflow-x:visible}
+  .ribbon-tabs{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+  .ribbon-tabs::-webkit-scrollbar{display:none}
+}
+
+/* UX-0412-6 (auditoria de UX 04/12): Cardápio Digital. "Desligar" sai do começo da fila e fica por último, com cara
+   de ação perigosa; o valor dos pedidos não quebra em duas linhas. */
+.cardapio-acoes .cardapio-desligar{margin-left:auto}
+table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){white-space:nowrap}
