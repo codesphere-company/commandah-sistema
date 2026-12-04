@@ -87,8 +87,29 @@ function fichaConfig(raw){
     corte: ['avancar','padrao','bema'].includes(c.corte) ? c.corte : 'avancar',
     // 01/12 (dono): a Bematech da cozinha (ESC/Bema) seguia sem cortar e com o texto parado antes da guilhotina.
     // Corte por impressora: { "<ip ou nome no Windows>": { modo, linhas } }; sem entrada, vale o corte geral.
-    cortePorImpressora: fichaCortesValidos(c.cortePorImpressora)
+    cortePorImpressora: fichaCortesValidos(c.cortePorImpressora),
+    // 04/12 (dono): observação maior, preço na linha e separação entre produtos. Os padrões repetem a ficha de antes.
+    tamanhoObs: FICHA_TAMANHOS[c.tamanhoObs] ? c.tamanhoObs : 'normal',
+    tamanhoObsPedido: FICHA_TAMANHOS[c.tamanhoObsPedido] ? c.tamanhoObsPedido : 'normal',
+    precoLinha: ['nao','total','detalhe'].includes(c.precoLinha) ? c.precoLinha : 'total',
+    separarProdutos: !!c.separarProdutos,
+    corteLinhas: fichaLinhasCorte(c.corteLinhas),
+    // Ficha própria de cada impressora (chave = chaveCorteImpressora). Só o Padrão guarda; sem entrada, usa o Padrão.
+    porImpressora: raw ? {} : fichaPorImpressoraValidos(c.porImpressora)
   };
+}
+function fichaLinhasCorte(v){ const n = Math.round(Number(v)); return v!=null && v!=='' && Number.isFinite(n) && n>=0 && n<=15 ? n : null; }
+function fichaPorImpressoraValidos(raw){
+  const out = {};
+  if(raw && typeof raw==='object') Object.keys(raw).forEach(k=>{ if(String(k).trim() && raw[k] && typeof raw[k]==='object') out[k] = raw[k]; });
+  return out;
+}
+// 04/12: modelo da impressora de destino (ficha própria, se tiver; senão o Padrão).
+function fichaConfigDaImpressora(imp){
+  const padrao = fichaConfig();
+  const k = imp ? chaveCorteImpressora(imp.ip, imp.osName) : '';
+  const proprio = k && padrao.porImpressora[k];
+  return proprio ? fichaConfig(proprio) : padrao;
 }
 /* Escolha junto do nome (pedido do dono em 15/11): a escolha entra no nome grande
    ("1x AGUA COM GAS - 1 copo") e sai da lista de adicionais. Quem decide é opcoesJuntoDoNome
@@ -147,17 +168,23 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
     else if(x.k==='produtos'){
       sep('-');
       const addSize = c.tamanhoAdicionais==='grande' ? 2 : 1, addTall = c.tamanhoAdicionais==='alto';
-      (items||[]).forEach(it=>{
+      const obsSize = c.tamanhoObs==='grande' ? 2 : 1, obsTall = c.tamanhoObs==='alto';
+      (items||[]).forEach((it, idx)=>{
+        if(idx && c.separarProdutos) sep('-');
         const junto = fichaJuntoDoNome(it);
         // 15/11: " - " e não " — " (a térmica imprimia "?" no lugar do travessão).
         L.push({ label:'', value: itemQtyLabel(it)+' '+it.name+(junto ? ' '+junto.sufixo : '')+(it.copos!=null ? ' - '+it.copos+' copo'+(it.copos===1?'':'s') : ''), size:prodSize, bold:false });
         if(c.mostrarAdicionais && typeof kitchenItemExtras==='function') (junto ? junto.extras : kitchenItemExtras(it)).forEach(e=>L.push({ label:'  + ', value:e, size:addSize, tall:addTall, bold:false }));
-        if(c.mostrarObs && typeof kitchenItemNote==='function'){ const n = kitchenItemNote(it); if(n) L.push({ label:'  OBS: ', value:n, size:1, bold:true }); }
-        if(showPrices) L.push({ label:'', value:fmt((Number(it.price)||0)*(Number(it.qty)||0)), size:1, bold:false });
+        if(c.mostrarObs && typeof kitchenItemNote==='function'){ const n = kitchenItemNote(it); if(n) L.push({ label:'  OBS: ', value:n, size:obsSize, tall:obsTall, bold:true }); }
+        if(showPrices && c.precoLinha!=='nao'){
+          const q = Number(it.qty)||0, p = Number(it.price)||0;
+          // 04/12: "detalhe" mostra a conta (10 x R$ 8,00 = R$ 80,00); "x" e não "×", que a térmica não tem.
+          L.push({ label:'', value: c.precoLinha==='detalhe' && !it.weight ? q+' x '+fmt(p)+' = '+fmt(p*q) : fmt(p*q), size:1, bold:false });
+        }
       });
       // 01/12: observação do pedido (garçom, Novo pedido, Adicionar produtos), uma vez por ficha.
       const obsPed = typeof obsPedidoDe==='function' ? obsPedidoDe(items) : '';
-      if(obsPed){ sep('-'); L.push({ label:'OBS DO PEDIDO: ', value:obsPed, size:1, bold:true }); }
+      if(obsPed){ sep('-'); L.push({ label:'OBS DO PEDIDO: ', value:obsPed, size:c.tamanhoObsPedido==='grande' ? 2 : 1, tall:c.tamanhoObsPedido==='alto', bold:true }); }
       const segurar = (items||[]).some(i=>i.levarJunto), juntoCom = [...new Set((items||[]).map(i=>i.levarJuntoCom).filter(Boolean))].join(', ');
       if(segurar){ sep('*'); ['*** SEGURAR ***','LEVAR JUNTO','COM A COMIDA'].forEach(t=>L.push({ label:'', value:t, size:2, bold:false })); sep('*'); }
       if(juntoCom){ sep('*'); L.push({ label:'', value:'LEVAR JUNTO:', size:2, bold:false }); L.push({ label:'', value:juntoCom, size:1, bold:false }); L.push({ label:'', value:'(bebida no bar)', size:1, bold:false }); sep('*'); }
@@ -223,7 +250,10 @@ function fichaFimDoPapel(cfg, modo, linhas){
 // que termina com o corte geral (ficha, comprovante, cupom da NFC-e e teste).
 function chaveCorteImpressora(ip, osName){ return String(ip||'').trim() || String(osName||'').trim(); }
 function corteDaImpressora(texto, ip, osName){
-  const t = String(texto||''), c = fichaConfig(), o = c.cortePorImpressora[chaveCorteImpressora(ip, osName)];
+  const t = String(texto||''), c = fichaConfig(), k = chaveCorteImpressora(ip, osName);
+  // 04/12: impressora com ficha própria usa o corte dela; as outras, o corte por impressora de antes.
+  const proprio = k && c.porImpressora[k] ? fichaConfig(c.porImpressora[k]) : null;
+  const o = proprio ? { modo:proprio.corte, linhas: proprio.corteLinhas!=null ? proprio.corteLinhas : FICHA_CORTE_LINHAS[proprio.corte] } : c.cortePorImpressora[k];
   if(!o || !t.startsWith('\x1B@')) return t;
   const geral = fichaFimDoPapel(c);
   if(!t.endsWith(geral)) return t;
@@ -254,7 +284,8 @@ function ticketLinesToEscPos(L, W, cfg){
     out += sizeOn(l.size) + tallOn + (l.bold ? boldOn : '') + fichaRows(l, W).join('\n') + (l.bold ? boldOff : '') + tallOff + sizeOff(l.size) + '\n';
   });
   // Sem driver no meio: texto sem acento (o code page da térmica é incerto) e corte no fim.
-  return stripAccentsForPrint(out) + fichaFimDoPapel(c);
+  // 04/12: o fim do papel é sempre o do Padrão; corteDaImpressora troca pelo da impressora (ficha própria ou corte dela).
+  return stripAccentsForPrint(out) + fichaFimDoPapel();
 }
 // HTML com estilo próprio (serve na prévia e na janela "Imprimir aqui", que não tem o CSS do app).
 function ticketLinesToHtml(L, W){
@@ -266,10 +297,11 @@ function ticketLinesToHtml(L, W){
   }).join('');
   return `<div style="font-family:Consolas,'Courier New',monospace;font-size:12px;width:${W}ch;max-width:100%;color:#111">${rows}</div>`;
 }
-function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer){
-  const W = columns || 48;
-  const L = buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer);
-  return escPos ? ticketLinesToEscPos(L, W) : ticketLinesToPlain(L, W);
+// imp (04/12, opcional): a impressora de destino, para usar a ficha própria dela.
+function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer, imp){
+  const W = columns || 48, cfg = imp ? fichaConfigDaImpressora(imp) : undefined;
+  const L = buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg);
+  return escPos ? ticketLinesToEscPos(L, W, cfg) : ticketLinesToPlain(L, W);
 }
 
 /* ---------- Tela: Configurações › Impressoras › Modelo da ficha ---------- */
