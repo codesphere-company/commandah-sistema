@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-ficha-por-impressora', data:'05/12/2026', itens:[
+    { titulo:'Ficha diferente para cada impressora',
+      texto:'Em Modelo da ficha agora há uma aba para cada impressora. Ela usa o Padrão até você tocar em Personalizar esta impressora; aí a cozinha, a churrasqueira, o bar e o caixa podem sair cada um do seu jeito. Dá para copiar de outra impressora ou voltar ao Padrão.',
+      onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
+    { titulo:'Observação maior e preço total na linha',
+      texto:'Escolha o tamanho da observação do item e da observação do pedido (normal, um pouco maior ou 2x). O preço na linha pode sair como total ou detalhado (10 x 8,00 = 80,00), e dá para pôr uma linha entre os produtos.',
+      onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-05-ux-pagamento', data:'05/12/2026', itens:[
     { titulo:'Pagamento mais limpo',
       texto:'Na janela de Pagamento, CPF na nota, cupom, desconto, rachar e dividir por produto ficaram em "Mais opções". O campo Associado aparece sozinho quando você escolhe Fiado (na comanda de sócio ele continua à vista).',
