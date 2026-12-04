@@ -202,8 +202,9 @@ function gcRenderCategories(){
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
       ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select></div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
-      <input id="gcProdSearch" placeholder="Buscar em todas categorias por nome" oninput="gcSearchAllProducts(this.value)">
+      <input id="gcProdSearch" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Buscar em todas categorias por nome" oninput="gcSearchAllProducts(this.value)">
       <div id="gcSearchProductResults"></div>
+      <div id="gcSugestoes">${gcSugestoesHtml()}</div>
       <div class="gc-cat-grid" id="gcCatGrid" style="margin-top:14px">
         ${cats.map(c=>`<button class="gc-cat-tile" onclick="gcSelectCategory(${h(JSON.stringify(c))})">${h(c)}</button>`).join('')}
         <button class="gc-cat-all" onclick="gcSelectCategory('')">Todos os produtos</button>
@@ -229,13 +230,37 @@ function gcSetRequester(value){
 function gcSearchAllProducts(q){
   const catGrid = document.getElementById('gcCatGrid');
   const results = document.getElementById('gcSearchProductResults');
-  if(!q){ if(catGrid)catGrid.style.display='grid'; if(results)results.innerHTML=''; return; }
+  const sug = document.getElementById('gcSugestoes');
+  if(!q){ if(catGrid)catGrid.style.display='grid'; if(results)results.innerHTML=''; if(sug){ sug.style.display=''; sug.innerHTML=gcSugestoesHtml(); } return; }
   if(catGrid) catGrid.style.display='none';
-  const list = state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
-  results.innerHTML = `<div class="gc-prod-grid" style="margin-top:10px">${list.length?list.map(p=>{
-    const inCart = cartProductQty(gcCart,p.id);
-    return `<button class="gc-prod-tile${inCart?' in-cart':''}" onclick="gcAddFromSearch(${jsArg(p.id)})"><span>${h(p.name)}</span>${inCart?`<span class="gc-qty-badge">x${inCart}</span>`:''}<span class="gc-price-badge">${productSalePriceLabel(p,'mobile')}</span></button>`;
-  }).join(''):'<p class="gc-empty">Nada encontrado.</p>'}</div>`;
+  if(sug) sug.style.display='none';
+  const list = gcOrdenarPorCliente(state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && gcNorm(p.name).includes(gcNorm(q))));
+  results.innerHTML = `<div class="gc-prod-grid" style="margin-top:10px">${list.length?list.map(p=>gcProdTileHtml(p,'gcAddFromSearch',false)).join(''):'<p class="gc-empty">Nada encontrado.</p>'}</div>`;
+}
+/* 03/12 (dono): "auto completar na busca de acordo com os pedidos do cliente". Conta o que a cota (ou esta comanda,
+   no avulso) já pediu nas comandas carregadas no aparelho: a busca mostra esses produtos primeiro e a tela de
+   categorias abre com "Costuma pedir" (até 6, toque soma no pedido). */
+function gcNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function gcPedidosDoCliente(){
+  const s = gcSale(), cnt = new Map(); if(!s) return cnt;
+  (state.sales||[]).forEach(x=>{
+    if(!(x.id===s.id || (s.memberId && x.memberId===s.memberId)) || x.status==='cancelled') return;
+    (x.items||[]).forEach(i=>{ if(i.productId && !i.cancelled && !i.canceled) cnt.set(i.productId, (cnt.get(i.productId)||0) + (Number(i.qty)||1)); });
+  });
+  return cnt;
+}
+function gcOrdenarPorCliente(list){ const c = gcPedidosDoCliente(); return list.slice().sort((a,b)=>(c.get(b.id)||0)-(c.get(a.id)||0)); }
+function gcProdTileHtml(p, acao, checaEstoque){
+  const av = checaEstoque ? productAvailable(p) : Infinity, out = av!==Infinity && av<=0;
+  const inCart = cartProductQty(gcCart,p.id);
+  return `<button class="gc-prod-tile${inCart?' in-cart':''}" ${out?'disabled style="opacity:.5"':''} onclick="${acao}(${jsArg(p.id)})"><span>${h(p.name)}</span>${inCart?`<span class="gc-qty-badge">x${inCart}</span>`:''}<span class="gc-price-badge">${productSalePriceLabel(p,'mobile')}</span></button>`;
+}
+function gcSugestoesHtml(){
+  const c = gcPedidosDoCliente(); if(!c.size) return '';
+  const list = state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && c.get(p.id) && !(productAvailable(p)!==Infinity && productAvailable(p)<=0))
+    .sort((a,b)=>c.get(b.id)-c.get(a.id)).slice(0,6);
+  if(!list.length) return '';
+  return `<div class="gc-section-label">Costuma pedir</div><div class="gc-prod-grid">${list.map(p=>gcProdTileHtml(p,'gcAddFromSearch',false)).join('')}</div>`;
 }
 // Auditoria 03/11 (M3): produto achado pela busca da tela de categorias soma no carrinho e a tela
 // continua na busca. Antes o clique chamava gcAddToCart, que trocava para a lista de produtos, e a
@@ -261,29 +286,31 @@ function gcRenderProducts(q){
   const s = gcSale(); if(!s){ gcRenderHome(); return; }
   const info = comandaPersonData(s);
   const cat = gcFlow.category;
-  let list = state.products.filter(p=>p.active!==false&&!isWeighedProduct(p)); // venda por peso, 05/11: peso só no balcão
-  if(cat) list = list.filter(p=>p.category===cat);
-  const query = String(q||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if(query) list = list.filter(p=>p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(query));
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
-      <input id="gcProdSearch2" placeholder="Buscar em todas categorias por nome" value="${h(q||'')}" oninput="gcRenderProducts(this.value)">
+      <input id="gcProdSearch2" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Buscar em todas categorias por nome" value="${h(q||'')}" oninput="gcFiltrarProdutos(this.value)">
       ${cat?`<div class="gc-section-label">${h(cat)}</div>`:'<div class="gc-section-label">Todos os produtos</div>'}
-      <div class="gc-prod-grid" id="gcProdGrid">
-        ${list.length ? list.map(p=>{
-          const av = productAvailable(p); const out = av!==Infinity && av<=0;
-          const inCart = cartProductQty(gcCart,p.id);
-          return `<button class="gc-prod-tile${inCart?' in-cart':''}" ${out?'disabled style="opacity:.5"':''} onclick="gcAddToCart(${jsArg(p.id)})"><span>${h(p.name)}</span>${inCart?`<span class="gc-qty-badge">x${inCart}</span>`:''}<span class="gc-price-badge">${productSalePriceLabel(p,'mobile')}</span></button>`;
-        }).join('') : '<p class="gc-empty">Nenhum produto encontrado.</p>'}
-      </div>
+      <div class="gc-prod-grid" id="gcProdGrid"></div>
     </div>` + gcFooterHtml("gcFlow.step='categories';gcRenderCategories()");
+  gcFiltrarProdutos(q);
+}
+// 03/12 (dono, iPhone): digitar na busca da lista redesenhava a tela inteira (o campo era recriado e o teclado
+// fechava a cada letra). Agora só a grade muda; o campo e o teclado ficam.
+function gcFiltrarProdutos(q){
+  const grid = document.getElementById('gcProdGrid'); if(!grid) return;
+  let list = state.products.filter(p=>p.active!==false&&!isWeighedProduct(p)); // venda por peso, 05/11: peso só no balcão
+  if(gcFlow.category) list = list.filter(p=>p.category===gcFlow.category);
+  const query = gcNorm(q);
+  if(query) list = list.filter(p=>gcNorm(p.name).includes(query));
+  list = gcOrdenarPorCliente(list);
+  grid.innerHTML = list.length ? list.map(p=>gcProdTileHtml(p,'gcAddToCart',true)).join('') : '<p class="gc-empty">Nenhum produto encontrado.</p>';
 }
 function gcAddToCart(productId){
   if(!gcRequester){ toast('Selecione quem está pedindo antes.'); gcRenderCategories(); return; }
   cartAddProduct(gcCart, productId, ()=>{
     const searchEl = document.getElementById('gcProdSearch2');
-    gcRenderProducts(searchEl?searchEl.value:'');
+    gcFiltrarProdutos(searchEl?searchEl.value:''); gcAtualizarRevisar();
   });
 }
 function gcRenderReview(){
