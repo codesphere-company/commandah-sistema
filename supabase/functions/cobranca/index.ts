@@ -7,6 +7,8 @@
 // POST { acao: "salvar", conector: {...} }               -> admin: cria/edita (segredos vão para o Vault), pausa, terminais
 // POST { acao: "uso", uso, conectorId|null }             -> admin: qual recebimento atende Pix, link e maquininha
 // POST { acao: "testar", id }                            -> admin: { ok, motivo? }
+// POST { acao: "ativar", conectorId, maquininhaId }     -> admin: QR para a maquininha ler ("Vincular PDV"); { referencia, qrCode, expiraEm }
+// POST { acao: "ativacao", referencia }                 -> admin: { situacao: aguardando|ativada|expirada|falhou, codigo?, motivo? }
 // POST { acao: "cobrar", origem, origemId, valorCentavos, capacidade, terminalId?, chave, expiraEm? }
 // POST { acao: "consultar", id } / { acao: "cancelar", id } -> quem recebe
 // POST { acao: "verificar" } + cabeçalho x-segredo = COBRANCA_SEGREDO  -> pg_cron, a cada minuto
@@ -82,6 +84,26 @@ const banco: Banco = {
     const { data: ts, error: e2 } = await admin.from("pagamento_terminais").select("codigo").in("conector_id", ids);
     if (e2) throw new Error(e2.message);
     return (ts || []).some((t: { codigo?: string }) => String(t.codigo || "").trim().toLowerCase() === codigo.trim().toLowerCase());
+  },
+  async ativacaoCriar(a) {
+    const { error } = await admin.from("pagamento_ativacoes").insert(a);
+    if (error) throw new Error(error.message);
+  },
+  async ativacaoExpira(referencia, expiraEm) {
+    const { error } = await admin.from("pagamento_ativacoes").update({ expira_em: expiraEm }).eq("referencia", referencia);
+    if (error) throw new Error(error.message);
+  },
+  async ativacao(referencia) {
+    const { data, error } = await admin.from("pagamento_ativacoes").select("*").eq("referencia", referencia).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data || null;
+  },
+  async ativacaoConcluir(referencia, r) {
+    const { data, error } = await admin.from("pagamento_ativacoes")
+      .update({ codigo: r.codigo ?? null, motivo: r.motivo ?? null, concluida_em: new Date().toISOString() })
+      .eq("referencia", referencia).is("concluida_em", null).select("referencia");
+    if (error) throw new Error(error.message);
+    return !!(data && data.length);
   },
   async fiadoAberta(tenantId, memberId) {
     const { data } = await admin.from("cobrancas").select("*").eq("tenant_id", tenantId).eq("origem", "fiado").eq("origem_id", memberId)
@@ -173,6 +195,8 @@ Deno.serve(comCors(async (req) => {
       case "salvar": return json(await regras.salvarConector(q, body.conector || {}));
       case "uso": await regras.definirUso(q, String(body.uso || ""), body.conectorId ? String(body.conectorId) : null); return json({ ok: true });
       case "testar": return json(await regras.testarConector(q, String(body.id || "")));
+      case "ativar": return json(await regras.ativarMaquininha(q, { conectorId: String(body.conectorId || ""), maquininhaId: String(body.maquininhaId || "") }));
+      case "ativacao": return json(await regras.ativacao(q, String(body.referencia || "")));
       case "cobrar": return json(await regras.cobrar(q, body as never));
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));

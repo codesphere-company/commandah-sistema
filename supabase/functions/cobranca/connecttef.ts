@@ -31,6 +31,7 @@ function iguais(a: string, b: string): boolean {
 const texto = (v: unknown, max = 120) => (v === undefined || v === null || v === "") ? undefined : String(v).slice(0, max);
 
 export function criarConnectTef(o: OpcoesConnectTef): Conector {
+  o = { ...o, chave: String(o.chave || "").trim(), tokenAviso: String(o.tokenAviso || "").trim() }; // espaço ou quebra de linha colados junto com o secret
   const documento = digitos(o.documento);
   const f = o.fetch || ((url, init) => fetch(url, init));
   const base = (o.base || CONNECTTEF_URL).replace(/\/+$/, "");
@@ -92,7 +93,8 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
       try { j = JSON.parse(corpo); } catch { return null; }
       if (!j || typeof j !== "object") return null;
       const d = j.dados || {};
-      const referencia = typeof d.referencia === "string" ? d.referencia.slice(0, 120) : "";
+      const ref = typeof d.referencia === "string" ? d.referencia : (typeof j.referencia === "string" ? j.referencia : "");
+      const referencia = ref.slice(0, 120);
       const terminal = typeof d.smartposId === "string" && d.smartposId ? d.smartposId.slice(0, 120) : undefined;
       if (j.tipo === "pagamento.aprovado") {
         const a = d.autorizacao || {};
@@ -114,8 +116,24 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
       if (j.tipo === "pagamento.recusado") {
         return { referencia, terminal, resultado: { situacao: "recusada", motivo: texto(d.resultadoSmartPOS?.mensagemOperador, 200) || "Recusado na maquininha" } };
       }
-      // smartpos.identificado, estorno.*, impressão: autênticos, sem efeito na cobrança.
+      // t-ctef-ativar: a maquininha leu o QR ("Vincular PDV"); a referência é a da ativação.
+      if (j.tipo === "smartpos.identificado") {
+        return terminal ? { referencia, identificado: { codigo: terminal } } : { referencia };
+      }
+      // estorno.*, impressão: autênticos, sem efeito na cobrança.
       return { referencia };
+    },
+
+    // t-ctef-ativar: POST /qrcode (coleção oficial). Com a chave de teste, a ConnectTEF simula a leitura e manda
+    // POS-HML-APROVADO e POS-HML-FALHA no aviso, em qualquer ordem.
+    async gerarQr(referencia: string) {
+      if (documento.length !== 14 && documento.length !== 11) throw new ErroFornecedor("recusado", "ConnectTEF: CNPJ do estabelecimento não informado");
+      const r = await chamar("POST", "/qrcode", { documentoCliente: documento, referencia });
+      if (r.status < 200 || r.status >= 300) throw erroDe(r.status, r.json);
+      const qrCode = typeof r.json?.qrCode === "string" ? r.json.qrCode.slice(0, 500) : "";
+      if (!qrCode) throw new ErroFornecedor("fora_do_ar", "ConnectTEF: resposta sem QR Code");
+      const exp = Number(r.json?.expiresAt);
+      return { qrCode, expiraEm: Number.isFinite(exp) && exp > 0 ? new Date(exp * 1000).toISOString() : undefined };
     },
 
     async testar() {
@@ -125,7 +143,15 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
       try { r = await chamar("GET", `/v1/customers/${documento}`); }
       catch (e) { return { ok: false as const, motivo: e instanceof ErroFornecedor && e.tipo === "credencial" ? "A chave da ConnectTEF não está configurada no servidor." : "A ConnectTEF não respondeu. Tente de novo." }; }
       if (r.status >= 200 && r.status < 300) return { ok: true as const };
-      if (r.status === 401 || r.status === 403) return { ok: false as const, motivo: "A ConnectTEF recusou a chave da API (ou ela não vale para este CNPJ)." };
+      // 03/12 (diagnóstico pedido pelo dono): mostra o status e o código/mensagem devolvidos, para saber se é a chave
+      // (gateway: {"message":"Forbidden"}) ou o CNPJ (erro.codigo da ConnectTEF). Nada disso é segredo.
+      // 03/12: com a chave de teste a ConnectTEF não deixa consultar cliente (403 AMBIENTE_NAO_PERMITIDO), mas a chave
+      // foi aceita (o pagamento de teste passou). Conta como conexão ok.
+      if (r.status === 403 && r.json?.erro?.codigo === "AMBIENTE_NAO_PERMITIDO") return { ok: true as const };
+      if (r.status === 401 || r.status === 403) {
+        const det = texto(r.json?.erro?.codigo, 60) || texto(r.json?.erro?.mensagem, 140) || texto(r.json?.message, 80);
+        return { ok: false as const, motivo: `A ConnectTEF recusou a chave da API (ou ela não vale para este CNPJ). Resposta ${r.status}${det ? ": " + det : ""}.` };
+      }
       if (r.status === 404) {
         if (!o.razaoSocial) return { ok: false as const, motivo: "CNPJ ainda não cadastrado na ConnectTEF. Preencha a razão social para o Commandah cadastrar." };
         let c: { status: number; json: any };
