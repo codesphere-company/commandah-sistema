@@ -712,6 +712,18 @@ async function perguntarModoFichas(jobs){
   fichaModoResposta = { valor:!!umaPorItem, ate:Date.now()+20000 };
   return !!umaPorItem;
 }
+// 03/12 (pedido do dono): "quando for um administrador que estiver logado, sempre perguntar se ele quer imprimir ou
+// não". Só para as fichas do pedido (reimprimir é escolha dele). O pedido entra na comanda e na tela da cozinha igual. A resposta
+// vale por 20 s, como a das fichas: o envio por local manda várias remessas seguidas e pergunta uma vez só.
+let adminImprimirResposta = { valor:true, ate:0 };
+async function adminQuerImprimir(){
+  if(!(typeof isAdminUser==='function' && isAdminUser())) return true;
+  if(Date.now() < adminImprimirResposta.ate) return adminImprimirResposta.valor;
+  const sim = await askConfirm({ title:'Imprimir as fichas?', message:'O pedido já está lançado. Escolha se as fichas saem na impressora (estação que só imprime, como o bar, fica sem ficha).', confirmLabel:'Imprimir', cancelLabel:'Não imprimir', danger:false });
+  adminImprimirResposta = { valor:!!sim, ate:Date.now()+20000 };
+  if(!sim) toast('Pedido lançado sem imprimir.');
+  return !!sim;
+}
 // 02/12 (pedido do dono): colaborador marcado para não imprimir só lança; o pedido vai para a tela da cozinha igual.
 function usuarioSemImpressao(){ return !!(currentUser && currentUser.semImpressao===true); }
 function avisarSemImpressao(){ toast('Este usuário não imprime. Ele só lança pedidos.'); }
@@ -720,6 +732,7 @@ async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, 
   // Venda por peso, 05/11: peça pesada não imprime ficha de preparo (a linha leva estacao 'nenhuma',
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
   let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
+  if(jobsToPrint.length && !(opts && opts.doCardapio) && !await adminQuerImprimir()) return; // 03/12: administrador escolhe se imprime
   if(opts && opts.fichaModo){ if(opts.fichaModo==='unidade') jobsToPrint = fichasPorUnidade(jobsToPrint); } // 03/12: escolhido na tela (Novo pedido)
   else if(opts && opts.perguntarFichas && await perguntarModoFichas(jobsToPrint)) jobsToPrint = fichasPorUnidade(jobsToPrint);
   if(!jobsToPrint.length) return;

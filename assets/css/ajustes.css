@@ -47,6 +47,8 @@
 .pn-ult .pn-card,.pn-c-ult{color:#16230A;box-shadow:0 .7cqh 0 #A3D139;height:9.6cqh;font-size:2.9cqw;max-width:40cqw}
 .pn-ult .pn-card:first-child,.pn-c-ult{background:#A3D139;box-shadow:0 .7cqh 0 #5F8A10}
 .pn-vivo{animation:pn-ferve 1.1s ease-in-out infinite alternate}
+.pn-calmo .pn-vivo{animation:none} /* 03/12: versão calma do Monitor */
+@media (prefers-reduced-motion:reduce){.pn-vivo{animation:none}}
 @keyframes pn-ferve{from{transform:rotate(-.35deg)}to{transform:translateY(-.5cqh) rotate(.35deg)}}
 .pn-mais{flex:none;font-size:1.9cqw;font-weight:700;opacity:.85;padding:0 .4cqw}
 .pn-vazio{margin:auto;font-size:2cqw;opacity:.7;font-weight:600}
@@ -360,7 +362,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 .np-side .np-section{margin:0;padding:12px}
 .np-side select{height:44px;font-size:var(--fs-lg)}
 .np-side .np-origin-badge{margin-top:8px;display:inline-block}
-.np-side .np-cart{flex:1;min-height:0;padding:4px 12px;display:flex;flex-direction:column;background:var(--c-surface)!important}
+.np-side .np-cart{flex:1;min-height:0;padding:4px 12px;display:flex;flex-direction:column;background:var(--c-surface)}
 /* 02/12: duas etapas (modelo 5). O data-etapa esconde a outra; o pedido fica com a altura toda na etapa 1. */
 .np-layout[data-etapa="1"] .np-e2,.np-layout[data-etapa="2"] .np-e1{display:none}
 .np-etapas{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -451,7 +453,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
    folga para o selo de quantidade; a coluna da direita rola em vez de esmagar o histórico. */
 :is(.cash-order-modal,.comanda-inline) #comandaQuickSearchResults{max-height:calc(56px * 3 + 8px * 2 + 10px);padding:10px 8px 0 0;scroll-snap-type:y proximity}
 :is(.cash-order-modal,.comanda-inline) #comandaQuickSearchResults>*{scroll-snap-align:start}
-:is(.cash-order-modal,.comanda-inline) .cash-order-main{overflow-y:auto!important}
+:is(.cash-order-modal,.comanda-inline) .cash-order-main{overflow-y:auto}
 :is(.cash-order-modal,.comanda-inline) .cash-order-main .comanda-history-panel{min-height:220px!important;flex-shrink:0}
 :is(.cash-order-modal,.comanda-inline) .cash-order-main>.np-section,:is(.cash-order-modal,.comanda-inline) #draftTotalWrap,:is(.cash-order-modal,.comanda-inline) #comandaPartialWrap{flex-shrink:0}
 :is(.cash-order-modal,.comanda-inline) .cash-order-links{margin-top:6px!important}
@@ -712,7 +714,7 @@ body:not(.tv-mode) #view-cozinha .kfeed{grid-template-columns:repeat(auto-fill,m
 .pay-col .row:has(>#applyCouponBtn,>#addPaymentBtn)>.field{flex:1;min-width:0;margin-bottom:0}
 #addPaymentBtn{height:40px;flex:none;min-width:130px}
 #applyCouponBtn{height:40px;min-width:96px;flex:none}
-.comp-switch span,.cash-order-side .comp-switch span{width:40px!important;height:22px;flex:none}
+.comp-switch span,.cash-order-side .comp-switch span{width:40px;height:22px;flex:none}
 .comp-switch span:after,.cash-order-side .comp-switch span:after{width:16px;height:16px;top:3px;left:3px}
 .comp-switch input:checked+span:after,.cash-order-side .comp-switch input:checked+span:after{left:21px}
 @media(max-width:760px){
@@ -1700,7 +1702,7 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .np-modal .np-prod-btn .np-prod-name{max-height:none;overflow:visible}
 .np-prod-btn .np-prod-name,.bp-name,.cat-bloco .cb-nome,.gc-cat-tile,.gc-prod-tile{white-space:normal;word-break:normal;overflow-wrap:anywhere;hyphens:auto;min-width:0}
 .balcao-prod,.cat-bloco{height:auto;overflow:visible}
-.gc-prod-tile{height:auto!important;padding-bottom:40px!important}
+.gc-prod-tile{height:auto;padding-bottom:40px}
 .np-cat-current{white-space:normal;overflow:visible;text-overflow:clip}
 /* Local de entrega com busca (02/12) */
 .loc-busca{position:relative}.loc-busca>input{width:100%}
@@ -1776,3 +1778,8 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cobf-linha{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto;gap:8px;align-items:center}
 .cobf-linha input{min-height:44px;font-size:13px}
 .cobf-linha .op-btn{min-height:44px}
+/* 03/12: Desfazer a última ação no monitor da cozinha */
+.kdesfazer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:var(--r-md);background:var(--c-text);color:var(--c-surface);box-shadow:var(--sh-3,0 8px 24px rgba(0,0,0,.25));font-size:var(--fs-lg)}
+.kdesfazer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kdesfazer-btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:var(--hit,44px);padding:0 18px;border:0;border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-weight:700;font-size:var(--fs-lg);cursor:pointer}
+.kdesfazer-btn svg{width:18px;height:18px}
