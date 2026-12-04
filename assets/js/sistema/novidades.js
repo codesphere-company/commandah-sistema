@@ -6,6 +6,8 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-05-telas-estilo-agenda', data:'05/12/2026', itens:[
+    { titulo:'Fornecedor no "Compra sem nota" sem duplicar', texto:'Pesquise o fornecedor pelo nome ou CPF/CNPJ. Se não aparecer, toque em Cadastrar ali mesmo. A leitura do recibo não cria mais fornecedor repetido.', onde:'Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
+    { titulo:'Menu Opções e janela do produto', texto:'O menu Opções dos produtos fecha ao clicar fora. A janela do produto não fecha mais ao clicar fora dela: feche pelo X ou por Cancelar.', onde:'Cadastros › Produtos', perms:['produtos'] },
     { titulo:'Contas a Pagar com filtros e cara nova',
       texto:'As contas agora aparecem em grupos: Vencidas, Vence hoje, Próximos 7 dias e Mais adiante, cada grupo com o total. As abas Em aberto, Pagas e Tudo, a pesquisa e a categoria filtram de verdade. O botão Pagar de cada conta já abre com "pago" marcado.',
       onde:'Contas a Pagar', perms:['contas'] },

@@ -1946,3 +1946,8 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 /* 04/12: busca do produto/insumo ao ligar o item da nota — o campo de texto em cima e a lista aberta embaixo. */
 .ncn-busca input[type=search]{margin-bottom:6px}
 .ncn-busca select[size]:not([size="0"]){height:auto;min-height:0;padding:4px}
+
+/* 04/12: fornecedor do "Compra sem nota" — pesquisa em cima da lista e "Cadastrar" quando o nome não existe */
+.csn-forn .ncn-busca{margin-bottom:6px}
+.csn-forn select[size]{height:auto}
+.csn-forn-novo{margin-top:6px;width:100%;justify-content:center}
