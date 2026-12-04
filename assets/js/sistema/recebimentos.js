@@ -166,7 +166,9 @@ function recebimentosFormHtml(){
   const maqs = (state.maquininhas||[]).filter(m=>m && m.ativa!==false);
   const terminais = f.terminal ? `<section class="rec-terminais" id="recTerminais" ${capsAtuais.includes('maquininha')?'':'hidden'}><h3 class="rec-sub">${h(f.terminal.rotulo)} de cada maquininha</h3>${maqs.length ? maqs.map(m=>{
       const t = k && E.terminais.find(x=>x.maquininha_id===m.id && x.conector_id===k.id);
-      return `<div class="field"><label for="recTerm-${h(m.id)}">${h(m.nome||m.id)}</label><input id="recTerm-${h(m.id)}" type="text" autocomplete="off" maxlength="80" data-rec-terminal="${h(m.id)}" value="${h(t?t.codigo:'')}" placeholder="Em branco: não integrada"></div>`;
+      // t-ctef-ativar: fornecedor que ativa por QR (ConnectTEF) ganha "Ativar pela maquininha" (já salvo, com Maquininha marcada).
+      const ativar = (f.terminal.ativarPorQr && k) ? `<button type="button" class="btn rec-ativar" onclick="recebimentosAtivar(${jsArg(m.id)})">Ativar pela maquininha</button>` : '';
+      return `<div class="field"><label for="recTerm-${h(m.id)}">${h(m.nome||m.id)}</label><div class="rec-term-linha"><input id="recTerm-${h(m.id)}" type="text" autocomplete="off" maxlength="80" data-rec-terminal="${h(m.id)}" value="${h(t?t.codigo:'')}" placeholder="Em branco: não integrada">${ativar}</div></div>`;
     }).join('') : '<p class="sub">Nenhuma maquininha cadastrada em Financeiro › Maquininhas.</p>'}</section>` : '';
   const amb = k ? k.ambiente : 'teste';
   const botoes = `<div class="rec-botoes"><button type="button" class="btn btn-primary hub-acao" id="recSalvar" onclick="recebimentosSalvar()">Salvar</button>${k?`<button type="button" class="btn hub-acao" id="recTestar" onclick="recebimentosTestar()">Testar conexão</button><button type="button" class="btn hub-acao" id="recPausar" onclick="recebimentosPausar()">${k.situacao==='pausado'?'Reativar':'Pausar'}</button>`:''}</div>`;
@@ -249,3 +251,48 @@ const recebimentosUso = singleFlight('recebimentos-uso', async function(uso, con
   await recebimentosCarregar(); recebimentosDesenhar();
   recebimentosMensagem('Uso atualizado.', true);
 });
+
+// t-ctef-ativar (03/12, pedido do dono): ativar a maquininha pelo QR Code. A função "cobranca" gera o QR na ConnectTEF;
+// na maquininha, o app Connect TEF ("Vincular PDV") lê o QR e a ConnectTEF manda o código dela à função, que liga a
+// maquininha cadastrada. Esta janela pergunta a cada 3 s até ativar, vencer ou fechar.
+let recAtivacaoTimer = null;
+function recAtivacaoParar(){ if(recAtivacaoTimer){ clearTimeout(recAtivacaoTimer); recAtivacaoTimer = null; } }
+const recebimentosAtivar = singleFlight('recebimentos-ativar', async function(maquininhaId){
+  if(!requirePerm('config-sistema')) return;
+  const k = recebimentosEstado.conectores.find(x=>x.id===recebimentosSecao); if(!k) return;
+  if(!(k.capacidades||[]).includes('maquininha')){ recebimentosMensagem('Marque Maquininha e salve antes de ativar.', false); return; }
+  const m = (state.maquininhas||[]).find(x=>x.id===maquininhaId);
+  recebimentosMensagem('Gerando o QR Code…', true);
+  const r = await recebimentosChamar({ acao:'ativar', conectorId:k.id, maquininhaId });
+  if(r.falha){ recebimentosMensagem(r.falha, false); return; }
+  recebimentosMensagem('', true);
+  recAtivacaoParar();
+  openModal('Ativar '+(m&&m.nome?m.nome:'maquininha'), `<div class="rec-ativacao">
+      <ol class="rec-ativacao-passos"><li>Na maquininha, abra o app <b>Connect TEF</b>.</li><li>Toque em <b>Vincular PDV</b>.</li><li>Aponte a câmera para este QR Code.</li></ol>
+      <div id="recAtivQr" class="rec-ativacao-qr" aria-label="QR Code de ativação"></div>
+      <p id="recAtivMsg" class="rec-msg is-ok" role="status">Aguardando a maquininha ler o QR Code…</p>
+      <div class="rec-botoes"><button type="button" class="btn hub-acao" onclick="recAtivacaoParar();closeModal()">Fechar</button></div>
+    </div>`);
+  const box = document.getElementById('recAtivQr');
+  if(box && window.QRCode) new QRCode(box, { text:r.qrCode, width:240, height:240, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+  else if(box) box.textContent = r.qrCode;
+  const fim = Date.parse(r.expiraEm) || (Date.now()+600000);
+  const perguntar = async ()=>{
+    recAtivacaoTimer = null;
+    const msg = document.getElementById('recAtivMsg'); if(!msg) return; // janela fechada
+    const s = await recebimentosChamar({ acao:'ativacao', referencia:r.referencia });
+    const msg2 = document.getElementById('recAtivMsg'); if(!msg2) return;
+    if(s.situacao==='ativada'){
+      msg2.textContent = 'Maquininha ativada. Código: '+s.codigo;
+      await recebimentosCarregar(); recebimentosDesenhar();
+      recebimentosMensagem('Maquininha ativada (código '+s.codigo+').', true); toast('Maquininha ativada.');
+      return;
+    }
+    if(s.situacao==='falhou'){ msg2.textContent = s.motivo || 'Não deu para ativar. Tente de novo.'; msg2.className = 'rec-msg is-erro'; return; }
+    if(s.situacao==='expirada' || Date.now() > fim){ msg2.textContent = 'O QR Code venceu. Feche e gere outro.'; msg2.className = 'rec-msg is-erro'; return; }
+    if(s.falha) msg2.textContent = 'Aguardando… (sem resposta do servidor, tentando de novo)';
+    recAtivacaoTimer = setTimeout(perguntar, 3000);
+  };
+  recAtivacaoTimer = setTimeout(perguntar, 3000);
+});
+

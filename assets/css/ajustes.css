@@ -1731,6 +1731,13 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .rec-page .rec-cap input{width:20px;height:20px}
 .rec-page .rec-terminais{display:grid;gap:10px}
 .rec-page .rec-terminais[hidden]{display:none}
+/* t-ctef-ativar (03/12): código da maquininha + "Ativar pela maquininha" na mesma linha; janela do QR */
+.rec-page .rec-term-linha{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.rec-page .rec-term-linha input{flex:1 1 180px;min-width:0}
+.rec-page .rec-ativar{min-height:var(--hit);white-space:nowrap}
+.rec-ativacao{display:grid;gap:12px;justify-items:center;text-align:center}
+.rec-ativacao-passos{margin:0;padding-left:20px;text-align:left;font-size:var(--fs-md);line-height:1.6}
+.rec-ativacao-qr{padding:12px;background:#fff;border:1px solid var(--c-border);border-radius:var(--r-md);min-height:264px;min-width:264px;display:grid;place-items:center}
 .rec-page .rec-sub{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--c-text)}
 .rec-page .rec-botoes{display:flex;flex-wrap:wrap;gap:10px}
 .rec-page .rec-botoes .hub-acao{flex:1 1 160px}

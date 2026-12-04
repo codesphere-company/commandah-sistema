@@ -11,7 +11,7 @@ export type Fornecedor = {
   nome: string;
   capacidades: Capacidade[];
   campos: Campo[];
-  terminal?: { rotulo: string };
+  terminal?: { rotulo: string; /** t-ctef-ativar: a tela mostra "Ativar pela maquininha" (QR) */ ativarPorQr?: boolean };
   /** t-ctef: fornecedor revendido pelo Commandah (chave única para todos). O documento e o código de cada maquininha
    *  não podem estar ligados a outro estabelecimento (senão um cobraria na maquininha do outro). */
   revenda?: { campoDocumento: string };
@@ -59,7 +59,7 @@ function connectTef(env: EnvCobranca): Fornecedor | null {
       { nome: "email", rotulo: "E-mail de contato", segredo: false, obrigatorio: false },
       { nome: "whatsapp", rotulo: "WhatsApp de contato", segredo: false, obrigatorio: false },
     ],
-    terminal: { rotulo: "Código da maquininha na ConnectTEF" },
+    terminal: { rotulo: "Código da maquininha na ConnectTEF", ativarPorQr: true }, // t-ctef-ativar: "Vincular PDV" na maquininha
     revenda: { campoDocumento: "documento" },
     fabrica(publicos, _segredos, ambiente) {
       return criarConnectTef({
