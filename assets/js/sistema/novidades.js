@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-tef-padrao', data:'04/12/2026', itens:[
+    { titulo:'TEF com menu ao lado, como as Configurações',
+      texto:'Apps › TEF agora tem um menu à esquerda: Maquininhas, Fornecedores, Qual atende cada uso, No caixa e Avisos. Em Maquininhas, cada maquininha aparece numa linha com a situação (Ativada ou Não ativada) e o botão "Ativar pela maquininha" na própria linha, além de Trocar e Desativar. O cadastro do fornecedor (ConnectTEF) não tem mais os códigos das maquininhas.',
+      onde:'Apps › TEF', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-04-tef-em-apps', data:'04/12/2026', itens:[
     { titulo:'Recebimentos agora ficam em Apps › TEF',
       texto:'A tela onde se cadastra a ConnectTEF, o Pix do banco e o link de cartão, e onde se ativa cada maquininha, saiu de Configurações e agora abre em Apps › TEF.',
