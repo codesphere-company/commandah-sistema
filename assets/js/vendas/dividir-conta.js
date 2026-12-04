@@ -82,7 +82,7 @@ const dcReceber = singleFlight('dcReceber', async function(){
   const saleId = s.id, qtd = { ...dividirConta.qtd }, amount = dcValor(s, qtd), method = document.getElementById('dcForma').value;
   if(!(amount>TOLERANCIA_CENTAVO)){ toast('Marque ao menos um produto.'); return; }
   let maq = null;
-  if(precisaMaquininha(method)){
+  { // 04/12: opcional para quem não está ligado
     const [id, n] = String(document.getElementById('dcMaq').value||'').split('|');
     maq = id ? retratoMaquininha(method, id, Number(n)||1) : null; // 04/12: opcional (sem escolher, taxa geral da forma)
   }

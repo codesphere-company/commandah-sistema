@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-fiado-maquininha-todos', data:'05/12/2026', itens:[
+    { titulo:'Fiado e venda vão para a maquininha também sem vínculo', texto:'No pagamento (inclusive a baixa do fiado pela cota), as maquininhas aparecem para todos. Quem está ligado a uma maquininha já a tem marcada; os demais tocam na maquininha para mandar o valor direto para ela, ou seguem sem escolher. Em Conta do Cliente, o sistema pergunta para qual maquininha mandar.', onde:'Pagamento e Conta do Cliente' },
+  ]},
   { id:'2026-12-05-pin-ao-publicar', data:'05/12/2026', itens:[
     { titulo:'Fiado pago direto na maquininha', texto:'No pagamento do fiado em cartão ou Pix, o valor vai direto para a maquininha ligada ao colaborador ou ao caixa. O pagamento só entra na conta do cliente depois de aprovado; bandeira e NSU ficam no extrato.', onde:'Financeiro › Conta do Cliente › Registrar pagamento' },
     { titulo:'Trocar a forma de pagamento errada', texto:'Em Recebimentos (Pedidos e Fiado), o administrador pode trocar a forma de um pedido ou de um pagamento de fiado lançado errado. Não troca o que foi pago na maquininha integrada, pagamento parcial nem pedido com nota fiscal autorizada.', onde:'Relatórios › Recebimentos (Pedidos e Fiado)', perms:['contas'] },
