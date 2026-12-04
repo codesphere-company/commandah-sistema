@@ -186,8 +186,8 @@ function openPaymentModal(mode, comandaId){
   // maquininha ativa para o tipo. Com uma só, já vem marcada. Não é lembrada de um pagamento para o outro.
   let maqEscolha = null; // { id, parcelas }
   function limparMaquininha(){
-    const lista = maquininhasDoMetodo(currentMethod().method);
-    maqEscolha = lista.length===1 ? { id:lista[0].id, parcelas:(opcoesDeParcelas(lista[0])[0])||1 } : null;
+    const padrao = maquininhaPadraoAqui(currentMethod().method); // 04/12: uma só ou a ligada a este caixa
+    maqEscolha = padrao ? { id:padrao.id, parcelas:(opcoesDeParcelas(padrao)[0])||1 } : null;
     renderMaquininhaBox();
   }
   function renderMaquininhaBox(){

@@ -110,6 +110,8 @@ function abrirEdicaoMaquininha(id){
     <div class="maq-parcelas-box" id="maqCampos_parcelado" ${parc?'':'hidden'}><p class="sub">Taxa do parcelado por número de parcelas (%). Em branco, a opção não aparece no caixa. Com juros para o cliente, a casa recebe como crédito à vista.</p>
       <div class="maq-parcelas">${MAQ_PARCELAS.map(n=>`<label class="maq-parcela" for="maqParc_${n}"><span>${n}x</span><input id="maqParc_${n}" inputmode="decimal" value="${n in taxas?h(String(taxas[n]).replace('.',',')):''}" placeholder="—"></label>`).join('')}</div></div>
     ${tef}
+    <div class="field maq-caixa"><label for="maqCaixa">Fica no caixa</label><select id="maqCaixa"><option value="">Nenhum (escolher na hora)</option>${(typeof listaDeCaixas==='function'?listaDeCaixas():[]).map(c=>`<option value="${h(c.id)}" ${m.caixaId===c.id?'selected':''}>${h(c.nome)}</option>`).join('')}</select>
+      <p class="sub">No computador desse caixa, esta maquininha já vem marcada no pagamento. Dá para trocar na hora.</p></div>
     <label class="maq-faz maq-ativa"><input type="checkbox" id="maqAtiva" ${m.ativa!==false?'checked':''}> Maquininha ativa (aparece no caixa)</label>
     ${usada?'<p class="sub">Já usada em vendas: desative em vez de apagar.</p>':''}
   </div>
@@ -147,6 +149,8 @@ function lerFormularioMaquininha(){
   const ativaChk = document.getElementById('maqAtiva');
   const item = { nome, cnpjCredenciadora: cnpjTxt || null };
   if(ativaChk) item.ativa = ativaChk.checked; // 04/12: "Maquininha ativa" na janela de editar
+  const caixaSel = document.getElementById('maqCaixa'); // 04/12 (pedido do dono): maquininha fixa no caixa
+  item.caixaId = caixaSel && caixaSel.value ? caixaSel.value : null;
   for(const b of MAQ_BLOCOS){
     if(!liga(b.chave)){ item[b.chave] = null; continue; }
     const taxaPct = lerTaxaDigitada(val('maqTaxa_'+b.chave));

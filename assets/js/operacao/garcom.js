@@ -393,9 +393,9 @@ function gcRenderCharge(){
 // t-maq (30/11): maquininha (e parcelas no crédito) escolhida no mesmo passo da forma. Com uma só, já vem marcada.
 // gcFlow.maquininhaId/parcelas valem só para a forma escolhida: trocar de forma limpa.
 function gcLimparMaquininha(){
-  const lista = gcFlow.payMethod ? maquininhasDoMetodo(gcFlow.payMethod) : [];
-  gcFlow.maquininhaId = lista.length===1 ? lista[0].id : null;
-  gcFlow.parcelas = lista.length===1 ? (opcoesDeParcelas(lista[0])[0]||1) : 1;
+  const padrao = gcFlow.payMethod ? maquininhaPadraoAqui(gcFlow.payMethod) : null; // 04/12: uma só ou a do caixa
+  gcFlow.maquininhaId = padrao ? padrao.id : null;
+  gcFlow.parcelas = padrao ? (opcoesDeParcelas(padrao)[0]||1) : 1;
 }
 function gcRenderMaqBox(){
   const box = document.getElementById('gcMaqBox'); if(!box) return;
