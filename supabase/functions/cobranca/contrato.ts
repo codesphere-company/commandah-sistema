@@ -10,8 +10,14 @@ export type Autorizacao = {
   // t-ctef (03/12): forma escolhida na maquininha e os dados que o estorno da TEF house exige de volta, exatamente como vieram.
   forma?: string; dados_finalizacao?: string; tipo_pagamento?: string; data_transacao?: string; hora_transacao?: string;
 };
+export type FormaMaquininha = "debito" | "credito" | "pix" | "voucher";
+export type Parcelamento = "estabelecimento" | "administradora";
+export const FORMAS_MAQUININHA: FormaMaquininha[] = ["debito", "credito", "pix", "voucher"];
+export const PARCELAMENTOS: Parcelamento[] = ["estabelecimento", "administradora"];
 export type PedidoCobranca = {
   chave: string; valorCentavos: number; capacidade: Capacidade; terminal?: string; expiraEm?: string; descricao: string;
+  /** t-rec3 (03/12): o sistema decide a forma e as parcelas (decisão do dono); fornecedor que não aceita ignora. */
+  forma?: FormaMaquininha; parcelas?: number; parcelamento?: Parcelamento;
   /** t-ctef: referência já gravada no banco ANTES do envio (fornecedor semConsulta): o aviso pode chegar antes da resposta. */
   referencia?: string;
 };

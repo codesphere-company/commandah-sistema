@@ -60,6 +60,7 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
     const t = `ConnectTEF ${status}${cod ? " " + cod : ""}${msg ? ": " + msg : ""}`;
     if (status === 401 || status === 403) return new ErroFornecedor("credencial", t);
     if (status >= 500 || status === 0) return new ErroFornecedor("fora_do_ar", t);
+    if (cod === "FORMA_PAGAMENTO_INVALIDA") return new ErroFornecedor("recusado", `A maquininha não aceita esta forma ou estas parcelas (${t}).`);
     return new ErroFornecedor("recusado", t);
   }
 
@@ -76,6 +77,10 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
         referencia, documentoCliente: documento, smartposId, valorCentavos: p.valorCentavos,
         modoExecucao: "imediato", opcoes: { permitirMultiplasFormasPagamento: false },
         comprovante: { imprimir: { cliente: true, loja: false } },
+        // t-rec3 (03/12): o sistema decide forma e parcelas; parcelamento só no crédito com mais de 1 parcela (regra da API).
+        ...(p.forma ? { formaPagamento: p.forma } : {}),
+        ...(p.parcelas ? { parcelas: p.parcelas } : {}),
+        ...(p.forma === "credito" && (p.parcelas || 1) > 1 && p.parcelamento ? { parcelamento: p.parcelamento } : {}),
       });
       if (r.status < 200 || r.status >= 300) throw erroDe(r.status, r.json);
       return { referencia, exibir: { tipo: "terminal" as const } };

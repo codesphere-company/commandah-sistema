@@ -38,7 +38,8 @@ async function recebimentosChamar(body){
     const r = await supabaseClient.functions.invoke('cobranca', { body });
     if(r.error){
       let corpo = null; try{ corpo = await r.error.context.json(); }catch(e){ /* sem corpo */ }
-      return { falha:(corpo && corpo.error) || REC_FORA_DO_AR };
+      // t-rec3 (revisão final I1): naoEnviada = o servidor garante que nada foi ao fornecedor.
+      return { falha:(corpo && corpo.error) || REC_FORA_DO_AR, naoEnviada:!!(corpo && corpo.naoEnviada===true) };
     }
     return r.data || { falha:REC_FORA_DO_AR };
   }catch(e){ return { falha:REC_FORA_DO_AR }; }
@@ -133,6 +134,7 @@ function recebimentosListaHtml(){
     ${vazio}
     <div class="cc-lista">${itens}<button type="button" class="cc-item" onclick="recebimentosAbrir('novo')"><span class="ic">${ICN.plus}</span><span class="tx"><span class="t">Adicionar recebimento</span><span class="d">Escolher o fornecedor e informar os dados da conta.</span></span><span class="go">${ICN.chevRight}</span></button></div>
     ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Qual atende cada uso</h2><div class="hub-form">${usos}</div></section>`:''}
+    <section class="cc-grupo rec-usos" id="recCaixaBloco"><h2>No caixa</h2><div class="hub-form"><label class="kh-ligar"><input type="checkbox" id="recMaqCaixa" ${maquininhaNoCaixa()?'checked':''} onchange="recebimentosMaqCaixa(this.checked)"> <span><b>Cobrar na maquininha pelo caixa</b><small class="sub">Ligado: no pagamento do caixa, a forma de maquininha com código ativado manda o valor, a forma e as parcelas para a maquininha, e a parte só entra quando ela aprovar. Desligado: o caixa digita na maquininha como antes.</small></span></label></div></section>
     ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Avisos</h2><div class="hub-form"><div class="field"><label for="recAvisoFone">WhatsApp do administrador para avisos</label><input id="recAvisoFone" type="tel" inputmode="tel" maxlength="20" placeholder="(44) 99999-0000" value="${h(E.avisoFone)}"><p class="sub">Recebe só o que precisa de conferência (valor diferente, pago depois de encerrar) e as devoluções. Vazio desliga. Sai pelo WhatsApp do Commandah.</p></div><button type="button" class="btn btn-primary hub-acao" id="recAvisoSalvar" onclick="recebimentosAvisoSalvar()">Salvar aviso</button></div></section>`:''}
     <p id="recMsg" class="rec-msg ${E.msgOk?'is-ok':'is-erro'}" role="status">${h(E.msg)}</p>`;
 }
@@ -251,6 +253,14 @@ const recebimentosUso = singleFlight('recebimentos-uso', async function(uso, con
   await recebimentosCarregar(); recebimentosDesenhar();
   recebimentosMensagem('Uso atualizado.', true);
 });
+
+// t-rec3 (03/12): liga/desliga o envio do valor para a maquininha pelo caixa (state.settings, entra desligado).
+function recebimentosMaqCaixa(ligado){
+  if(!isAdminUser()) return;
+  state.settings.maquininhaNoCaixa = !!ligado; save('settings');
+  logAction(ligado ? 'Cobrar na maquininha pelo caixa: ligado' : 'Cobrar na maquininha pelo caixa: desligado');
+  recebimentosMensagem(ligado ? 'O caixa passa a mandar o valor para a maquininha.' : 'O caixa volta a digitar na maquininha.', true);
+}
 
 // t-ctef-ativar (03/12, pedido do dono): ativar a maquininha pelo QR Code. A função "cobranca" gera o QR na ConnectTEF;
 // na maquininha, o app Connect TEF ("Vincular PDV") lê o QR e a ConnectTEF manda o código dela à função, que liga a

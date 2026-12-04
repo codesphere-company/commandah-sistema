@@ -37,7 +37,13 @@ function conferenciaTaxaDaLinha(at, valor, taxaPct, prazoDias){
 // Recebimento de fiado ainda não guarda a maquininha (etapa 2): entra como "sem maquininha".
 function conferenciaMaqDaLinha(p){
   const nome = p && p.maquininhaNome ? String(p.maquininhaNome) : '';
-  return { maquininhaId: nome && p.maquininhaId ? String(p.maquininhaId) : '', maquininhaNome: nome, maquininha: rotuloMaquininha(p), parcelas: nome ? (Math.floor(Number(p.parcelas))||1) : '' };
+  return { maquininhaId: nome && p.maquininhaId ? String(p.maquininhaId) : '', maquininhaNome: nome, maquininha: rotuloMaquininha(p), parcelas: nome ? (Math.floor(Number(p.parcelas))||1) : '',
+    bandeira: p && p.bandeira ? String(p.bandeira) : '', nsu: p && p.nsu ? String(p.nsu) : '' }; // t-rec3: vindos da maquininha integrada
+}
+// t-rec3: célula da maquininha; com a maquininha integrada, bandeira e NSU para bater com o extrato.
+function conferenciaCelulaMaq(l){
+  const extra = [l.bandeira, l.nsu ? 'NSU '+l.nsu : ''].filter(Boolean).join(' · ');
+  return h(l.maquininha||'')+(extra ? ` <small class="sub">${h(extra)}</small>` : '');
 }
 // Todos os pagamentos do período (sem filtro de forma e situação).
 function conferenciaLinhasDoPeriodo(){
@@ -141,7 +147,7 @@ function conferenciaDesenhar(el, nuvem){
   const linhasHtml = linhas.map(l=>{
     const d = new Date(l.at), sit = conferenciaSituacao(l.chave), mk = confEstado.marcas[l.chave];
     const nota = mk && mk.note ? `<span class="conf-nota" title="${h(mk.note)}">${h(mk.note)}</span>` : '';
-    return `<tr data-chave="${h(l.chave)}" data-valor="${l.valor}" data-forma="${h(l.forma)}"><td><input type="checkbox" class="conf-sel" aria-label="Selecionar" ${confEstado.selecao.has(l.chave)?'checked':''} onchange="conferenciaSelecionar(this)"></td><td>${h(localDay(l.at).split('-').reverse().join('/'))}</td><td>${h(d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</td><td>${fmt(l.valor)}</td><td>${fmt(l.taxa)}</td><td>${fmt(l.liquido)}</td><td>${h(conferenciaDataBR(l.previsto))}</td><td>${h(l.forma)}</td>${comMaq?`<td>${h(l.maquininha)}</td>`:''}<td>${h(l.origem)}</td><td>${h(l.quem)}</td><td><span class="conf-situacao conf-s-${sit}">${h(CONF_SITUACOES[sit])}</span>${nota}</td></tr>`;
+    return `<tr data-chave="${h(l.chave)}" data-valor="${l.valor}" data-forma="${h(l.forma)}"><td><input type="checkbox" class="conf-sel" aria-label="Selecionar" ${confEstado.selecao.has(l.chave)?'checked':''} onchange="conferenciaSelecionar(this)"></td><td>${h(localDay(l.at).split('-').reverse().join('/'))}</td><td>${h(d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</td><td>${fmt(l.valor)}</td><td>${fmt(l.taxa)}</td><td>${fmt(l.liquido)}</td><td>${h(conferenciaDataBR(l.previsto))}</td><td>${h(l.forma)}</td>${comMaq?`<td>${conferenciaCelulaMaq(l)}</td>`:''}<td>${h(l.origem)}</td><td>${h(l.quem)}</td><td><span class="conf-situacao conf-s-${sit}">${h(CONF_SITUACOES[sit])}</span>${nota}</td></tr>`;
   }).join('');
   const totaisHtml = Object.keys(totais).map(f=>`<div class="conf-total"><span>${h(f)}</span><b>${fmt(totais[f].valor)}</b><small>${totais[f].n} pagamento${totais[f].n===1?'':'s'}</small></div>`).join('');
   const opcoesForma = `<option value="">Todas</option>`+formas.map(f=>`<option value="${h(f.method)}" ${confEstado.forma===f.method?'selected':''}>${h(f.forma)}</option>`).join('');

@@ -56,6 +56,8 @@ function confirmarAcao(texto, opcoes){
 function closeModal(){
   const root=document.getElementById('modalRoot');
   if(root.dataset.locked==='true') return;
+  // t-rec3: pagamento aprovado na maquininha sem a venda confirmada: não fecha (o dinheiro já saiu do cartão).
+  if(root.dataset.maqPaga==='true' && document.getElementById('confirmPayBtn')){ toast('Há pagamento aprovado na maquininha: confirme a venda ou remova a parte.'); return; }
   // Cliente avulso no clube (15/11): fechar o Novo pedido ou o Pagamento sem pagar cancela o pedido.
   // Com o pagamento em andamento, ou com a ficha já na cozinha e a venda não registrada, não fecha.
   if(root.dataset.avulsoPendente==='true'){
