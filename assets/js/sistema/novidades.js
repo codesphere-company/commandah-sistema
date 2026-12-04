@@ -14,6 +14,10 @@ const NOVIDADES = [
     { titulo:'Recebimentos agora ficam em Apps › TEF',
       texto:'A tela onde se cadastra a ConnectTEF, o Pix do banco e o link de cartão, e onde se ativa cada maquininha, saiu de Configurações e agora abre em Apps › TEF.',
       onde:'Apps › TEF', perms:['config-sistema'] },
+  { id:'2026-12-04-maquininhas-grade', data:'04/12/2026', itens:[
+    { titulo:'Maquininhas em grade, como os outros cadastros',
+      texto:'Financeiro › Maquininhas virou uma grade com pesquisa, Editar, Desativar e Nova maquininha, uma coluna por forma (taxa e dias) e a coluna TEF, que mostra se a maquininha está ativada. Na janela de editar, cada forma é uma linha (faz, taxa e dias), as taxas do parcelado ficam embaixo e tudo cabe numa tela, com "Maquininha ativa" no fim.',
+      onde:'Financeiro › Maquininhas', perms:['pagamentos'] },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
