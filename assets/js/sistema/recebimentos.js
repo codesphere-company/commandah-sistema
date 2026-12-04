@@ -38,7 +38,8 @@ async function recebimentosChamar(body){
     const r = await supabaseClient.functions.invoke('cobranca', { body });
     if(r.error){
       let corpo = null; try{ corpo = await r.error.context.json(); }catch(e){ /* sem corpo */ }
-      return { falha:(corpo && corpo.error) || REC_FORA_DO_AR };
+      // t-rec3 (revisão final I1): naoEnviada = o servidor garante que nada foi ao fornecedor.
+      return { falha:(corpo && corpo.error) || REC_FORA_DO_AR, naoEnviada:!!(corpo && corpo.naoEnviada===true) };
     }
     return r.data || { falha:REC_FORA_DO_AR };
   }catch(e){ return { falha:REC_FORA_DO_AR }; }

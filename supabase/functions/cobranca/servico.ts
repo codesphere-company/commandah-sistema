@@ -50,11 +50,16 @@ type Deps = {
 
 export class ErroPublico extends Error {
   status: number;
-  constructor(status: number, msg: string) {
+  // t-rec3 (revisão final I1): true = garantido que nada foi criado nem enviado ao fornecedor. Só então a tela
+  // oferece "Lançar sem integração"; sem a marca pode haver cobrança viva na maquininha (risco de cobrar duas vezes).
+  naoEnviada?: boolean;
+  constructor(status: number, msg: string, naoEnviada = false) {
     super(msg);
     this.status = status;
+    if (naoEnviada) this.naoEnviada = true;
   }
 }
+const naoFoi = (status: number, msg: string) => new ErroPublico(status, msg, true);
 
 const ORIGENS = ["fiado", "venda", "cardapio"];
 // t-ctef: fornecedor sem consulta e sem aviso por este tempo (ou passado o expira_em) expira; pago depois vai para Conferir.
@@ -158,9 +163,10 @@ export function servico(deps: Deps) {
     const k = await banco.conector(c.conector_id);
     if (!c.referencia || !k) return await situacao(c.id, { situacao: "cancelada" }, "cancelar");
     const { con, segredos } = await montar(k);
-    // t-ctef (revisão I2): sem rota de cancelar no fornecedor, encerra só aqui (o caixa cancela na maquininha).
-    // Se o cliente pagou mesmo assim, o aviso de pago vira Conferir (pago_apos_encerrar): nunca some.
-    if (con.semConsulta) return await situacao(c.id, { situacao: "cancelada", motivo: "Cancelada no Commandah" }, "cancelar");
+    // t-rec3 (revisão final C1): sem rota de cancelar no fornecedor, NÃO encerra aqui. A operação segue na tela da
+    // maquininha; encerrar liberaria cobrar de novo e o cliente pagaria duas vezes. Fica aberta até o aviso (paga ou
+    // recusada, quando o caixa cancela na maquininha) ou até vencer em 15 min (verificar). Substitui a revisão I2 do #488.
+    if (con.semConsulta) return c;
     let r: { cancelado: boolean };
     try { r = await con.cancelar(c.referencia); }
     catch (e) {
@@ -308,41 +314,41 @@ export function servico(deps: Deps) {
       Promise<{ cobranca: Linha; exibir?: Exibir }> {
       podeReceber(q);
       const valor = b.valorCentavos;
-      if (!Number.isInteger(valor) || valor <= 0 || valor > 100_000_000) throw new ErroPublico(400, "Valor inválido.");
-      if (!ORIGENS.includes(b.origem)) throw new ErroPublico(400, "Origem inválida.");
+      if (!Number.isInteger(valor) || valor <= 0 || valor > 100_000_000) throw naoFoi(400, "Valor inválido.");
+      if (!ORIGENS.includes(b.origem)) throw naoFoi(400, "Origem inválida.");
       // Revisão final I4: a de fiado vira pagamento no fiado quando paga; só o cobrarFiado cria (valor = saldo do servidor).
-      if (b.origem === "fiado" && !interno) throw new ErroPublico(400, "Pedido inválido.");
-      if (!CAPACIDADES.includes(b.capacidade as Capacidade)) throw new ErroPublico(400, "Forma inválida.");
+      if (b.origem === "fiado" && !interno) throw naoFoi(400, "Pedido inválido.");
+      if (!CAPACIDADES.includes(b.capacidade as Capacidade)) throw naoFoi(400, "Forma inválida.");
       const origemId = String(b.origemId || "").slice(0, 120), chave = String(b.chave || "").slice(0, 120);
-      if (!origemId || !chave) throw new ErroPublico(400, "Pedido inválido.");
+      if (!origemId || !chave) throw naoFoi(400, "Pedido inválido.");
       // t-rec3 (03/12, decisão do dono): o sistema decide forma e parcelas; a maquininha recebe pronto.
       let forma: FormaMaquininha | undefined, parcelas: number | undefined, parcelamento: Parcelamento | undefined;
       if (b.forma !== undefined && b.forma !== null && b.forma !== "") {
-        if (b.capacidade !== "maquininha" || !FORMAS_MAQUININHA.includes(b.forma as FormaMaquininha)) throw new ErroPublico(400, "Forma de pagamento inválida.");
+        if (b.capacidade !== "maquininha" || !FORMAS_MAQUININHA.includes(b.forma as FormaMaquininha)) throw naoFoi(400, "Forma de pagamento inválida.");
         forma = b.forma as FormaMaquininha;
       }
       if (b.parcelas !== undefined && b.parcelas !== null) {
         const n = Number(b.parcelas);
-        if (!Number.isInteger(n) || n < 1 || n > 12) throw new ErroPublico(400, "Número de parcelas inválido.");
-        if (n > 1 && forma !== "credito") throw new ErroPublico(400, "Só o crédito tem parcelas.");
+        if (!Number.isInteger(n) || n < 1 || n > 12) throw naoFoi(400, "Número de parcelas inválido.");
+        if (n > 1 && forma !== "credito") throw naoFoi(400, "Só o crédito tem parcelas.");
         parcelas = n;
       }
       if (parcelas && parcelas > 1) {
-        if (!PARCELAMENTOS.includes(b.parcelamento as Parcelamento)) throw new ErroPublico(400, "Informe quem paga os juros do parcelamento.");
-        if (!(await banco.permiteParcelar(q.tenantId))) throw new ErroPublico(400, "Este estabelecimento não parcela: crédito só à vista.");
+        if (!PARCELAMENTOS.includes(b.parcelamento as Parcelamento)) throw naoFoi(400, "Informe quem paga os juros do parcelamento.");
+        if (!(await banco.permiteParcelar(q.tenantId))) throw naoFoi(400, "Este estabelecimento não parcela: crédito só à vista.");
         parcelamento = b.parcelamento as Parcelamento;
       }
 
       let conectorId: string | null = null, terminal: Linha | null = null;
       if (b.capacidade === "maquininha") {
         terminal = b.terminalId ? await banco.terminal(b.terminalId) : null;
-        if (!terminal || terminal.tenant_id !== q.tenantId) throw new ErroPublico(404, "Maquininha não encontrada.");
+        if (!terminal || terminal.tenant_id !== q.tenantId) throw naoFoi(404, "Maquininha não encontrada.");
         conectorId = terminal.conector_id;
       } else {
         conectorId = await banco.uso(q.tenantId, b.capacidade);
       }
-      if (!conectorId) throw new ErroPublico(409, "Nenhum recebimento configurado para isto.");
-      const k = await conectorDo(q, conectorId);
+      if (!conectorId) throw naoFoi(409, "Nenhum recebimento configurado para isto.");
+      const k = await conectorDo(q, conectorId).catch((e) => { if (e instanceof ErroPublico) e.naoEnviada = true; throw e; });
 
       let c: Linha;
       try {
@@ -356,6 +362,11 @@ export function servico(deps: Deps) {
         if (terminal && String((e as Error)?.message || "").includes("TERMINAL_OCUPADO")) {
           const aberta = await Promise.resolve().then(() => banco.terminalAberta(terminal.id)).catch(() => null); // sem o detalhe, vale a mensagem de sempre
           if (aberta) throw new ErroPublico(409, `A maquininha está ocupada: cobrança de ${reais(Number(aberta.valor_centavos))} em aberto. Espere terminar ou cancele na maquininha.`);
+        }
+        // Recebimento pausado ou chave inválida: o banco recusou antes de criar; nada foi à maquininha.
+        const m = String((e as Error)?.message || "");
+        if (m.includes("CONECTOR_INDISPONIVEL") || m.includes("CHAVE_INVALIDA")) {
+          try { traduzir(e); } catch (t) { if (t instanceof ErroPublico) t.naoEnviada = true; throw t; }
         }
         return traduzir(e);
       }

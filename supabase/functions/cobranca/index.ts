@@ -218,7 +218,7 @@ Deno.serve(comCors(async (req) => {
       default: return json({ error: "Ação desconhecida" }, 400);
     }
   } catch (e) {
-    if (e instanceof ErroPublico) return json({ error: e.message }, e.status);
+    if (e instanceof ErroPublico) return json(e.naoEnviada ? { error: e.message, naoEnviada: true } : { error: e.message }, e.status);
     console.error("[cobranca] inesperado:", (e as Error)?.message);
     return json({ error: "Erro inesperado. Tente de novo." }, 500);
   }

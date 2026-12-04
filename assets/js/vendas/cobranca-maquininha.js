@@ -46,8 +46,11 @@ function cobrarNaMaquininha(o){
     const r = await recebimentosChamar({ acao:'cobrar', origem:'venda', origemId:o.origemId, valorCentavos:o.valorCentavos,
       capacidade:'maquininha', terminalId:o.terminalId, chave:o.chave, forma:o.forma||undefined, parcelas:o.parcelas||1,
       ...(o.parcelamento ? { parcelamento:o.parcelamento } : {}) });
-    if(!r || r.falha || !r.cobranca) return { situacao:'falha', motivo:(r && r.falha) || 'Não deu para falar com a maquininha.' };
+    // naoEnviada: só quando o servidor garante que nada foi à maquininha (rede caída, queda no criar ou maquininha
+    // ocupada NÃO garantem: pode haver cobrança viva nela).
+    if(!r || r.falha || !r.cobranca) return { situacao:'falha', naoEnviada:!!(r && r.naoEnviada), motivo:(r && r.falha) || 'Não deu para falar com a maquininha.' };
     let c = r.cobranca; id = c.id;
+    cobMaqPendenteAdd(id, o.origemId); // revisão final I2: achar de novo se a página recarregar
     if(o.aoMudar) o.aoMudar(c);
     const ate = Date.now()+COB_MAQ_LIMITE;
     while(!COB_MAQ_FINAIS.includes(c.situacao) && Date.now()<ate){
@@ -55,7 +58,8 @@ function cobrarNaMaquininha(o){
       const q = await recebimentosChamar({ acao:'consultar', id });
       if(q && q.cobranca){ c = q.cobranca; if(o.aoMudar) o.aoMudar(c); }
       if(parar && !COB_MAQ_FINAIS.includes(c.situacao)){
-        // Cancelar pedido: a função tenta tirar da fila; a ConnectTEF não deixa, então segue esperando a maquininha.
+        // Cancelar pedido: a função tenta tirar da fila; a ConnectTEF não deixa (a cobrança segue aberta, revisão
+        // final C1), então segue esperando a maquininha até ela responder ou vencer.
         const k = await recebimentosChamar({ acao:'cancelar', id });
         if(k && k.cobranca) c = k.cobranca;
         parar = false;
@@ -63,8 +67,42 @@ function cobrarNaMaquininha(o){
       }
     }
     if(!COB_MAQ_FINAIS.includes(c.situacao)) return { situacao:'sem_resposta', cobranca:c, motivo:'A maquininha não respondeu.' };
+    if(c.situacao!=='paga') cobMaqPendenteTirar(id);
     const d = c.dados_autorizacao || {};
     return { situacao:c.situacao, cobranca:c, motivo:d.mensagem || '' };
   })();
   return { promessa, cancelar(){ parar = true; } };
+}
+
+// ---- Revisão final I2: página recarregada ou fechada no meio ----
+// O navegador pergunta antes de sair enquanto a maquininha espera ou há parte já paga na tela.
+window.addEventListener('beforeunload', e=>{
+  const root = document.getElementById('modalRoot'), esp = document.getElementById('payMaqEspera');
+  if(root && (root.dataset.maqPaga==='true' || (root.dataset.locked==='true' && esp && !esp.hidden))){ e.preventDefault(); e.returnValue = ''; }
+});
+// Este aparelho guarda os ids das cobranças que mandou até a venda ligar ou a parte sair; depois de recarregar,
+// as que ficaram pagas e sem venda são oferecidas de novo.
+const COB_MAQ_PENDENTES = 'commandah:cobMaqPendentes';
+function cobMaqPendentes(){ try{ const v = JSON.parse(localStorage.getItem(COB_MAQ_PENDENTES)||'[]'); return Array.isArray(v) ? v.filter(x=>x && x.id) : []; }catch(e){ return []; } }
+function cobMaqGuardar(lista){ try{ localStorage.setItem(COB_MAQ_PENDENTES, JSON.stringify(lista.slice(-20))); }catch(e){} }
+function cobMaqPendenteAdd(id, origemId){ if(!id) return; const l = cobMaqPendentes().filter(x=>x.id!==id); l.push({ id, origemId:String(origemId||'') }); cobMaqGuardar(l); }
+function cobMaqPendenteTirar(ids){ const s = new Set([].concat(ids||[])); cobMaqGuardar(cobMaqPendentes().filter(x=>!s.has(x.id))); }
+// Cobranças desta conta já pagas na maquininha e ainda sem venda (antes de irem para Conferir).
+// Comanda: só as desta comanda. Balcão (origem nova a cada abertura): as de qualquer balcão deste aparelho.
+async function cobrancasAprovadasSemVenda(origemId){
+  const pend = cobMaqPendentes().filter(x=>x.origemId===origemId || (/^balcao-/.test(origemId||'') && /^balcao-/.test(x.origemId)));
+  if(!pend.length || !maquininhaNoCaixa()) return [];
+  if(!(typeof isCloudMode==='function' && isCloudMode() && typeof supabaseClient!=='undefined' && supabaseClient)) return [];
+  try{
+    const { data, error } = await supabaseClient.from('cobrancas').select('id,situacao,vinculo,conferir,terminal_id,valor_centavos,valor_pago_centavos,dados_autorizacao,pago_em')
+      .in('id', pend.map(x=>x.id));
+    if(error) return [];
+    const boas = (data||[]).filter(c=>c.situacao==='paga' && !c.vinculo && !c.conferir);
+    // Limpa o que já se resolveu (ligada, em Conferir, recusada...). Aberta ainda fica guardada.
+    const abertas = new Set((data||[]).filter(c=>['criada','aguardando','desconhecida'].includes(c.situacao)).map(c=>c.id));
+    cobMaqPendenteTirar(pend.filter(x=>!abertas.has(x.id) && !boas.some(c=>c.id===x.id)).map(x=>x.id));
+    await terminalDaMaquininha('__carregar'); // enche o cache dos terminais
+    boas.sort((a,b)=>String(b.pago_em||'').localeCompare(String(a.pago_em||'')));
+    return boas.map(c=>({ ...c, maquininhaId:((_cobMaqTerminais||[]).find(t=>t.id===c.terminal_id)||{}).maquininha_id||'' }));
+  }catch(e){ return []; }
 }

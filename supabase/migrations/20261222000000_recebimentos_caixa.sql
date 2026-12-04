@@ -60,14 +60,32 @@ as $$
    limit greatest(1, least(coalesce(p_limite, 50), 200));
 $$;
 
+-- Revisão final I3: se o "vincular" do navegador se perdeu (rede caiu logo depois de gravar a venda), a cobrança
+-- já está num pagamento de venda (payments[].cobrancaId). Achou: liga a essa venda em vez de marcar (sem alarme falso).
 create or replace function public.cobranca_marcar_sem_venda(p_id uuid)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  update public.cobrancas set conferir = 'paga_sem_venda', conferido_em = null, conferido_por = null, atualizada_em = now()
+declare
+  v_tenant text;
+  v_venda text;
+begin
+  select tenant_id into v_tenant from public.cobrancas
    where id = p_id and origem = 'venda' and situacao = 'paga' and vinculo is null and conferir is null;
+  if v_tenant is null then return; end if;
+  select s.id into v_venda from public.sales s
+   where s.tenant_id = v_tenant and s.deleted_at is null and s.updated_at > now() - interval '3 days'
+     and s.data->'payments' @> jsonb_build_array(jsonb_build_object('cobrancaId', p_id::text))
+   limit 1;
+  if v_venda is not null then
+    perform public.cobranca_vincular(v_tenant, array[p_id], v_venda, 'conferencia');
+    return;
+  end if;
+  update public.cobrancas set conferir = 'paga_sem_venda', conferido_em = null, conferido_por = null, atualizada_em = now()
+   where id = p_id and vinculo is null and conferir is null;
+end;
 $$;
 
 create or replace function public.cobrancas_aviso_admin()

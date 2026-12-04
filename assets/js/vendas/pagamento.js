@@ -269,6 +269,7 @@ function openPaymentModal(mode, comandaId){
       if(!ok) return;
       const r = await recebimentosChamar({ acao:'tirar_da_venda', id:p.cobrancaId });
       if(r && r.falha){ toast(r.falha); return; }
+      cobMaqPendenteTirar(p.cobrancaId);
       logAction('Pagamento da maquininha tirado da venda ('+fmt(p.amount)+', '+methodLabel(p.method)+'): foi para Conferir');
     }
     const i = tempPayments.indexOf(p); if(i>=0) tempPayments.splice(i,1);
@@ -288,6 +289,7 @@ function openPaymentModal(mode, comandaId){
   function painelMaq(html){ const e = document.getElementById('payMaqEspera'); if(!e) return; e.innerHTML = html; e.hidden = !html; }
   function textoForma(method, parcelas){ return methodLabel(method)+(parcelas>1?' '+parcelas+'x':''); }
   function adicionarParte(o){ tempPayments.push({ method:o.method, amount:o.amount, maquininhaId:o.r.maquininhaId, maquininhaNome:o.r.maquininhaNome, parcelas:o.r.parcelas }); desmarcarForma(); renderPaymentParts(); }
+  let chaveMaq = null; // t-rec3 revisão final I1: chave da parte em cobrança até a maquininha responder
   async function cobrarParteNaMaquininha(o){
     if(cobMaqAtiva) return; // toque duplo
     cobMaqAtiva = true;
@@ -300,35 +302,58 @@ function openPaymentModal(mode, comandaId){
       const nome = h(o.r.maquininhaNome||'maquininha');
       travarParaMaquininha(true);
       painelMaq(`<p class="pay-maq-espera-t"><b>Aguardando na ${nome}</b> — <span class="mono">${fmt(o.amount)}</span> ${h(textoForma(o.method, o.r.parcelas))}</p><p class="sub" id="payMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="btn btn-sm" id="payMaqCancelar">Cancelar</button>`);
-      const uuid = (crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2));
+      // Revisão final I1: a mesma parte (forma, valor, maquininha, parcelas) repete a chave até uma resposta da
+      // maquininha; o servidor devolve a mesma cobrança em vez de criar outra (rede lenta, "Tentar de novo").
+      const assinatura = [o.method, o.amount, o.r.maquininhaId, o.r.parcelas].join('|');
+      if(!chaveMaq || chaveMaq.assinatura!==assinatura){
+        const uuid = (crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2));
+        chaveMaq = { assinatura, chave:'venda:'+origemCob+':'+uuid };
+      }
       const cob = cobrarNaMaquininha({ terminalId:term.id, origemId:origemCob, valorCentavos:Math.round(o.amount*100), forma, parcelas:o.r.parcelas, parcelamento,
-        chave:'venda:'+origemCob+':'+uuid,
+        chave:chaveMaq.chave,
         aoNaoCancelou:()=>{ const m = document.getElementById('payMaqMsg'); if(m) m.textContent = 'A maquininha não deixa cancelar daqui. Cancele na maquininha; esta tela segue quando ela responder.'; } });
       const bc = document.getElementById('payMaqCancelar');
       if(bc) bc.onclick = ()=>{ bc.disabled = true; const m = document.getElementById('payMaqMsg'); if(m) m.textContent = 'Pedindo para cancelar…'; cob.cancelar(); };
       const res = await cob.promessa;
+      if(!(res.situacao==='falha' && !res.naoEnviada)) chaveMaq = null; // resposta da maquininha (ou nada enviado): próxima tentativa é nova
       travarParaMaquininha(false);
       if(!document.getElementById('confirmPayBtn')) return; // a janela foi trocada no meio
       if(res.situacao==='paga'){
         const c = res.cobranca, d = c.dados_autorizacao || {};
-        let method = o.method, parcelas = o.r.parcelas;
-        if(d.forma && d.forma!==forma){ const m2 = metodoDaFormaConnect(d.forma, methods); if(m2) method = m2; }
+        // Revisão final I4: grava sempre a forma e as parcelas que a maquininha devolveu; compara com o que voltou.
+        let method = o.method, parcelas = o.r.parcelas, semForma = false;
+        if(d.forma && d.forma!==forma){ const m2 = metodoDaFormaConnect(d.forma, methods); if(m2) method = m2; else semForma = true; }
         if(Number.isInteger(d.parcelas) && d.parcelas>=1) parcelas = d.parcelas;
-        const r2 = retratoMaquininha(method, o.r.maquininhaId, parcelas) || o.r;
+        const semTaxa = !semForma && (method!==o.method || parcelas!==o.r.parcelas) && !retratoMaquininha(method, o.r.maquininhaId, parcelas);
         const pago = Number.isInteger(c.valor_pago_centavos) ? arredondaCentavos(c.valor_pago_centavos/100) : o.amount;
-        tempPayments.push({ method, amount:pago, maquininhaId:o.r.maquininhaId, maquininhaNome:o.r.maquininhaNome, parcelas:r2.parcelas||parcelas,
+        tempPayments.push({ method, amount:pago, maquininhaId:o.r.maquininhaId, maquininhaNome:o.r.maquininhaNome, parcelas,
           cobrancaId:c.id, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), autorizacao:String(d.autorizacao||'') });
         document.getElementById('modalRoot').dataset.maqPaga = 'true';
         painelMaq(''); desmarcarForma(); renderPaymentParts();
-        if(method!==o.method || (r2.parcelas||parcelas)!==o.r.parcelas) toast('A maquininha passou '+textoForma(method, r2.parcelas||parcelas)+' (o caixa tinha escolhido '+textoForma(o.method, o.r.parcelas)+').');
+        if(semForma) toast('A maquininha passou '+String(d.forma)+', que não está ligada nas formas de pagamento: a parte ficou como '+textoForma(o.method, parcelas)+'. Confira em Financeiro.');
+        else if(method!==o.method || parcelas!==o.r.parcelas) toast('A maquininha passou '+textoForma(method, parcelas)+' (o caixa tinha escolhido '+textoForma(o.method, o.r.parcelas)+').'+(semTaxa?' Combinação sem taxa cadastrada: confira em Maquininhas.':''));
         if(Math.abs(pago-o.amount)>TOLERANCIA_CENTAVO) toast('A maquininha recebeu '+fmt(pago)+' (pedido: '+fmt(o.amount)+').');
         else toast('Aprovado na '+(o.r.maquininhaNome||'maquininha')+'.');
         if(o.doConfirmar && tempPayments.reduce((a,p)=>a+p.amount,0)+TOLERANCIA_CENTAVO>=finalTotal) document.getElementById('confirmPayBtn').click();
         return;
       }
-      if(res.situacao==='falha'){
+      const semIntegracao = ()=>{ logAction('Maquininha integrada sem resposta ('+(o.r.maquininhaNome||'')+'): '+fmt(o.amount)+' '+methodLabel(o.method)+' lançado sem integração'); chaveMaq = null; painelMaq(''); adicionarParte(o); };
+      if(res.situacao==='falha' && res.naoEnviada){
+        // Garantido que nada foi à maquininha (pausado, forma recusada antes de enviar): lançar à mão é seguro.
         painelMaq(`<p class="pay-maq-espera-t"><b>${nome}</b>: ${h(res.motivo)}</p><p class="sub">Se preferir, passe na maquininha digitando o valor e lance sem integração.</p><button type="button" class="btn btn-sm" id="payMaqSemIntegracao">Lançar sem integração</button> <button type="button" class="btn btn-sm" id="payMaqVoltar">Voltar</button>`);
-        document.getElementById('payMaqSemIntegracao').onclick = ()=>{ logAction('Maquininha integrada sem resposta ('+(o.r.maquininhaNome||'')+'): '+fmt(o.amount)+' '+methodLabel(o.method)+' lançado sem integração'); painelMaq(''); adicionarParte(o); };
+        document.getElementById('payMaqSemIntegracao').onclick = semIntegracao;
+        document.getElementById('payMaqVoltar').onclick = ()=>painelMaq('');
+        return;
+      }
+      if(res.situacao==='falha'){
+        // Revisão final I1: pode haver cobrança viva na maquininha (rede caiu na resposta, queda no criar, ocupada).
+        // "Tentar de novo" repete a mesma chave; lançar à mão só depois de o caixa confirmar que conferiu.
+        painelMaq(`<p class="pay-maq-espera-t"><b>${nome}</b>: ${h(res.motivo)}</p><p class="sub">Confira na maquininha antes de cobrar de outro jeito: ela pode estar mostrando esta cobrança.</p><button type="button" class="btn btn-sm" id="payMaqTentar">Tentar de novo</button> <button type="button" class="btn btn-sm" id="payMaqConferirSem">Lançar sem integração</button> <button type="button" class="btn btn-sm" id="payMaqVoltar">Voltar</button>`);
+        document.getElementById('payMaqTentar').onclick = ()=>{ painelMaq(''); cobrarParteNaMaquininha(o); };
+        document.getElementById('payMaqConferirSem').onclick = async ()=>{
+          const ok = await askConfirm({ title:'Lançar sem integração?', message:'Confira na maquininha: ela não pode estar mostrando esta cobrança. Se o cliente passar o cartão nela também, ele paga duas vezes.', confirmLabel:'Conferi, lançar', cancelLabel:'Voltar' });
+          if(ok) semIntegracao();
+        };
         document.getElementById('payMaqVoltar').onclick = ()=>painelMaq('');
         return;
       }
@@ -339,6 +364,29 @@ function openPaymentModal(mode, comandaId){
       document.getElementById('payMaqVoltar').onclick = ()=>painelMaq('');
     } finally { cobMaqAtiva = false; }
   }
+  // Revisão final I2: ao abrir, pagamento já aprovado nesta conta e sem venda (página recarregada no meio) é oferecido.
+  async function oferecerAprovadas(){
+    const lista = (await cobrancasAprovadasSemVenda(origemCob)).filter(c=>!tempPayments.some(p=>p.cobrancaId===c.id));
+    if(!lista.length || !document.getElementById('confirmPayBtn') || cobMaqAtiva) return;
+    const c = lista[0], d = c.dados_autorizacao || {};
+    const maq = (state.maquininhas||[]).find(m=>m.id===c.maquininhaId);
+    const method = metodoDaFormaConnect(d.forma, methods) || '';
+    const valor = arredondaCentavos((Number.isInteger(c.valor_pago_centavos) ? c.valor_pago_centavos : c.valor_centavos)/100);
+    const parcelas = Number.isInteger(d.parcelas) && d.parcelas>=1 ? d.parcelas : 1;
+    const nome = h((maq && maq.nome) || 'maquininha');
+    if(!method){ painelMaq(`<p class="pay-maq-espera-t"><b>Pagamento já aprovado na ${nome}</b> — <span class="mono">${fmt(valor)}</span></p><p class="sub">A forma dele não está ligada aqui. Confira em Financeiro › Cobranças.</p><button type="button" class="btn btn-sm" id="payMaqVoltar">Voltar</button>`); document.getElementById('payMaqVoltar').onclick = ()=>painelMaq(''); return; }
+    const extra = [d.bandeira, d.nsu ? 'NSU '+d.nsu : ''].filter(Boolean).join(' · ');
+    painelMaq(`<p class="pay-maq-espera-t"><b>Pagamento já aprovado na ${nome}</b> — <span class="mono">${fmt(valor)}</span> ${h(textoForma(method, parcelas))}</p><p class="sub">${h(extra ? extra+'. ' : '')}Ficou sem venda (a tela foi fechada antes de confirmar). Use nesta venda para não cobrar de novo.</p><button type="button" class="btn btn-sm btn-primary" id="payMaqUsar">Usar nesta venda</button> <button type="button" class="btn btn-sm" id="payMaqVoltar">Agora não</button>`);
+    document.getElementById('payMaqUsar').onclick = ()=>{
+      tempPayments.push({ method, amount:valor, maquininhaId:c.maquininhaId, maquininhaNome:(maq && maq.nome)||'', parcelas,
+        cobrancaId:c.id, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), autorizacao:String(d.autorizacao||'') });
+      document.getElementById('modalRoot').dataset.maqPaga = 'true';
+      logAction('Pagamento já aprovado na maquininha recuperado na venda ('+fmt(valor)+', '+methodLabel(method)+')');
+      painelMaq(''); desmarcarForma(); renderPaymentParts();
+    };
+    document.getElementById('payMaqVoltar').onclick = ()=>painelMaq('');
+  }
+  oferecerAprovadas();
   function addCurrentPayment(doConfirmar){
     if(semFormas){ toast(avisoSemFormas); return false; }
     const method = currentMethod().method; const amount = parseFloat(document.getElementById('payPartAmount').value);
@@ -514,7 +562,7 @@ function openPaymentModal(mode, comandaId){
       recordChangeOutInCash(cashChangeOut, closedSaleId);
       // t-rec3: liga as cobranças da maquininha à venda (se falhar, o servidor manda para Conferir em 30 min).
       const cobIds = payments.map(p=>p.cobrancaId).filter(Boolean);
-      if(cobIds.length) recebimentosChamar({ acao:'vincular', ids:cobIds, vinculo:closedSaleId }).then(r=>{ if(r && r.falha) console.warn('[t-rec3] vincular:', r.falha); });
+      if(cobIds.length) recebimentosChamar({ acao:'vincular', ids:cobIds, vinculo:closedSaleId }).then(r=>{ if(r && r.falha) console.warn('[t-rec3] vincular:', r.falha); else cobMaqPendenteTirar(cobIds); });
       delete document.getElementById('modalRoot').dataset.maqPaga;
       if(wantReceipt) printSaleReceipt(closedSaleId);
       autoEmitNfce(closedSaleId); // não espera: a venda já está registrada
