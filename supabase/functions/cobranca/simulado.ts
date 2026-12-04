@@ -52,7 +52,12 @@ export function criarSimulado(segredos: Record<string, string>, estado: EstadoSi
         r.resultado = {
           situacao: "paga",
           valorPagoCentavos: cent === 4 ? r.pedido.valorCentavos - 1 : r.pedido.valorCentavos,
-          autorizacao: r.pedido.capacidade === "maquininha" ? { bandeira: "VISA", parcelas: 1, nsu: "SIM" + n, autorizacao: "A" + n, final_cartao: "0001" } : {},
+          // t-rec3: devolve a forma e as parcelas enviadas; centavos 5 = o cliente passou outra forma na maquininha.
+          autorizacao: r.pedido.capacidade === "maquininha" ? {
+            bandeira: "VISA", nsu: "SIM" + n, autorizacao: "A" + n, final_cartao: "0001",
+            forma: cent === 5 ? (r.pedido.forma === "credito" ? "debito" : "credito") : (r.pedido.forma || undefined),
+            parcelas: cent === 5 ? 1 : (r.pedido.parcelas || 1),
+          } : {},
         };
       }
       r.situacao = r.resultado.situacao;

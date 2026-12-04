@@ -9,8 +9,9 @@
 // POST { acao: "testar", id }                            -> admin: { ok, motivo? }
 // POST { acao: "ativar", conectorId, maquininhaId }     -> admin: QR para a maquininha ler ("Vincular PDV"); { referencia, qrCode, expiraEm }
 // POST { acao: "ativacao", referencia }                 -> admin: { situacao: aguardando|ativada|expirada|falhou, codigo?, motivo? }
-// POST { acao: "cobrar", origem, origemId, valorCentavos, capacidade, terminalId?, chave, expiraEm? }
+// POST { acao: "cobrar", origem, origemId, valorCentavos, capacidade, terminalId?, chave, expiraEm?, forma?, parcelas?, parcelamento? }
 // POST { acao: "consultar", id } / { acao: "cancelar", id } -> quem recebe
+// POST { acao: "vincular", ids, vinculo } / { acao: "tirar_da_venda", id } -> t-rec3: caixa liga a cobrança paga à venda ou a tira (Conferir)
 // POST { acao: "verificar" } + cabeçalho x-segredo = COBRANCA_SEGREDO  -> pg_cron, a cada minuto
 // POST /cobranca/aviso/<conectorId>                      -> aviso do fornecedor (sem JWT; a autenticidade é do conector)
 // POST /cobranca/aviso/connecttef                        -> aviso único da ConnectTEF (t-ctef; Bearer = CONNECTTEF_TOKEN_AVISO)
@@ -104,6 +105,16 @@ const banco: Banco = {
       .eq("referencia", referencia).is("concluida_em", null).select("referencia");
     if (error) throw new Error(error.message);
     return !!(data && data.length);
+  },
+  async terminalAberta(terminalId) {
+    const { data } = await admin.from("cobrancas").select("*").eq("terminal_id", terminalId)
+      .in("situacao", ["criada", "aguardando", "desconhecida"]).limit(1).maybeSingle();
+    return data || null;
+  },
+  async permiteParcelar(tenantId) {
+    const { data, error } = await admin.from("app_data").select("value").eq("tenant_id", tenantId).eq("key", "cantina2:settings").maybeSingle();
+    if (error) throw new Error(error.message);
+    return !(data && data.value && data.value.permiteParcelar === false);
   },
   async fiadoAberta(tenantId, memberId) {
     const { data } = await admin.from("cobrancas").select("*").eq("tenant_id", tenantId).eq("origem", "fiado").eq("origem_id", memberId)
@@ -200,6 +211,8 @@ Deno.serve(comCors(async (req) => {
       case "cobrar": return json(await regras.cobrar(q, body as never));
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
+      case "vincular": return json(await regras.vincular(q, { ids: body.ids, vinculo: String(body.vinculo ?? "") }));
+      case "tirar_da_venda": await regras.tirarDaVenda(q, String(body.id || "")); return json({ ok: true });
       case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || "") }));
       case "config": await regras.configurar(q, { avisoFone: String(body.avisoFone ?? "") }); return json({ ok: true });
       default: return json({ error: "Ação desconhecida" }, 400);
