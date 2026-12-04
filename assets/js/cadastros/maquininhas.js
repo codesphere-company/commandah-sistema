@@ -26,37 +26,71 @@ function resumoMaquininha(m){
   return partes.length ? partes.join(' · ') : 'Nenhum tipo ligado';
 }
 
+// 04/12 (pedido do dono, desenho docs/superpowers/specs/2026-12-04-telas-novas-padrao-design.md): a lista vira a grade
+// padrão dos cadastros (op-window, como Contas Bancárias): pesquisa, Editar, Desativar/Reativar e Nova maquininha na barra,
+// uma coluna por forma e a coluna TEF (ativada na ConnectTEF ou não). Toque marca a linha; duplo toque edita.
+let maqSelecionada = '';
+let maqBusca = '';
+function maqCelula(m, chave){
+  const d = m[chave]; if(!d) return '—';
+  const dias = Number(d.prazoDias)||0;
+  return maqPct(d.taxaPct)+' · '+(dias===0 ? 'na hora' : dias===1 ? '1 dia' : dias+' dias');
+}
+function maqCelulaParcelado(m){
+  const ns = Object.keys(taxasDoParcelado(m)).map(Number).sort((a,b)=>a-b);
+  if(!ns.length) return '—';
+  const faixa = ns.length===1 ? ns[0]+'x' : ns[0]+'x a '+ns[ns.length-1]+'x';
+  return faixa+' · '+(jurosDoParcelado(m)==='administradora' ? 'com juros' : 'sem juros');
+}
+// TEF: só quando há fornecedor de recebimento cadastrado (recebimentosEstado é do administrador; sem ele, a coluna some).
+function maqTemTef(){ return typeof recebimentosEstado!=='undefined' && recebimentosEstado.carregado && recebimentosEstado.conectores.length>0; }
+function maqSituacaoTef(id){ return recebimentosEstado.terminais.some(t=>t.maquininha_id===id) ? '<span class="tag tag-green">Ativada</span>' : '<span class="tag tag-gray">Não ativada</span>'; }
+
 function renderMaquininhas(){
   const el = document.getElementById('view-maquininhas');
   if(!el) return;
+  // Quem está digitando na pesquisa não perde o foco por causa de um renderAll de fundo.
+  const foco = document.activeElement;
+  if(foco && foco.id==='maqBusca' && el.contains(foco)) return maqDesenharGrade();
   const pode = podeEditarCatalogo();
-  const lista = Array.isArray(state.maquininhas) ? state.maquininhas.filter(Boolean) : [];
+  const sel = (state.maquininhas||[]).find(m=>m && m.id===maqSelecionada) || null;
+  el.innerHTML = `<div class="workspace-gray"><section class="op-window maq-page">
+    <header class="op-titlebar"><span>Maquininhas</span></header>
+    <div class="op-toolbar"><div class="op-search"><input id="maqBusca" placeholder="Pesquisar maquininha..." aria-label="Pesquisar maquininha" value="${h(maqBusca)}" oninput="maqBusca=this.value;maqDesenharGrade()"></div><div class="op-toolbar-spacer"></div>
+      ${pode?`<button type="button" class="op-btn" id="maqEditar" ${sel?'':'disabled'} onclick="abrirEdicaoMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn" id="maqAlternar" ${sel?'':'disabled'} onclick="alternarMaquininha(maqSelecionada)">${sel && sel.ativa===false?'Reativar':'Desativar'}</button><button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>`:''}</div>
+    <div class="op-grid" id="maqGradeBox"></div>
+    <footer class="op-footer" id="maqRodape"></footer></section></div>`;
+  maqDesenharGrade();
+}
+function maqDesenharGrade(){
+  const box = document.getElementById('maqGradeBox'); if(!box) return;
+  const pode = podeEditarCatalogo();
+  const tef = maqTemTef();
+  const todas = Array.isArray(state.maquininhas) ? state.maquininhas.filter(Boolean) : [];
+  const b = maqBusca.trim().toLowerCase();
+  const lista = b ? todas.filter(m=>String(m.nome||'').toLowerCase().includes(b)) : todas;
   const linha = m=>{
     const ativa = m.ativa!==false;
-    return `<div class="maq-linha ${ativa?'':'off'}" data-id="${h(m.id)}">
-      <button type="button" class="maq-abrir" onclick="abrirEdicaoMaquininha(${jsArg(m.id)})"><span class="maq-nome">${h(m.nome)}</span>
-        <span class="maq-resumo">${h(resumoMaquininha(m))}</span></button>
-      <span class="maq-situacao">${ativa?'Ativa':'Desativada'}</span>
-      ${pode?`<button type="button" class="op-btn maq-alternar" onclick="alternarMaquininha(${jsArg(m.id)})">${ativa?'Desativar':'Reativar'}</button>`:''}
-    </div>`;
+    return `<tr class="maq-linha ${m.id===maqSelecionada?'selected':''} ${ativa?'':'off'}" data-id="${h(m.id)}" tabindex="0" onclick="maqMarcar(${jsArg(m.id)})" ${pode?`ondblclick="abrirEdicaoMaquininha(${jsArg(m.id)})" onkeydown="if(event.key==='Enter')abrirEdicaoMaquininha(${jsArg(m.id)})"`:''}>
+      <td data-label="Nome"><b>${h(m.nome)}</b></td><td data-label="Débito">${maqCelula(m,'debito')}</td><td data-label="Crédito à vista">${maqCelula(m,'credito')}</td><td data-label="Parcelado">${h(maqCelulaParcelado(m))}</td><td data-label="Pix">${maqCelula(m,'pix')}</td><td data-label="Vale">${maqCelula(m,'vale')}</td>${tef?`<td data-label="TEF">${maqSituacaoTef(m.id)}</td>`:''}<td data-label="Situação">${ativa?'<span class="tag tag-green">Ativa</span>':'<span class="tag tag-gray">Desativada</span>'}</td></tr>`;
   };
-  el.innerHTML = `<section class="finance-page maq-page">
-    <div class="finance-top"><span class="finance-title-tab" style="margin-left:0">Maquininhas</span><div class="finance-actions">${pode?`<button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>`:''}</div></div>
-    <div class="formas-corpo">
-      <p class="formas-ajuda">${pode?'Cadastre cada maquininha de cartão com a taxa e o prazo do contrato. Ao receber em cartão, o caixa escolhe em qual passou.':h(AVISO_SO_CONSULTA)}</p>
-      ${lista.length ? `<div class="maq-lista">${lista.map(linha).join('')}</div>` : '<p class="formas-ajuda">Nenhuma maquininha cadastrada. Sem maquininha, vale a taxa de cada forma de pagamento.</p>'}
-    </div></section>`;
+  const vazio = todas.length ? 'Nenhuma maquininha com esse nome.' : (pode ? 'Nenhuma maquininha cadastrada. Sem maquininha, vale a taxa de cada forma de pagamento.' : AVISO_SO_CONSULTA);
+  const cols = 7 + (tef?1:0);
+  box.innerHTML = `<table class="maq-grade"><thead><tr><th>Nome</th><th>Débito</th><th>Crédito à vista</th><th>Parcelado</th><th>Pix</th><th>Vale</th>${tef?'<th>TEF</th>':''}<th>Situação</th></tr></thead><tbody>${lista.length?lista.map(linha).join(''):`<tr><td colspan="${cols}" class="empty">${h(vazio)}</td></tr>`}</tbody></table>`;
+  const rod = document.getElementById('maqRodape');
+  if(rod) rod.innerHTML = `<span>Registros: ${lista.length}</span><span>${pode?'Duplo clique abre a edição':h(AVISO_SO_CONSULTA)}</span>`;
 }
+function maqMarcar(id){ maqSelecionada = id; renderMaquininhas(); }
 
-function maqCampoBloco(b, dado){
-  const on = !!dado;
-  return `<fieldset class="maq-bloco" data-bloco="${b.chave}"><legend><label class="forma-check"><input type="checkbox" id="maqFaz_${b.chave}" ${on?'checked':''}> Esta maquininha faz ${h(b.rotulo)}</label></legend>
-    <div class="maq-campos" id="maqCampos_${b.chave}" ${on?'':'hidden'}>
-      <div class="field"><label for="maqTaxa_${b.chave}">Taxa (%)</label><input id="maqTaxa_${b.chave}" inputmode="decimal" value="${on?h(String(dado.taxaPct).replace('.',',')):''}" placeholder="0"></div>
-      <div class="field"><label for="maqPrazo_${b.chave}">Cai na conta em (dias)</label><input id="maqPrazo_${b.chave}" inputmode="numeric" value="${on?h(String(dado.prazoDias)):''}" placeholder="0"></div>
-    </div></fieldset>`;
+// Janela de editar no molde da janela de cadastro (crud-modal): uma linha por forma (faz / taxa / dias), o juros do
+// parcelado na linha e as taxas por parcela embaixo. Desmarcar a forma desliga os campos dela (não some da janela).
+function maqLinhaForma(chave, rotulo, dado, extra){
+  const on = !!dado, taxa = chave!=='parcelado';
+  return `<tr data-bloco="${chave}"><td data-label="Faz"><label class="maq-faz"><input type="checkbox" id="maqFaz_${chave}" ${on?'checked':''}> ${h(rotulo)}</label></td>
+    <td data-label="Taxa (%)">${taxa?`<input id="maqTaxa_${chave}" inputmode="decimal" aria-label="Taxa do ${h(rotulo)} (%)" value="${on?h(String(dado.taxaPct).replace('.',',')):''}" placeholder="0" ${on?'':'disabled'}>`:'<span class="sub">por parcela, abaixo</span>'}</td>
+    <td data-label="Cai na conta em (dias)"><input id="maqPrazo_${chave}" inputmode="numeric" aria-label="Dias para cair na conta (${h(rotulo)})" value="${on?h(String(dado.prazoDias)):''}" placeholder="0" ${on?'':'disabled'}></td>
+    <td data-label="">${extra||''}</td></tr>`;
 }
-
 function abrirEdicaoMaquininha(id){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
   const maq = id ? (state.maquininhas||[]).find(m=>m && m.id===id) : null;
@@ -65,25 +99,28 @@ function abrirEdicaoMaquininha(id){
   const usada = !!maq && maquininhaUsada(maq.id);
   const taxas = taxasDoParcelado(m);
   const parc = m.parcelado;
-  const bloco = c=>maqCampoBloco(MAQ_BLOCOS.find(b=>b.chave===c), m[c]);
-  openModal(maq?'Editar maquininha':'Nova maquininha', `<div class="consumer-form-frame forma-form maq-form">
-    <div class="field"><label for="maqNome">Nome</label><input id="maqNome" value="${h(m.nome)}" maxlength="40" placeholder="Ex.: Stone, Itaú laranjinha"></div>
-    <div class="field"><label for="maqCnpj">CNPJ da credenciadora (opcional)</label><input id="maqCnpj" inputmode="numeric" value="${h(m.cnpjCredenciadora||'')}" maxlength="18"></div>
-    ${bloco('debito')}${bloco('credito')}
-    <fieldset class="maq-bloco" data-bloco="parcelado"><legend><label class="forma-check"><input type="checkbox" id="maqFaz_parcelado" ${parc?'checked':''}> Esta maquininha faz crédito parcelado</label></legend>
-      <div class="maq-campos" id="maqCampos_parcelado" ${parc?'':'hidden'}>
-        <div class="field"><label for="maqPrazo_parcelado">Cai na conta em (dias)</label><input id="maqPrazo_parcelado" inputmode="numeric" value="${parc?h(String(parc.prazoDias)):''}" placeholder="0"></div>
-        <div class="field"><label for="maqJuros">Juros do parcelado</label><select id="maqJuros"><option value="estabelecimento" ${jurosDoParcelado(m)!=='administradora'?'selected':''}>Sem juros para o cliente (a casa paga)</option><option value="administradora" ${jurosDoParcelado(m)==='administradora'?'selected':''}>Com juros para o cliente (a administradora cobra)</option></select><small class="forma-dica">Com juros para o cliente, a casa recebe como crédito à vista (vale a taxa do crédito à vista).</small></div>
-        <small class="forma-dica">Taxa de cada número de parcelas. Em branco = essa opção não aparece no caixa.</small>
-        <div class="maq-parcelas">${MAQ_PARCELAS.map(n=>`<label class="maq-parcela" for="maqParc_${n}"><span>${n}x</span><input id="maqParc_${n}" inputmode="decimal" value="${n in taxas?h(String(taxas[n]).replace('.',',')):''}" placeholder="—"></label>`).join('')}</div>
-      </div></fieldset>
-    ${bloco('pix')}${bloco('vale')}
-    ${usada?'<small class="forma-dica">Já usada em vendas: desative em vez de apagar.</small>':''}
-    <div class="forma-acoes">${maq && !usada?`<button type="button" class="op-btn danger" id="maqApagar">Apagar</button>`:'<span></span>'}<span><button type="button" class="op-btn" onclick="closeModal()">Cancelar</button> <button type="button" class="op-btn primary" id="maqSalvar">Salvar</button></span></div></div>`);
-  const modal = document.querySelector('#modalRoot .modal'); if(modal) modal.classList.add('forma-modal');
+  const juros = `<select id="maqJuros" aria-label="Juros do parcelado" ${parc?'':'disabled'}><option value="estabelecimento" ${jurosDoParcelado(m)!=='administradora'?'selected':''}>Sem juros para o cliente (a casa paga)</option><option value="administradora" ${jurosDoParcelado(m)==='administradora'?'selected':''}>Com juros para o cliente (a administradora cobra)</option></select>`;
+  const tef = maq && maqTemTef() ? `<p class="sub maq-tef">TEF: ${maqSituacaoTef(maq.id)} Ativar ou trocar em Apps › TEF.</p>` : '';
+  openModal(maq?'Editar maquininha':'Nova maquininha', `<div class="crud-modal-body maq-form">
+    <div class="grid2"><div class="field"><label for="maqNome">Nome</label><input id="maqNome" value="${h(m.nome)}" maxlength="40" placeholder="Ex.: Stone, Rede"></div>
+    <div class="field"><label for="maqCnpj">CNPJ da credenciadora (opcional)</label><input id="maqCnpj" inputmode="numeric" value="${h(m.cnpjCredenciadora||'')}" maxlength="18" placeholder="Só os números"></div></div>
+    <div class="op-grid maq-formas"><table><thead><tr><th>Faz</th><th>Taxa (%)</th><th>Cai na conta em (dias)</th><th></th></tr></thead><tbody>
+      ${maqLinhaForma('debito','Débito',m.debito)}${maqLinhaForma('credito','Crédito à vista',m.credito)}${maqLinhaForma('parcelado','Crédito parcelado',parc,juros)}${maqLinhaForma('pix','Pix',m.pix)}${maqLinhaForma('vale','Vale',m.vale)}
+    </tbody></table></div>
+    <div class="maq-parcelas-box" id="maqCampos_parcelado" ${parc?'':'hidden'}><p class="sub">Taxa do parcelado por número de parcelas (%). Em branco, a opção não aparece no caixa. Com juros para o cliente, a casa recebe como crédito à vista.</p>
+      <div class="maq-parcelas">${MAQ_PARCELAS.map(n=>`<label class="maq-parcela" for="maqParc_${n}"><span>${n}x</span><input id="maqParc_${n}" inputmode="decimal" value="${n in taxas?h(String(taxas[n]).replace('.',',')):''}" placeholder="—"></label>`).join('')}</div></div>
+    ${tef}
+    <label class="maq-faz maq-ativa"><input type="checkbox" id="maqAtiva" ${m.ativa!==false?'checked':''}> Maquininha ativa (aparece no caixa)</label>
+    ${usada?'<p class="sub">Já usada em vendas: desative em vez de apagar.</p>':''}
+  </div>
+  <div class="crud-modal-actions">${maq && !usada?`<button type="button" class="op-btn danger maq-apagar" id="maqApagar">Apagar</button>`:''}<button type="button" class="btn" onclick="closeModal()">Cancelar</button><button type="button" class="btn btn-primary" id="maqSalvar">Salvar</button></div>`);
+  const modal = document.querySelector('#modalRoot .modal'); if(modal) modal.classList.add('crud-modal','maq-modal');
   ['debito','credito','parcelado','pix','vale'].forEach(c=>{
     const chk = document.getElementById('maqFaz_'+c);
-    chk.onchange = ()=>{ document.getElementById('maqCampos_'+c).hidden = !chk.checked; };
+    chk.onchange = ()=>{
+      document.querySelectorAll(`#maqTaxa_${c}, #maqPrazo_${c}${c==='parcelado'?', #maqJuros':''}`).forEach(i=>{ i.disabled = !chk.checked; });
+      if(c==='parcelado') document.getElementById('maqCampos_parcelado').hidden = !chk.checked;
+    };
   });
   document.getElementById('maqSalvar').onclick = ()=>salvarMaquininha(maq ? maq.id : null);
   const ap = document.getElementById('maqApagar'); if(ap) ap.onclick = ()=>apagarMaquininha(maq.id);
@@ -107,7 +144,9 @@ function lerFormularioMaquininha(){
   if(!nome) return { erro:'Dê um nome à maquininha.' };
   const cnpjTxt = val('maqCnpj').replace(/\D/g,'');
   if(cnpjTxt && cnpjTxt.length!==14) return { erro:'CNPJ com 14 números.' };
+  const ativaChk = document.getElementById('maqAtiva');
   const item = { nome, cnpjCredenciadora: cnpjTxt || null };
+  if(ativaChk) item.ativa = ativaChk.checked; // 04/12: "Maquininha ativa" na janela de editar
   for(const b of MAQ_BLOCOS){
     if(!liga(b.chave)){ item[b.chave] = null; continue; }
     const taxaPct = lerTaxaDigitada(val('maqTaxa_'+b.chave));
