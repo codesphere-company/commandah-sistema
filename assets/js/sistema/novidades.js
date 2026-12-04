@@ -38,6 +38,10 @@ const NOVIDADES = [
     { titulo:'Cardápio digital mais fácil de tocar no celular',
       texto:'Os botões Voltar, fechar, menos e mais do cardápio digital ficaram do tamanho de um dedo. A busca e a observação do pedido não dão mais zoom sozinhas no iPhone, e a pergunta da mesa fica no meio da tela, sem rolar à toa.',
       onde:'Cardápio digital (QR da mesa)' },
+  { id:'2026-12-04-totem-tela-estreita', data:'04/12/2026', itens:[
+    { titulo:'Totem em tela pequena',
+      texto:'Em tablet pequeno ou celular, o título e os botões Tela cheia e Cancelar do totem passam para a linha de baixo, em vez de o Cancelar ficar cortado. O totem também deixa de sugerir nomes digitados por clientes anteriores.',
+      onde:'Totem de autoatendimento' },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
