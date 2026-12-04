@@ -26,6 +26,10 @@ const NOVIDADES = [
     { titulo:'Cobranças com Opções de Pesquisa à esquerda',
       texto:'Em Cobranças, os filtros (período com atalhos Hoje, Ontem, 7 e 30 dias e Mês Atual, Situação, Forma e Origem) ficam na coluna à esquerda, como nos relatórios. Atualizar e Exportar planilha ficam no alto. Na Conta Corrente, "Cobrar por Pix" e "Cobrar todos" ganharam ícone.',
       onde:'Financeiro › Cobranças e Conta Corrente (Fiado)', perms:['conferir-pagamentos'] },
+  { id:'2026-12-04-voltar-navegador', data:'04/12/2026', itens:[
+    { titulo:'Voltar do navegador não sai mais do sistema',
+      texto:'O botão voltar do navegador e o gesto de voltar do celular agora fazem o mesmo que o voltar do sistema: fecham a janela aberta, voltam para a parte anterior da tela ou para a tela anterior. Não saem mais do Commandah.',
+      onde:'Todas as telas' },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
