@@ -838,7 +838,7 @@ async function printSaleReceipt(saleId){
 }
 async function printCaixaReceipt(who, cota, items, orderNumber, imp, payLines){
   const printerOsName = imp.osName || imp.nome;
-  const text = buildTicketText(who, cota, '', 'caixa', (items||[]).filter(i=>!i.canceled), orderNumber, paperColumns(imp), !!imp.ip, payLines, state.settings.receiptFooter);
+  const text = buildTicketText(who, cota, '', 'caixa', (items||[]).filter(i=>!i.canceled), orderNumber, paperColumns(imp), !!imp.ip, payLines, state.settings.receiptFooter, imp);
   if(supabaseClient && getTenantId()){
     try{
       const job = { tenant_id: getTenantId(), printer_name: printerOsName, printer_ip: imp.ip||null, content: corteDaImpressora(text, imp.ip, imp.osName), status: 'pendente' };

@@ -518,7 +518,7 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
     const imp = state.impressoras.find(p=>p.nome===printer);
     const targetName = imp&&imp.osName ? imp.osName : printer;
     const useEscPos = !!(imp && imp.ip);
-    const text = buildTicketText(who, cota, local, estacao, items, orderNumber, paperColumns(imp), useEscPos);
+    const text = buildTicketText(who, cota, local, estacao, items, orderNumber, paperColumns(imp), useEscPos, null, '', imp); // 04/12: ficha própria da impressora
     if(supabaseClient && getTenantId()){
       try{
         // agent_id: impressora USB escolhida na configuração automática vai para o computador dela.
@@ -588,7 +588,7 @@ function ticketPopupHtml(t){
   // t217: mesma ficha do modelo configurado (impressao/ficha.js), desenhada em HTML.
   const { who, cota, local, estacao, printer, items, orderNumber } = t;
   return `<section class="ticket">
-    ${ticketLinesToHtml(buildTicketLines(who, cota, local, estacao, items, orderNumber), 48)}
+    ${ticketLinesToHtml(buildTicketLines(who, cota, local, estacao, items, orderNumber, null, '', fichaConfigDaImpressora(printer ? (state.impressoras||[]).find(p=>p.nome===printer) : null)), 48)}
     ${printer?`<div class="printer">Imprimir na: <b>${h(printer)}</b> (não recebeu a ficha; impressa neste aparelho)</div>`:`<div class="warn">Nenhuma impressora configurada para ${h(estacaoLabel(estacao)||estacao)} nesta origem — encaminhar manualmente.</div>`}
   </section>`;
 }
