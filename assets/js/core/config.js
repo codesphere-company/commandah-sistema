@@ -118,7 +118,7 @@ const HIDDEN_MODULES = new Set(['Emissão Fiscal']); // a NFC-e de verdade fica 
 // Decisão do dono (31/10): em vez de esconder, esses módulos aparecem no menu com o selo
 // "Em construção" e, no clique, só avisam (não abrem a tela que finge funcionar). A Fidelidade
 // voltou normal: funciona (cupons.js). Para liberar um módulo quando ficar pronto, tire o nome daqui.
-const MODULOS_EM_CONSTRUCAO = new Set(['Connect','TEF','SMS','Disparador Inteligente','Pix Online','Bina','Mapas','Balança','Minha Assinatura','Meu Delivery','Delivery']);
+const MODULOS_EM_CONSTRUCAO = new Set(['Connect','SMS','Disparador Inteligente','Pix Online','Bina','Mapas','Balança','Minha Assinatura','Meu Delivery','Delivery']);
 // 12/11 (decisão do dono): em vez de "Em construção", os recursos aparecem como do plano Pro, com "em breve"
 // porque ainda não funcionam (quem pagar não pode achar que já usa). Minha Assinatura é a cobrança, não um recurso Pro.
 function seloEmBreve(label){ return label==='Minha Assinatura' ? 'Em breve' : 'Pro · em breve'; }
@@ -180,7 +180,7 @@ const RIBBON_TABS = [
   { id:'apps', label:'Apps', central:true, busca:'Buscar app', vazio:'Nenhum app', groups:[
       { label:'Outros atendimentos', items:[ {label:'Fila de Atendimento', desc:'Pedidos que chegam pelo Cardápio Digital e pelo Totem.', icon:ICN.queue, view:'fila-atendimento'}, {label:'Agendados', desc:'Pedidos marcados para retirar em outro horário.', icon:ICN.calendar, view:'agendamentos'}, {label:'Cardápio Digital', desc:'Cardápio por QR para o cliente ver e pedir.', icon:ICN.menuBook, view:'cardapio'} ] },
       { label:'Ferramentas', items:[ {label:'Painel de Senhas', desc:'Tela que chama a senha do pedido pronto.', icon:ICN.grid, view:'painel-senhas'}, {label:'Monitor de Pedidos', desc:'TV com a fila, o preparo e os pedidos prontos, com animação.', icon:ICN.monitor, perm:'painel-senhas', view:'monitor-pedidos'}, {label:'Balança', desc:'Ler o peso direto da balança.', icon:ICN.scale, perm:'config-sistema', action:'openScaleConfig'}, {label:'Bina', desc:'Mostrar quem está ligando.', icon:ICN.user, perm:'config-sistema', action:'toggleAppRibbonMenu', actionArg:'bina'}, {label:'Mapas', desc:'Rota e distância das entregas.', icon:ICN.map, perm:'config-sistema', action:'toggleAppRibbonMenu', actionArg:'maps'} ] },
-      { label:'Módulos', items:[ {label:'Mobile', desc:'QR para abrir o app do garçom no celular.', icon:ICN.phone, view:'mobile-qr'}, {label:'Connect', desc:'Integração com outros sistemas.', icon:ICN.link, perm:'modulos', action:'openAppModuleConfig', actionArg:'Connect'}, {label:'Emissão Fiscal', desc:'Nota fiscal (fica em Configurações › NFC-e).', icon:ICN.stamp, perm:'modulos', action:'openAppModuleConfig', actionArg:'Emissão Fiscal'}, {label:'TEF', desc:'Cartão direto na maquininha, sem digitar o valor.', icon:ICN.plug, perm:'modulos', action:'openAppModuleConfig', actionArg:'TEF'} ] }
+      { label:'Módulos', items:[ {label:'Mobile', desc:'QR para abrir o app do garçom no celular.', icon:ICN.phone, view:'mobile-qr'}, {label:'Connect', desc:'Integração com outros sistemas.', icon:ICN.link, perm:'modulos', action:'openAppModuleConfig', actionArg:'Connect'}, {label:'Emissão Fiscal', desc:'Nota fiscal (fica em Configurações › NFC-e).', icon:ICN.stamp, perm:'modulos', action:'openAppModuleConfig', actionArg:'Emissão Fiscal'}, {label:'TEF', desc:'Maquininha, Pix e link integrados: ConnectTEF e outros fornecedores.', icon:ICN.plug, perm:'config-sistema', soAdmin:true, view:'recebimentos'} /* 04/12 (pedido do dono): a tela de Recebimentos mora em Apps › TEF, não em Configurações */ ] }
   ]},
   // 25/11 (dono aprovou a proposta B: "menu superior das configurações pequeno e desconexo"): a área abre a
   // central de configurações (sistema/central-config.js) em vez da faixa. Os 20 itens foram reagrupados em
@@ -191,10 +191,6 @@ const RIBBON_TABS = [
           {label:'Numeração de Pedidos', icon:ICN.hash, perm:'config-sistema', action:'openNumberingSettings', desc:'Número inicial e sequência dos pedidos.'},
           {label:'NFC-e (nota fiscal)', icon:ICN.receipt, perm:'config-sistema', action:'openNfceSettings', desc:'Emissor, série e ambiente da nota fiscal.'},
           {label:'WhatsApp', icon:ICN.bot, perm:'whatsapp', action:'openWhatsAppSettings', desc:'Conectar o número do estabelecimento.'} /* 25/11: WhatsApp etapa 1 (Evolution, plano Pro) */
-      ]},
-      // 03/12 (t-rec, etapa 1): recebimentos integrados (TEF house, Pix do banco, link de cartão), qualquer fornecedor.
-      { label:'Integrações', items:[
-          {label:'Recebimentos', icon:ICN.plug, perm:'config-sistema', soAdmin:true, view:'recebimentos', desc:'Pix, link e maquininha integrados: cadastre os fornecedores.'}
       ]},
       { label:'Equipe e acesso', items:[
           {label:'Colaboradores', icon:ICN.briefcase, view:'usuarios', desc:'Quem usa o sistema, PIN e permissões.'},

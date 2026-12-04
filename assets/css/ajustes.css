@@ -1748,6 +1748,27 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .rec-page .rec-sub{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--c-text)}
 .rec-page .rec-botoes{display:flex;flex-wrap:wrap;gap:10px}
 .rec-page .rec-botoes .hub-acao{flex:1 1 160px}
+/* 04/12: Apps › TEF no molde das Configurações (settings-window) — grades, barra de ações e lista em tela estreita */
+.rec-page .rec-sem-menu{grid-template-columns:1fr}
+.rec-page .settings-pane>h3{margin:0 0 6px}
+.rec-page .rec-grade{min-height:0;margin:0 0 10px}
+.rec-page .rec-grade tbody tr[data-id]{cursor:pointer}
+.rec-page .rec-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.rec-page .rec-barra{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0 0 10px}
+.rec-page .rec-vazio{display:grid;gap:12px;justify-items:start;max-width:620px}
+.rec-page .rec-campo-curto{max-width:360px}
+.rec-page .rec-form .rec-botoes{margin-top:6px}
+@media(max-width:600px){
+  .rec-page .rec-grade thead{display:none}
+  .rec-page .rec-grade table,.rec-page .rec-grade tbody,.rec-page .rec-grade tr,.rec-page .rec-grade td{display:block;width:100%}
+  .rec-page .rec-grade tr{padding:8px 0;border-bottom:1px solid var(--c-border)}
+  .rec-page .rec-grade td{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border:none;text-align:right;white-space:normal}
+  .rec-page .rec-grade td::before{content:attr(data-label);flex:0 0 auto;max-width:45%;color:var(--c-text-3);font-size:var(--fs-sm);text-align:left}
+  .rec-page .rec-grade td:first-child{justify-content:flex-start}
+  .rec-page .rec-grade td:first-child::before{display:none}
+  .rec-page .rec-acoes{justify-content:flex-end}
+  .rec-page .rec-barra{justify-content:stretch}.rec-page .rec-barra .op-btn{flex:1 1 140px}
+}
 .rec-page .rec-msg{margin:12px 0 0;min-height:1.4em;font-size:var(--fs-sm)}
 .rec-page .rec-msg.is-ok{color:var(--c-text-2)}
 .rec-page .rec-msg.is-erro{color:var(--c-danger)}
