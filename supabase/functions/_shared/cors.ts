@@ -11,7 +11,9 @@
 //
 // Uso: Deno.serve(comCors(async (req) => { ... }, "POST, OPTIONS"));
 // O empacotamento do deploy (supabase functions deploy <nome>) segue o import "../_shared/cors.ts".
-const SITE_OFICIAL = "https://codesphere-company.github.io";
+// SEG-0412 (auditoria 04/12): o site oficial é commandah.com.br (25/11); o github.io só redireciona para lá e saiu
+// da lista. Outra origem (prévia, localhost) continua pelo secret ALLOWED_ORIGINS.
+const SITES_OFICIAIS = ["https://commandah.com.br", "https://www.commandah.com.br"];
 const CABECALHOS_PEDIDO = "authorization, x-client-info, apikey, content-type";
 
 function semBarraNoFim(s: string): string {
@@ -20,7 +22,7 @@ function semBarraNoFim(s: string): string {
 
 export function origensPermitidas(): Set<string> {
   const extra = (Deno.env.get("ALLOWED_ORIGINS") || "").split(",").map(semBarraNoFim).filter(Boolean);
-  return new Set([SITE_OFICIAL, ...extra]);
+  return new Set([...SITES_OFICIAIS, ...extra]);
 }
 
 export function comCors(

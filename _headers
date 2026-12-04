@@ -1,0 +1,13 @@
+# Cabeçalhos HTTP do site em commandah.com.br (Cloudflare Workers, arquivos estáticos; o workflow
+# publicar-cloudflare.yml copia este arquivo para _site e a Cloudflare aplica a todas as respostas).
+# SEG-0412 (auditoria 04/12/2026): o site não mandava nenhum cabeçalho de segurança.
+# - HSTS: o navegador só abre o site por HTTPS. Sem includeSubDomains: um subdomínio sem HTTPS não pode quebrar.
+# - frame-ancestors / X-Frame-Options: nenhuma página abre dentro de outra (clickjacking). A defesa em JS do
+#   index.html (item 7, 16/11) continua para o GitHub Pages, que não manda cabeçalho.
+# - A CSP completa continua na meta de cada página; esta só acrescenta o que a meta não consegue (frame-ancestors).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
