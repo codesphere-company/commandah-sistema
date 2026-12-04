@@ -6,6 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-05-dividir-tef', data:'05/12/2026', itens:[
+    { titulo:'Pagar o fiado e levar mais alguma coisa', texto:'Ao receber o fiado em débito, crédito ou Pix (pelo Pagar do cliente bloqueado ou pela Conta do Cliente), o sistema pergunta se o cliente vai levar mais alguma coisa. "Sim" abre a Ficha com o cliente: os produtos e o fiado passam juntos, de uma vez, na maquininha.', onde:'Pagamento do fiado' },
     { titulo:'Dividir a conta pela maquininha integrada', texto:'No "Dividir por produto", cada pessoa paga só o que consumiu e a parte dela vai direto para a maquininha (débito, crédito ou Pix). A parte só entra na comanda depois de aprovada.', onde:'Comanda › Fechar › Mais opções › Dividir por produto' },
   ]},
   { id:'2026-12-05-mercado-pago', data:'05/12/2026', itens:[
