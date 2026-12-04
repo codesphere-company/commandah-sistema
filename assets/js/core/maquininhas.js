@@ -73,7 +73,30 @@ function opcoesDeParcelas(maq){
 }
 function numeroOuZero(v){ const n = Number(v); return isFinite(n) && n>0 ? n : 0; }
 // Retrato gravado no pagamento. null = a combinação não existe (maquininha some, desativada, não faz o tipo ou a parcela).
-function retratoMaquininha(method, maquininhaId, parcelas){
+// 04/12 (pedido do dono): taxa por bandeira, como na tabela da Stone. Fica em maq.bandeiras[CHAVE] =
+// { debito, credito, parcelado:{ '2':x, ... } } (só %; o prazo é o da forma). Vale quando a maquininha integrada (TEF)
+// devolve a bandeira; sem bandeira ou sem taxa para ela, segue a taxa geral da forma.
+const BANDEIRAS = [['VISA','Visa'],['MASTERCARD','Mastercard'],['ELO','Elo'],['AMEX','Amex'],['HIPERCARD','Hipercard'],['HIPER','Hiper'],['CABAL','Cabal'],['DINERS','Diners']];
+function bandeiraChave(txt){
+  const t = String(txt||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(!t) return '';
+  if(t.startsWith('MASTER') || t==='MAESTRO') return 'MASTERCARD';
+  if(t.startsWith('AMERICAN') || t.startsWith('AMEX')) return 'AMEX';
+  if(t.startsWith('HIPERCARD')) return 'HIPERCARD';
+  if(t.startsWith('HIPER')) return 'HIPER';
+  if(t.startsWith('VISA') || t==='ELECTRON') return 'VISA';
+  if(t.startsWith('ELO')) return 'ELO';
+  if(t.startsWith('DINERS')) return 'DINERS';
+  if(t.startsWith('CABAL')) return 'CABAL';
+  return t;
+}
+function taxaDaBandeira(maq, bandeira, bloco, n){
+  const b = maq && maq.bandeiras && maq.bandeiras[bandeiraChave(bandeira)];
+  if(!b) return null;
+  const v = bloco==='credito' && n>1 ? (b.parcelado||{})[String(n)] : b[bloco];
+  return Number.isFinite(Number(v)) && v!==null && v!=='' ? Number(v) : null;
+}
+function retratoMaquininha(method, maquininhaId, parcelas, bandeira){
   const bloco = blocoDoMetodo(method);
   if(!bloco || !maquininhaId) return null;
   const maq = maquininhasDoMetodo(method).find(m=>m.id===maquininhaId);
@@ -91,6 +114,11 @@ function retratoMaquininha(method, maquininhaId, parcelas){
     const b = maq[bloco];
     if(!b) return null;
     n = 1; taxaPct = b.taxaPct; prazoDias = b.prazoDias;
+  }
+  if(bandeira){ // 04/12: taxa da bandeira (com juros para o cliente o parcelado é recebido como crédito à vista)
+    const adm = bloco==='credito' && n>1 && jurosDoParcelado(maq)==='administradora';
+    const tb = taxaDaBandeira(maq, bandeira, bloco, adm ? 1 : n);
+    if(tb!==null) taxaPct = tb;
   }
   return { maquininhaId: maq.id, maquininhaNome: String(maq.nome||''), parcelas: n, taxaPct: numeroOuZero(taxaPct), prazoDias: Math.floor(numeroOuZero(prazoDias)),
     ...(bloco==='credito' ? { juros: n>1 ? jurosDoParcelado(maq) : 'estabelecimento' } : {}) };

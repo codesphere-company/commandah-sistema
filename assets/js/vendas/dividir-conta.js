@@ -84,8 +84,7 @@ const dcReceber = singleFlight('dcReceber', async function(){
   let maq = null;
   if(precisaMaquininha(method)){
     const [id, n] = String(document.getElementById('dcMaq').value||'').split('|');
-    maq = id ? retratoMaquininha(method, id, Number(n)||1) : null;
-    if(!maq){ toast('Escolha a maquininha.'); return; }
+    maq = id ? retratoMaquininha(method, id, Number(n)||1) : null; // 04/12: opcional (sem escolher, taxa geral da forma)
   }
   const itens = dcLinhas(s).filter(l=>qtd[l.key]>0).map(l=>({ key:l.key, qty:qtd[l.key], name:l.nome }));
   const cur = await registrarParcial(saleId, { amount, method, who:document.getElementById('dcQuem').value.trim(), extra:{ ...(maq||{}), itens },
