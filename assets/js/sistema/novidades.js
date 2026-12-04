@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-monitor-calmo', data:'03/12/2026', itens:[
+    { titulo:'Monitor de Pedidos: animação calma',
+      texto:'Em Configurar, "Animação do pedido pronto" ganhou a opção Calma: o nome aparece e some devagar, sem clarão, raios, tremor nem confete, e o fundo fica parado. Aparelho configurado para reduzir movimento usa a calma sozinho.',
+      onde:'Monitor de Pedidos › Configurar' },
+  ] },
   { id:'2026-12-03-whatsapp-sem-o-nove', data:'03/12/2026', itens:[
     { titulo:'WhatsApp chega para quem nunca conversou com a casa',
       texto:'O código do cardápio digital e os avisos do fiado (consumo liberado, conta) não chegavam para quem nunca tinha mandado mensagem para a casa: o WhatsApp registra muitos celulares sem o 9. Agora o sistema descobre o número certo antes de enviar. Celular sem WhatsApp mostra o aviso para conferir o cadastro.',
