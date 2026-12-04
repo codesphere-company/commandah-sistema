@@ -50,11 +50,14 @@ function maquininhasDoMetodo(method){
 }
 function precisaMaquininha(method){ return maquininhasDoMetodo(method).length>0; }
 // 04/12 (pedido do dono): "deixar as 2 Stones ligadas direto com os caixas, para não precisar selecionar".
-// Maquininha marcada no cadastro com o caixa deste aparelho (caixaId = caixaDoAparelho) já vem escolhida.
+// Maquininha do colaborador (cadastro do colaborador) ou a marcada com o caixa deste aparelho (caixaId) já vem escolhida.
 // Com uma só para o tipo, ela continua vindo marcada como antes. Sem ligação: null (a pessoa escolhe).
 function maquininhaPadraoAqui(method){
   const lista = maquininhasDoMetodo(method);
   if(lista.length===1) return lista[0];
+  // 04/12 (pedido do dono): colaborador ligado a uma maquininha (garçom com a Stone dele) vem antes do caixa.
+  const doUsuario = typeof currentUser!=='undefined' && currentUser && currentUser.maquininhaId ? lista.find(m=>m.id===currentUser.maquininhaId) : null;
+  if(doUsuario) return doUsuario;
   const cx = typeof caixaDoAparelho==='function' ? caixaDoAparelho() : null;
   if(!cx) return null;
   const doCaixa = lista.filter(m=>m.caixaId===cx);

@@ -6,6 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-05-telas-estilo-agenda', data:'05/12/2026', itens:[
+    { titulo:'Maquininha do garçom', texto:'No cadastro do colaborador, escolha em "Maquininha deste colaborador" a que fica com ele. No pagamento dele ela já vem marcada.', onde:'Configurações › Equipe e acesso › Colaboradores', perms:['usuarios'] },
     { titulo:'Maquininha fixa no caixa', texto:'No cadastro da maquininha, escolha em "Fica no caixa" o caixa onde ela fica. No computador desse caixa ela já vem marcada no pagamento; dá para trocar na hora.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },
     { titulo:'Fornecedor no "Compra sem nota" sem duplicar', texto:'Pesquise o fornecedor pelo nome ou CPF/CNPJ. Se não aparecer, toque em Cadastrar ali mesmo. A leitura do recibo não cria mais fornecedor repetido.', onde:'Financeiro › Notas de compra › Compra sem nota', perms:['contas','insumos'] },
     { titulo:'Menu Opções e janela do produto', texto:'O menu Opções dos produtos fecha ao clicar fora. A janela do produto não fecha mais ao clicar fora dela: feche pelo X ou por Cancelar.', onde:'Cadastros › Produtos', perms:['produtos'] },
