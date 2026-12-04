@@ -536,7 +536,7 @@ function gcBuildPayment(method, total){
   const pay = { method, amount: total };
   // t-maq: com maquininha ativa para o tipo, a escolha é obrigatória; o retrato completo sai em comDadosDaForma
   // 04/12 (pedido do dono): sem maquininha marcada (colaborador sem vínculo) segue sem ela, com a taxa geral da forma.
-  const r = precisaMaquininha(method) && gcFlow.maquininhaId ? retratoMaquininha(method, gcFlow.maquininhaId, gcFlow.parcelas||1) : null;
+  const r = gcFlow.maquininhaId ? retratoMaquininha(method, gcFlow.maquininhaId, gcFlow.parcelas||1) : null;
   if(precisaMaquininha(method) && !r){ toast('Escolha a maquininha.'); return null; } // ligada: obrigatória
   if(r){
     pay.maquininhaId = r.maquininhaId; pay.maquininhaNome = r.maquininhaNome; pay.parcelas = r.parcelas;

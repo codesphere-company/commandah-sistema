@@ -49,8 +49,10 @@ function maquininhasDoMetodo(method){
   return lista.filter(m=>m && m.ativa!==false && maquininhaFazBloco(m, bloco));
 }
 function precisaMaquininha(method){ return !!maquininhaPadraoAqui(method); }
-// Lista mostrada no pagamento: só para quem tem maquininha ligada (aí dá para trocar entre as ativas do tipo).
-function maquininhasAqui(method){ return precisaMaquininha(method) ? maquininhasDoMetodo(method) : []; }
+// Lista mostrada no pagamento. 04/12 (dono, fiado no caixa sem ir para a maquininha): aparece para todos;
+// obrigatória e já marcada só para quem está ligado (precisaMaquininha). Para os demais é opcional: tocar na
+// maquininha manda o valor para ela (TEF); sem tocar, segue digitado na maquininha.
+function maquininhasAqui(method){ return maquininhasDoMetodo(method); }
 // 04/12 (pedido do dono): "deixar as 2 Stones ligadas direto com os caixas, para não precisar selecionar".
 // Maquininha do colaborador (cadastro do colaborador) ou a marcada com o caixa deste aparelho (caixaId) já vem escolhida.
 // 04/12 (regra do dono): "a maquininha é obrigatória apenas para os usuários vinculados a ela na configuração".

@@ -120,9 +120,25 @@ function cobMaqTela(html){
 }
 async function cobrarFiadoNaMaquininha(method, valor, member, entryId){
   if(typeof maquininhaPadraoAqui!=='function' || !maquininhaNoCaixa()) return undefined;
-  const maq = maquininhaPadraoAqui(method); if(!maq) return undefined;
   cobMaqLimparCache();
-  const term = await terminalDaMaquininha(maq.id); if(!term) return undefined;
+  let maq = maquininhaPadraoAqui(method), term = maq ? await terminalDaMaquininha(maq.id) : null;
+  if(!maq){
+    // 04/12 (dono): sem maquininha ligada, pergunta em qual mandar (só as integradas); "Sem maquininha" segue digitado nela.
+    const integ = [];
+    for(const m of maquininhasDoMetodo(method)){ const t = await terminalDaMaquininha(m.id); if(t) integ.push({ m, t }); }
+    if(!integ.length) return undefined;
+    const esc = await new Promise(res=>{
+      cobMaqTela(`<p class="gc-maq-t">Mandar para qual maquininha?</p><p class="gc-maq-v mono">${fmt(valor)}</p><p class="sub">Fiado de ${h(member.name)} · ${h(methodLabel(method))}</p>`
+        + integ.map((x,i)=>`<button type="button" class="btn btn-primary" data-i="${i}">${h(x.m.nome||'Maquininha')}</button>`).join(' ')
+        + ` <button type="button" class="btn" data-i="-1">Sem maquininha</button> <button type="button" class="btn" data-i="-2">Voltar</button>`);
+      document.querySelectorAll('#cobMaqTela button[data-i]').forEach(b=>b.onclick=()=>res(Number(b.dataset.i)));
+    });
+    cobMaqTela('');
+    if(esc===-2) return null;
+    if(esc<0) return undefined;
+    maq = integ[esc].m; term = integ[esc].t;
+  }
+  if(!term) return undefined;
   const forma = formaConnect(method);
   const nome = h(maq.nome||'maquininha');
   cobMaqTela(`<p class="gc-maq-t">Aguardando na ${nome}</p><p class="gc-maq-v mono">${fmt(valor)}</p><p class="sub">Fiado de ${h(member.name)} · ${h(methodLabel(method))}</p><p class="sub" id="cobMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="btn" id="cobMaqCancelar">Cancelar</button>`);

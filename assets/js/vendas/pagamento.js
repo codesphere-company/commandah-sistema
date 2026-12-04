@@ -404,7 +404,7 @@ function openPaymentModal(mode, comandaId){
     if(method==='fiado' && debtIncluded>TOLERANCIA_CENTAVO){ toast('Para lançar no fiado, desmarque "Cobrar a pendência anterior junto".'); return false; }
     // t-maq: com maquininha ativa para o tipo, a escolha é obrigatória (venda de cartão sem maquininha deixaria o líquido errado)
     // 04/12 (pedido do dono): a maquininha deixou de ser obrigatória; sem escolher, a parte entra com a taxa geral da forma.
-    const rMaq = precisaMaquininha(method) && maqEscolha ? retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas) : null;
+    const rMaq = maqEscolha ? retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas) : null;
     if(precisaMaquininha(method) && !rMaq){ toast('Escolha a maquininha.'); return false; } // ligada: obrigatória
     if(rMaq){
       const r = rMaq;
