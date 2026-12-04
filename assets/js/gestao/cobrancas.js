@@ -71,6 +71,7 @@ function cobMotivo(c){
   if(c.conferir==='encerrada_a_mao') return 'Encerrada à mão: '+(cobEstado.motivos[c.id]||'sem motivo registrado');
   if(c.conferir==='devolvida') return 'Devolvida';
   if(c.conferir==='pago_por_fora') return 'Pago também por fora: o cliente pagou duas vezes (devolva ou deixe de crédito)'; // t-rec2, revisão final C1
+  if(c.conferir==='paga_sem_venda') return 'Paga na maquininha e sem venda no sistema: devolva na maquininha ou lance a venda'; // t-rec3
   if(c.conferir==='sem_cliente') return 'Pago, mas o cliente não foi encontrado: lance à mão'; // t-rec2, revisão final I6
   if(c.situacao==='desconhecida') return 'Sem resposta do fornecedor: confira na maquininha ou no extrato e encerre à mão';
   return '';
