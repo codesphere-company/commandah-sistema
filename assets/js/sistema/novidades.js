@@ -22,6 +22,10 @@ const NOVIDADES = [
     { titulo:'Relatório dos Caixas igual aos outros relatórios',
       texto:'As Opções de Pesquisa ficam à esquerda (Hoje, Ontem, Últimos 7 e 30 dias, Mês Atual, De, Até e Caixa) e o geral de todos os caixas à direita, com os turnos e as transações embaixo. Atualizar, Exportar CSV (uma linha por transação) e Imprimir ficam no alto.',
       onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios'] },
+  { id:'2026-12-04-cobrancas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Cobranças com Opções de Pesquisa à esquerda',
+      texto:'Em Cobranças, os filtros (período com atalhos Hoje, Ontem, 7 e 30 dias e Mês Atual, Situação, Forma e Origem) ficam na coluna à esquerda, como nos relatórios. Atualizar e Exportar planilha ficam no alto. Na Conta Corrente, "Cobrar por Pix" e "Cobrar todos" ganharam ícone.',
+      onde:'Financeiro › Cobranças e Conta Corrente (Fiado)', perms:['conferir-pagamentos'] },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',

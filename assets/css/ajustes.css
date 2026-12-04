@@ -1797,6 +1797,12 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cob-page .cob-aba.is-ativa{border-bottom-color:var(--c-primary);color:var(--c-text)}
 .cob-page .cob-conta{display:inline-block;min-width:22px;margin-left:4px;padding:1px 7px;border-radius:999px;background:var(--c-danger-soft);color:var(--c-danger);font-size:12px}
 .cob-page .cob-ajuda{margin:0 0 12px}
+/* 04/12: Cobranças com Opções de Pesquisa à esquerda (molde dos relatórios) */
+.cob-page .cob-barra{padding:0 0 10px}
+.cob-page .cob-layout{min-height:0;border-top:1px solid var(--c-border)}
+.cob-page .cob-principal{min-width:0;padding:12px 14px}
+.cob-page .cob-principal .conf-totais{padding:0 0 10px}
+.cob-page .conf-grid td.mono{white-space:nowrap}
 .cob-page tbody tr[data-id]{cursor:pointer}
 .cob-sit{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--c-surface-2);color:var(--c-text-2)}
 .cob-sit.is-paga{background:var(--c-primary-soft,var(--c-surface-2));color:var(--c-text)}
