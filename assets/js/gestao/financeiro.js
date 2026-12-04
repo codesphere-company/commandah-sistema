@@ -144,10 +144,14 @@ function openFiadoEntry(type,preset){if(type==='debt'?!hasPerm('contas'):!(hasPe
     else credito=0;
     if(caixaTravadoAqui()){saveBtn.disabled=false;toast(textoCaixaTravado());return;}
   }
+  /* 04/12 (pedido do dono): fiado pago em cartão/Pix vai direto para a maquininha ligada (TEF) e só lança aprovado. */
+  let maqFiado;
+  if(type==='payment'&&method!=='salario'&&typeof cobrarFiadoNaMaquininha==='function'){maqFiado=await cobrarFiadoNaMaquininha(method,value,m,entryId);if(maqFiado===null){saveBtn.disabled=false;return;}}
   const debtAntes=Number(m.debt)||0; // etapa 4 do WhatsApp: pagamento que zera a conta manda "consumo liberado"
-  try{const savedId=await MembersStore.recordDebtEntry(m.id,type,value,{id:entryId,reason:reason||(method==='salario'?'Descontado do salário':type==='payment'?'Pagamento'+(credito?' (crédito de '+fmt(credito)+')':''):''),info:document.getElementById('fiadoInfo').value.trim(),method,at:new Date(at).toISOString(),...(type==='payment'&&method!=='salario'?taxaDaForma(method):{})/* t-taxa: taxa e prazo da forma na hora do recebimento */});if(!savedId){toast('Cliente não encontrado. Recarregue a tela.');return;}
+  try{const savedId=await MembersStore.recordDebtEntry(m.id,type,value,{id:entryId,reason:reason||(method==='salario'?'Descontado do salário':type==='payment'?'Pagamento'+(credito?' (crédito de '+fmt(credito)+')':''):''),info:document.getElementById('fiadoInfo').value.trim(),method,at:new Date(at).toISOString(),...(type==='payment'&&method!=='salario'?taxaDaForma(method):{})/* t-taxa: taxa e prazo da forma na hora do recebimento */,...(maqFiado&&maqFiado.taxaPct!=null?{taxaPct:maqFiado.taxaPct,prazoDias:maqFiado.prazoDias}:{}),...(maqFiado?{info:[document.getElementById('fiadoInfo').value.trim(),maqFiado.maquininhaNome+(maqFiado.bandeira?' · '+maqFiado.bandeira:'')+(maqFiado.nsu?' · NSU '+maqFiado.nsu:'')].filter(Boolean).join(' — ')}:{})});if(!savedId){toast('Cliente não encontrado. Recarregue a tela.');return;}
     // D4: descontado do salário não é dinheiro recebido: fica só no extrato, fora do caixa.
     if(type==='payment'&&method!=='salario')recordFiadoPaymentInCash(m,value,method,savedId);
+    if(maqFiado&&maqFiado.cobrancaId)recebimentosChamar({acao:'vincular',ids:[maqFiado.cobrancaId],vinculo:'fiado:'+savedId}).then(r=>{if(r&&r.falha)console.warn('[fiado maquininha] vincular:',r.falha);});
   }catch(e){console.error('Falha ao gravar lançamento de fiado',e);toast(e&&e.code==='42501'?'O servidor não deixou este usuário gravar. Fale com um administrador.':e&&e.code?'O servidor recusou a gravação (código '+e.code+'). Fale com um administrador.':'Não foi possível gravar agora. Confira a internet e tente de novo.','erro');return;}
   finally{saveBtn.disabled=false;}
   logAction(`${type==='debt'?'Dívida':method==='salario'?'Descontado do salário':'Pagamento de fiado'}: ${m.name} — ${fmt(value)}`);closeModal();renderAll();toast(credito?fmt(credito)+' de crédito para '+m.name+'.':'Conta corrente atualizada.');runAfterFiadoPaid(m,type);if(type==='payment'&&typeof fiadoWaAposPagamento==='function')fiadoWaAposPagamento(m.id,debtAntes);};}

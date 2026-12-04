@@ -6,6 +6,8 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-05-pin-ao-publicar', data:'05/12/2026', itens:[
+    { titulo:'Fiado pago direto na maquininha', texto:'No pagamento do fiado em cartão ou Pix, o valor vai direto para a maquininha ligada ao colaborador ou ao caixa. O pagamento só entra na conta do cliente depois de aprovado; bandeira e NSU ficam no extrato.', onde:'Financeiro › Conta do Cliente › Registrar pagamento' },
+    { titulo:'Trocar a forma de pagamento errada', texto:'Em Recebimentos (Pedidos e Fiado), o administrador pode trocar a forma de um pedido ou de um pagamento de fiado lançado errado. Não troca o que foi pago na maquininha integrada, pagamento parcial nem pedido com nota fiscal autorizada.', onde:'Relatórios › Recebimentos (Pedidos e Fiado)', perms:['contas'] },
     { titulo:'Maquininha só para quem está ligado a ela', texto:'A escolha da maquininha só aparece (e é obrigatória) para o colaborador com maquininha no cadastro ou no computador do caixa ligado a uma maquininha. Para os demais, o pagamento em cartão segue sem escolher.', onde:'Pagamento e app do garçom', perms:['caixa','comandas'] },
     { titulo:'Versão nova pede o PIN de novo', texto:'Quando sai uma atualização, todos os aparelhos reiniciam sozinhos e voltam para a tela do PIN. Quem estiver lançando um pedido, com janela aberta ou esperando a maquininha termina antes: o aparelho reinicia logo depois.', onde:'Todos os aparelhos' }
   ]},

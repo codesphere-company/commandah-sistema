@@ -106,3 +106,46 @@ async function cobrancasAprovadasSemVenda(origemId){
     return boas.map(c=>({ ...c, maquininhaId:((_cobMaqTerminais||[]).find(t=>t.id===c.terminal_id)||{}).maquininha_id||'' }));
   }catch(e){ return []; }
 }
+
+
+/* 04/12 (pedido do dono): "quando o cliente vai pagar o fiado, não está conectando direto com a maquininha".
+   Pagamento do fiado em cartão/Pix com a maquininha ligada (colaborador ou caixa deste aparelho) e ativada no TEF:
+   manda o valor e só lança depois de aprovado. Devolve: undefined = sem integração (segue como antes, digitado na
+   maquininha); null = não aprovado / cancelado (não lança); objeto = dados da maquininha para o lançamento. */
+function cobMaqTela(html){
+  let el = document.getElementById('cobMaqTela');
+  if(!html){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'cobMaqTela'; el.className = 'gc-maq-espera'; el.setAttribute('role','alertdialog'); el.setAttribute('aria-live','polite'); document.body.appendChild(el); }
+  el.innerHTML = `<div class="gc-maq-caixa">${html}</div>`;
+}
+async function cobrarFiadoNaMaquininha(method, valor, member, entryId){
+  if(typeof maquininhaPadraoAqui!=='function' || !maquininhaNoCaixa()) return undefined;
+  const maq = maquininhaPadraoAqui(method); if(!maq) return undefined;
+  cobMaqLimparCache();
+  const term = await terminalDaMaquininha(maq.id); if(!term) return undefined;
+  const forma = formaConnect(method);
+  const nome = h(maq.nome||'maquininha');
+  cobMaqTela(`<p class="gc-maq-t">Aguardando na ${nome}</p><p class="gc-maq-v mono">${fmt(valor)}</p><p class="sub">Fiado de ${h(member.name)} · ${h(methodLabel(method))}</p><p class="sub" id="cobMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="btn" id="cobMaqCancelar">Cancelar</button>`);
+  const cob = cobrarNaMaquininha({ terminalId:term.id, origemId:'fiado-'+entryId, valorCentavos:Math.round(valor*100), forma, parcelas:1, chave:'fiado:'+entryId+':'+Date.now().toString(36), // nova a cada tentativa (recusada não volta igual)
+    aoNaoCancelou:()=>{ const m = document.getElementById('cobMaqMsg'); if(m) m.textContent = 'A maquininha não deixa cancelar daqui. Cancele nela; esta tela segue quando ela responder.'; } });
+  const bc = document.getElementById('cobMaqCancelar');
+  if(bc) bc.onclick = ()=>{ bc.disabled = true; const m = document.getElementById('cobMaqMsg'); if(m) m.textContent = 'Pedindo para cancelar…'; cob.cancelar(); };
+  const res = await cob.promessa;
+  cobMaqTela('');
+  if(res.situacao==='paga'){
+    const c = res.cobranca, d = c.dados_autorizacao || {};
+    const r = retratoMaquininha(method, maq.id, 1, d.bandeira) || {};
+    const pago = Number.isInteger(c.valor_pago_centavos) ? arredondaCentavos(c.valor_pago_centavos/100) : valor;
+    if(Math.abs(pago-valor)>TOLERANCIA_CENTAVO) toast('A maquininha recebeu '+fmt(pago)+' (pedido: '+fmt(valor)+'). Confira em Financeiro › Cobranças.');
+    return { cobrancaId:c.id, maquininhaNome:maq.nome, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), taxaPct:r.taxaPct, prazoDias:r.prazoDias };
+  }
+  if(res.situacao==='falha' && res.naoEnviada){
+    const ok = await askConfirm({ title:'Maquininha fora da integração', message:(res.motivo||'Não deu para mandar à maquininha.')+' Nada foi enviado a ela. Passar digitando o valor na maquininha e lançar?', confirmLabel:'Lançar sem integração', cancelLabel:'Voltar', danger:false });
+    return ok ? undefined : null;
+  }
+  const motivos = { recusada:'Recusado na maquininha'+(res.motivo?': '+res.motivo:'.'), cancelada:'Cancelado na maquininha.', expirada:'A maquininha não respondeu. Confira nela antes de cobrar de novo.',
+    sem_resposta:'A maquininha não respondeu. Confira nela antes de cobrar de novo.', falha:(res.motivo||'Não deu para falar com a maquininha.')+' Confira nela antes de tentar de novo.',
+    desconhecida:'Sem resposta da maquininha. Confira nela; o administrador resolve em Financeiro › Cobranças.' };
+  toast(motivos[res.situacao] || res.motivo || 'Não aprovado.');
+  return null;
+}
