@@ -91,6 +91,25 @@ function maqLinhaForma(chave, rotulo, dado, extra){
     <td data-label="Cai na conta em (dias)"><input id="maqPrazo_${chave}" inputmode="numeric" aria-label="Dias para cair na conta (${h(rotulo)})" value="${on?h(String(dado.prazoDias)):''}" placeholder="0" ${on?'':'disabled'}></td>
     <td data-label="">${extra||''}</td></tr>`;
 }
+// 04/12 (pedido do dono): usar a mesma tabela de taxas de outra maquininha (as 2 Stones têm o mesmo contrato).
+function maqTemTaxa(m){ return !!(m && (m.debito || m.credito || m.parcelado || m.pix || m.vale || (m.bandeiras && Object.keys(m.bandeiras).length))); }
+function maqCopiarTaxas(origemId){
+  const o = (state.maquininhas||[]).find(x=>x && x.id===origemId); if(!o) return;
+  const pct = v=>v===undefined||v===null||v==='' ? '' : String(v).replace('.',',');
+  const porVal = (id, v)=>{ const el = document.getElementById(id); if(el) el.value = v; };
+  ['debito','credito','parcelado','pix','vale'].forEach(c=>{
+    const d = o[c], chk = document.getElementById('maqFaz_'+c); if(!chk) return;
+    chk.checked = !!d; chk.onchange && chk.onchange();
+    porVal('maqTaxa_'+c, d && c!=='parcelado' ? pct(d.taxaPct) : ''); porVal('maqPrazo_'+c, d ? String(d.prazoDias??'') : '');
+  });
+  const tx = taxasDoParcelado(o);
+  MAQ_PARCELAS.forEach(n=>porVal('maqParc_'+n, n in tx ? pct(tx[n]) : ''));
+  if(o.parcelado) porVal('maqJuros', jurosDoParcelado(o));
+  BANDEIRAS.forEach(([k])=>{ const b = (o.bandeiras||{})[k]||{}, pc = b.parcelado||{};
+    porVal('maqBand_'+k+'_debito', pct(b.debito)); porVal('maqBand_'+k+'_credito', pct(b.credito)); MAQ_PARCELAS.forEach(n=>porVal('maqBand_'+k+'_'+n, pct(pc[String(n)]))); });
+  const det = document.querySelector('.maq-bandeiras'); if(det && o.bandeiras && Object.keys(o.bandeiras).length) det.open = true;
+  toast('Taxas de '+o.nome+' copiadas. Confira e toque em Salvar.');
+}
 function abrirEdicaoMaquininha(id){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
   const maq = id ? (state.maquininhas||[]).find(m=>m && m.id===id) : null;
@@ -104,11 +123,18 @@ function abrirEdicaoMaquininha(id){
   openModal(maq?'Editar maquininha':'Nova maquininha', `<div class="crud-modal-body maq-form">
     <div class="grid2"><div class="field"><label for="maqNome">Nome</label><input id="maqNome" value="${h(m.nome)}" maxlength="40" placeholder="Ex.: Stone, Rede"></div>
     <div class="field"><label for="maqCnpj">CNPJ da credenciadora (opcional)</label><input id="maqCnpj" inputmode="numeric" value="${h(m.cnpjCredenciadora||'')}" maxlength="18" placeholder="Só os números"></div></div>
+    ${(()=>{ const outras = (state.maquininhas||[]).filter(x=>x && x.id!==(maq&&maq.id) && maqTemTaxa(x)); return outras.length ? `<div class="field maq-copiar"><label for="maqCopiar">Copiar as taxas de</label><select id="maqCopiar" onchange="maqCopiarTaxas(this.value)"><option value="">Nenhuma (preencher as taxas desta)</option>${outras.map(x=>`<option value="${h(x.id)}">${h(x.nome)}</option>`).join('')}</select><p class="sub">Mesma tabela de outra maquininha (ex.: as 2 Stones). Copia formas, parcelas e bandeiras; depois dá para ajustar.</p></div>` : ''; })()}
     <div class="op-grid maq-formas"><table><thead><tr><th>Faz</th><th>Taxa (%)</th><th>Cai na conta em (dias)</th><th></th></tr></thead><tbody>
       ${maqLinhaForma('debito','Débito',m.debito)}${maqLinhaForma('credito','Crédito à vista',m.credito)}${maqLinhaForma('parcelado','Crédito parcelado',parc,juros)}${maqLinhaForma('pix','Pix',m.pix)}${maqLinhaForma('vale','Vale',m.vale)}
     </tbody></table></div>
     <div class="maq-parcelas-box" id="maqCampos_parcelado" ${parc?'':'hidden'}><p class="sub">Taxa do parcelado por número de parcelas (%). Em branco, a opção não aparece no caixa. Com juros para o cliente, a casa recebe como crédito à vista.</p>
       <div class="maq-parcelas">${MAQ_PARCELAS.map(n=>`<label class="maq-parcela" for="maqParc_${n}"><span>${n}x</span><input id="maqParc_${n}" inputmode="decimal" value="${n in taxas?h(String(taxas[n]).replace('.',',')):''}" placeholder="—"></label>`).join('')}</div></div>
+    <details class="maq-bandeiras" ${m.bandeiras && Object.keys(m.bandeiras).length?'open':''}><summary>Taxas por bandeira (opcional)</summary>
+      <p class="sub">Copie a tabela da credenciadora. Vale quando a maquininha integrada (TEF) informa a bandeira do cartão. Em branco: usa a taxa geral acima.</p>
+      <div class="op-grid maq-band-grade"><table><thead><tr><th>Bandeira</th><th>Débito</th><th>Crédito</th>${MAQ_PARCELAS.map(n=>`<th>${n}x</th>`).join('')}</tr></thead><tbody>
+      ${BANDEIRAS.map(([k,nome])=>{ const b = (m.bandeiras||{})[k]||{}, pc = b.parcelado||{}; const cel = (col,v,rot)=>`<td><input id="maqBand_${k}_${col}" inputmode="decimal" aria-label="${h(nome)} ${rot} (%)" value="${v===undefined||v===null?'':h(String(v).replace('.',','))}" placeholder="—"></td>`;
+        return `<tr><th scope="row">${h(nome)}</th>${cel('debito',b.debito,'débito')}${cel('credito',b.credito,'crédito')}${MAQ_PARCELAS.map(n=>cel(n,pc[String(n)],n+'x')).join('')}</tr>`; }).join('')}
+      </tbody></table></div></details>
     ${tef}
     <div class="field maq-caixa"><label for="maqCaixa">Fica no caixa</label><select id="maqCaixa"><option value="">Nenhum (escolher na hora)</option>${(typeof listaDeCaixas==='function'?listaDeCaixas():[]).map(c=>`<option value="${h(c.id)}" ${m.caixaId===c.id?'selected':''}>${h(c.nome)}</option>`).join('')}</select>
       <p class="sub">No computador desse caixa, esta maquininha já vem marcada no pagamento. Dá para trocar na hora.</p></div>
@@ -173,6 +199,21 @@ function lerFormularioMaquininha(){
     if(!Object.keys(taxas).length) return { erro:'Preencha a taxa de pelo menos uma parcela.' };
     item.parcelado = { prazoDias, taxas, juros: val('maqJuros')==='administradora' ? 'administradora' : 'estabelecimento' }; // t-rec3
   } else item.parcelado = null;
+  // 04/12: taxas por bandeira (só as preenchidas)
+  const bandeiras = {};
+  for(const [k] of BANDEIRAS){
+    const b = {}, pc = {};
+    for(const col of ['debito','credito', ...MAQ_PARCELAS]){
+      const el = document.getElementById('maqBand_'+k+'_'+col); if(!el) continue;
+      const txt = el.value.trim(); if(txt==='') continue;
+      const t = lerTaxaDigitada(txt);
+      if(t===null) return { erro:'A taxa vai de 0 a 20%.' };
+      if(typeof col==='number') pc[String(col)] = t; else b[col] = t;
+    }
+    if(Object.keys(pc).length) b.parcelado = pc;
+    if(Object.keys(b).length) bandeiras[k] = b;
+  }
+  item.bandeiras = Object.keys(bandeiras).length ? bandeiras : null;
   return { item };
 }
 

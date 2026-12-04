@@ -31,7 +31,7 @@ function methodConfig(){
 // volta à regra da forma e perde os campos da maquininha (não grava nome sem a taxa correspondente).
 function comDadosDaForma(p){
   if(p.maquininhaId && !(p.partial && Number.isFinite(p.taxaPct))){ // parcial já traz o retrato da hora do recebimento
-    const r = retratoMaquininha(p.method, p.maquininhaId, p.parcelas||1);
+    const r = retratoMaquininha(p.method, p.maquininhaId, p.parcelas||1, p.bandeira);
     if(r) return { ...p, label: methodLabel(p.method), tPag: tPagDoMetodo(p.method), ...r };
     const { maquininhaId, maquininhaNome, parcelas, ...resto } = p;
     p = resto;
@@ -403,9 +403,10 @@ function openPaymentModal(mode, comandaId){
     if(method==='fiado' && (!member || memberBlockedByDebt(member))){ toast(!member?'Selecione um associado para usar fiado.':'Associado com pendência não pode usar fiado.'); return false; }
     if(method==='fiado' && debtIncluded>TOLERANCIA_CENTAVO){ toast('Para lançar no fiado, desmarque "Cobrar a pendência anterior junto".'); return false; }
     // t-maq: com maquininha ativa para o tipo, a escolha é obrigatória (venda de cartão sem maquininha deixaria o líquido errado)
-    if(precisaMaquininha(method)){
-      const r = maqEscolha && retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas);
-      if(!r){ toast('Escolha a maquininha.'); return false; }
+    // 04/12 (pedido do dono): a maquininha deixou de ser obrigatória; sem escolher, a parte entra com a taxa geral da forma.
+    const rMaq = precisaMaquininha(method) && maqEscolha ? retratoMaquininha(method, maqEscolha.id, maqEscolha.parcelas) : null;
+    if(rMaq){
+      const r = rMaq;
       // t-rec3: com "Cobrar na maquininha pelo caixa" ligado, a parte só entra quando a maquininha aprovar.
       if(maquininhaNoCaixa()){ if(!cobMaqAtiva) cobrarParteNaMaquininha({ method, amount:arredondaCentavos(amount), r, doConfirmar:!!doConfirmar }); return false; }
       tempPayments.push({ method, amount, maquininhaId:r.maquininhaId, maquininhaNome:r.maquininhaNome, parcelas:r.parcelas });
@@ -614,7 +615,7 @@ async function recordDebtPaidWithSale(member, debtParts, saleId){
   try{
     for(const part of debtParts){
       // t-maq: parte paga numa maquininha leva a taxa e o prazo dela (o nome só ganha coluna na etapa 2)
-      const r = part.maquininhaId ? retratoMaquininha(part.method, part.maquininhaId, part.parcelas||1) : null;
+      const r = part.maquininhaId ? retratoMaquininha(part.method, part.maquininhaId, part.parcelas||1, part.bandeira) : null;
       const taxa = r ? { taxaPct:r.taxaPct, prazoDias:r.prazoDias } : taxaDaForma(part.method);
       const entryId = await MembersStore.recordDebtEntry(member.id, 'payment', part.amount, { reason:'Pendência paga no fechamento da venda #'+saleId, method:part.method, saleId, ...taxa /* t-taxa: cartão pago junto com a venda leva a taxa da hora */ });
       recordFiadoPaymentInCash(member, part.amount, part.method, entryId);
