@@ -139,10 +139,19 @@ async function cobrarFiadoNaMaquininha(method, valor, member, entryId){
     maq = integ[esc].m; term = integ[esc].t;
   }
   if(!term) return undefined;
+  return cobrarValorNaMaquininha({ method, valor, maq, term, parcelas:1, origemId:'fiado-'+entryId, chave:'fiado:'+entryId, sub:'Fiado de '+member.name });
+}
+
+/* 04/12 (pedido do dono: "com a TEF não deixa dividir a conta, a pessoa pagar só o que consumiu"): cobrança de um valor
+   avulso na maquininha integrada, usada no fiado e no Dividir por produto. Devolve undefined = seguir sem integração
+   (nada enviado); null = não aprovado; objeto = dados da aprovação (cobrancaId, bandeira, nsu, taxa da bandeira). */
+async function cobrarValorNaMaquininha({ method, valor, maq, term, parcelas, origemId, chave, sub }){
+  parcelas = Math.max(1, Number(parcelas)||1);
   const forma = formaConnect(method);
+  const parcelamento = forma==='credito' && parcelas>1 && typeof jurosDoParcelado==='function' ? jurosDoParcelado(maq) : undefined;
   const nome = h(maq.nome||'maquininha');
-  cobMaqTela(`<p class="gc-maq-t">Aguardando na ${nome}</p><p class="gc-maq-v mono">${fmt(valor)}</p><p class="sub">Fiado de ${h(member.name)} · ${h(methodLabel(method))}</p><p class="sub" id="cobMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="btn" id="cobMaqCancelar">Cancelar</button>`);
-  const cob = cobrarNaMaquininha({ terminalId:term.id, origemId:'fiado-'+entryId, valorCentavos:Math.round(valor*100), forma, parcelas:1, chave:'fiado:'+entryId+':'+Date.now().toString(36), // nova a cada tentativa (recusada não volta igual)
+  cobMaqTela(`<p class="gc-maq-t">Aguardando na ${nome}</p><p class="gc-maq-v mono">${fmt(valor)}</p><p class="sub">${h(sub||'')} · ${h(methodLabel(method))}${parcelas>1?' '+parcelas+'x':''}</p><p class="sub" id="cobMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="btn" id="cobMaqCancelar">Cancelar</button>`);
+  const cob = cobrarNaMaquininha({ terminalId:term.id, origemId, valorCentavos:Math.round(valor*100), forma, parcelas, parcelamento, chave:chave+':'+Date.now().toString(36), // nova a cada tentativa (recusada não volta igual)
     aoNaoCancelou:()=>{ const m = document.getElementById('cobMaqMsg'); if(m) m.textContent = 'A maquininha não deixa cancelar daqui. Cancele nela; esta tela segue quando ela responder.'; } });
   const bc = document.getElementById('cobMaqCancelar');
   if(bc) bc.onclick = ()=>{ bc.disabled = true; const m = document.getElementById('cobMaqMsg'); if(m) m.textContent = 'Pedindo para cancelar…'; cob.cancelar(); };
@@ -150,10 +159,11 @@ async function cobrarFiadoNaMaquininha(method, valor, member, entryId){
   cobMaqTela('');
   if(res.situacao==='paga'){
     const c = res.cobranca, d = c.dados_autorizacao || {};
-    const r = retratoMaquininha(method, maq.id, 1, d.bandeira) || {};
+    const nParc = Number(d.parcelas)||parcelas;
+    const r = retratoMaquininha(method, maq.id, nParc, d.bandeira) || {};
     const pago = Number.isInteger(c.valor_pago_centavos) ? arredondaCentavos(c.valor_pago_centavos/100) : valor;
     if(Math.abs(pago-valor)>TOLERANCIA_CENTAVO) toast('A maquininha recebeu '+fmt(pago)+' (pedido: '+fmt(valor)+'). Confira em Financeiro › Cobranças.');
-    return { cobrancaId:c.id, maquininhaNome:maq.nome, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), taxaPct:r.taxaPct, prazoDias:r.prazoDias };
+    return { cobrancaId:c.id, maquininhaId:maq.id, maquininhaNome:maq.nome, parcelas:nParc, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), autorizacao:String(d.autorizacao||''), taxaPct:r.taxaPct, prazoDias:r.prazoDias };
   }
   if(res.situacao==='falha' && res.naoEnviada){
     const ok = await askConfirm({ title:'Maquininha fora da integração', message:(res.motivo||'Não deu para mandar à maquininha.')+' Nada foi enviado a ela. Passar digitando o valor na maquininha e lançar?', confirmLabel:'Lançar sem integração', cancelLabel:'Voltar', danger:false });
