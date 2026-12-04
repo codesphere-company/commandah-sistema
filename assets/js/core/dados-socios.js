@@ -107,7 +107,15 @@ const MembersStore = {
   // A cada 30 s: acerta a dívida e a liberação dos sócios que mudaram em outro aparelho.
   async refreshDebts(){
     if(!isCloudMode()) return false;
-    const rows = await lerCadastroPelaFuncao('members_list', { p_so_com_saldo: true });
+    // Egress (04/12, auditoria de desempenho do banco): members_saldos devolve só id, debt e debt_release (~17 KB);
+    // a lista com saldo trazia o cadastro inteiro (~228 KB a cada 30 s em cada aparelho). Banco sem a função
+    // (migration 20261223000000 ainda não aplicada): usa a lista antiga, como antes.
+    let rows;
+    try{ rows = await lerCadastroPelaFuncao('members_saldos', {}); }
+    catch(e){
+      if(!e || (e.code!=='PGRST202' && e.code!=='42883')) throw e;
+      rows = await lerCadastroPelaFuncao('members_list', { p_so_com_saldo: true });
+    }
     const seen = new Set(), changed = [];
     rows.forEach(r=>{ seen.add(r.id); const m=state.members.find(x=>x.id===r.id); if(!m) return; if(Math.abs((Number(r.debt)||0)-(Number(m.debt)||0))>TOLERANCIA_CENTAVO || JSON.stringify(r.debt_release||null)!==JSON.stringify(m.debtRelease||null)) changed.push(m.id); });
     // Egress (26/11): conta zerada com liberação antiga gravada não conta como mudança (era recarregada com o
