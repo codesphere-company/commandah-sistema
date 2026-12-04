@@ -70,13 +70,14 @@ function openPaymentModal(mode, comandaId){
       <div id="payDebtRow" style="display:none"><span>(+) Pendência anterior (fiado)</span><span class="mono" id="payDebtLine">R$ 0,00</span></div>
       <div class="pay-total-row"><span>Total a pagar</span><span class="mono" id="payFinalTotal">${fmt(subtotal)}</span></div>
     </div>
+    <details class="pag-mais" id="payMais"><summary>Mais opções <span class="pag-mais-dica">CPF na nota, cupom, desconto, dividir${contaColaborador||preselected?'':', associado'}</span></summary>
     ${typeof nfceSettings==='function' && nfceSettings().ativo!==false ? `<div class="row pag-fim"><div class="field pag-flex"><label for="payDocNota">CPF ou CNPJ na nota (opcional)</label><input id="payDocNota" inputmode="numeric" maxlength="18" placeholder="Só os números" autocomplete="off"></div></div>` : ''}
     <div class="row pag-fim">
-      <div class="field pag-flex"><label>Cupom de desconto (opcional)</label><input id="payCoupon" placeholder="Ex: SOCIO10"></div>
+      <div class="field pag-flex"><label for="payCoupon">Cupom de desconto</label><input id="payCoupon" placeholder="Ex: SOCIO10" autocomplete="off"></div>
       <button class="btn btn-sm" id="applyCouponBtn">Aplicar</button>
     </div>
     <div class="row pag-fim">
-      <div class="field pag-flex"><label for="payDiscValue">Desconto (opcional)</label><div class="pag-desc-linha"><input id="payDiscValue" inputmode="decimal" placeholder="0,00" autocomplete="off"><select id="payDiscType" aria-label="Tipo de desconto"><option value="valor">R$</option><option value="pct">%</option></select></div></div>
+      <div class="field pag-flex"><label for="payDiscValue">Desconto</label><div class="pag-desc-linha"><input id="payDiscValue" inputmode="decimal" placeholder="0,00" autocomplete="off"><select id="payDiscType" aria-label="Tipo de desconto"><option value="valor">R$</option><option value="pct">%</option></select></div></div>
       <button class="btn btn-sm" id="applyDiscBtn">Aplicar</button><button class="btn btn-sm" id="clearDiscBtn" style="display:none">Tirar</button>
     </div>
     <div class="pag-aviso" id="payDiscAuth" hidden>
@@ -92,7 +93,9 @@ function openPaymentModal(mode, comandaId){
       <div class="field pag-mb0"><label>Dividir em quantas partes?</label><input id="paySplitCount" type="number" min="2" value="2"></div>
       <p class="sub pag-m8-topo">Cada parte: <b class="mono" id="paySplitPerPart">R$ 0,00</b> — clique numa forma de pagamento pra lançar cada parte.</p>
     </div>
-    <div class="field"><label>Associado (opcional — necessário para fiado)</label>
+    ${contaColaborador||preselected?'':'<button type="button" class="btn btn-sm pag-mais-assoc" id="payShowMember">Escolher associado (crédito ou fiado)</button>'}
+    </details>
+    <div class="field" id="payMemberField"${contaColaborador||preselected?'':' hidden'}><label for="paySelMember">Associado (necessário para fiado)</label>
       <select id="paySelMember" ${contaColaborador?'disabled':''}><option value="">— Cliente avulso —</option>${memberOptions}</select></div>
     <label class="comp-switch pag-mb8" id="payDebtBox" hidden><input type="checkbox" id="payChargeDebt" checked><span></span> <b class="pag-normal" id="payDebtLabel">Cobrar a pendência anterior junto</b></label>
     <label class="comp-switch pag-mb8"><input type="checkbox" id="payPrintReceipt"><span></span> <b class="pag-normal">Imprimir comprovante (se o cliente pedir)</b></label>
@@ -208,6 +211,8 @@ function openPaymentModal(mode, comandaId){
   window.selectPayMethod = function(key){
     const mudou = key!==selectedMethodKey;
     selectedMethodKey = key;
+    // UX-0412-1: o campo Associado só aparece quando faz diferença (comanda de sócio, Fiado ou pedido em Mais opções).
+    if(currentMethod().method==='fiado') mostrarAssociado();
     if(mudou || !maqEscolha) limparMaquininha(); else renderMaquininhaBox();
     document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.toggle('active', b.dataset.key===key));
     const received = tempPayments.reduce((a,p)=>a+p.amount,0);
@@ -217,6 +222,8 @@ function openPaymentModal(mode, comandaId){
     document.getElementById('payPartAmount').value = suggested.toFixed(2);
     checkFiado(); mostrarTroco();
   };
+  function mostrarAssociado(){ const f=document.getElementById('payMemberField'); if(f && f.hidden){ f.hidden=false; document.getElementById('payShowMember')?.remove(); } }
+  document.getElementById('payShowMember')?.addEventListener('click', ()=>{ mostrarAssociado(); selMember.focus(); });
   function checkFiado(){
     const opt = selMember.options[selMember.selectedIndex];
     const blocked = opt && opt.dataset.blocked==='1';

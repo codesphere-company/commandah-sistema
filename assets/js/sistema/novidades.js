@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-ux-pagamento', data:'05/12/2026', itens:[
+    { titulo:'Pagamento mais limpo',
+      texto:'Na janela de Pagamento, CPF na nota, cupom, desconto, rachar e dividir por produto ficaram em "Mais opções". O campo Associado aparece sozinho quando você escolhe Fiado (na comanda de sócio ele continua à vista).',
+      onde:'Comandas e Ficha › Pagamento', perms:['caixa','comandas'] },
+    { titulo:'Cardápio Digital: desligar pede confirmação',
+      texto:'O botão "Desligar o cardápio" foi para o fim da fila, em vermelho, e agora pergunta antes de tirar o cardápio das mesas.',
+      onde:'Apps › Cardápio Digital', perms:['config-sistema'] },
+  ] },
   { id:'2026-12-05-seguranca-cardapio', data:'05/12/2026', itens:[
     { titulo:'Cardápio pelo celular: código de 6 números',
       texto:'O código que o sócio recebe no WhatsApp para pedir pelo cardápio agora tem 6 números (eram 4), e o sistema limita quantos códigos podem ser pedidos de um mesmo lugar. Fica mais difícil alguém pedir na cota de outra pessoa.',

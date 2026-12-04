@@ -22,11 +22,12 @@ function renderCardapio(){
   el.innerHTML = `<div class="hub">
     <div class="hub-cartao hub-cartao-largo cardapio-cfg">
       <div class="hub-cartao-topo"><span class="hub-pill ${ativo?'on':'off'}">${ativo?'Ligado':'Desligado'}</span><span class="sub">QR na mesa: fotos e preços no celular do cliente</span></div>
-      <p class="sub">O sócio pode pedir pelo celular e marcar na cota: confirma com um código no WhatsApp, e o pedido entra na comanda dele e vai para a cozinha, lançado por qualquer computador com o caixa aberto no sistema. Visitante ainda pede ao garçom. Aparecem os produtos ativos e liberados para o QR, com a foto do cadastro.</p>
+      <p class="sub">O sócio pede pelo celular e marca na cota, confirmando com um código no WhatsApp. O pedido entra na comanda e vai para a cozinha por qualquer computador com o caixa aberto. Visitante pede ao garçom. Aparecem os produtos ativos liberados para o QR.</p>
       ${ativo?`<div class="field"><label for="cardapioLink">Endereço do cardápio</label><input id="cardapioLink" readonly value="${h(cardapioUrl(''))}"></div>`:''}
       <div class="cardapio-acoes">
-        ${pode?`<button type="button" class="btn ${ativo?'':'btn-primary'}" id="cardapioLigarBtn" onclick="cardapioLigar(${ativo?'false':'true'})">${ativo?'Desligar o cardápio':'Ligar o cardápio'}</button>`:''}
+        ${pode&&!ativo?`<button type="button" class="btn btn-primary" id="cardapioLigarBtn" onclick="cardapioLigar(true)">Ligar o cardápio</button>`:''}
         ${ativo?`<a class="btn" id="cardapioAbrir" href="${h(cardapioUrl(''))}" target="_blank" rel="noopener">Abrir como cliente</a><button type="button" class="btn" id="cardapioQrBtn" onclick="cardapioImprimirQrs()">Imprimir QR das mesas (${locais.length})</button>${pode?'<button type="button" class="btn" id="cardapioTrocarBtn" onclick="cardapioTrocarCodigo()">Trocar código</button>':''}`:''}
+        ${pode&&ativo?`<button type="button" class="btn btn-danger cardapio-desligar" id="cardapioLigarBtn" onclick="cardapioLigar(false)">Desligar o cardápio</button>`:''}
       </div>
       ${pode?'':'<p class="sub">Só o administrador liga ou desliga o cardápio.</p>'}
     </div>
@@ -34,8 +35,10 @@ function renderCardapio(){
     </div>`;
   if(ativo && typeof cardapioPedidosDeHoje==='function') cardapioPedidosDeHoje();
 }
-function cardapioLigar(on){
+async function cardapioLigar(on){
   if(!requirePerm('config-sistema')) return;
+  // UX-0412-6: desligar tira o cardápio de todas as mesas na hora; pede confirmação (ligar não precisa).
+  if(!on && !await askConfirm({ title:'Desligar o cardápio?', message:'Os QR das mesas passam a mostrar "indisponível" e ninguém consegue pedir pelo celular até ligar de novo.', confirmLabel:'Desligar', cancelLabel:'Voltar' })) return;
   const c = cardapioCfg();
   state.settings.cardapio = { ...c, ligado: !!on, codigo: c.codigo || novoCodigoCardapio() };
   save('settings');
