@@ -409,7 +409,38 @@ function renderCozinha(){
     ${subtabsHtml}
     ${filterHtml}
     ${feedHtml}
-  </div>`;
+  </div>${cozinhaDesfazerHtml()}`;
+}
+/* 03/12 (dono): "um botão para desfazer a última ação, pois quando clica errado e fecha o pedido dá para voltar".
+   Guarda a última ação deste aparelho (Pronto ou Iniciar preparo) por 2 minutos; "Desfazer" desmarca os itens que
+   ficaram prontos e volta a etapa. Se o pedido já mudou depois (outro aparelho, entregue), avisa e não mexe. */
+let cozinhaUltima = null, cozinhaUltimaTimer = null;
+const COZINHA_DESFAZER_MS = 120000;
+function cozinhaGuardarAcao(acao){
+  cozinhaUltima = { ...acao, ate: Date.now()+COZINHA_DESFAZER_MS };
+  clearTimeout(cozinhaUltimaTimer);
+  cozinhaUltimaTimer = setTimeout(()=>{ cozinhaUltima = null; if(activeView==='cozinha') renderCozinha(); }, COZINHA_DESFAZER_MS);
+}
+function cozinhaDesfazerHtml(){
+  const u = cozinhaUltima; if(!u || Date.now()>u.ate) return '';
+  const o = state.orders.find(x=>x.id===u.orderId); if(!o) return '';
+  const txt = u.tipo==='pronto' ? 'marcado como pronto' : 'em preparo';
+  return `<div class="kdesfazer" role="status"><span><b>${h(o.who)}</b> ${txt}</span><button type="button" class="kdesfazer-btn" onclick="cozinhaDesfazer()">${ICN.chevLeft} Desfazer</button></div>`;
+}
+async function cozinhaDesfazer(){
+  const u = cozinhaUltima; cozinhaUltima = null; clearTimeout(cozinhaUltimaTimer);
+  const o = u && state.orders.find(x=>x.id===u.orderId);
+  if(!o || Date.now()>u.ate){ renderAll(); return; }
+  if(o.status!==u.statusDepois){ toast('Este pedido já mudou depois (outro aparelho ou entregue). Não foi desfeito.'); renderAll(); return; }
+  try{
+    if(u.idxs && u.idxs.length){
+      const items = o.items.map((it,idx)=> u.idxs.includes(idx) ? (({ready, readyAt, ...resto})=>resto)(it) : it);
+      await OrdersStore.setItems(o.id, items);
+    }
+    for(let i=0; i<6 && o.status!==u.statusAntes && o.status!=='pendente'; i++) await OrdersStore.returnStep(o.id);
+    toast('Desfeito: '+(o.who||'pedido')+' voltou para '+(o.status==='pendente'?'a fila':'em preparo')+'.');
+  }catch(e){ console.error('[cozinha] desfazer', e); toast('Não foi possível desfazer. Tente de novo.'); }
+  renderAll();
 }
 function renderKitchenActiveFeed(){
   const ordersRaw = state.orders.filter(o=>o.status==='pendente'||o.status==='preparo').sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
@@ -488,6 +519,7 @@ async function finalizeKitchenItems(orderId){
   } else {
     idxs = Array.from(card.querySelectorAll('li[data-idx]')).map(li=>Number(li.dataset.idx));
   }
+  const statusAntes = o.status, novos = idxs.filter(idx=>o.items[idx] && !o.items[idx].ready);
   const items = o.items.map((item,idx)=> idxs.includes(idx) ? {...item, ready:true, readyAt:item.readyAt||new Date().toISOString()} : item);
   await OrdersStore.setItems(orderId, items);
   // Item cancelado na comanda não fica pronto nunca: não pode travar o pedido (OP-09).
@@ -497,11 +529,12 @@ async function finalizeKitchenItems(orderId){
   } else {
     toast('Item(ns) marcado(s) como pronto(s).');
   }
+  cozinhaGuardarAcao({ tipo:'pronto', orderId, idxs:novos, statusAntes, statusDepois:o.status });
   renderAll();
 }
 async function iniciarPreparoCozinha(orderId){
   const o = state.orders.find(x=>x.id===orderId); if(!o) return;
-  if(o.status==='pendente') await OrdersStore.advance(orderId, 'preparo');
+  if(o.status==='pendente'){ await OrdersStore.advance(orderId, 'preparo'); cozinhaGuardarAcao({ tipo:'preparo', orderId, idxs:[], statusAntes:'pendente', statusDepois:o.status }); }
   renderAll();
 }
 async function advanceOrder(id, next){
@@ -524,5 +557,8 @@ function aplicarModoTv(){
 }
 function openKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;const flow={pendente:['preparo','Iniciar preparo'],preparo:['pronto','Marcar pronto'],pronto:['entregue','Marcar entregue'],entregue:[null,'Entregue']}[o.status]||[null,'Concluído'];openModal('Pedido na Cozinha',`<div class="consumer-form-frame"><div class="app-status"><b>${h(o.who)}</b><span class="tag tag-blue">${h(o.status)}</span></div><p>${reportDateTime(o.createdAt)} · ${h(typeLabel(o.source))}</p><div class="finance-grid" style="height:260px"><table><thead><tr><th>Qtd.</th><th>Item</th><th>Observação</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr><td>${Number(i.qty)||0}</td><td>${h(kitchenItemNome(i))}</td><td>${h([i.notes,i.obsPedido].filter(Boolean).join(' · ')||'—')}</td></tr>`).join('')}</tbody></table></div><div class="field"><label>Observação da cozinha</label><textarea id="kitchenNote">${h(o.kitchenNote||'')}</textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button class="op-btn" onclick="returnKitchenOrder(${jsArg(id)})" ${o.status==='pendente'?'disabled':''}>↶ Retornar etapa</button><button class="consumer-save" onclick="saveKitchenOrder(${jsArg(id)},${jsArg(flow[0]||'')})" ${flow[0]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.check}</span> ${flow[1]}</button></div>`,true);document.querySelector('#modalRoot .modal').classList.add('app-config-modal');}
 async function saveKitchenOrder(id,next){const o=state.orders.find(x=>x.id===id);if(!o)return;await OrdersStore.saveNote(id,document.getElementById('kitchenNote').value.trim());closeModal();if(next)await advanceOrder(id,next);}
-async function returnKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;if(!await confirmarAcao('Retornar o pedido para a etapa anterior?'))return;await OrdersStore.returnStep(id);closeModal();renderAll();}
+async function returnKitchenOrder(id){const o=state.orders.find(x=>x.id===id);if(!o)return;if(!await confirmarAcao('Retornar o pedido para a etapa anterior?'))return;
+  // 03/12: voltando de Pronto, os itens deixam de estar prontos (antes o cartão não voltava para Em preparo).
+  if(o.status==='pronto') await OrdersStore.setItems(id, o.items.map(it=>it.canceled?it:(({ready, readyAt, ...resto})=>resto)(it)));
+  await OrdersStore.returnStep(id);closeModal();renderAll();}
 

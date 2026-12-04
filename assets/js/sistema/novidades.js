@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-cozinha-desfazer', data:'03/12/2026', itens:[
+    { titulo:'Cozinha: Desfazer a última ação',
+      texto:'Depois de tocar em Pronto ou Iniciar preparo, aparece embaixo a barra "Desfazer" por 2 minutos. Tocou errado? Desfazer devolve o pedido para onde estava. E o Retornar do detalhe do pedido agora traz o cartão de volta para Em preparo.',
+      onde:'Monitor da cozinha' },
+  ] },
   { id:'2026-12-03-whatsapp-sem-o-nove', data:'03/12/2026', itens:[
     { titulo:'WhatsApp chega para quem nunca conversou com a casa',
       texto:'O código do cardápio digital e os avisos do fiado (consumo liberado, conta) não chegavam para quem nunca tinha mandado mensagem para a casa: o WhatsApp registra muitos celulares sem o 9. Agora o sistema descobre o número certo antes de enviar. Celular sem WhatsApp mostra o aviso para conferir o cadastro.',
