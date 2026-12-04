@@ -139,6 +139,7 @@ function openReportView(label){activeRibbonAction=label;switchView('relatorios')
 function switchView(viewId){
   if(activeView&&activeView!==viewId){viewHistory.push({view:activeView,tab:activeViewRibbonTab||activeRibbonTab,action:activeRibbonAction});if(viewHistory.length>30)viewHistory.shift();}
   if(viewId==='balcao' && activeView!=='balcao') balcaoCategory = ''; // 26/11 (opção A do dono): a Ficha abre sempre nas categorias
+  if(viewId==='notascompra' && activeView!=='notascompra' && typeof notasCompraFiltro!=='undefined') notasCompraFiltro = 'todas'; // 04/12 (dono): Notas de compra abrem sempre em Todas
   activeView = viewId;
   if(viewId!=='comandas') comandaAbertaId = null; // saiu da tela: voltando, mostra a lista (comandas.js)
   caixaSecao = ''; // 26/11: o Caixa também começa no início (operacao/caixa.js)

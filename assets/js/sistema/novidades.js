@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-notas-todas', data:'04/12/2026', itens:[
+    { titulo:'Notas de compra abrem em Todas',
+      texto:'A aba Todas veio para a frente de Pendentes e já vem marcada sempre que você abre Notas de compra.',
+      onde:'Financeiro › Notas de compra' },
+  ] },
   { id:'2026-12-03-cardapio-cor-da-marca', data:'03/12/2026', itens:[
     { titulo:'Cardápio digital com a cor do estabelecimento',
       texto:'O cardápio digital passa a usar a cor de destaque escolhida em Configurações › cores, no claro e no escuro. Cor clara demais é escurecida para o texto continuar legível. Sem cor escolhida, fica o verde de sempre.',
