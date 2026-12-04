@@ -960,6 +960,7 @@ function renderComandaAuditItemRow(item,idx,locked,consulta){
   const act = (cls, label, icon, onclick, extra)=>`<button class="btn btn-sm cmd-act${cls}" title="${label}" aria-label="${label}" ${extra||''} onclick="${onclick}">${icon}</button>`;
   const actions = consulta||item.canceled||!item.sent ? '' :
     (item.weight?'':act('', 'Reimprimir', ICN.printer, `reprintComandaItem(${idx})`))+
+    (item.weight?'':act('', 'Quantidade', ICN.pencil, `openQtdComandaItem(${idx})`, locked?'disabled':''))+ // 04/12 (pedido do dono)
     act('', 'Repetir', ICN.history, `openReorderComandaItem(${idx})`)+
     (hasPerm('cancelar-comanda')?act(' cmd-act-danger', 'Cancelar', ICN.trash, `openCancelComandaItem(${idx})`, locked?'disabled':''):'');
   // Venda por peso, 05/11: peça mostra o kg e só o botão de tirar.
@@ -1273,6 +1274,83 @@ async function reopenClosedComanda(saleId, reason, sameSession){
   openComanda(saleId, true);
 }
 let cancelItemIdx = null;
+/* 04/12 (pedido do dono): "item já mandado para a comanda: preciso poder editar a quantidade".
+   Aumentar = a diferença vai para a cozinha como pedido novo (mesmo caminho do Repetir).
+   Diminuir = cancela só a parte que sai (com a permissão de cancelar): o item fica com a quantidade nova, uma linha
+   cancelada guarda o que saiu, o estoque dessa parte volta e o Monitor da cozinha passa a mostrar a quantidade nova. */
+let qtdItemIdx = null, qtdItemNova = 1;
+function openQtdComandaItem(idx){
+  const saleId = currentSaleDraft&&currentSaleDraft.id; if(!saleId) return;
+  const s = state.sales.find(x=>x.id===saleId); if(!s) return;
+  if(s.locked){ toast('Este pedido está bloqueado. Desbloqueie antes de mudar a quantidade.'); return; }
+  const item = (currentSaleDraft.items||[])[idx]; if(!item || item.canceled || !item.sent || item.weight) return;
+  qtdItemIdx = idx; qtdItemNova = Number(item.qty)||1;
+  openModal('Quantidade do item', `
+    <p class="sub">${h(itemNomeTela(item))} · <span class="mono">${fmt(item.price)}</span> — já enviado: <b>${h(String(item.qty))}</b></p>
+    <div class="field cmd-centro">
+      <label class="np-label">Quantidade nova</label>
+      <div class="qty-ctrl cmd-qtd-linha">
+        <button onclick="qtdItemMudar(-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button>
+        <span class="mono cmd-qtd-num" id="qtdItemLabel">${qtdItemNova}</span>
+        <button onclick="qtdItemMudar(1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button>
+      </div>
+    </div>
+    <p class="sub" id="qtdItemAviso" role="status"></p>
+    <div class="field" id="qtdItemMotivoBox" hidden><label for="qtdItemMotivo">Motivo (opcional)</label><input id="qtdItemMotivo" placeholder="Ex: lançado a mais, cliente desistiu de 1"></div>
+    <div class="row">
+      <button class="btn" onclick="openComanda(${jsArg(saleId)},true)">Voltar</button>
+      <button class="btn btn-primary" id="qtdItemConfirmBtn" disabled>Salvar</button>
+    </div>`);
+  document.getElementById('qtdItemConfirmBtn').onclick = confirmQtdComandaItem;
+  qtdItemMudar(0);
+}
+function qtdItemMudar(delta){
+  const item = (currentSaleDraft&&currentSaleDraft.items||[])[qtdItemIdx]; if(!item) return;
+  const antes = Number(item.qty)||1;
+  qtdItemNova = Math.max(1, qtdItemNova+delta);
+  const el = document.getElementById('qtdItemLabel'); if(el) el.textContent = qtdItemNova;
+  const dif = qtdItemNova-antes, av = document.getElementById('qtdItemAviso'), bt = document.getElementById('qtdItemConfirmBtn'), mb = document.getElementById('qtdItemMotivoBox');
+  if(av) av.textContent = dif>0 ? `+${dif} vai para a cozinha como pedido novo.` : dif<0 ? `${-dif} sai da comanda: cancelado, com o estoque devolvido. Para tirar tudo, use Cancelar.` : 'Para tirar o item inteiro, use Cancelar.';
+  if(mb) mb.hidden = !(dif<0);
+  if(bt){ bt.disabled = dif===0; bt.textContent = dif>0 ? 'Adicionar e enviar pra cozinha' : dif<0 ? 'Tirar '+(-dif) : 'Salvar'; }
+}
+async function confirmQtdComandaItem(){
+  const saleId = currentSaleDraft&&currentSaleDraft.id; if(!saleId) return;
+  const item = (currentSaleDraft.items||[])[qtdItemIdx]; if(!item || item.canceled || !item.sent) return;
+  const s = state.sales.find(x=>x.id===saleId); if(!s) return;
+  const antes = Number(item.qty)||1, dif = qtdItemNova-antes;
+  if(!dif) return;
+  if(dif>0){ // mesmo caminho do Repetir, com a diferença
+    reorderItemIdx = qtdItemIdx; reorderQty = dif; reorderCopos = 0;
+    return confirmReorderComandaItem();
+  }
+  if(!requirePerm('cancelar-comanda')) return;
+  const sai = -dif, motivo = (document.getElementById('qtdItemMotivo')?.value||'').trim();
+  const parte = { ...JSON.parse(JSON.stringify(item)), lineId:uid(), qty:sai };
+  if(!await restoreInsumosForItems([parte])){ toast('Falha ao devolver o estoque. Tente novamente.'); return; }
+  parte.canceled = true; parte.canceledAt = new Date().toISOString(); parte.canceledBy = currentUser.name; parte.canceledReason = motivo || 'Quantidade diminuída';
+  item.qty = qtdItemNova;
+  currentSaleDraft.items.push(parte);
+  await commitSaleChange(saleId, cur=>{ cur.items=mergeDraftItems(cur.items, currentSaleDraft.items).items; cur.total=saleTotal(cur.items); });
+  await ajustarQtdNaCozinha(saleId, item, antes, qtdItemNova);
+  logAction('Quantidade diminuída: '+item.name+' '+antes+' → '+qtdItemNova+' — pedido #'+(s.orderNumber||saleId)+(motivo?' — motivo: '+motivo:''));
+  toast('Quantidade alterada para '+qtdItemNova+'. Estoque devolvido.');
+  qtdItemIdx = null;
+  closeModal(); openComanda(saleId, true); renderComandas();
+}
+confirmQtdComandaItem = singleFlight('confirmQtdComandaItem', confirmQtdComandaItem);
+// Monitor da cozinha: o item ainda não entregue passa a mostrar a quantidade nova (acha como o cancelamento acha).
+async function ajustarQtdNaCozinha(saleId, item, antes, nova){
+  const orders = state.orders.filter(o=>o.saleId===saleId && o.status!=='entregue');
+  const same = x=>!x.canceled && x.productId===item.productId;
+  let target = null, pos = -1;
+  for(const o of orders){ const k=(o.items||[]).findIndex(x=>same(x) && item.batchId && x.batchId===item.batchId); if(k>-1){ target=o; pos=k; break; } }
+  if(!target) for(const o of orders){ const k=(o.items||[]).findIndex(x=>same(x) && !x.batchId && x.name===item.name && Number(x.qty)===Number(antes)); if(k>-1){ target=o; pos=k; break; } }
+  if(!target) return;
+  const items = target.items.map((x,k)=>k===pos?{...x, qty:nova}:x);
+  try{ await OrdersStore.setItems(target.id, items); renderAll(); }
+  catch(e){ console.error('Falha ao mudar a quantidade no Monitor', e); toast('Quantidade alterada, mas o Monitor não foi avisado. Avise a cozinha.'); }
+}
 function openCancelComandaItem(idx){
   if(!requirePerm('cancelar-comanda')) return;
   const saleId = currentSaleDraft&&currentSaleDraft.id; if(!saleId) return;

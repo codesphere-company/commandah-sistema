@@ -8,6 +8,8 @@ const NOVIDADES = [
   { id:'2026-12-05-taxa-bandeira', data:'05/12/2026', itens:[
     { titulo:'Taxa por bandeira', texto:'No cadastro da maquininha, abra "Taxas por bandeira" e copie a tabela da Stone (débito, crédito e 2x a 12x de cada bandeira). Na venda passada pela maquininha integrada (TEF), vale a taxa da bandeira do cartão. Em branco, vale a taxa geral.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },
     { titulo:'Copiar as taxas de outra maquininha', texto:'No cadastro da maquininha, "Copiar as taxas de" puxa a tabela inteira de outra (ex.: as 2 Stones). Confira e salve.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },
+    { titulo:'Mudar a quantidade de item já enviado', texto:'Na comanda, o item já enviado ganhou o botão Quantidade (lápis). Aumentar manda a diferença para a cozinha; diminuir tira só a parte que sai, devolve o estoque e corrige o Monitor.', onde:'Comanda › item enviado', perms:['comandas'] },
+    { titulo:'Segunda via na Stone', texto:'Na cobrança automática pela maquininha (TEF), depois de aprovado a Stone pergunta se imprime a segunda via.', onde:'Pagamento na maquininha integrada', perms:['caixa','comandas'] },
     { titulo:'Escolher a impressora da comanda', texto:'Na janela "Onde imprimir a comanda?" cada impressora aparece com a bolinha de marcar e a escolhida fica destacada.', onde:'Comanda › Imprimir', perms:['comandas'] },
     { titulo:'Maquininha não é mais obrigatória', texto:'Quem não tem maquininha ligada (no colaborador ou no caixa) não precisa escolher uma para fechar no cartão: a venda usa a taxa geral da forma.', onde:'Pagamento e app do garçom', perms:['caixa','comandas'] }
   ]},
