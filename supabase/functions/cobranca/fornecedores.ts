@@ -4,6 +4,7 @@
 import type { Capacidade, Conector } from "./contrato.ts";
 import { criarSimulado, type EstadoSimulado } from "./simulado.ts";
 import { criarConnectTef } from "./connecttef.ts";
+import { criarMercadoPago } from "./mercadopago.ts";
 
 export type Campo = { nome: string; rotulo: string; segredo: boolean; obrigatorio: boolean };
 export type Fornecedor = {
@@ -15,7 +16,7 @@ export type Fornecedor = {
   /** t-ctef: fornecedor revendido pelo Commandah (chave única para todos). O documento e o código de cada maquininha
    *  não podem estar ligados a outro estabelecimento (senão um cobraria na maquininha do outro). */
   revenda?: { campoDocumento: string };
-  fabrica(publicos: Record<string, string>, segredos: Record<string, string>, ambiente: "teste" | "producao"): Conector;
+  fabrica(publicos: Record<string, string>, segredos: Record<string, string>, ambiente: "teste" | "producao", ctx?: { avisoUrl?: string }): Conector;
 };
 
 // Estado do simulado por conector, enquanto a função está quente (só bancada).
@@ -42,7 +43,26 @@ const SIMULADO: Fornecedor = {
 export type EnvCobranca = {
   simulado: boolean;
   connecttef?: { chaveTeste?: string; chaveProducao?: string; tokenAviso?: string; url?: string };
+  /** Mercado Pago: endereço da API (só bancada; em produção vale o oficial). */
+  mercadopagoUrl?: string;
 };
+
+// Mercado Pago (04/12/2026): Pix do fiado por link. O estabelecimento cria a aplicação na conta dele e cola o
+// Access Token de produção (o dinheiro cai nessa conta). Sempre disponível.
+function mercadoPago(env: EnvCobranca): Fornecedor {
+  return {
+    id: "mercadopago",
+    nome: "Mercado Pago (Pix por link)",
+    capacidades: ["pix"],
+    campos: [
+      { nome: "token", rotulo: "Access Token de produção (APP_USR-...)", segredo: true, obrigatorio: true },
+      { nome: "email", rotulo: "E-mail da conta Mercado Pago", segredo: false, obrigatorio: true },
+    ],
+    fabrica(publicos, segredos, _ambiente, ctx) {
+      return criarMercadoPago({ token: String(segredos.token || ""), email: String(publicos.email || ""), avisoUrl: ctx?.avisoUrl, base: env.mercadopagoUrl || undefined });
+    },
+  };
+}
 
 // ConnectTEF (t-ctef, 03/12): o Commandah revende (decisão do dono). Chave e senha do aviso vêm do servidor; o
 // estabelecimento só informa o CNPJ e o código de cada maquininha. Só aparece com alguma chave configurada.
@@ -73,7 +93,7 @@ function connectTef(env: EnvCobranca): Fornecedor | null {
 
 // Fornecedores reais (etapa 5): cada um entra como um item a mais.
 function reais(env: EnvCobranca): Fornecedor[] {
-  return [connectTef(env)].filter((f): f is Fornecedor => !!f);
+  return [connectTef(env), mercadoPago(env)].filter((f): f is Fornecedor => !!f);
 }
 
 export function catalogo(env: EnvCobranca): Fornecedor[] {

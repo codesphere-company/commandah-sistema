@@ -122,7 +122,7 @@ const banco: Banco = {
     return data || null;
   },
 };
-const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date(), site: Deno.env.get("SITE_URL") || undefined });
+const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date(), site: Deno.env.get("SITE_URL") || undefined, funcoes: SUPABASE_URL + "/functions/v1" });
 
 // Mesma regra da nfce/notas-entrada: dono com 2 etapas ligada só vale numa sessão aal2.
 async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
