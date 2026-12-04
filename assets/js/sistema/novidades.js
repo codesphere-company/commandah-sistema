@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-03-cozinha-desfazer', data:'03/12/2026', itens:[
+    { titulo:'Cozinha: Desfazer a última ação',
+      texto:'Depois de tocar em Pronto ou Iniciar preparo, aparece embaixo a barra "Desfazer" por 2 minutos. Tocou errado? Desfazer devolve o pedido para onde estava. E o Retornar do detalhe do pedido agora traz o cartão de volta para Em preparo.',
+      onde:'Monitor da cozinha' },
+  ] },
   { id:'2026-12-03-monitor-calmo', data:'03/12/2026', itens:[
     { titulo:'Monitor de Pedidos: animação calma',
       texto:'Em Configurar, "Animação do pedido pronto" ganhou a opção Calma: o nome aparece e some devagar, sem clarão, raios, tremor nem confete, e o fundo fica parado. Aparelho configurado para reduzir movimento usa a calma sozinho.',
