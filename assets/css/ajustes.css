@@ -128,6 +128,11 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 #view-totem .btn,#view-totem .op-btn{min-height:48px;padding-left:18px;padding-right:18px}
 #view-totem input,#view-totem select{min-height:48px;font-size:var(--fs-lg)}
 #view-totem .menu-item{padding:10px 12px}
+/* 04/12 (design system rodada 2): em tela estreita o título e os botões do totem quebram linha;
+   antes ficavam numa linha só, com estilo escrito no JS, e o "Cancelar" saía cortado à direita em 390 px. */
+.totem-topo{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--sp-3)}
+.totem-topo h2{flex:1 1 220px;margin:0 0 4px;text-align:center}
+.totem-foto{width:48px;height:48px;border-radius:var(--r-sm);object-fit:cover;flex-shrink:0}
 /* UX-14: relatórios com período ativo marcado e Pesquisar como ação principal */
 .report-period-links button.active,.history-quick-links button.active{background:var(--c-primary-soft);color:var(--c-primary-text);font-weight:700;border-radius:var(--r-pill)}
 .report-search-button{background:var(--c-primary)!important;border:1px solid var(--c-primary);color:var(--c-text-inverse);border-radius:var(--r-md);font-weight:600;min-height:40px}

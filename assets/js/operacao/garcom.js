@@ -20,7 +20,7 @@ function gcRenderHome(){
   screen.innerHTML = `
     <div class="gc-bar gc-bar-home"><span class="gc-avatar" aria-hidden="true">${h(inicial)}</span><div class="gc-title">Olá, ${h(nome.split(' ')[0]||'garçom')}<small>${open.length} ${open.length===1?'comanda':'comandas'} em andamento</small></div><button class="gc-menu-btn" aria-label="Menu" onclick="gcToggleMenu()">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>
     <div class="gc-body">
-      <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio, ou avulso'}" oninput="gcRenderHomeSearch(this.value)" autocomplete="off">
+      <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio, ou avulso'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
       <div id="gcHomeResults"></div>
       <div class="gc-section-label">Em andamento</div>
       <div class="gc-row-list" id="gcOpenTiles"></div>

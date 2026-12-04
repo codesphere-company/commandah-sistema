@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-totem-tela-estreita', data:'04/12/2026', itens:[
+    { titulo:'Totem em tela pequena',
+      texto:'Em tablet pequeno ou celular, o título e os botões Tela cheia e Cancelar do totem passam para a linha de baixo, em vez de o Cancelar ficar cortado. O totem também deixa de sugerir nomes digitados por clientes anteriores.',
+      onde:'Totem de autoatendimento' },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
