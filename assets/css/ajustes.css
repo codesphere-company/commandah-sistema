@@ -1967,3 +1967,11 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .maq-band-grade table{min-width:900px}
 .maq-band-grade th[scope="row"]{text-align:left;white-space:nowrap}
 .maq-band-grade input{width:100%;min-width:52px;text-align:center}
+
+/* 04/12 (pedido do dono): "Onde imprimir a comanda?" — a bolinha ficava escondida pela regra dos interruptores
+   (.comp-switch input{display:none}): marcava sem mostrar. Agora cada impressora é uma linha com a bolinha à vista
+   e a escolhida fica destacada. */
+#modalRoot .cmd-opcao{margin:0 0 8px;padding:10px 14px;min-height:var(--hit);border:1px solid var(--c-border-control);border-radius:var(--r-md);cursor:pointer;gap:10px;background:var(--c-surface)}
+#modalRoot .cmd-opcao input[type="radio"]{display:inline-block;width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--c-primary)}
+#modalRoot .cmd-opcao:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
+#modalRoot .cmd-opcao b{color:var(--c-text)}
