@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-relatorio-caixas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Relatório dos Caixas igual aos outros relatórios',
+      texto:'As Opções de Pesquisa ficam à esquerda (Hoje, Ontem, Últimos 7 e 30 dias, Mês Atual, De, Até e Caixa) e o geral de todos os caixas à direita, com os turnos e as transações embaixo. Atualizar, Exportar CSV (uma linha por transação) e Imprimir ficam no alto.',
+      onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios'] },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
