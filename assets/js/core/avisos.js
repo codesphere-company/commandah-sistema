@@ -470,17 +470,17 @@ async function checkNewAppVersion(){
     const m = html.match(/[?&]v=(\d{8}[a-z]*)/), server = m ? m[1] : '';
     if(!server || !mine || server===mine) return;
     if(server < mine) return; // aba já mais nova que o servidor (publicação chegando)
-    // 01/12 (dono: "pode derrubar os aparelhos para eles já reiniciarem"): a publicação é às 03:00; de madrugada
-    // (00:00–07:59) o aparelho sem nada por enviar recarrega na hora, sem perguntar.
-    const hora = new Date().getHours();
-    if(hora < 8 && aparelhoSemPendencia()){ location.reload(); return; }
+    // 04/12 (regra do dono: "sempre que publicarmos, derrubar todos os usuários para colocarem o PIN de novo"):
+    // a qualquer hora, o aparelho sem nada em andamento recarrega na hora e volta para a tela do PIN.
+    // Com algo em andamento (pedido por enviar, janela aberta, maquininha esperando), recarrega assim que terminar.
+    versaoNovaDesde = versaoNovaDesde || Date.now();
+    if(podeDerrubarAgora()){ location.reload(); return; }
     if(typeof currentUser!=='undefined' && currentUser) janelaVersaoNova(server);
     if(document.getElementById('newVersionBar')) return;
     const bar = document.createElement('div');
     bar.id = 'newVersionBar'; bar.className = 'new-version-bar'; bar.setAttribute('role','status');
-    bar.innerHTML = '<span>Há uma versão nova do Commandah.</span><button type="button" onclick="location.reload()">Recarregar agora</button><button type="button" class="nv-later" onclick="this.parentNode.remove()">Depois</button>';
+    bar.innerHTML = '<span>Versão nova do Commandah: ao terminar o que está lançando, este aparelho reinicia e pede o PIN de novo.</span><button type="button" onclick="location.reload()">Reiniciar agora</button>';
     document.body.appendChild(bar);
-    versaoNovaDesde = Date.now();
   }catch(e){}
 }
 /* 26/11 (pedido do dono, depois do cardápio): aparelho parado recarrega sozinho quando sai versão nova. Um caixa
@@ -505,8 +505,15 @@ function aparelhoSemPendencia(){
   if(typeof comandaQuickCart!=='undefined' && pendentes(comandaQuickCart)) return false;
   return true;
 }
-// 01/12 (dono: "não derruba nenhum aparelho, apenas informa"): de dia só avisa; a recarga do aparelho parado vale de madrugada.
-setInterval(()=>{ if(new Date().getHours() < 8 && versaoNovaDesde && document.getElementById('newVersionBar') && aparelhoParado()) location.reload(); }, 30000);
+// 04/12 (regra do dono, troca a de 01/12 "de dia só avisa"): versão nova derruba todos os aparelhos a qualquer hora,
+// sem perder nada: espera não haver pedido por enviar, janela aberta, campo em uso nem maquininha esperando.
+function podeDerrubarAgora(){
+  if(document.querySelector('#modalRoot .modal, #gcMaqEspera, #confirmRoot:not([data-versao])')) return false;
+  const root = document.getElementById('modalRoot'); if(root && root.dataset.maqPaga==='true') return false;
+  const foco = document.activeElement; if(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName) && !foco.closest('#confirmRoot') && Date.now()-ultimaAtividade < 60000) return false;
+  return aparelhoSemPendencia();
+}
+setInterval(()=>{ if(versaoNovaDesde && podeDerrubarAgora()) location.reload(); }, 15000);
 setTimeout(()=>{ renderAppVersion(); checkNewAppVersion(); }, 3000);
 // PROD-17: guarda só o aplicativo (sw.js) para abrir mesmo recarregando sem internet.
 if(typeof navigator!=='undefined' && 'serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){

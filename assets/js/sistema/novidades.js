@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-pin-ao-publicar', data:'05/12/2026', itens:[
+    { titulo:'Maquininha só para quem está ligado a ela', texto:'A escolha da maquininha só aparece (e é obrigatória) para o colaborador com maquininha no cadastro ou no computador do caixa ligado a uma maquininha. Para os demais, o pagamento em cartão segue sem escolher.', onde:'Pagamento e app do garçom', perms:['caixa','comandas'] },
+    { titulo:'Versão nova pede o PIN de novo', texto:'Quando sai uma atualização, todos os aparelhos reiniciam sozinhos e voltam para a tela do PIN. Quem estiver lançando um pedido, com janela aberta ou esperando a maquininha termina antes: o aparelho reinicia logo depois.', onde:'Todos os aparelhos' }
+  ]},
   { id:'2026-12-05-taxa-bandeira', data:'05/12/2026', itens:[
     { titulo:'Taxa por bandeira', texto:'No cadastro da maquininha, abra "Taxas por bandeira" e copie a tabela da Stone (débito, crédito e 2x a 12x de cada bandeira). Na venda passada pela maquininha integrada (TEF), vale a taxa da bandeira do cartão. Em branco, vale a taxa geral.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },
     { titulo:'Copiar as taxas de outra maquininha', texto:'No cadastro da maquininha, "Copiar as taxas de" puxa a tabela inteira de outra (ex.: as 2 Stones). Confira e salve.', onde:'Financeiro › Organização de Contas › Maquininhas', perms:['config-sistema'] },

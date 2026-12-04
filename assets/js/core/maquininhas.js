@@ -48,13 +48,15 @@ function maquininhasDoMetodo(method){
   const lista = (typeof state!=='undefined' && state && Array.isArray(state.maquininhas)) ? state.maquininhas : [];
   return lista.filter(m=>m && m.ativa!==false && maquininhaFazBloco(m, bloco));
 }
-function precisaMaquininha(method){ return maquininhasDoMetodo(method).length>0; }
+function precisaMaquininha(method){ return !!maquininhaPadraoAqui(method); }
+// Lista mostrada no pagamento: só para quem tem maquininha ligada (aí dá para trocar entre as ativas do tipo).
+function maquininhasAqui(method){ return precisaMaquininha(method) ? maquininhasDoMetodo(method) : []; }
 // 04/12 (pedido do dono): "deixar as 2 Stones ligadas direto com os caixas, para não precisar selecionar".
 // Maquininha do colaborador (cadastro do colaborador) ou a marcada com o caixa deste aparelho (caixaId) já vem escolhida.
-// Com uma só para o tipo, ela continua vindo marcada como antes. Sem ligação: null (a pessoa escolhe).
+// 04/12 (regra do dono): "a maquininha é obrigatória apenas para os usuários vinculados a ela na configuração".
+// Sem ligação (nem no colaborador nem no caixa deste aparelho): null e a escolha da maquininha nem aparece.
 function maquininhaPadraoAqui(method){
   const lista = maquininhasDoMetodo(method);
-  if(lista.length===1) return lista[0];
   // 04/12 (pedido do dono): colaborador ligado a uma maquininha (garçom com a Stone dele) vem antes do caixa.
   const doUsuario = typeof currentUser!=='undefined' && currentUser && currentUser.maquininhaId ? lista.find(m=>m.id===currentUser.maquininhaId) : null;
   if(doUsuario) return doUsuario;

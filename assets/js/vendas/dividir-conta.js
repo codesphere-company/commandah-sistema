@@ -72,7 +72,7 @@ function dcTotal(){
 }
 // Cartão com maquininha ativa exige a escolha (t-maq), como na janela de pagamento.
 function dcMaquininhas(){
-  const method = document.getElementById('dcForma').value, lista = maquininhasDoMetodo(method), credito = blocoDoMetodo(method)==='credito', ops = [];
+  const method = document.getElementById('dcForma').value, lista = maquininhasAqui(method), credito = blocoDoMetodo(method)==='credito', ops = [];
   lista.forEach(m=>(credito ? opcoesDeParcelas(m) : [1]).forEach(n=>ops.push({ v:m.id+'|'+n, t:m.nome+(n>1?' · '+n+'x':credito?' · à vista':'') })));
   document.getElementById('dcMaqBox').hidden = !ops.length;
   document.getElementById('dcMaq').innerHTML = (ops.length>1?'<option value="">— Escolha —</option>':'')+ops.map(o=>`<option value="${h(o.v)}">${h(o.t)}</option>`).join('');
