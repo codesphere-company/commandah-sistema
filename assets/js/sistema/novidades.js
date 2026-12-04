@@ -30,6 +30,10 @@ const NOVIDADES = [
     { titulo:'Voltar do navegador não sai mais do sistema',
       texto:'O botão voltar do navegador e o gesto de voltar do celular agora fazem o mesmo que o voltar do sistema: fecham a janela aberta, voltam para a parte anterior da tela ou para a tela anterior. Não saem mais do Commandah.',
       onde:'Todas as telas' },
+  { id:'2026-12-04-botao-excluir', data:'04/12/2026', itens:[
+    { titulo:'Botão Excluir nos cadastros',
+      texto:'Produtos, Observações, Categorias, Perguntas, Insumos, Clientes, Fornecedores, Categoria de Contas e Contas a Pagar ganharam o botão Excluir na barra, ao lado do Editar. Marque a linha e toque em Excluir. As travas continuam: categoria com produto, insumo em ficha técnica e cliente com saldo ou comanda aberta não são excluídos.',
+      onde:'Cadastros e Financeiro', perms:['produtos','contas','pagamentos'] },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
