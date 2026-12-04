@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-cobrancas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Cobranças com Opções de Pesquisa à esquerda',
+      texto:'Em Cobranças, os filtros (período com atalhos Hoje, Ontem, 7 e 30 dias e Mês Atual, Situação, Forma e Origem) ficam na coluna à esquerda, como nos relatórios. Atualizar e Exportar planilha ficam no alto. Na Conta Corrente, "Cobrar por Pix" e "Cobrar todos" ganharam ícone.',
+      onde:'Financeiro › Cobranças e Conta Corrente (Fiado)', perms:['conferir-pagamentos'] },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',

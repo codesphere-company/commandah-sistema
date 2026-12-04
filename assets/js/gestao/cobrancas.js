@@ -115,21 +115,36 @@ function cobrancasDesenhar(el, nuvem){
       <button type="button" role="tab" id="cobAbaTodas" class="cob-aba ${conferir?'':'is-ativa'}" aria-selected="${!conferir}" onclick="cobrancasAba('todas')">Todas</button>
       <button type="button" role="tab" id="cobAbaConferir" class="cob-aba ${conferir?'is-ativa':''}" aria-selected="${conferir}" onclick="cobrancasAba('conferir')">Conferir${nConf?` <span class="cob-conta">${nConf}</span>`:''}</button>
     </div>
-    ${conferir ? '<p class="sub cob-ajuda">O que precisa de conferência, de qualquer data. Marcar como conferido só tira daqui: não muda valor nem situação.</p>' : `<div class="finance-top conf-top">
-      <label>De <input type="date" id="cobDe" value="${h(cobEstado.de)}" onchange="cobrancasFiltro('de',this.value)"></label>
-      <label>Até <input type="date" id="cobAte" value="${h(cobEstado.ate)}" onchange="cobrancasFiltro('ate',this.value)"></label>
-      <label>Situação <select id="cobSituacao" onchange="cobrancasFiltro('situacao',this.value)">${op(COB_SITUACOES, cobEstado.situacao)}</select></label>
-      <label>Forma <select id="cobCapacidade" onchange="cobrancasFiltro('capacidade',this.value)">${op(COB_CAPACIDADES, cobEstado.capacidade)}</select></label>
-      <label>Origem <select id="cobOrigem" onchange="cobrancasFiltro('origem',this.value)">${op(COB_ORIGENS, cobEstado.origem)}</select></label>
-      <div class="finance-actions"><button class="op-btn" onclick="cobrancasExportar()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar planilha</button></div>
-    </div>`}
+    ${conferir ? '' : `<div class="op-toolbar cob-barra"><div class="op-toolbar-spacer"></div><button type="button" class="op-btn" onclick="cobrancasRecarregar()"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button><button type="button" class="op-btn" onclick="cobrancasExportar()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar planilha</button></div>`}
+    <div class="${conferir?'cob-sem-filtros':'generic-report-layout cob-layout'}">
+    ${conferir ? '' : `<aside class="rel-filtros cob-filtros"><b>Opções de Pesquisa</b><hr><p><b>Período</b></p>
+      <div class="grid2 rel-gap7"><button type="button" class="op-btn" onclick="cobrancasPeriodo('hoje')">Hoje</button><button type="button" class="op-btn" onclick="cobrancasPeriodo('ontem')">Ontem</button><button type="button" class="op-btn" onclick="cobrancasPeriodo('7')">Últimos 7 dias</button><button type="button" class="op-btn" onclick="cobrancasPeriodo('30')">Últimos 30 dias</button><button type="button" class="op-btn" onclick="cobrancasPeriodo('mes')">Mês Atual</button></div>
+      <div class="field"><label for="cobDe">De</label><input type="date" id="cobDe" value="${h(cobEstado.de)}" onchange="cobrancasFiltro('de',this.value)"></div>
+      <div class="field"><label for="cobAte">Até</label><input type="date" id="cobAte" value="${h(cobEstado.ate)}" onchange="cobrancasFiltro('ate',this.value)"></div>
+      <div class="field"><label for="cobSituacao">Situação</label><select id="cobSituacao" onchange="cobrancasFiltro('situacao',this.value)">${op(COB_SITUACOES, cobEstado.situacao)}</select></div>
+      <div class="field"><label for="cobCapacidade">Forma</label><select id="cobCapacidade" onchange="cobrancasFiltro('capacidade',this.value)">${op(COB_CAPACIDADES, cobEstado.capacidade)}</select></div>
+      <div class="field"><label for="cobOrigem">Origem</label><select id="cobOrigem" onchange="cobrancasFiltro('origem',this.value)">${op(COB_ORIGENS, cobEstado.origem)}</select></div></aside>`}
+    <main class="cob-principal">
+    ${conferir ? '<p class="sub cob-ajuda">O que precisa de conferência, de qualquer data. Marcar como conferido só tira daqui: não muda valor nem situação.</p>' : ''}
     ${cobEstado.erro?`<p class="conf-aviso">${h(cobEstado.erro)} <button type="button" class="op-btn" onclick="cobrancasRecarregar()">Tentar de novo</button></p>`:''}
     ${nuvem?'':'<p class="conf-aviso">As cobranças só aparecem com o sistema conectado à nuvem.</p>'}
     ${conferir?'':`<div class="conf-totais">${totaisHtml || `<span class="sub">${cobEstado.carregando?'Carregando…':'Nenhuma cobrança no período.'}</span>`}</div>`}
     <div class="finance-grid conf-grid"><table><thead><tr><th>Data</th><th>Hora</th><th>Valor</th><th>Forma</th><th>Recebimento</th><th>Origem</th><th>Situação</th><th>${conferir?'Motivo':'Autorização'}</th><th>Quem criou</th><th></th></tr></thead>
       <tbody>${linhasHtml || `<tr><td colspan="10" class="sub">${conferir?'Nada para conferir.':(cobEstado.carregando?'Carregando…':'Nenhuma cobrança.')}</td></tr>`}</tbody></table></div>
+    </main></div>
     <footer class="op-footer"><span>Cobranças: ${linhas.length}</span><span>Toque numa linha para ver o histórico.</span></footer>
   </section>`;
+}
+// 04/12 (pedido do dono, desenho docs/superpowers/specs/2026-12-04-telas-novas-padrao-design.md): filtros na coluna
+// Opções de Pesquisa, como os relatórios, com os mesmos atalhos de período.
+function cobrancasPeriodo(tipo){
+  const hoje = new Date(), de = new Date(hoje), ate = new Date(hoje);
+  if(tipo==='ontem'){ de.setDate(hoje.getDate()-1); ate.setDate(hoje.getDate()-1); }
+  else if(tipo==='7') de.setDate(hoje.getDate()-6);
+  else if(tipo==='30') de.setDate(hoje.getDate()-29);
+  else if(tipo==='mes') de.setDate(1);
+  cobEstado.de = localDay(de); cobEstado.ate = localDay(ate); cobEstado.erro = '';
+  renderCobrancas();
 }
 function cobrancasAba(aba){ cobEstado.aba = aba==='conferir' ? 'conferir' : 'todas'; renderCobrancas(); }
 function cobrancasFiltro(campo, valor){

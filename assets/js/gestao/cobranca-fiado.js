@@ -59,7 +59,7 @@ function cobFiadoSelo(m){
 function cobFiadoBotoes(selected){
   if(!cobFiadoAtivo()) return '';
   const pode = selected && Number(selected.debt) > TOLERANCIA_CENTAVO;
-  return `<button class="op-btn" data-cob-fiado onclick="${selected?`cobFiadoAbrir(${jsArg(selected.id)})`:''}" ${pode?'':'disabled'}>Cobrar por Pix</button><button class="op-btn" data-cob-todos onclick="cobFiadoTodos()">Cobrar todos</button>`;
+  return `<button class="op-btn" data-cob-fiado onclick="${selected?`cobFiadoAbrir(${jsArg(selected.id)})`:''}" ${pode?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pix}</span> Cobrar por Pix</button><button class="op-btn" data-cob-todos onclick="cobFiadoTodos()"><span class="b-ic" aria-hidden="true">${ICN.send}</span> Cobrar todos</button>`; // 04/12: ícone como os botões ao lado
 }
 
 /* ---------- Um cliente ---------- */
