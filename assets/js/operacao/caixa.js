@@ -62,7 +62,7 @@ function caixaComHistorico(corpo){
   const painel = renderCashHistoryPanel();
   if(caixaSecao==='historico' && painel) return caixaTrilha('Fechamentos anteriores') + `<div class="hub-corpo">${painel}</div>`;
   if(caixaSecao) caixaSecao = '';
-  return corpo + (painel ? `<div class="cc-lista hub-mais">${caixaItem('historico', 'history', 'Fechamentos anteriores', 'Os últimos fechamentos, com o contado e a diferença.')}</div>` : '');
+  return corpo + (painel ? `<div class="cc-lista hub-mais">${caixaItem('historico', 'history', 'Fechamentos anteriores', podeVerTotaisDoCaixa() ? 'Os últimos fechamentos, com o contado, a diferença e as transações.' : 'Os seus turnos fechados, com cada transação.')}</div>` : '');
 }
 function cascaDoCaixa(tituloHtml, corpo){
   return `<div class="hub hub-caixa"><div class="cc-head">${caixaTituloComVolta(`<h1 class="cash-title">${tituloHtml}</h1>`)}</div>${caixaComHistorico(corpo)}</div>`;
@@ -177,7 +177,7 @@ function renderCaixaAberto(el, s){
     const lanc = nLanc===1 ? '1 lançamento neste turno.' : (nLanc>0 ? nLanc+' lançamentos neste turno.' : 'Nenhum lançamento além do saldo inicial.');
     corpo = `<div class="hub-status">${topo}<div><div class="lab">Aberto</div><span>${h(dataHoraBR(s.openedAt))}${s.operatorName?' · '+h(s.operatorName):''}</span></div></div>
       <div class="cc-lista hub-principal">${caixaItem('', 'lock', porOperador?'Fechar / passar o caixa':'Fechar Caixa', porOperador?'Contar a gaveta e entregar para o próximo turno ou fechar a noite.':'Contar a gaveta e fechar o caixa.', 'prim cash-fechar', 'openCloseCashModal()')}</div>
-      <div class="cc-lista">${caixaItem('', 'plus', 'Novo lançamento', porOperador?'Entrada, sangria ou pagamento de funcionário.':'Entrada, saída ou diária de freelancer.', '', 'openCashMovementModal()')}${caixaItem('movimentacao', 'listCheck', 'Movimentação', lanc)}${veTotaisCaixa?caixaItem('resumo', 'cash', 'Resumo por forma', 'Entradas, saídas e o total do turno.'):''}${historico?caixaItem('historico', 'history', 'Fechamentos anteriores', 'Os últimos fechamentos, com o contado e a diferença.'):''}</div>`;
+      <div class="cc-lista">${caixaItem('', 'plus', 'Novo lançamento', porOperador?'Entrada, sangria ou pagamento de funcionário.':'Entrada, saída ou diária de freelancer.', '', 'openCashMovementModal()')}${caixaItem('movimentacao', 'listCheck', 'Movimentação', lanc)}${veTotaisCaixa?caixaItem('resumo', 'cash', 'Resumo por forma', 'Entradas, saídas e o total do turno.'):''}${historico?caixaItem('historico', 'history', 'Fechamentos anteriores', podeVerTotaisDoCaixa() ? 'Os últimos fechamentos, com o contado, a diferença e as transações.' : 'Os seus turnos fechados, com cada transação.'):''}</div>`;
   }
   el.innerHTML = `<div class="hub hub-caixa"><div class="cc-head">${caixaTituloComVolta(`<h1 class="cash-title cash-title-aberto">${tituloHtml}</h1>`)}</div>${corpo}</div>`;
 }
@@ -606,13 +606,14 @@ function textoLiberacoes(fc){
   return (Array.isArray(fc&&fc.liberacoes)?fc.liberacoes:[]).map(l=>(l.como==='dono'?'Dono':'PIN: '+(l.porNome||'—'))+(l.at?' '+timeFmt(l.at):'')).join('; ');
 }
 function renderCashHistoryPanel(){
-  if(!state.cashHistory.length || !podeVerTotaisDoCaixa()) return ''; // 06/11: vendido/contado/diferença só para admin/dono
+  if(!podeVerTotaisDoCaixa()) return typeof rcPainelOperador==='function' ? rcPainelOperador() : ''; // 04/12 (dono): operador vê só os próprios turnos fechados
+  if(!state.cashHistory.length) return ''; // 06/11: vendido/contado/diferença só para admin/dono
   const rows = state.cashHistory.slice(0,10).map(fc=>`
     <tr><td>${new Date(fc.openedAt).toLocaleDateString('pt-BR')}</td><td>${fc.caixaId?h(nomeDoCaixa(fc.caixaId)):'—'}</td><td class="mono">${fmt(fc.openingAmount)}</td>
     <td class="mono">${fmt(Object.values(fc.totals||{}).reduce((a,b)=>a+b,0))}</td><td class="mono">${fc.countedAmount!=null?fmt(fc.countedAmount):'—'}</td>
     <td class="mono" style="color:${fc.diff==null||Math.abs(fc.diff)<0.01?'var(--green)':'var(--red)'}">${fc.diff!=null?fmt(fc.diff):'—'}</td>
-    <td>${h(fc.closedBy||'—')}</td><td>${h(textoLiberacoes(fc))}</td><td class="sub">${h(resumoPorForma(fc))}</td></tr>`).join('');
+    <td>${h(fc.closedBy||'—')}</td><td>${h(textoLiberacoes(fc))}</td><td class="sub">${h(resumoPorForma(fc))}</td><td>${typeof rcVerTurno==='function'?`<button type="button" class="btn btn-sm" onclick="rcVerTurno(${jsArg(fc.id)})">Ver transações</button>`:''}</td></tr>`).join('');
   return `<div class="panel"><h2>Histórico de fechamentos</h2>
-    <table><tr><th>Data</th><th>Caixa</th><th>Abertura</th><th>Vendido</th><th>Contado</th><th>Diferença</th><th>Fechado por</th><th>Liberação</th><th>Por forma</th></tr>${rows}</table></div>`;
+    <table><tr><th>Data</th><th>Caixa</th><th>Abertura</th><th>Vendido</th><th>Contado</th><th>Diferença</th><th>Fechado por</th><th>Liberação</th><th>Por forma</th><th></th></tr>${rows}</table><p class="sub">Todos os caixas, por período: Relatórios › Relatório dos Caixas.</p></div>`;
 }
 

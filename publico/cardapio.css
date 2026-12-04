@@ -8,6 +8,9 @@
 @media (prefers-color-scheme: dark){:root{
   --bg:#0f1513; --surface:#17201d; --ink:#e8efec; --ink-2:#a7b5b0; --line:#2a3632;
   --brand:#3fbf95; --brand-soft:#173a30; --brand-ink:#06231a; --amber:#f0b45a; --amber-soft:#3a2a12; --chip:#222d29; color-scheme:dark}}
+/* Cor da marca do estabelecimento (03/12): cardapio.js calcula os tons já com contraste. */
+:root[data-marca]{--brand:var(--marca-claro);--brand-soft:var(--marca-claro-soft)}
+@media (prefers-color-scheme: dark){:root[data-marca]{--brand:var(--marca-escuro);--brand-soft:var(--marca-escuro-soft)}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);-webkit-text-size-adjust:100%}

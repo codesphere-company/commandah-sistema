@@ -16,6 +16,26 @@
   var codigo = (q.get('c') || '').trim().toLowerCase(), mesa = (q.get('m') || '').slice(0, 80);
   var app = document.getElementById('app');
   var dados = null, busca = '', carrinho = [], obs = '', balcao = false, levarJ = false, cotaDigitada = '', acompanhando = null;
+  /* Cor da marca do estabelecimento (03/12). Calcula os tons como o sistema (74% da cor com preto no claro, 88% com
+     branco no escuro) e corrige até o texto passar 4,5:1: branco sobre o botão no claro, a cor sobre o fundo no escuro. */
+  function aplicarCor(cor){
+    if(!/^#[0-9a-f]{6}$/i.test(cor || '')) return;
+    var rgb = function(h){ return [1,3,5].map(function(i){ return parseInt(h.substr(i,2),16); }); };
+    var hex = function(c){ return '#' + c.map(function(v){ return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); };
+    var mix = function(a, b, p){ return a.map(function(v, i){ return v * p + b[i] * (1 - p); }); };
+    var lum = function(c){ var l = c.map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; };
+    var contraste = function(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    var c = rgb(cor), branco = [255,255,255], preto = [0,0,0], fundoEsc = rgb('#17201d');
+    var p = .74; while(p > .1 && contraste(mix(c, preto, p), branco) < 4.5) p -= .04;
+    var q = .88; while(q > .1 && contraste(mix(c, branco, q), fundoEsc) < 4.5) q -= .04;
+    var r = document.documentElement;
+    r.style.setProperty('--marca-claro', hex(mix(c, preto, p)));
+    r.style.setProperty('--marca-claro-soft', hex(mix(c, branco, .12)));
+    r.style.setProperty('--marca-escuro', hex(mix(c, branco, q)));
+    r.style.setProperty('--marca-escuro-soft', hex(mix(c, fundoEsc, .22)));
+    r.setAttribute('data-marca', '');
+    var meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', hex(mix(c, preto, p)));
+  }
   var CHAVE_CARRINHO = 'cardapio-carrinho:' + codigo, CHAVE_SESSAO = 'cardapio-sessao:' + codigo, CHAVE_QUEM = 'cardapio-quem:' + codigo;
   var EM_BREVE_VISITANTE = 'Pagamento pelo celular chega em breve. Por enquanto, chame o garçom e mostre esta tela.';
   var EM_BREVE_DIVIDA = 'Pagamento pelo celular chega em breve. Chame o garçom para acertar.';
@@ -569,6 +589,7 @@
     .then(function(d){
       if(!d || !d.ok){ indisponivel(d && d.motivo === 'erro' ? 'Não foi possível abrir o cardápio agora. Tente de novo em instantes.' : null); return; }
       dados = d;
+      aplicarCor(d.cor);
       dados.produtos = Array.isArray(d.produtos) ? d.produtos : [];
       dados.categorias = Array.isArray(d.categorias) ? d.categorias : [];
       // Sacola guardada só vale com produtos que ainda estão no cardápio.
