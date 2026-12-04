@@ -10,7 +10,7 @@
 // entram com a barra .hub-trilha ("‹ Notas de compra" + título).
 let notasCompraDados = null;      // { notas:[...], vinculos:{'cnpj|codigo':tipo}, vinculosDet:{'cnpj|codigo':linha}, config:{...}|null }
 let notasCompraSecao = '';        // '' = lista; 'config' | 'arquivo'
-let notasCompraFiltro = 'pendentes';
+let notasCompraFiltro = 'todas'; // 04/12 (dono): "Todas" na frente e sempre marcada ao abrir (switchView volta para Todas)
 let notasCompraMes = '';          // 'AAAA-MM' ou '' (todos os meses)
 let notasCompraCarregando = false;
 let notasCompraVelha = true;      // t-notas: entrar na tela (switchView) relê do servidor; o renderAll de fundo só redesenha
@@ -143,7 +143,7 @@ function notasCompraAbrir(sec){
   if(alvo) alvo.focus();
   el.scrollTop = 0;
 }
-function notasCompraFiltrar(f){ notasCompraFiltro = ['pendentes','todas','semnota','canceladas'].includes(f) ? f : 'pendentes'; notasCompraDesenhar(); }
+function notasCompraFiltrar(f){ notasCompraFiltro = ['pendentes','todas','semnota','canceladas'].includes(f) ? f : 'todas'; notasCompraDesenhar(); }
 function notasCompraEscolherMes(m){ notasCompraMes = /^\d{4}-\d{2}$/.test(m) ? m : ''; notasCompraDesenhar(); }
 
 function notasCompraDesenhar(){
@@ -199,7 +199,7 @@ function notasCompraListaHtml(){
   if(notasCompraMes && !meses.includes(notasCompraMes)) meses.unshift(notasCompraMes);
   const lista = d.notas.filter(n => (notasCompraFiltro==='pendentes' ? notasCompraPendente(n) : notasCompraFiltro==='canceladas' ? n.situacao==='cancelada' : notasCompraFiltro==='semnota' ? ncSemNota(n) : true)
     && (!notasCompraMes || ncMesDe(n.emissao)===notasCompraMes));
-  const filtros = [['pendentes','Pendentes'],['todas','Todas'],['semnota','Sem nota'],['canceladas','Canceladas']].map(([k,t])=>`<button type="button" role="radio" aria-checked="${notasCompraFiltro===k}" class="${notasCompraFiltro===k?'on':''}" onclick="notasCompraFiltrar(${jsArg(k)})">${t}</button>`).join('');
+  const filtros = [['todas','Todas'],['pendentes','Pendentes'],['semnota','Sem nota'],['canceladas','Canceladas']].map(([k,t])=>`<button type="button" role="radio" aria-checked="${notasCompraFiltro===k}" class="${notasCompraFiltro===k?'on':''}" onclick="notasCompraFiltrar(${jsArg(k)})">${t}</button>`).join('');
   const vazio = notasCompraFiltro==='pendentes' ? 'Nenhuma nota pendente. Tudo em dia.' : notasCompraFiltro==='canceladas' ? 'Nenhuma nota cancelada.'
     : notasCompraFiltro==='semnota' ? 'Nenhuma compra sem nota. Use "Compra sem nota" para lançar a de um fornecedor que não emite nota.'
     : 'Nenhuma nota de compra ainda. Use "Importar XML" para trazer a primeira.';
