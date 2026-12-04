@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-relatorio-caixas', data:'04/12/2026', itens:[
+    { titulo:'Relatório dos Caixas',
+      texto:'Em Relatórios › Caixa › Relatório dos Caixas, o administrador vê o geral de todos os caixas (vendas, fiado recebido, sangrias, pagamentos, contado e diferença) e, em cada turno, cada transação: venda com cliente e forma, sangria, pagamento com para quem e recebimento de fiado. O operador vê em Caixa › Fechamentos anteriores só os turnos que ele mesmo fechou, com as transações; o caixa de outra pessoa não aparece.',
+      onde:'Relatórios › Caixa e Caixa › Fechamentos anteriores' },
+  ] },
   { id:'2026-12-03-cardapio-cor-da-marca', data:'03/12/2026', itens:[
     { titulo:'Cardápio digital com a cor do estabelecimento',
       texto:'O cardápio digital passa a usar a cor de destaque escolhida em Configurações › cores, no claro e no escuro. Cor clara demais é escurecida para o texto continuar legível. Sem cor escolhida, fica o verde de sempre.',
