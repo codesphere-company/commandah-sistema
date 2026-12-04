@@ -253,7 +253,9 @@ function corteDaImpressora(texto, ip, osName){
   const t = String(texto||''), c = fichaConfig(), k = chaveCorteImpressora(ip, osName);
   // 04/12: impressora com ficha própria usa o corte dela; as outras, o corte por impressora de antes.
   const proprio = k && c.porImpressora[k] ? fichaConfig(c.porImpressora[k]) : null;
-  const o = proprio ? { modo:proprio.corte, linhas: proprio.corteLinhas!=null ? proprio.corteLinhas : FICHA_CORTE_LINHAS[proprio.corte] } : c.cortePorImpressora[k];
+  // Revisão 04/12: ficha própria com o mesmo corte do Padrão e sem linhas próprias corta igual antes (o papel não muda só por personalizar).
+  const igualAoPadrao = proprio && proprio.corte===c.corte && proprio.corteLinhas==null;
+  const o = igualAoPadrao ? null : proprio ? { modo:proprio.corte, linhas: proprio.corteLinhas!=null ? proprio.corteLinhas : FICHA_CORTE_LINHAS[proprio.corte] } : c.cortePorImpressora[k];
   if(!o || !t.startsWith('\x1B@')) return t;
   const geral = fichaFimDoPapel(c);
   if(!t.endsWith(geral)) return t;
@@ -442,7 +444,11 @@ function fichaSetCorteImp(k, campo, val){
   else if(cortes[k]){ const n = Math.round(Number(val)); cortes[k] = { ...cortes[k], linhas: Number.isFinite(n) ? Math.min(15, Math.max(0, n)) : FICHA_CORTE_LINHAS[cortes[k].modo] }; }
   fichaDirty = true; renderFichaConfig();
 }
-function fichaSet(prop, val){ const d = fichaAtual(); if(!d) return; d[prop] = val; fichaDirty = true; renderFichaConfig(); }
+function fichaSet(prop, val){
+  const d = fichaAtual(); if(!d) return; d[prop] = val;
+  if(prop==='corte') d.corteLinhas = null; // revisão 04/12: as linhas do corte antigo não ficam escondidas no corte novo
+  fichaDirty = true; renderFichaConfig();
+}
 function fichaMove(i, dir){
   const d = fichaAtual(), a = d && d.campos, j = i+dir; if(!a || j<0 || j>=a.length) return;
   [a[i], a[j]] = [a[j], a[i]]; fichaDirty = true; renderFichaConfig();
@@ -461,6 +467,6 @@ async function saveTicketConfig(){
   state.settings.ticketConfig = Object.assign({}, state.settings.ticketConfig||{}, JSON.parse(JSON.stringify(d)), { entregaDestaque: !!(praOnde && praOnde.negrito) });
   await save('settings');
   fichaDirty = false; fichaDraft = null; renderFichaConfig();
-  logAction('Impressão: modelo da ficha alterado'+(fichaAba ? ' (impressora '+fichaAba+')' : ''));
+  logAction('Impressão: modelo da ficha alterado');
   toast('Modelo da ficha salvo. As próximas fichas já saem assim.');
 }

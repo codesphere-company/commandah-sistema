@@ -19,7 +19,8 @@ function carregar(ticketConfig){
     opcoesJuntoDoNome: () => null,
     estacaoLabel: x => x,
     origemLabel: x => x,
-    stripAccentsForPrint: s => s
+    stripAccentsForPrint: s => s,
+    document: { getElementById: () => null }
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets/js/impressao/ficha.js'), 'utf8'), ctx);
@@ -69,6 +70,26 @@ caso('corte da impressora personalizada', () => {
   const t = c.buildTicketText('', '', '', 'cozinha', itens, 1, 48, true, null, '', cozinha);
   assert.ok(c.corteDaImpressora(t, '10.0.0.5', '').endsWith('\x1Bm'));
   assert.ok(!c.corteDaImpressora(t, '10.0.0.6', '').endsWith('\x1Bm'));
+});
+
+caso('trocar o corte na aba da impressora zera as linhas antigas', () => {
+  const c = carregar({ porImpressora: { '10.0.0.5': { corte: 'bema', corteLinhas: 6 } } });
+  c.state.impressoras = [cozinha];
+  c.fichaIrAba('10.0.0.5'); c.fichaSet('corte', 'avancar');
+  assert.strictEqual(c.fichaAtual().corteLinhas, null);
+});
+
+caso('personalizar sem mexer no corte não muda o papel', () => {
+  const pad = { corte: 'bema' };
+  const antes = carregar(pad), depois = carregar(Object.assign({}, pad, { porImpressora: { '10.0.0.5': { corte: 'bema', tamanhoObs: 'grande' } } }));
+  const t = antes.buildTicketText('', '', '', 'cozinha', [{ qty: 1, name: 'PROMO!X', price: 1 }], 1, 48, true);
+  assert.strictEqual(depois.corteDaImpressora(t, '10.0.0.5', ''), antes.corteDaImpressora(t, '10.0.0.5', ''));
+});
+
+caso('ficha própria no corte do Padrão ignora o corte antigo da impressora', () => {
+  const c = carregar({ corte: 'avancar', cortePorImpressora: { '10.0.0.5': { modo: 'bema', linhas: 6 } }, porImpressora: { '10.0.0.5': { corte: 'avancar' } } });
+  const t = c.buildTicketText('', '', '', 'cozinha', itens, 1, 48, true);
+  assert.strictEqual(c.corteDaImpressora(t, '10.0.0.5', ''), t);
 });
 
 console.log(ok + ' casos ok');
