@@ -3,6 +3,7 @@
 // módulo que traduz a API dele para o contrato (contrato.ts). As telas leem este catálogo: nada muda nelas.
 import type { Capacidade, Conector } from "./contrato.ts";
 import { criarSimulado, type EstadoSimulado } from "./simulado.ts";
+import { criarConnectTef } from "./connecttef.ts";
 
 export type Campo = { nome: string; rotulo: string; segredo: boolean; obrigatorio: boolean };
 export type Fornecedor = {
@@ -10,7 +11,10 @@ export type Fornecedor = {
   nome: string;
   capacidades: Capacidade[];
   campos: Campo[];
-  terminal?: { rotulo: string };
+  terminal?: { rotulo: string; /** t-ctef-ativar: a tela mostra "Ativar pela maquininha" (QR) */ ativarPorQr?: boolean };
+  /** t-ctef: fornecedor revendido pelo Commandah (chave única para todos). O documento e o código de cada maquininha
+   *  não podem estar ligados a outro estabelecimento (senão um cobraria na maquininha do outro). */
+  revenda?: { campoDocumento: string };
   fabrica(publicos: Record<string, string>, segredos: Record<string, string>, ambiente: "teste" | "producao"): Conector;
 };
 
@@ -34,12 +38,47 @@ const SIMULADO: Fornecedor = {
   },
 };
 
-// Fornecedores reais: nenhum na etapa 1 (cada um é uma tarefa da etapa 5).
-const REAIS: Fornecedor[] = [];
+/** Ambiente da função: o simulado (só bancada) e as credenciais de fornecedor que são do Commandah (revenda). */
+export type EnvCobranca = {
+  simulado: boolean;
+  connecttef?: { chaveTeste?: string; chaveProducao?: string; tokenAviso?: string; url?: string };
+};
 
-export function catalogo(env: { simulado: boolean }): Fornecedor[] {
-  return env.simulado ? [...REAIS, SIMULADO] : [...REAIS];
+// ConnectTEF (t-ctef, 03/12): o Commandah revende (decisão do dono). Chave e senha do aviso vêm do servidor; o
+// estabelecimento só informa o CNPJ e o código de cada maquininha. Só aparece com alguma chave configurada.
+function connectTef(env: EnvCobranca): Fornecedor | null {
+  const c = env.connecttef;
+  if (!c || !(c.chaveTeste || c.chaveProducao)) return null;
+  return {
+    id: "connecttef",
+    nome: "ConnectTEF (maquininhas Smart POS: L400 Rede, P2 Stone)",
+    capacidades: ["maquininha"],
+    campos: [
+      { nome: "documento", rotulo: "CNPJ do estabelecimento", segredo: false, obrigatorio: true },
+      { nome: "razaoSocial", rotulo: "Razão social (para o cadastro na ConnectTEF)", segredo: false, obrigatorio: false },
+      { nome: "email", rotulo: "E-mail de contato", segredo: false, obrigatorio: false },
+      { nome: "whatsapp", rotulo: "WhatsApp de contato", segredo: false, obrigatorio: false },
+    ],
+    terminal: { rotulo: "Código da maquininha na ConnectTEF", ativarPorQr: true }, // t-ctef-ativar: "Vincular PDV" na maquininha
+    revenda: { campoDocumento: "documento" },
+    fabrica(publicos, _segredos, ambiente) {
+      return criarConnectTef({
+        chave: (ambiente === "producao" ? c.chaveProducao : c.chaveTeste) || "", tokenAviso: c.tokenAviso || "",
+        documento: String(publicos.documento || ""), razaoSocial: publicos.razaoSocial || undefined,
+        email: publicos.email || undefined, whatsapp: publicos.whatsapp || undefined, base: c.url || undefined,
+      });
+    },
+  };
 }
-export function fornecedor(id: string, env: { simulado: boolean }): Fornecedor | null {
+
+// Fornecedores reais (etapa 5): cada um entra como um item a mais.
+function reais(env: EnvCobranca): Fornecedor[] {
+  return [connectTef(env)].filter((f): f is Fornecedor => !!f);
+}
+
+export function catalogo(env: EnvCobranca): Fornecedor[] {
+  return env.simulado ? [...reais(env), SIMULADO] : reais(env);
+}
+export function fornecedor(id: string, env: EnvCobranca): Fornecedor | null {
   return catalogo(env).find((f) => f.id === id) || null;
 }

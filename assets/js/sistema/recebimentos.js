@@ -8,7 +8,7 @@
    - Lê pelo RLS (pagamento_conectores, pagamento_usos, pagamento_terminais); grava só pela função.
    - Sem nenhum recebimento cadastrado, nenhuma outra tela muda (recebimentosAtivo devolve null). */
 let recebimentosSecao = '';  // '' = lista; 'novo'; ou o id do conector em edição
-const recebimentosEstado = { carregado:false, carregando:false, erro:'', conectores:[], usos:{}, terminais:[], fornecedores:null, msg:'', msgOk:true };
+const recebimentosEstado = { carregado:false, carregando:false, erro:'', conectores:[], usos:{}, terminais:[], fornecedores:null, msg:'', msgOk:true, avisoFone:'' };
 const REC_CAPACIDADES = { pix:'Pix com QR', link_cartao:'Link de cartão', maquininha:'Maquininha' };
 const REC_FORA_DO_AR = 'Não foi possível falar com o servidor. Tente de novo.';
 
@@ -48,16 +48,18 @@ async function recebimentosCarregar(){
   if(!(typeof isCloudMode==='function' && isCloudMode() && supabaseClient)) return;
   recebimentosEstado.carregando = true; recebimentosEstado.erro = '';
   try{
-    const [k, u, t] = await Promise.all([
+    const [k, u, t, cfg] = await Promise.all([
       supabaseClient.from('pagamento_conectores').select('id,fornecedor,apelido,capacidades,ambiente,situacao,dados_publicos,segredos_em,criado_em').order('criado_em'),
       supabaseClient.from('pagamento_usos').select('uso,conector_id'),
       supabaseClient.from('pagamento_terminais').select('id,maquininha_id,conector_id,codigo'),
+      supabaseClient.from('pagamento_config').select('aviso_fone').maybeSingle(), // t-rec2: WhatsApp do administrador
     ]);
     const erro = k.error || u.error || t.error;
     if(erro) throw new Error(erro.message||'erro');
     recebimentosEstado.conectores = k.data||[];
     recebimentosEstado.usos = {}; (u.data||[]).forEach(x=>{ recebimentosEstado.usos[x.uso] = x.conector_id; });
     recebimentosEstado.terminais = t.data||[];
+    recebimentosEstado.avisoFone = (cfg && !cfg.error && cfg.data && cfg.data.aviso_fone) || '';
     recebimentosEstado.carregado = true;
   }catch(e){ recebimentosEstado.erro = 'Não foi possível carregar os recebimentos: '+(e.message||'erro'); }
   recebimentosEstado.carregando = false;
@@ -131,6 +133,7 @@ function recebimentosListaHtml(){
     ${vazio}
     <div class="cc-lista">${itens}<button type="button" class="cc-item" onclick="recebimentosAbrir('novo')"><span class="ic">${ICN.plus}</span><span class="tx"><span class="t">Adicionar recebimento</span><span class="d">Escolher o fornecedor e informar os dados da conta.</span></span><span class="go">${ICN.chevRight}</span></button></div>
     ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Qual atende cada uso</h2><div class="hub-form">${usos}</div></section>`:''}
+    ${E.conectores.length?`<section class="cc-grupo rec-usos"><h2>Avisos</h2><div class="hub-form"><div class="field"><label for="recAvisoFone">WhatsApp do administrador para avisos</label><input id="recAvisoFone" type="tel" inputmode="tel" maxlength="20" placeholder="(44) 99999-0000" value="${h(E.avisoFone)}"><p class="sub">Recebe só o que precisa de conferência (valor diferente, pago depois de encerrar) e as devoluções. Vazio desliga. Sai pelo WhatsApp do Commandah.</p></div><button type="button" class="btn btn-primary hub-acao" id="recAvisoSalvar" onclick="recebimentosAvisoSalvar()">Salvar aviso</button></div></section>`:''}
     <p id="recMsg" class="rec-msg ${E.msgOk?'is-ok':'is-erro'}" role="status">${h(E.msg)}</p>`;
 }
 
@@ -163,7 +166,9 @@ function recebimentosFormHtml(){
   const maqs = (state.maquininhas||[]).filter(m=>m && m.ativa!==false);
   const terminais = f.terminal ? `<section class="rec-terminais" id="recTerminais" ${capsAtuais.includes('maquininha')?'':'hidden'}><h3 class="rec-sub">${h(f.terminal.rotulo)} de cada maquininha</h3>${maqs.length ? maqs.map(m=>{
       const t = k && E.terminais.find(x=>x.maquininha_id===m.id && x.conector_id===k.id);
-      return `<div class="field"><label for="recTerm-${h(m.id)}">${h(m.nome||m.id)}</label><input id="recTerm-${h(m.id)}" type="text" autocomplete="off" maxlength="80" data-rec-terminal="${h(m.id)}" value="${h(t?t.codigo:'')}" placeholder="Em branco: não integrada"></div>`;
+      // t-ctef-ativar: fornecedor que ativa por QR (ConnectTEF) ganha "Ativar pela maquininha" (já salvo, com Maquininha marcada).
+      const ativar = (f.terminal.ativarPorQr && k) ? `<button type="button" class="btn rec-ativar" onclick="recebimentosAtivar(${jsArg(m.id)})">Ativar pela maquininha</button>` : '';
+      return `<div class="field"><label for="recTerm-${h(m.id)}">${h(m.nome||m.id)}</label><div class="rec-term-linha"><input id="recTerm-${h(m.id)}" type="text" autocomplete="off" maxlength="80" data-rec-terminal="${h(m.id)}" value="${h(t?t.codigo:'')}" placeholder="Em branco: não integrada">${ativar}</div></div>`;
     }).join('') : '<p class="sub">Nenhuma maquininha cadastrada em Financeiro › Maquininhas.</p>'}</section>` : '';
   const amb = k ? k.ambiente : 'teste';
   const botoes = `<div class="rec-botoes"><button type="button" class="btn btn-primary hub-acao" id="recSalvar" onclick="recebimentosSalvar()">Salvar</button>${k?`<button type="button" class="btn hub-acao" id="recTestar" onclick="recebimentosTestar()">Testar conexão</button><button type="button" class="btn hub-acao" id="recPausar" onclick="recebimentosPausar()">${k.situacao==='pausado'?'Reativar':'Pausar'}</button>`:''}</div>`;
@@ -232,9 +237,62 @@ const recebimentosPausar = singleFlight('recebimentos-pausar', async function(){
   await recebimentosCarregar(); recebimentosDesenhar();
   recebimentosMensagem(situacao==='pausado' ? 'Pausado: não recebe até reativar.' : 'Reativado.', true);
 });
+// t-rec2: WhatsApp do administrador para os avisos de conferência e devolução (função cobranca, ação config).
+const recebimentosAvisoSalvar = singleFlight('recebimentos-aviso', async function(){
+  const i = document.getElementById('recAvisoFone'); if(!i) return;
+  const r = await recebimentosChamar({ acao:'config', avisoFone:i.value.trim() });
+  if(r.falha){ recebimentosMensagem(r.falha, false); return; }
+  await recebimentosCarregar(); recebimentosDesenhar();
+  recebimentosMensagem(recebimentosEstado.avisoFone ? 'Aviso salvo.' : 'Avisos desligados.', true);
+});
 const recebimentosUso = singleFlight('recebimentos-uso', async function(uso, conectorId){
   const r = await recebimentosChamar({ acao:'uso', uso, conectorId:conectorId||null });
   if(r.falha){ recebimentosMensagem(r.falha, false); await recebimentosCarregar(); recebimentosDesenhar(); return; }
   await recebimentosCarregar(); recebimentosDesenhar();
   recebimentosMensagem('Uso atualizado.', true);
 });
+
+// t-ctef-ativar (03/12, pedido do dono): ativar a maquininha pelo QR Code. A função "cobranca" gera o QR na ConnectTEF;
+// na maquininha, o app Connect TEF ("Vincular PDV") lê o QR e a ConnectTEF manda o código dela à função, que liga a
+// maquininha cadastrada. Esta janela pergunta a cada 3 s até ativar, vencer ou fechar.
+let recAtivacaoTimer = null;
+function recAtivacaoParar(){ if(recAtivacaoTimer){ clearTimeout(recAtivacaoTimer); recAtivacaoTimer = null; } }
+const recebimentosAtivar = singleFlight('recebimentos-ativar', async function(maquininhaId){
+  if(!requirePerm('config-sistema')) return;
+  const k = recebimentosEstado.conectores.find(x=>x.id===recebimentosSecao); if(!k) return;
+  if(!(k.capacidades||[]).includes('maquininha')){ recebimentosMensagem('Marque Maquininha e salve antes de ativar.', false); return; }
+  const m = (state.maquininhas||[]).find(x=>x.id===maquininhaId);
+  recebimentosMensagem('Gerando o QR Code…', true);
+  const r = await recebimentosChamar({ acao:'ativar', conectorId:k.id, maquininhaId });
+  if(r.falha){ recebimentosMensagem(r.falha, false); return; }
+  recebimentosMensagem('', true);
+  recAtivacaoParar();
+  openModal('Ativar '+(m&&m.nome?m.nome:'maquininha'), `<div class="rec-ativacao">
+      <ol class="rec-ativacao-passos"><li>Na maquininha, abra o app <b>Connect TEF</b>.</li><li>Toque em <b>Vincular PDV</b>.</li><li>Aponte a câmera para este QR Code.</li></ol>
+      <div id="recAtivQr" class="rec-ativacao-qr" aria-label="QR Code de ativação"></div>
+      <p id="recAtivMsg" class="rec-msg is-ok" role="status">Aguardando a maquininha ler o QR Code…</p>
+      <div class="rec-botoes"><button type="button" class="btn hub-acao" onclick="recAtivacaoParar();closeModal()">Fechar</button></div>
+    </div>`);
+  const box = document.getElementById('recAtivQr');
+  if(box && window.QRCode) new QRCode(box, { text:r.qrCode, width:240, height:240, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+  else if(box) box.textContent = r.qrCode;
+  const fim = Date.parse(r.expiraEm) || (Date.now()+600000);
+  const perguntar = async ()=>{
+    recAtivacaoTimer = null;
+    const msg = document.getElementById('recAtivMsg'); if(!msg) return; // janela fechada
+    const s = await recebimentosChamar({ acao:'ativacao', referencia:r.referencia });
+    const msg2 = document.getElementById('recAtivMsg'); if(!msg2) return;
+    if(s.situacao==='ativada'){
+      msg2.textContent = 'Maquininha ativada. Código: '+s.codigo;
+      await recebimentosCarregar(); recebimentosDesenhar();
+      recebimentosMensagem('Maquininha ativada (código '+s.codigo+').', true); toast('Maquininha ativada.');
+      return;
+    }
+    if(s.situacao==='falhou'){ msg2.textContent = s.motivo || 'Não deu para ativar. Tente de novo.'; msg2.className = 'rec-msg is-erro'; return; }
+    if(s.situacao==='expirada' || Date.now() > fim){ msg2.textContent = 'O QR Code venceu. Feche e gere outro.'; msg2.className = 'rec-msg is-erro'; return; }
+    if(s.falha) msg2.textContent = 'Aguardando… (sem resposta do servidor, tentando de novo)';
+    recAtivacaoTimer = setTimeout(perguntar, 3000);
+  };
+  recAtivacaoTimer = setTimeout(perguntar, 3000);
+});
+

@@ -7,13 +7,18 @@
 // POST { acao: "salvar", conector: {...} }               -> admin: cria/edita (segredos vão para o Vault), pausa, terminais
 // POST { acao: "uso", uso, conectorId|null }             -> admin: qual recebimento atende Pix, link e maquininha
 // POST { acao: "testar", id }                            -> admin: { ok, motivo? }
+// POST { acao: "ativar", conectorId, maquininhaId }     -> admin: QR para a maquininha ler ("Vincular PDV"); { referencia, qrCode, expiraEm }
+// POST { acao: "ativacao", referencia }                 -> admin: { situacao: aguardando|ativada|expirada|falhou, codigo?, motivo? }
 // POST { acao: "cobrar", origem, origemId, valorCentavos, capacidade, terminalId?, chave, expiraEm? }
 // POST { acao: "consultar", id } / { acao: "cancelar", id } -> quem recebe
 // POST { acao: "verificar" } + cabeçalho x-segredo = COBRANCA_SEGREDO  -> pg_cron, a cada minuto
 // POST /cobranca/aviso/<conectorId>                      -> aviso do fornecedor (sem JWT; a autenticidade é do conector)
+// POST /cobranca/aviso/connecttef                        -> aviso único da ConnectTEF (t-ctef; Bearer = CONNECTTEF_TOKEN_AVISO)
 //
 // Sem JWT no cron e no aviso: publicar com --no-verify-jwt (como a whatsapp); o resto confere o JWT aqui dentro.
 // COBRANCA_SIMULADO=1 só na bancada: liga o fornecedor simulado. NUNCA criar em produção.
+// ConnectTEF (revenda do Commandah, t-ctef): CONNECTTEF_CHAVE_TESTE e/ou CONNECTTEF_CHAVE (produção) e CONNECTTEF_TOKEN_AVISO
+// (a mesma senha cadastrada no portal da ConnectTEF › Integração, com o endereço .../functions/v1/cobranca/aviso/connecttef).
 // Deploy: npx supabase functions deploy cobranca --project-ref ezfoymdesmarpunmixbs --use-api --no-verify-jwt --yes
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
@@ -24,6 +29,12 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SEGREDO = Deno.env.get("COBRANCA_SEGREDO") || "";
 const SIMULADO = Deno.env.get("COBRANCA_SIMULADO") === "1";
+const CONNECTTEF = {
+  chaveTeste: Deno.env.get("CONNECTTEF_CHAVE_TESTE") || "",
+  chaveProducao: Deno.env.get("CONNECTTEF_CHAVE") || "",
+  tokenAviso: Deno.env.get("CONNECTTEF_TOKEN_AVISO") || "",
+  url: Deno.env.get("CONNECTTEF_URL") || "", // só bancada (ConnectTEF falsa); em produção não existe
+};
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 function json(body: unknown, status = 200) {
@@ -53,8 +64,54 @@ const banco: Banco = {
     const { data } = await admin.from("cobrancas").select("*").eq("conector_id", conectorId).eq("referencia", referencia).maybeSingle();
     return data || null;
   },
+  async cobrancaPorReferenciaGlobal(referencia) {
+    if (!UUID.test(referencia)) return null; // referência da ConnectTEF é UUID gerado por nós
+    const { data, error } = await admin.from("cobrancas").select("*").eq("referencia", referencia).limit(2);
+    if (error) throw new Error(error.message); // vira 500: a ConnectTEF reenvia
+    if (!data || data.length !== 1) return null;
+    return data[0];
+  },
+  async documentoEmOutro(fornecedor, campo, documento, tenantId) {
+    const { data, error } = await admin.from("pagamento_conectores").select("dados_publicos").eq("fornecedor", fornecedor).neq("tenant_id", tenantId);
+    if (error) throw new Error(error.message);
+    return (data || []).some((k: { dados_publicos?: Record<string, unknown> }) => String(k.dados_publicos?.[campo] ?? "").replace(/\D/g, "") === documento);
+  },
+  async terminalEmOutro(fornecedor, codigo, tenantId) {
+    const { data: ks, error } = await admin.from("pagamento_conectores").select("id").eq("fornecedor", fornecedor).neq("tenant_id", tenantId);
+    if (error) throw new Error(error.message);
+    const ids = (ks || []).map((k: { id: string }) => k.id);
+    if (!ids.length) return false;
+    const { data: ts, error: e2 } = await admin.from("pagamento_terminais").select("codigo").in("conector_id", ids);
+    if (e2) throw new Error(e2.message);
+    return (ts || []).some((t: { codigo?: string }) => String(t.codigo || "").trim().toLowerCase() === codigo.trim().toLowerCase());
+  },
+  async ativacaoCriar(a) {
+    const { error } = await admin.from("pagamento_ativacoes").insert(a);
+    if (error) throw new Error(error.message);
+  },
+  async ativacaoExpira(referencia, expiraEm) {
+    const { error } = await admin.from("pagamento_ativacoes").update({ expira_em: expiraEm }).eq("referencia", referencia);
+    if (error) throw new Error(error.message);
+  },
+  async ativacao(referencia) {
+    const { data, error } = await admin.from("pagamento_ativacoes").select("*").eq("referencia", referencia).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data || null;
+  },
+  async ativacaoConcluir(referencia, r) {
+    const { data, error } = await admin.from("pagamento_ativacoes")
+      .update({ codigo: r.codigo ?? null, motivo: r.motivo ?? null, concluida_em: new Date().toISOString() })
+      .eq("referencia", referencia).is("concluida_em", null).select("referencia");
+    if (error) throw new Error(error.message);
+    return !!(data && data.length);
+  },
+  async fiadoAberta(tenantId, memberId) {
+    const { data } = await admin.from("cobrancas").select("*").eq("tenant_id", tenantId).eq("origem", "fiado").eq("origem_id", memberId)
+      .in("situacao", ["criada", "aguardando", "desconhecida"]).order("criada_em", { ascending: false }).limit(1).maybeSingle();
+    return data || null;
+  },
 };
-const regras = servico({ banco, env: { simulado: SIMULADO }, agora: () => new Date() });
+const regras = servico({ banco, env: { simulado: SIMULADO, connecttef: CONNECTTEF }, agora: () => new Date(), site: Deno.env.get("SITE_URL") || undefined });
 
 // Mesma regra da nfce/notas-entrada: dono com 2 etapas ligada só vale numa sessão aal2.
 async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
@@ -101,19 +158,28 @@ function iguais(a: string, b: string): boolean {
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ error: "Método não permitido" }, 405);
   try {
-    // Aviso do fornecedor: /cobranca/aviso/<conectorId>
-    const m = new URL(req.url).pathname.match(/\/aviso\/([0-9a-f-]{36})\/?$/i);
-    if (m) {
+    // Aviso do fornecedor: /cobranca/aviso/<conectorId>, ou /cobranca/aviso/connecttef (aviso único da revenda)
+    const caminho = new URL(req.url).pathname;
+    const m = caminho.match(/\/aviso\/([0-9a-f-]{36})\/?$/i), g = caminho.match(/\/aviso\/(connecttef)\/?$/);
+    if (m || g) {
       const corpo = (await req.text()).slice(0, 100_000);
       const cabecalhos: Record<string, string> = {};
       req.headers.forEach((v, k) => { cabecalhos[k.toLowerCase()] = v; });
-      const r = await regras.aviso(m[1], { cabecalhos, corpo });
+      const r = m ? await regras.aviso(m[1], { cabecalhos, corpo }) : await regras.avisoGlobal(g![1], { cabecalhos, corpo });
       return json({ ok: r.status === 200 }, r.status);
     }
 
     let body: Record<string, any>;
     try { body = await req.json(); } catch { return json({ error: "Corpo inválido" }, 400); }
     const acao = String(body.acao || "");
+
+    // Etapa 2: página pública de pagamento (pagar.html), sem login; o token é a chave.
+    if (acao === "publica") {
+      // Revisão final I2: o IP que a borda põe vem antes; do x-forwarded-for vale o último (o primeiro o cliente inventa).
+      const xff = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || xff[xff.length - 1] || "?";
+      return json(await regras.publica(String(body.token || ""), ip));
+    }
 
     if (acao === "verificar") {
       if (!SEGREDO || !iguais(req.headers.get("x-segredo") || "", SEGREDO)) return json({ error: "Não autorizado" }, 401);
@@ -129,9 +195,13 @@ Deno.serve(comCors(async (req) => {
       case "salvar": return json(await regras.salvarConector(q, body.conector || {}));
       case "uso": await regras.definirUso(q, String(body.uso || ""), body.conectorId ? String(body.conectorId) : null); return json({ ok: true });
       case "testar": return json(await regras.testarConector(q, String(body.id || "")));
+      case "ativar": return json(await regras.ativarMaquininha(q, { conectorId: String(body.conectorId || ""), maquininhaId: String(body.maquininhaId || "") }));
+      case "ativacao": return json(await regras.ativacao(q, String(body.referencia || "")));
       case "cobrar": return json(await regras.cobrar(q, body as never));
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
+      case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || "") }));
+      case "config": await regras.configurar(q, { avisoFone: String(body.avisoFone ?? "") }); return json({ ok: true });
       default: return json({ error: "Ação desconhecida" }, 400);
     }
   } catch (e) {

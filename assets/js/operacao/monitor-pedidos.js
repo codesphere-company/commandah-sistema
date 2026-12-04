@@ -28,6 +28,7 @@ function renderMonitorPedidos(){
     monitorPedidos = criarMonitorPedidos(el.querySelector('.pn-tv'));
   }
   monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
+  el.querySelector('.pn-tv').classList.toggle('pn-calmo', monitorPedidosCalmo());
   const d = monitorPedidosLista();
   monitorPedidos.sync(d);
   monitorPedidosFechada(el.querySelector('.pn-tv'), d);
@@ -62,6 +63,12 @@ function monitorPedidosLista(){
   return { lista:lista.map(simples).sort((a,b)=>a.em-b.em), chamados:chamados.map(simples) };
 }
 
+/* Lote 4 do design system (03/12): versão calma. Configurar › Animação "Calma", ou o aparelho pedindo menos movimento
+   (prefers-reduced-motion). O nome pronto aparece e some devagar, sem clarão, raios, tremor nem partículas; fundo parado. */
+function monitorPedidosCalmo(){
+  if((state.settings.monitorPedidos||{}).animacao==='calma') return true;
+  try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
+}
 function criarMonitorPedidos(tv){
   const $ = s=>tv.querySelector(s), cena = $('.pn-cena'), camada = $('.pn-camada'), esc = $('.pn-escuro'), raios = $('.pn-raios');
   const ST = ['pendente','preparo','pronto'], L = {}; [...ST,'ult'].forEach(s=>L[s] = $(`[data-l="${s}"]`));
@@ -110,7 +117,7 @@ function criarMonitorPedidos(tv){
       bc.fillStyle = `rgba(255,${170+70*b.s|0},110,${al})`; bc.beginPath(); bc.arc(x,y,r,0,7); bc.fill(); });
     bc.globalCompositeOperation = 'source-over';
   }
-  let ult = 0, par = false;
+  let ult = 0, par = false, estatico = '';
   function quadro(t){
     if(parado) return;
     const k = Math.min(3,(t-ult)/16.7||1); ult = t; par = !par;
@@ -119,7 +126,8 @@ function criarMonitorPedidos(tv){
       if(fx.width!==w || fx.height!==alt){ fx.width = w; fx.height = alt; }
       const bw = Math.min(960,w), bh = Math.round(bw*alt/w);
       if(bg.width!==bw || bg.height!==bh){ bg.width = bw; bg.height = bh; }
-      if(par && !tv.classList.contains('pn-tem-foto')) fundo(t);
+      const calmo = monitorPedidosCalmo(), chave = bw+'x'+bh+tema;
+      if(!tv.classList.contains('pn-tem-foto') && (calmo ? estatico!==chave : par)){ fundo(calmo ? 0 : t); estatico = calmo ? chave : ''; }
       fc.clearRect(0,0,w,alt);
       P = P.filter(p=>{
         p.vx *= Math.pow(p.a,k); p.vy = p.vy*Math.pow(p.a,k)+p.g*k; p.x += p.vx*k; p.y += p.vy*k; p.v -= p.d*k; p.rot += p.vr*k;
@@ -232,7 +240,27 @@ function criarMonitorPedidos(tv){
     melhor.linhas.forEach(l=>{ const d = document.createElement('div'); [...l].forEach(c=>{ const i = document.createElement('i'); i.textContent = c===' '?' ':c; d.append(i); }); g.append(d); });
     camada.append(g); return g;
   }
+  async function explodirCalmo(p){
+    const soltos = [];
+    p.el.style.visibility = 'hidden';
+    try {
+      if((state.settings.monitorPedidos||{}).sound && typeof waBip==='function') waBip();
+      esc.animate([{ opacity:0 },{ opacity:1 }],{ duration:400, fill:'forwards' });
+      const G = montarGigante(p.nome); soltos.push(G);
+      const selo = document.createElement('div'); selo.className = 'pn-selo'; selo.textContent = 'Pedido pronto!'; camada.append(selo); soltos.push(selo);
+      selo.style.transform = 'translateX(-50%) rotate(-3deg)';
+      await Promise.all([G, selo].map(e=>fim(e.animate([{ opacity:0 },{ opacity:1 }],{ duration:500, fill:'forwards' }))));
+      await espera(fila.length ? 1800 : 3200); // com mais nomes esperando, mostra por menos tempo
+      if(!parado) await Promise.all([G, selo].map(e=>fim(e.animate([{ opacity:1 },{ opacity:0 }],{ duration:500, fill:'forwards' }))));
+    } catch(e){ console.warn('[monitor]', e); }
+    finally {
+      soltos.forEach(e=>e.remove()); apagarPalco();
+      rearrumar(()=>{ porNaLista(p,'pronto',true); porChamado(p); });
+      p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
+    }
+  }
   async function explodir(p){
+    if(monitorPedidosCalmo()){ p.ocup = true; p.el.classList.remove('pn-vivo'); return explodirCalmo(p); }
     p.ocup = true; p.el.classList.remove('pn-vivo');
     const { w, h:alt } = TV(), u = un(), a = origem(p), g = fantasma(p.el, a, p.st), soltos = [g];
     p.el.style.visibility = 'hidden';
@@ -342,6 +370,7 @@ function openMonitorPedidosConfig(){
   openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
     <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
     <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
+    <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma.</p></div>
     <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
   document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');
@@ -366,6 +395,6 @@ function saveMonitorPedidosConfig(){
   if(!requirePerm('config-sistema'))return;
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,fundo,fundoFoto:foto};
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:document.getElementById('monitorAnimacao').value==='calma'?'calma':'completa',fundo,fundoFoto:foto};
   monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
 }

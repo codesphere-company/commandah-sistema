@@ -5,21 +5,39 @@
 
 export type Situacao = "criada" | "aguardando" | "paga" | "recusada" | "cancelada" | "expirada" | "devolvida" | "desconhecida";
 export type Capacidade = "pix" | "link_cartao" | "maquininha";
-export type Autorizacao = { bandeira?: string; parcelas?: number; nsu?: string; autorizacao?: string; final_cartao?: string; mensagem?: string };
-export type PedidoCobranca = { chave: string; valorCentavos: number; capacidade: Capacidade; terminal?: string; expiraEm?: string; descricao: string };
+export type Autorizacao = {
+  bandeira?: string; parcelas?: number; nsu?: string; autorizacao?: string; final_cartao?: string; mensagem?: string;
+  // t-ctef (03/12): forma escolhida na maquininha e os dados que o estorno da TEF house exige de volta, exatamente como vieram.
+  forma?: string; dados_finalizacao?: string; tipo_pagamento?: string; data_transacao?: string; hora_transacao?: string;
+};
+export type PedidoCobranca = {
+  chave: string; valorCentavos: number; capacidade: Capacidade; terminal?: string; expiraEm?: string; descricao: string;
+  /** t-ctef: referência já gravada no banco ANTES do envio (fornecedor semConsulta): o aviso pode chegar antes da resposta. */
+  referencia?: string;
+};
 export type Exibir = { tipo: "qr"; copiaECola: string } | { tipo: "link"; url: string } | { tipo: "terminal" };
 export type Resultado = { situacao: Situacao; valorPagoCentavos?: number; autorizacao?: Autorizacao; motivo?: string };
+/** Aviso autêntico. resultado só vem de fornecedor sem consulta (semConsulta): o aviso dele é a confirmação. */
+export type Aviso = {
+  referencia: string; resultado?: Resultado; /** maquininha que respondeu (conferida com a da cobrança) */ terminal?: string;
+  /** t-ctef-ativar: a maquininha leu o QR de ativação (referencia = a da ativação); traz o código dela. */
+  identificado?: { codigo: string };
+};
 
 export interface Conector {
+  /** t-ctef: true = o fornecedor não tem rota de consulta (ConnectTEF); a situação chega só pelo aviso autenticado. */
+  semConsulta?: boolean;
   criar(p: PedidoCobranca): Promise<{ referencia: string; exibir: Exibir }>;
   consultar(referencia: string): Promise<Resultado>;
   /** false = "não dá mais" (já pago ou já no terminal). */
   cancelar(referencia: string): Promise<{ cancelado: boolean }>;
   /** Ausente: o fornecedor não devolve, e o botão some da tela. */
   devolver?(referencia: string, valorCentavos: number): Promise<Resultado>;
-  /** Confere a autenticidade do aviso. null = não autêntico. A situação vem sempre de consultar. */
-  lerAviso(req: { cabecalhos: Record<string, string>; corpo: string }): Promise<{ referencia: string } | null>;
+  /** Confere a autenticidade do aviso. null = não autêntico. A situação vem de consultar, salvo semConsulta (vem no aviso). */
+  lerAviso(req: { cabecalhos: Record<string, string>; corpo: string }): Promise<Aviso | null>;
   testar(): Promise<{ ok: true } | { ok: false; motivo: string }>;
+  /** t-ctef-ativar: QR Code que a maquininha lê para se ligar ao estabelecimento (o código dela chega no aviso). */
+  gerarQr?(referencia: string): Promise<{ qrCode: string; expiraEm?: string }>;
 }
 
 export const SITUACOES: Situacao[] = ["criada", "aguardando", "paga", "recusada", "cancelada", "expirada", "devolvida", "desconhecida"];

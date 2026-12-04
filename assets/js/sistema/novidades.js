@@ -10,6 +10,41 @@ const NOVIDADES = [
       texto:'O cardápio digital passa a usar a cor de destaque escolhida em Configurações › cores, no claro e no escuro. Cor clara demais é escurecida para o texto continuar legível. Sem cor escolhida, fica o verde de sempre.',
       onde:'Cardápio digital' },
   ] },
+  { id:'2026-12-03-admin-pergunta-imprimir', data:'03/12/2026', itens:[
+    { titulo:'Administrador escolhe se imprime',
+      texto:'Com um administrador logado, ao lançar um pedido aparece "Imprimir as fichas?": Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom seguem imprimindo direto.',
+      onde:'Novo pedido, Ficha, adição rápida e pagamento' },
+  ] },
+  { id:'2026-12-03-cozinha-desfazer', data:'03/12/2026', itens:[
+    { titulo:'Cozinha: Desfazer a última ação',
+      texto:'Depois de tocar em Pronto ou Iniciar preparo, aparece embaixo a barra "Desfazer" por 2 minutos. Tocou errado? Desfazer devolve o pedido para onde estava. E o Retornar do detalhe do pedido agora traz o cartão de volta para Em preparo.',
+      onde:'Monitor da cozinha' },
+  ] },
+  { id:'2026-12-03-monitor-calmo', data:'03/12/2026', itens:[
+    { titulo:'Monitor de Pedidos: animação calma',
+      texto:'Em Configurar, "Animação do pedido pronto" ganhou a opção Calma: o nome aparece e some devagar, sem clarão, raios, tremor nem confete, e o fundo fica parado. Aparelho configurado para reduzir movimento usa a calma sozinho.',
+      onde:'Monitor de Pedidos › Configurar' },
+  ] },
+  { id:'2026-12-03-garcom-busca', data:'03/12/2026', itens:[
+    { titulo:'Garçom: busca sem fechar o teclado e "Costuma pedir"',
+      texto:'Na lista de produtos, cada letra digitada fechava o teclado (principalmente depois de ir à revisão e voltar). Agora dá para digitar direto. E o que o cliente já pediu aparece primeiro na busca e em "Costuma pedir", logo abaixo da busca; um toque soma no pedido.',
+      onde:'App do garçom › Novo pedido' },
+  ] },
+  { id:'2026-12-03-ativar-maquininha', data:'03/12/2026', itens:[
+    { titulo:'Ativar a maquininha pelo QR Code',
+      texto:'No recebimento da ConnectTEF, cada maquininha tem o botão "Ativar pela maquininha". Ele mostra um QR Code: na maquininha, abra o app Connect TEF, toque em Vincular PDV e leia o QR. O código da maquininha entra sozinho.',
+      onde:'Configurações › Integrações › Recebimentos', perms:['config-sistema'] },
+  ] },
+  { id:'2026-12-03-whatsapp-sem-o-nove', data:'03/12/2026', itens:[
+    { titulo:'WhatsApp chega para quem nunca conversou com a casa',
+      texto:'O código do cardápio digital e os avisos do fiado (consumo liberado, conta) não chegavam para quem nunca tinha mandado mensagem para a casa: o WhatsApp registra muitos celulares sem o 9. Agora o sistema descobre o número certo antes de enviar. Celular sem WhatsApp mostra o aviso para conferir o cadastro.',
+      onde:'Cardápio digital, fiado e Mandar conta' },
+  ] },
+  { id:'2026-12-03-fiado-por-pix', data:'03/12/2026', itens:[
+    { titulo:'Cobrar o fiado por link de Pix',
+      texto:'Com um recebimento de Pix ativo, a Conta Corrente ganha "Cobrar por Pix": gera um link de 3 dias com o saldo do cliente, para mandar pelo WhatsApp. Quando o cliente paga, a baixa entra no fiado sozinha e ele desbloqueia. Sem Pix ativo, tudo fica como antes.',
+      onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] },
+  ] },
   { id:'2026-12-04-recebimentos', data:'04/12/2026', itens:[
     { titulo:'Recebimentos integrados (preparação)',
       texto:'Nova tela para cadastrar o fornecedor de recebimento (maquininha integrada, Pix, link de pagamento) e a tela Cobranças para acompanhar e conferir. Os fornecedores entram aos poucos: o primeiro será a ConnectTEF, para as maquininhas L400 da Rede e P2 da Stone.',

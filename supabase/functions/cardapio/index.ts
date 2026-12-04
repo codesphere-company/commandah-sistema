@@ -74,7 +74,24 @@ async function motivoDoSocio(tenant: string, m: Obj): Promise<string> {
 async function destinoWhatsapp(tenant: string, m: Obj): Promise<string | null> {
   const { data } = await admin.from("whatsapp_conversas").select("jid, ultima_em").eq("tenant_id", tenant).eq("member_id", m.id).order("ultima_em", { ascending: false }).limit(1);
   if (data && data[0] && typeof data[0].jid === "string") return data[0].jid as string;
-  return jidDoTelefone(m.phone);
+  const jid = jidDoTelefone(m.phone);
+  return jid ? await jidRegistrado(tenant, jid) : null;
+}
+// 03/12/2026: o WhatsApp registra muitos celulares do Brasil SEM o 9; o jid montado do cadastro (com o 9) não
+// recebia o código. Pergunta à Evolution o jid registrado (mesma regra da função whatsapp). null = sem WhatsApp;
+// resposta estranha = tenta o jid como veio; Evolution fora do ar LANÇA (quem chama não espera o envio também).
+async function jidRegistrado(tenant: string, jid: string): Promise<string | null> {
+  const m = /^(55\d{11})@s\.whatsapp\.net$/.exec(jid);
+  if (!m || !EVOLUTION_URL || !EVOLUTION_API_KEY) return jid;
+  const r = await fetch(EVOLUTION_URL + "/chat/whatsappNumbers/" + encodeURIComponent(tenant), {
+    method: "POST", headers: { "Content-Type": "application/json", apikey: EVOLUTION_API_KEY },
+    body: JSON.stringify({ numbers: [m[1]] }), signal: AbortSignal.timeout(8000),
+  });
+  const b = r.ok ? await r.json().catch(() => null) : null;
+  const x = Array.isArray(b) ? b[0] as Obj : null;
+  if (x && x.exists === true && typeof x.jid === "string" && /^\d{10,15}@s\.whatsapp\.net$/.test(x.jid)) return x.jid;
+  if (x && x.exists === false) return null;
+  return jid;
 }
 async function mandarWhatsapp(tenant: string, jid: string, texto: string): Promise<boolean> {
   if (!EVOLUTION_URL || !EVOLUTION_API_KEY) return false;
@@ -97,7 +114,8 @@ async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj) {
   const desde = new Date(Date.now() - 15 * 60_000).toISOString();
   const { data: recentes } = await admin.from("cardapio_codigos").select("id").eq("member_id", m.id).gte("criado_em", desde).limit(3);
   if ((recentes || []).length >= 3) return erro("Muitos códigos pedidos para esta cota. Espere alguns minutos ou chame o garçom.");
-  const jid = await destinoWhatsapp(t.tenant, m);
+  let jid: string | null;
+  try { jid = await destinoWhatsapp(t.tenant, m); } catch { return erro("Não conseguimos mandar o código agora. Chame o garçom."); }
   if (!jid) return erro("A cota não tem WhatsApp cadastrado. Chame o garçom.");
   const codigo = novoCodigo();
   const clube = String(t.settings.clubName || "o clube");
@@ -183,7 +201,7 @@ async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
   if (error) throw error;
   // Dependente pedindo: o titular fica sabendo pelo WhatsApp (sem travar o pedido se não der para mandar).
   if (dependente) {
-    const jid = await destinoWhatsapp(t.tenant, m);
+    const jid = await destinoWhatsapp(t.tenant, m).catch(() => null); // WhatsApp fora do ar não trava o pedido
     if (jid) await mandarWhatsapp(t.tenant, jid, `${quem} pediu R$ ${conf.total.toFixed(2).replace(".", ",")} na sua cota pelo cardápio (${local}).`);
   }
   return json({ ok: true, pedido: data.id, total: conf.total, local });

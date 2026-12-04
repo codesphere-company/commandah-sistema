@@ -29,6 +29,11 @@
 // Centro de controle (27/11/2026, etapa 1): POST { action: "alertas_enviar" } com x-segredo = secret CONTROLE_SEGREDO
 //          (pg_cron controle-avaliar, migration 20261129000000_centro_controle) -> manda até 50 avisos de
 //          controle_avisos pela instância PLATAFORMA_WHATSAPP_INSTANCIA; { enviados, falhas }. Sem JWT.
+// Recebimentos etapa 2 (03/12/2026, t-rec2): POST { action: "mensagens_cobranca" } com x-segredo = secret
+//          COBRANCA_SEGREDO (pg_cron cobranca-mensagens, migration 20261218000000) -> entrega até 50 mensagens
+//          de cobranca_mensagens (cliente: "Recebemos..."; administrador: Conferir e devoluções) pela instância do
+//          próprio estabelecimento; { enviadas, falhas }. Falha espera 1, 5, 30 min (até 10 tentativas ou 24 h);
+//          sem plano Pro não gasta tentativa.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 
@@ -38,6 +43,7 @@ const EVOLUTION_URL = (Deno.env.get("EVOLUTION_URL") || "").replace(/\/+$/, "");
 const EVOLUTION_API_KEY = Deno.env.get("EVOLUTION_API_KEY") || "";
 const WEBHOOK_URL = Deno.env.get("WHATSAPP_WEBHOOK_URL") || "";
 const CONTROLE_SEGREDO = Deno.env.get("CONTROLE_SEGREDO") || "";
+const COBRANCA_SEGREDO = Deno.env.get("COBRANCA_SEGREDO") || "";
 const PLATAFORMA_INSTANCIA = Deno.env.get("PLATAFORMA_WHATSAPP_INSTANCIA") || "";
 const EVENTOS = ["QRCODE_UPDATED", "CONNECTION_UPDATE", "MESSAGES_UPSERT", "MESSAGES_UPDATE"];
 const PRAZO_MS = 8000;
@@ -208,11 +214,38 @@ async function situacoesMensagens(tenantId: string, data: unknown) {
   }
 }
 
+// 03/12/2026: o WhatsApp registra muitos celulares do Brasil SEM o 9 (55 + DDD + 8 dígitos). O jid montado do
+// telefone do cadastro (com o 9) não bate e a Evolution recusa o envio: falhavam o código do cardápio e a liberação
+// do fiado de quem nunca tinha conversado com a casa. Antes de mandar para um jid de 13 dígitos, pergunta à
+// Evolution o jid registrado. null = o número não tem WhatsApp; resposta estranha = tenta o jid como veio.
+// Evolution fora do ar (timeout/rede) LANÇA: quem chama devolve FORA_DO_AR sem esperar o envio também (t72).
+async function jidRegistrado(tenantId: string, jid: string): Promise<string | null> {
+  const m = /^(55\d{11})@s\.whatsapp\.net$/.exec(jid);
+  if (!m) return jid;
+  const r = await evolution("POST", `/chat/whatsappNumbers/${encodeURIComponent(tenantId)}`, { numbers: [m[1]] });
+  const x = (Array.isArray(r.body) ? r.body[0] : null) as Item | null;
+  if (r.ok && x && x.exists === true && typeof x.jid === "string" && individual(x.jid)) return x.jid;
+  if (r.ok && x && x.exists === false) return null;
+  return jid;
+}
+async function jidParaEnviar(tenantId: string, jid: string): Promise<{ jid?: string; resposta?: Response }> {
+  let registrado: string | null;
+  try { registrado = await jidRegistrado(tenantId, jid); } catch (e) {
+    console.error("[whatsapp] jidRegistrado:", e);
+    return { resposta: json({ ok: false, erro: FORA_DO_AR }, 503) };
+  }
+  return registrado ? { jid: registrado } : { resposta: json({ ok: false, erro: SEM_WHATSAPP }, 400) };
+}
+const SEM_WHATSAPP = "Este celular não tem WhatsApp. Confira o número no cadastro do cliente.";
+
 async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown; texto?: unknown }) {
-  const jid = typeof body.jid === "string" ? body.jid : "";
+  let jid = typeof body.jid === "string" ? body.jid : "";
   const txt = typeof body.texto === "string" ? body.texto.trim() : "";
   if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
   if (!txt || txt.length > 4096) return json({ ok: false, erro: "Escreva a mensagem (até 4096 caracteres)." }, 400);
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  jid = destino.jid;
   let r;
   try {
     r = await evolution("POST", `/message/sendText/${encodeURIComponent(tenantId)}`, { number: jid, text: txt });
@@ -225,7 +258,7 @@ async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown
   const quando = new Date().toISOString();
   const telefone = jid.endsWith("@lid") ? null : telefoneDe(jid);
   await registrar(tenantId, { jid, telefone, nome: null, evoId, direcao: "saida", tipo: "texto", texto: txt, arquivo: null, mime: null, enviadaPor: nome, quando });
-  return json({ ok: true, mensagem: { evo_id: evoId, criada_em: quando } });
+  return json({ ok: true, jid, mensagem: { evo_id: evoId, criada_em: quando } });
 }
 
 // ---------- Etapa 3: mandar a conta ----------
@@ -244,7 +277,7 @@ const brl = (v: number) => "R$ " + v.toFixed(2).replace(".", ",");
 // Manda, em ordem: o texto da conta, o Pix copia e cola sozinho (fácil de copiar), o QR e o rodapé. Para no
 // primeiro envio que falhar (503 com quantas foram), para o cliente não receber metade fora de ordem.
 async function enviarConta(tenantId: string, nome: string, body: Record<string, unknown>) {
-  const jid = typeof body.jid === "string" ? body.jid : "";
+  let jid = typeof body.jid === "string" ? body.jid : "";
   const texto = typeof body.texto === "string" ? body.texto.trim() : "";
   const rodape = typeof body.rodape === "string" ? body.rodape.trim() : "";
   const brcode = typeof body.brcode === "string" ? body.brcode.trim() : "";
@@ -258,6 +291,9 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   if (qr && (qr.length > 200000 || !/^[A-Za-z0-9+/=]+$/.test(qr))) return json({ ok: false, erro: "QR do Pix inválido." }, 400);
   if (imagem && (imagem.length > 2000000 || !imagem.startsWith("iVBORw0KGgo") || !/^[A-Za-z0-9+/=]+$/.test(imagem))) return json({ ok: false, erro: "Imagem da comanda inválida." }, 400);
   if (legendaImagem.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  jid = destino.jid;
   const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [imagem ? { tipo: "imagem", conteudo: imagem } : { tipo: "texto", conteudo: texto }];
   if (brcode) passos.push({ tipo: "texto", conteudo: brcode });
   if (qr && !imagem) passos.push({ tipo: "imagem", conteudo: qr });
@@ -284,7 +320,7 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
     });
     enviadas++;
   }
-  return json({ ok: true, enviadas });
+  return json({ ok: true, jid, enviadas });
 }
 
 async function midia(tenantId: string, body: { evo_id?: unknown }) {
@@ -433,6 +469,31 @@ async function alertasEnviar() {
   return json({ ok: true, enviados, falhas });
 }
 
+// ---------- Recebimentos etapa 2: fila de mensagens das cobranças ----------
+async function mensagensCobranca() {
+  const { data, error } = await admin.rpc("cobranca_mensagens_pendentes", { p_limite: 50 });
+  if (error) throw error;
+  let enviadas = 0, falhas = 0;
+  const pro = new Map<string, boolean>();
+  for (const m of (data || []) as { id: number; tenant_id: string; destino: string; texto: string }[]) {
+    const resultado = async (ok: boolean, falha: string | null, conta = true) => {
+      const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
+      if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
+    };
+    if (!pro.has(m.tenant_id)) pro.set(m.tenant_id, await planoPro(m.tenant_id).catch(() => false));
+    // Revisão final I3: sem Pro não é falha da mensagem: não gasta tentativa (sai quando o Pro for ligado, até 24 h).
+    if (!pro.get(m.tenant_id)) { falhas++; await resultado(false, "Sem o plano Pro do WhatsApp", false); continue; }
+    const digitos = String(m.destino || "").replace(/\D/g, "");
+    const numero = digitos.length <= 11 ? "55" + digitos : digitos;
+    let r;
+    try { r = await evolution("POST", `/message/sendText/${encodeURIComponent(m.tenant_id)}`, { number: numero, text: m.texto }); }
+    catch (e) { r = { ok: false, status: 0, body: null }; console.error("[whatsapp] mensagens_cobranca:", e); }
+    if (r.ok) { enviadas++; await resultado(true, null); }
+    else { falhas++; await resultado(false, "Evolution " + (r.status || "sem resposta")); }
+  }
+  return json({ ok: true, enviadas, falhas });
+}
+
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ ok: false, erro: "método" }, 405);
   try {
@@ -441,9 +502,14 @@ Deno.serve(comCors(async (req) => {
     // Centro de controle: só o agendamento sabe o segredo (secret vazio = fechado). Vem antes do JWT.
     if (req.headers.get("x-segredo") !== null) {
       const seg = req.headers.get("x-segredo") || "";
-      if (!CONTROLE_SEGREDO || !iguais(seg, CONTROLE_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
       let b: { action?: string } = {};
       try { b = await req.json(); } catch { /* corpo vazio */ }
+      // t-rec2: cada agendamento tem o seu segredo; o do controle não abre a fila das cobranças.
+      if (b.action === "mensagens_cobranca") {
+        if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
+        return await mensagensCobranca();
+      }
+      if (!CONTROLE_SEGREDO || !iguais(seg, CONTROLE_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
       if (b.action === "alertas_enviar") return await alertasEnviar();
       return json({ ok: false, erro: "ação desconhecida" }, 400);
     }
