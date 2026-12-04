@@ -151,3 +151,18 @@ body.com-folha .barra-carrinho{display:none}
 .t-centro{text-align:center}
 .t-linha{display:flex;justify-content:space-between;gap:12px}
 .ticket .forte{font-weight:700}
+
+/* ===== 04/12: auditoria de design system, rodada 2 (celular) =====
+   - Campos com letra de 16 px: abaixo disso o iPhone dá zoom ao tocar (a busca e a observação herdavam 15 px).
+   - Alvos de toque de 44 px (Voltar, fechar a folha, − e + da sacola e dos copos, "Mandar outro código", tamanhos).
+   - dvh no lugar de vh: no iPhone 100vh conta a área sob a barra do Safari, e a pergunta da mesa
+     ficava abaixo do meio da tela e a página rolava à toa. O vh fica antes como reserva para navegador antigo. */
+.busca,textarea{font-size:16px}
+.topo .voltar{min-height:44px;padding:8px 10px 8px 4px}
+.folha-topo .voltar{min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+.qtd button{width:44px;height:44px}
+.link{min-height:44px;padding:8px 12px}
+.tam-add{min-height:44px;padding:6px 14px}
+main{min-height:100dvh}
+.passo-mesa{min-height:calc(100dvh - 40px)}
+.folha{max-height:86dvh}

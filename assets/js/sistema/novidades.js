@@ -34,6 +34,10 @@ const NOVIDADES = [
     { titulo:'Botão Excluir nos cadastros',
       texto:'Produtos, Observações, Categorias, Perguntas, Insumos, Clientes, Fornecedores, Categoria de Contas e Contas a Pagar ganharam o botão Excluir na barra, ao lado do Editar. Marque a linha e toque em Excluir. As travas continuam: categoria com produto, insumo em ficha técnica e cliente com saldo ou comanda aberta não são excluídos.',
       onde:'Cadastros e Financeiro', perms:['produtos','contas','pagamentos'] },
+  { id:'2026-12-04-cardapio-celular', data:'04/12/2026', itens:[
+    { titulo:'Cardápio digital mais fácil de tocar no celular',
+      texto:'Os botões Voltar, fechar, menos e mais do cardápio digital ficaram do tamanho de um dedo. A busca e a observação do pedido não dão mais zoom sozinhas no iPhone, e a pergunta da mesa fica no meio da tela, sem rolar à toa.',
+      onde:'Cardápio digital (QR da mesa)' },
   ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
