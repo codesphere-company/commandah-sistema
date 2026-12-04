@@ -1783,3 +1783,11 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .kdesfazer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kdesfazer-btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:var(--hit,44px);padding:0 18px;border:0;border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-weight:700;font-size:var(--fs-lg);cursor:pointer}
 .kdesfazer-btn svg{width:18px;height:18px}
+/* 04/12: Relatório dos Caixas (gestao/relatorio-caixas.js) */
+.rc-filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:8px 0 16px}.rc-filtros label{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-sm);color:var(--c-text-2)}
+.rc-relatorio h3{margin:20px 0 8px;font-size:var(--fs-lg)}.rc-tabela{overflow-x:auto}.rc-tabela table{width:100%}.rc-num{text-align:right;white-space:nowrap}.rc-prazo{display:block;font-size:var(--fs-xs)}
+.rc-total td{font-weight:700;border-top:2px solid var(--c-border-strong,var(--c-border))}.rc-dif{color:var(--c-danger)}.rc-ok{color:var(--c-success)}
+.rc-turno{display:flex;flex-direction:column;gap:8px;padding:8px 0}.rc-cab{font-weight:700}.rc-resumo{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--fs-sm);color:var(--c-text-2)}.rc-resumo b{color:var(--c-text)}
+.rc-det{border:1px solid var(--c-border);border-radius:var(--r-md);padding:8px 12px;margin-bottom:8px;background:var(--c-surface)}.rc-det>summary{cursor:pointer;font-weight:600;min-height:var(--hit,44px);display:flex;align-items:center}
+.rc-sangria td:nth-child(2),.rc-pagamento td:nth-child(2),.rc-troco td:nth-child(2){color:var(--c-danger)}.rc-fiado td:nth-child(2){color:var(--c-primary-text,var(--c-primary))}
+.rc-modal{max-width:min(1100px,96vw)!important;width:96vw}
