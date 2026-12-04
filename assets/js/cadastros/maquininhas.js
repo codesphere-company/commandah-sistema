@@ -57,7 +57,7 @@ function renderMaquininhas(){
   el.innerHTML = `<div class="workspace-gray"><section class="op-window maq-page">
     <header class="op-titlebar"><span>Maquininhas</span></header>
     <div class="op-toolbar"><div class="op-search"><input id="maqBusca" placeholder="Pesquisar maquininha..." aria-label="Pesquisar maquininha" value="${h(maqBusca)}" oninput="maqBusca=this.value;maqDesenharGrade()"></div><div class="op-toolbar-spacer"></div>
-      ${pode?`<button type="button" class="op-btn" id="maqEditar" ${sel?'':'disabled'} onclick="abrirEdicaoMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn" id="maqAlternar" ${sel?'':'disabled'} onclick="alternarMaquininha(maqSelecionada)">${sel && sel.ativa===false?'Reativar':'Desativar'}</button><button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>`:''}</div>
+      ${pode?`<button type="button" class="op-btn" id="maqExcluir" ${sel?'':'disabled'} onclick="maqSelecionada&&apagarMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button><button type="button" class="op-btn" id="maqEditar" ${sel?'':'disabled'} onclick="abrirEdicaoMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn" id="maqAlternar" ${sel?'':'disabled'} onclick="alternarMaquininha(maqSelecionada)">${sel && sel.ativa===false?'Reativar':'Desativar'}</button><button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>`:''}</div>
     <div class="op-grid" id="maqGradeBox"></div>
     <footer class="op-footer" id="maqRodape"></footer></section></div>`;
   maqDesenharGrade();
@@ -218,5 +218,6 @@ const apagarMaquininha = singleFlight('apagarMaquininha', async function(id){
   logAction('Apagou a maquininha "'+maq.nome+'"');
   closeModal();
   toast('Maquininha apagada.');
+  if(maqSelecionada===id) maqSelecionada = '';
   renderMaquininhas();
 });
