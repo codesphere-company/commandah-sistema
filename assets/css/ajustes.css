@@ -1951,3 +1951,10 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .csn-forn .ncn-busca{margin-bottom:6px}
 .csn-forn select[size]{height:auto}
 .csn-forn-novo{margin-top:6px;width:100%;justify-content:center}
+/* 04/12: garçom esperando a maquininha integrada (TEF). Cobre a tela para não tocar em nada no meio. */
+.gc-maq-espera{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--c-overlay)}
+.gc-maq-caixa{width:100%;max-width:360px;padding:24px 20px;border-radius:var(--r-lg);background:var(--c-surface);box-shadow:var(--sh-3);text-align:center;display:flex;flex-direction:column;gap:6px}
+.gc-maq-caixa p{margin:0}
+.gc-maq-t{font-size:var(--fs-lg);font-weight:700;color:var(--c-text)}
+.gc-maq-v{font-size:var(--fs-3xl);font-weight:800;color:var(--c-text)}
+.gc-maq-caixa .gc-btn-back{margin-top:12px;min-height:48px}

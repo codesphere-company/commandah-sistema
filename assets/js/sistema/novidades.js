@@ -29,6 +29,11 @@ const NOVIDADES = [
       texto:'No app do garçom o botão ficava escondido embaixo da tela até rolar até o fim. Agora fica sempre no rodapé.',
       onde:'App do garçom', perms:['comandas'] }
   ]},
+  { id:'2026-12-05-garcom-maquininha', data:'05/12/2026', itens:[
+    { titulo:'Garçom cobra na maquininha integrada',
+      texto:'No app do garçom, ao escolher crédito, débito ou Pix e marcar uma maquininha ativada no TEF, o valor vai sozinho para a maquininha. A venda só fecha depois de aprovada. Maquininha sem TEF continua como antes.',
+      onde:'App do garçom › Cobrar', perms:['comandas'] }
+  ]},
   { id:'2026-12-05-ficha-por-impressora', data:'05/12/2026', itens:[
     { titulo:'Ficha diferente para cada impressora',
       texto:'Em Modelo da ficha agora há uma aba para cada impressora. Ela usa o Padrão até você tocar em Personalizar esta impressora; aí a cozinha, a churrasqueira, o bar e o caixa podem sair cada um do seu jeito. Dá para copiar de outra impressora ou voltar ao Padrão.',

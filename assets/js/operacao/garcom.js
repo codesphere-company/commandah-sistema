@@ -440,15 +440,76 @@ function gcBackFromCharge(){
 }
 // Caixa por operador (13/11): diz qual caixa do app está fechado ou travado. Desligado: texto de hoje.
 function gcMsgCaixaFechado(){ return modoCaixaPorOperador() ? 'O '+nomeDoCaixa(caixaQueVale())+' está fechado ou travado. Peça para abrirem o caixa.' : 'O caixa está fechado. Peça para abrirem o caixa antes de cobrar.'; }
+// 04/12 (pedido do dono): "no app do garçom quando escolho crédito e marco a maquininha ele não envia o valor".
+// A maquininha com código ativado no TEF (e "Cobrar na maquininha pelo caixa" ligado) recebe o valor, a forma e as
+// parcelas, como no caixa (vendas/cobranca-maquininha.js); a venda só fecha depois de aprovado. A parte paga fica
+// guardada no gcFlow: se o fechamento falhar (rede), tocar de novo não cobra outra vez.
+function gcMaqEspera(html){
+  let el = document.getElementById('gcMaqEspera');
+  if(!html){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'gcMaqEspera'; el.className = 'gc-maq-espera'; el.setAttribute('role','alertdialog'); el.setAttribute('aria-live','polite'); document.getElementById('garcomApp').appendChild(el); }
+  el.innerHTML = `<div class="gc-maq-caixa">${html}</div>`;
+}
+async function gcCobrarNaMaquininha(pay, origemId){
+  if(!pay || !pay.maquininhaId || typeof terminalDaMaquininha!=='function') return pay;
+  const assinatura = [origemId, pay.method, pay.amount, pay.maquininhaId, pay.parcelas||1].join('|');
+  if(gcFlow.maqPago && gcFlow.maqPago.assinatura===assinatura) return gcFlow.maqPago.pay;
+  if(gcFlow.maqPago){ toast('Já há um pagamento aprovado na maquininha para esta venda ('+fmt(gcFlow.maqPago.pay.amount)+'). Feche no caixa para conferir.'); return null; }
+  if(typeof cobMaqLimparCache==='function') cobMaqLimparCache();
+  const term = await terminalDaMaquininha(pay.maquininhaId);
+  if(!term) return pay; // maquininha sem integração: segue como hoje (passa o cartão e confirma)
+  const forma = formaConnect(pay.method), maq = (state.maquininhas||[]).find(m=>m.id===pay.maquininhaId);
+  const parcelamento = forma==='credito' && pay.parcelas>1 ? jurosDoParcelado(maq) : undefined;
+  if(!gcFlow.maqChave || gcFlow.maqChave.assinatura!==assinatura){
+    const uuid = (crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2));
+    gcFlow.maqChave = { assinatura, chave:'venda:'+origemId+':'+uuid };
+  }
+  const nome = h(pay.maquininhaNome||'maquininha'), forTxt = h(methodLabel(pay.method)+((pay.parcelas||1)>1?' '+pay.parcelas+'x':''));
+  gcMaqEspera(`<p class="gc-maq-t">Aguardando na ${nome}</p><p class="gc-maq-v mono">${fmt(pay.amount)}</p><p class="sub">${forTxt}</p><p class="sub" id="gcMaqMsg">Passe o cartão na maquininha.</p><button type="button" class="gc-btn-back" id="gcMaqCancelar">Cancelar</button>`);
+  const cob = cobrarNaMaquininha({ terminalId:term.id, origemId, valorCentavos:Math.round(pay.amount*100), forma, parcelas:pay.parcelas||1, parcelamento, chave:gcFlow.maqChave.chave,
+    aoNaoCancelou:()=>{ const m = document.getElementById('gcMaqMsg'); if(m) m.textContent = 'A maquininha não deixa cancelar daqui. Cancele nela; esta tela segue quando ela responder.'; } });
+  const bc = document.getElementById('gcMaqCancelar');
+  if(bc) bc.onclick = ()=>{ bc.disabled = true; const m = document.getElementById('gcMaqMsg'); if(m) m.textContent = 'Pedindo para cancelar…'; cob.cancelar(); };
+  const res = await cob.promessa;
+  gcMaqEspera('');
+  if(!(res.situacao==='falha' && !res.naoEnviada)) gcFlow.maqChave = null;
+  if(res.situacao==='paga'){
+    const c = res.cobranca, d = c.dados_autorizacao || {};
+    const novo = { ...pay, cobrancaId:c.id, bandeira:String(d.bandeira||''), nsu:String(d.nsu||''), autorizacao:String(d.autorizacao||'') };
+    if(d.forma && d.forma!==forma){ const m2 = metodoDaFormaConnect(d.forma, gcPayMethods()); if(m2) novo.method = m2; }
+    if(Number.isInteger(d.parcelas) && d.parcelas>=1) novo.parcelas = d.parcelas;
+    if(Number.isInteger(c.valor_pago_centavos)) novo.amount = arredondaCentavos(c.valor_pago_centavos/100);
+    gcFlow.maqPago = { assinatura, pay:novo };
+    logAction('Garçom: aprovado na '+(pay.maquininhaNome||'maquininha')+' — '+methodLabel(novo.method)+' '+fmt(novo.amount));
+    return novo;
+  }
+  if(res.situacao==='falha' && res.naoEnviada){
+    const ok = await askConfirm({ title:'Maquininha fora da integração', message:(res.motivo||'Não deu para mandar à maquininha.')+' Nada foi enviado a ela. Quer passar o cartão digitando o valor na maquininha e confirmar aqui?', confirmLabel:'Passar digitando', cancelLabel:'Voltar' });
+    return ok ? pay : null;
+  }
+  const motivos = { falha:(res.motivo||'Não deu para falar com a maquininha.')+' Confira nela antes de tentar de novo.', recusada:'Recusado na maquininha'+(res.motivo?': '+res.motivo:'.'), cancelada:'Cancelado na maquininha.',
+    expirada:'A maquininha não respondeu. Confira nela antes de cobrar de novo.', sem_resposta:'A maquininha não respondeu. Confira nela antes de cobrar de novo.', devolvida:'Devolvido na maquininha.',
+    desconhecida:'Sem resposta da maquininha. Confira nela; o administrador resolve em Financeiro › Cobranças.' };
+  toast(motivos[res.situacao] || res.motivo || 'Não aprovado.');
+  return null;
+}
+function gcLigarCobranca(pays, saleId){
+  const ids = (pays||[]).map(p=>p && p.cobrancaId).filter(Boolean);
+  gcFlow.maqPago = null; gcFlow.maqChave = null;
+  if(!ids.length || typeof recebimentosChamar!=='function') return;
+  recebimentosChamar({ acao:'vincular', ids, vinculo:saleId }).then(r=>{ if(r && r.falha) console.warn('[garçom] vincular:', r.falha); else if(typeof cobMaqPendenteTirar==='function') cobMaqPendenteTirar(ids); });
+}
 async function gcConfirmCharge(){
   if(gcFlow.closeComanda) return gcConfirmCloseComanda();
   const method = gcFlow.payMethod;
   if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }
   const total = gcCartTotal();
   if(!(total>0)){ toast('Adicione ao menos um produto.'); return; }
-  const pay = gcBuildPayment(method, total); if(!pay) return;
+  let pay = gcBuildPayment(method, total); if(!pay) return;
   await refreshCashState();
   if(!state.cashSession || state.cashSession.status!=='open'){ toast(gcMsgCaixaFechado()); return; }
+  gcFlow.cobOrigem = gcFlow.cobOrigem || ('garcom-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+  pay = await gcCobrarNaMaquininha(pay, gcFlow.cobOrigem); if(!pay) return;
   if(!gcChargeDraft){
     const local = gcFlow.local||'';
     const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:null, requesterName:gcFlow.avulso, requesterType:'avulso'}));
@@ -463,7 +524,8 @@ async function gcConfirmCharge(){
     if(warn && gcChargeDraft.items.some(i=>i.sent)) warn.hidden = false;
     return;
   }
-  logAction('Garçom cobrou cliente avulso '+gcFlow.avulso+' — '+methodLabel(method)+' '+fmt(total)+(pay.change?' (troco '+fmt(pay.change)+')':''));
+  gcLigarCobranca([pay], saleId);
+  logAction('Garçom cobrou cliente avulso '+gcFlow.avulso+' — '+methodLabel(pay.method)+' '+fmt(pay.amount)+(pay.change?' (troco '+fmt(pay.change)+')':''));
   gcChargeDraft = null;
   autoEmitNfce(saleId); // não espera: a venda já está registrada
   toast(pay.change ? 'Pago e enviado. Troco: '+fmt(pay.change) : 'Pago e enviado!');
@@ -509,7 +571,7 @@ async function gcConfirmCloseComanda(){
   let payments = [];
   if(t.total>TOLERANCIA_CENTAVO){
     if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }
-    const pay = gcBuildPayment(method, t.total); if(!pay) return;
+    const pay = await gcCobrarNaMaquininha(gcBuildPayment(method, t.total), s.id); if(!pay) return;
     payments = [pay];
   }
   currentSaleDraft = { id:s.id, items:JSON.parse(JSON.stringify(s.items||[])), memberId:s.memberId, customerName:s.customerName, notes:s.notes||'', type:'comanda' };
@@ -523,6 +585,7 @@ async function gcConfirmCloseComanda(){
     if(!cur || cur.status!=='open' || cur.canceled) gcRenderHome(); else gcRenderCharge();
     return;
   }
+  gcLigarCobranca(payments, closedId);
   const change = payments[0] && payments[0].change;
   logAction('Garçom fechou a comanda de '+comandaPersonData(s).label+' — '+(payments.length?methodLabel(method)+' '+fmt(t.total):'nada a cobrar')+(change?' (troco '+fmt(change)+')':''));
   autoEmitNfce(closedId); // não espera: a venda já está registrada

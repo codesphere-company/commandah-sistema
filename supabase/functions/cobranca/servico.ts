@@ -7,7 +7,7 @@
 import { type Aviso, type Capacidade, type Conector, type Exibir, type FormaMaquininha, type Parcelamento, type Resultado, CAPACIDADES, ErroFornecedor, FORMAS_MAQUININHA, PARCELAMENTOS } from "./contrato.ts";
 import { type Campo, type EnvCobranca, catalogo, fornecedor } from "./fornecedores.ts";
 
-export type Quem = { tenantId: string; papel: string; nome: string; admin: boolean; podeReceber: boolean };
+export type Quem = { tenantId: string; papel: string; nome: string; admin: boolean; podeReceber: boolean; podeCobrarVenda?: boolean };
 type Linha = Record<string, any>;
 export type Banco = {
   /** Como o supabase-js: linha composta = objeto, setof = lista, escalar = valor, void = null. Lança Error(message). */
@@ -134,6 +134,9 @@ export function servico(deps: Deps) {
   }
   function soAdmin(q: Quem) { if (!q.admin) throw new ErroPublico(403, "Só o administrador cadastra recebimentos."); }
   function podeReceber(q: Quem) { if (!q.podeReceber) throw new ErroPublico(403, "Sem permissão para receber."); }
+  // 04/12: garçom (permissão "comandas") só cobra venda na maquininha; o resto continua pedindo podeReceber.
+  function podeCobrarVenda(q: Quem) { if (!q.podeReceber && !q.podeCobrarVenda) throw new ErroPublico(403, "Sem permissão para receber."); }
+  function soVendaSeNaoRecebe(q: Quem, c: Linha) { if (!q.podeReceber && c.origem !== "venda") throw new ErroPublico(403, "Sem permissão para receber."); }
 
   async function situacao(id: string, r: Resultado, evento: string, referencia: string | null = null): Promise<Linha> {
     const dados: Record<string, unknown> = { ...(r.autorizacao || {}) };
@@ -312,7 +315,7 @@ export function servico(deps: Deps) {
 
     async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string; forma?: string; parcelas?: number; parcelamento?: string }, interno = false):
       Promise<{ cobranca: Linha; exibir?: Exibir }> {
-      podeReceber(q);
+      if (b && b.origem === "venda" && b.capacidade === "maquininha") podeCobrarVenda(q); else podeReceber(q);
       const valor = b.valorCentavos;
       if (!Number.isInteger(valor) || valor <= 0 || valor > 100_000_000) throw naoFoi(400, "Valor inválido.");
       if (!ORIGENS.includes(b.origem)) throw naoFoi(400, "Origem inválida.");
@@ -406,15 +409,17 @@ export function servico(deps: Deps) {
     },
 
     async consultar(q: Quem, id: string): Promise<{ cobranca: Linha }> {
-      podeReceber(q);
+      podeCobrarVenda(q);
       const c = await cobrancaDo(q, id);
+      soVendaSeNaoRecebe(q, c);
       if (!ABERTAS.includes(c.situacao)) return { cobranca: c };
       return { cobranca: await consultarNoFornecedor(c, "consulta") };
     },
 
     async cancelar(q: Quem, id: string): Promise<{ cobranca: Linha; naoDaMais?: boolean }> {
-      podeReceber(q);
+      podeCobrarVenda(q);
       const c = await cobrancaDo(q, id);
+      soVendaSeNaoRecebe(q, c);
       if (!ABERTAS.includes(c.situacao)) return { cobranca: c };
       // Revisão final I1: "desconhecida" = não se sabe se o fornecedor recebeu. Cancelar aqui liberaria cobrar de
       // novo (risco de cobrança em dobro); só o administrador encerra, conferindo, em Financeiro › Cobranças.
@@ -431,7 +436,7 @@ export function servico(deps: Deps) {
     // cobrar de novo cancela a anterior antes (§5.1).
     // t-rec3: ao confirmar a venda, o site liga as cobranças pagas a ela (o que sobrar sem vínculo vai para Conferir).
     async vincular(q: Quem, b: { ids: string[]; vinculo: string }): Promise<{ ligadas: number }> {
-      podeReceber(q);
+      podeCobrarVenda(q);
       const vinculo = String(b?.vinculo ?? "").trim().slice(0, 120);
       if (!vinculo) throw new ErroPublico(400, "Pedido inválido.");
       const ids = (Array.isArray(b?.ids) ? b.ids : []).map(String).filter((x) => UUID_RE.test(x)).slice(0, 50);
