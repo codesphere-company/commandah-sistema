@@ -298,13 +298,31 @@ function iniciarPollingCaixa(){
     });
   }, 1000);
 }
+/* Egress (04/12, auditoria de desempenho do banco): cantina2:cashMovements (~85 KB) era baixado inteiro a cada volta
+   do polling (30 s; 5 s com o caixa travado) em todo aparelho. Agora pergunta antes só a versão da linha
+   (app_data.version sobe em toda gravação, trigger da migration 20261109000000) e só baixa o valor quando ela mudou
+   desde a última leitura APLICADA aqui. Versão igual = o servidor não mudou: devolve CAIXA_MOV_SEM_MUDANCA. */
+const CAIXA_MOV_SEM_MUDANCA = { semMudanca:true };
+let caixaMovVersaoAplicada = null;
+async function lerCashMovementsSeMudou(){
+  if(caixaMovVersaoAplicada!=null){
+    const { data, error } = await supabaseClient.from('app_data').select('version').eq('tenant_id', storageApi.tenantId).eq('key', STORE.cashMovements).maybeSingle();
+    if(error) throw error;
+    if(data && data.version!=null && storageApi.tenantId + '|' + data.version===caixaMovVersaoAplicada) return CAIXA_MOV_SEM_MUDANCA; // com o estabelecimento: versão de outro não vale
+  }
+  const { data, error } = await supabaseClient.from('app_data').select('value, version').eq('tenant_id', storageApi.tenantId).eq('key', STORE.cashMovements).maybeSingle();
+  if(error) throw error;
+  if(!data) return null;
+  const value = (data.value && data.value[APP_DATA_NULL] === true) ? 'null' : JSON.stringify(data.value);
+  return { value, version: data.version };
+}
 // Traz o caixa (sessão, lançamentos e, se a sessão mudou, o histórico) feito em outro aparelho.
 async function refreshCashState(){
   if(!isCloudMode() || (!currentUser && !donoDeLonge())) return false; // dono de longe (13/11); modo desligado fica como antes
   try{
     await (saveQueues.cashMovements||Promise.resolve()).catch(()=>{});
     const porOperador = modoCaixaPorOperador();
-    const [rs, rm, rt] = await Promise.all([porOperador ? null : storageApi.get(STORE.cashSession), storageApi.get(STORE.cashMovements), porOperador ? lerTurnosDoServidor() : null]);
+    const [rs, rm, rt] = await Promise.all([porOperador ? null : storageApi.get(STORE.cashSession), lerCashMovementsSeMudou(), porOperador ? lerTurnosDoServidor() : null]);
     let changed = false;
     if(porOperador){
       const antes = JSON.stringify([state.cashTurnos||null, state.cashSession||null]);
@@ -324,9 +342,12 @@ async function refreshCashState(){
       }
     }
     const pending = cashMovementsDiff(cashMovementsBase, state.cashMovements||[]);
-    if(!pending.upserts.length && !pending.deletes.length){
+    // Egress (04/12): versão igual à última aplicada = nada mudou no servidor. Com lançamento daqui ainda por subir,
+    // a versão não é guardada: a próxima volta lê de novo, como antes.
+    if(rm !== CAIXA_MOV_SEM_MUDANCA && !pending.upserts.length && !pending.deletes.length){
       const movements = parseAppDataValue(rm, []) || [];
       if(JSON.stringify(movements) !== JSON.stringify(state.cashMovements)){ state.cashMovements = movements; setCashMovementsBase(movements); changed = true; }
+      caixaMovVersaoAplicada = rm && rm.version!=null ? storageApi.tenantId + '|' + rm.version : null;
     }
     return changed;
   }catch(e){ if(modoCaixaPorOperador() && !state.cashTurnos) state.cashTurnosFalhou = true; return false; }
