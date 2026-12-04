@@ -38,3 +38,5 @@ button{font:inherit}
 .rodape{text-align:center;color:var(--ink-2);font-size:.85rem}
 .fora{position:fixed;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion: reduce){.botao:active{transform:none}}
+/* 04/12 (auditoria de design system, rodada 2): dvh no lugar de vh, para o iPhone não contar a área sob a barra do Safari. */
+main{min-height:100dvh}

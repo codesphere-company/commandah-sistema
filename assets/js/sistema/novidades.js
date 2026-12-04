@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-cardapio-celular', data:'04/12/2026', itens:[
+    { titulo:'Cardápio digital mais fácil de tocar no celular',
+      texto:'Os botões Voltar, fechar, menos e mais do cardápio digital ficaram do tamanho de um dedo. A busca e a observação do pedido não dão mais zoom sozinhas no iPhone, e a pergunta da mesa fica no meio da tela, sem rolar à toa.',
+      onde:'Cardápio digital (QR da mesa)' },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
