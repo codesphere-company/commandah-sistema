@@ -382,7 +382,7 @@
   function rodape(){ return el('p', { class:'rodape', text: podePedir() ? 'Toque no item para pôr na sacola.' : 'Para pedir, chame o garçom.' }); }
   function categorias(){
     if(podePedir() && !sessaoValida() && !visitante()){ ir('quem', null, true); return; }
-    var input = el('input', { class:'busca', type:'search', placeholder:'Buscar no cardápio', 'aria-label':'Buscar no cardápio', value: busca });
+    var input = el('input', { class:'busca', type:'search', enterkeyhint:'search', autocomplete:'off', placeholder:'Buscar no cardápio', 'aria-label':'Buscar no cardápio', value: busca });
     var corpo = el('div');
     function desenhar(){
       corpo.textContent = '';
@@ -472,7 +472,7 @@
         ])
       ]);
     });
-    var obsEl = el('textarea', { id:'obs', rows:'2', maxlength:'140', placeholder:'Observação do pedido (ex.: sem cebola)' }); obsEl.value = obs;
+    var obsEl = el('textarea', { id:'obs', rows:'2', 'aria-label':'Observação do pedido', enterkeyhint:'done', maxlength:'140', placeholder:'Observação do pedido (ex.: sem cebola)' }); obsEl.value = obs;
     obsEl.addEventListener('input', function(){ obs = obsEl.value; salvarCarrinho(); });
     var junto = null;
     if(temBebidaEComida()){

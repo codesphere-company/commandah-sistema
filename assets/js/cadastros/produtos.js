@@ -149,7 +149,7 @@ function renderProdutos(){
       <button class="op-btn" onclick="abrirSepararSabores()" data-needs-selection ${selectedProductId?'':'disabled'} title="Produto com pergunta de sabor, com ou sem tamanho: um produto por sabor"><span class="b-ic" aria-hidden="true">${ICN.layers}</span> Separar sabores</button>
       <button class="op-btn" onclick="abrirTrocarTipo()" data-needs-selection ${selectedProductId?'':'disabled'} title="Produto vira Produto por Tamanho, e o contrário"><span class="b-ic" aria-hidden="true">${ICN.swap}</span> Trocar tipo</button>
       <button class="op-btn" onclick="openSelectedProductStock()" data-needs-selection ${selectedProductId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.box}</span> Estoque</button>
-      <button class="op-btn" onclick="editSelectedProduct()" data-needs-selection ${selectedProductId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>
+      <button class="op-btn" onclick="deleteSelectedProduct()" data-needs-selection ${selectedProductId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button><button class="op-btn" onclick="editSelectedProduct()" data-needs-selection ${selectedProductId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>
       <button class="op-btn" onclick="deleteSelectedProduct()" data-needs-selection ${selectedProductId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button>
       </div>
       <button class="op-btn primary" onclick="openProductModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button>

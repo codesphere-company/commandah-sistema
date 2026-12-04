@@ -5,10 +5,55 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-04-tef-padrao', data:'04/12/2026', itens:[
+    { titulo:'TEF com menu ao lado, como as Configurações',
+      texto:'Apps › TEF agora tem um menu à esquerda: Maquininhas, Fornecedores, Qual atende cada uso, No caixa e Avisos. Em Maquininhas, cada maquininha aparece numa linha com a situação (Ativada ou Não ativada) e o botão "Ativar pela maquininha" na própria linha, além de Trocar e Desativar. O cadastro do fornecedor (ConnectTEF) não tem mais os códigos das maquininhas.',
+      onde:'Apps › TEF', perms:['config-sistema'] },
+  ] },
+  { id:'2026-12-04-tef-em-apps', data:'04/12/2026', itens:[
+    { titulo:'Recebimentos agora ficam em Apps › TEF',
+      texto:'A tela onde se cadastra a ConnectTEF, o Pix do banco e o link de cartão, e onde se ativa cada maquininha, saiu de Configurações e agora abre em Apps › TEF.',
+      onde:'Apps › TEF', perms:['config-sistema'] },
+  ] },
+  { id:'2026-12-04-maquininhas-grade', data:'04/12/2026', itens:[
+    { titulo:'Maquininhas em grade, como os outros cadastros',
+      texto:'Financeiro › Maquininhas virou uma grade com pesquisa, Editar, Desativar e Nova maquininha, uma coluna por forma (taxa e dias) e a coluna TEF, que mostra se a maquininha está ativada. Na janela de editar, cada forma é uma linha (faz, taxa e dias), as taxas do parcelado ficam embaixo e tudo cabe numa tela, com "Maquininha ativa" no fim.',
+      onde:'Financeiro › Maquininhas', perms:['pagamentos'] },
+  ] },
+  { id:'2026-12-04-relatorio-caixas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Relatório dos Caixas igual aos outros relatórios',
+      texto:'As Opções de Pesquisa ficam à esquerda (Hoje, Ontem, Últimos 7 e 30 dias, Mês Atual, De, Até e Caixa) e o geral de todos os caixas à direita, com os turnos e as transações embaixo. Atualizar, Exportar CSV (uma linha por transação) e Imprimir ficam no alto.',
+      onde:'Relatórios › Caixa › Relatório dos Caixas', perms:['relatorios'] },
+  ] },
+  { id:'2026-12-04-cobrancas-padrao', data:'04/12/2026', itens:[
+    { titulo:'Cobranças com Opções de Pesquisa à esquerda',
+      texto:'Em Cobranças, os filtros (período com atalhos Hoje, Ontem, 7 e 30 dias e Mês Atual, Situação, Forma e Origem) ficam na coluna à esquerda, como nos relatórios. Atualizar e Exportar planilha ficam no alto. Na Conta Corrente, "Cobrar por Pix" e "Cobrar todos" ganharam ícone.',
+      onde:'Financeiro › Cobranças e Conta Corrente (Fiado)', perms:['conferir-pagamentos'] },
+  ] },
+  { id:'2026-12-04-voltar-navegador', data:'04/12/2026', itens:[
+    { titulo:'Voltar do navegador não sai mais do sistema',
+      texto:'O botão voltar do navegador e o gesto de voltar do celular agora fazem o mesmo que o voltar do sistema: fecham a janela aberta, voltam para a parte anterior da tela ou para a tela anterior. Não saem mais do Commandah.',
+      onde:'Todas as telas' },
+  ] },
+  { id:'2026-12-04-botao-excluir', data:'04/12/2026', itens:[
+    { titulo:'Botão Excluir nos cadastros',
+      texto:'Produtos, Observações, Categorias, Perguntas, Insumos, Clientes, Fornecedores, Categoria de Contas e Contas a Pagar ganharam o botão Excluir na barra, ao lado do Editar. Marque a linha e toque em Excluir. As travas continuam: categoria com produto, insumo em ficha técnica e cliente com saldo ou comanda aberta não são excluídos.',
+      onde:'Cadastros e Financeiro', perms:['produtos','contas','pagamentos'] },
+  ] },
+  { id:'2026-12-04-cardapio-celular', data:'04/12/2026', itens:[
+    { titulo:'Cardápio digital mais fácil de tocar no celular',
+      texto:'Os botões Voltar, fechar, menos e mais do cardápio digital ficaram do tamanho de um dedo. A busca e a observação do pedido não dão mais zoom sozinhas no iPhone, e a pergunta da mesa fica no meio da tela, sem rolar à toa.',
+      onde:'Cardápio digital (QR da mesa)' },
+  ] },
+  { id:'2026-12-04-totem-tela-estreita', data:'04/12/2026', itens:[
+    { titulo:'Totem em tela pequena',
+      texto:'Em tablet pequeno ou celular, o título e os botões Tela cheia e Cancelar do totem passam para a linha de baixo, em vez de o Cancelar ficar cortado. O totem também deixa de sugerir nomes digitados por clientes anteriores.',
+      onde:'Totem de autoatendimento' },
+  ] },
   { id:'2026-12-04-cobrar-na-maquininha', data:'04/12/2026', itens:[
     { titulo:'O caixa manda o valor para a maquininha',
       texto:'Com a opção ligada, ao escolher a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha ativada. A tela mostra "Aguardando na maquininha" e a parte só entra quando ela aprovar, com bandeira e NSU. Recusou: aparece o motivo. Se a maquininha não responder, dá para lançar sem integração, como antes.',
-      onde:'Configurações › Integrações › Recebimentos › No caixa', perms:['config-sistema'] },
+      onde:'Apps › TEF › No caixa', perms:['config-sistema'] },
     { titulo:'Permite parcelar e juros do parcelado',
       texto:'Em Configurações do sistema, "Permite parcelar" escolhe se o crédito pode ser parcelado; desligado, o crédito é só à vista. No cadastro de cada maquininha, "Juros do parcelado" diz se a casa paga (sem juros para o cliente) ou se o cliente paga (com juros): nesse caso a taxa usada é a do crédito à vista.',
       onde:'Configurações do sistema e Financeiro › Maquininhas', perms:['config-sistema','pagamentos'] },

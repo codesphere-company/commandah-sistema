@@ -24,22 +24,22 @@ function renderTotem(){
   const available=state.products.filter(p=>p.active!==false&&!hiddenInSelfService(p,state.complementos)&&(!p.channels||p.channels.online!==false)).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)),categories=[...new Set(available.map(p=>p.category||'Sem categoria'))];
   const draftMember = cardapioDraft.memberId ? state.members.find(m=>m.id===cardapioDraft.memberId) : null;
   el.innerHTML = `<div class="panel" style="max-width:920px;margin:0 auto">
-    <div style="display:flex;align-items:center;gap:12px"><h2 style="flex:1;text-align:center">Totem de autoatendimento</h2><button class="op-btn" onclick="toggleTotemFullscreen()">⛶ Tela cheia</button><button class="op-btn" onclick="clearSelfServiceDraft()"><span class="b-ic" aria-hidden="true">${ICN.x}</span> Cancelar</button></div>
+    <div class="totem-topo"><h2>Totem de autoatendimento</h2><button class="op-btn" onclick="toggleTotemFullscreen()">⛶ Tela cheia</button><button class="op-btn" onclick="clearSelfServiceDraft()"><span class="b-ic" aria-hidden="true">${ICN.x}</span> Cancelar</button></div>
     <p class="sub" style="text-align:center">Toque no seu produto, informe sua cota e envie — o pedido já cai direto na cozinha.</p>
     <div class="grid2">
       <div class="field"><label>Sou associado — digite sua cota</label><input id="totCota" inputmode="numeric" autocomplete="off" placeholder="Número da cota" value="${h(draftMember&&draftMember.code||'')}"><p class="sub" id="totCotaInfo">${draftMember?'Olá, '+h(String(draftMember.name||'').split(' ')[0])+'!':'Deixe em branco se não for associado.'}</p></div>
-      <div class="field"><label>Nome (se não for associado)</label><input id="totCustomer" value="${h(cardapioDraft.customerName)}"></div>
+      <div class="field"><label>Nome (se não for associado)</label><input id="totCustomer" autocomplete="off" value="${h(cardapioDraft.customerName)}"></div>
     </div>
-    <div class="op-toolbar"><div class="op-search"><input id="totemSearch" placeholder="Pesquisar produto..." oninput="filterTotemProducts()"></div><select id="totemCategory" aria-label="Categoria" onchange="filterTotemProducts()"><option value="">Todas as categorias</option>${categories.map(c=>`<option>${h(c)}</option>`).join('')}</select></div>
+    <div class="op-toolbar"><div class="op-search"><input id="totemSearch" type="search" enterkeyhint="search" autocomplete="off" aria-label="Pesquisar produto" placeholder="Pesquisar produto..." oninput="filterTotemProducts()"></div><select id="totemCategory" aria-label="Categoria" onchange="filterTotemProducts()"><option value="">Todas as categorias</option>${categories.map(c=>`<option>${h(c)}</option>`).join('')}</select></div>
     <div id="totemProducts" style="margin:14px 0;display:flex;flex-direction:column;gap:8px">
       ${available.map(p=>`<div class="menu-item" data-product="${h(p.id)}" data-category="${h(p.category||'Sem categoria')}">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0">${p.image?`<img src="${h(p.image)}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0">`:''}<div style="min-width:0"><div class="mi-name">${h(p.name)}</div><div class="mi-cat">${h(p.category||'Sem categoria')}</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">${p.image?`<img src="${h(p.image)}" alt="" width="48" height="48" loading="lazy" decoding="async" class="totem-foto">`:''}<div style="min-width:0"><div class="mi-name">${h(p.name)}</div><div class="mi-cat">${h(p.category||'Sem categoria')}</div></div></div>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0"><span class="mono">${fmt(p.price)}</span>
         <button class="btn btn-primary" onclick="addCardapioItem(${jsArg(p.id)})">Adicionar</button></div></div>`).join('') || '<p class="empty">Cardápio ainda não cadastrado.</p>'}
     </div>
     <div class="panel" style="background:var(--cream)">
       <h2>Meu pedido</h2><div id="cdItemsList"></div>
-      <div class="field"><label>Observação geral</label><input id="totNotes" value="${h(cardapioDraft.notes||'')}" placeholder="Informações para a equipe"></div>
+      <div class="field"><label>Observação geral</label><input id="totNotes" autocomplete="off" value="${h(cardapioDraft.notes||'')}" placeholder="Informações para a equipe"></div>
       <div style="display:flex;justify-content:space-between;margin:12px 0;font-size:16px;font-weight:700"><span>Total</span><span class="mono" id="cdTotal">R$ 0,00</span></div>
       <button class="btn btn-primary btn-block" onclick="submitTotemOrder()">Confirmar e enviar para a cozinha</button>
     </div>
