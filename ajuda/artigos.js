@@ -221,7 +221,7 @@ window.AJUDA_ARTIGOS = [
   intro:'A comanda junta tudo o que um cliente consome até pagar. No clube, a comanda é do sócio (pela cota).',
   onde:'[[Pedidos › Mesas/Comandas]]',
   passos:['Toque em <b>+ Abrir comanda</b>.','Busque o cliente pelo nome ou pela cota (só números = cota exata).','Confirme. A comanda aparece na lista de comandas em andamento.'],
-  dicas:['Cliente avulso (sem cota) não abre comanda: escolha os itens e o local e o sistema vai direto para o pagamento.'],
+  dicas:['Cliente avulso (sem cota) não abre comanda: escolha os itens e o local e o sistema vai direto para o pagamento.','Se a pessoa já tem comanda aberta (aberta em qualquer aparelho, inclusive pelo garçom), o sistema abre a dela em vez de criar outra.'],
   atencao:['Se aparecer <b>Consumo bloqueado</b>, o cliente tem fiado pendente. Receba o pagamento ou chame o administrador.'],
   ver:['novo-pedido','bloqueio-fiado'] },
 
@@ -283,6 +283,13 @@ window.AJUDA_ARTIGOS = [
   passos:['Abra a comanda e toque em <b>Mandar conta pelo WhatsApp</b>.','A comanda fica com o selo <b>Conta enviada · aguardando Pix</b>.','Quando o cliente mandar o comprovante, confira e dê baixa como sempre.'],
   atencao:['Para o Pix ir junto, preencha a chave, o nome e a cidade em [[Configurações › Sistema › Ajustes do Cupom]].','Recurso do plano Pro, com o WhatsApp conectado.'],
   ver:['whatsapp-conectar'] },
+
+{ id:'comandas-funcionarios', cat:'comandas', atualizado:'05/12/2026', titulo:'Onde ficam as comandas dos funcionários?',
+  perfis:['Caixa','Administrador'],
+  intro:'As comandas de clientes do tipo Funcionário ficam separadas, na aba <b>Funcionários</b> da lista de comandas. Assim a lista do dia mostra só os clientes.',
+  onde:'[[Pedidos › Mesas/Comandas › Funcionários]]',
+  passos:['Abra Mesas/Comandas.','Toque na aba <b>Funcionários</b> (aparece quando há comanda de funcionário aberta).','Toque na comanda para lançar ou receber.'],
+  ver:['conta-colaborador'] },
 
 { id:'cliente-avulso-comanda', cat:'comandas', titulo:'Como atender um cliente avulso (sem cota)?',
   perfis:['Caixa'],
@@ -602,10 +609,16 @@ window.AJUDA_ARTIGOS = [
   dicas:['Na lista, clique no título de uma coluna para ordenar. A cota ordena como número.','Para achar pela cota, escolha “Cota” ao lado da pesquisa: 18 não traz 180.'],
   ver:['conta-colaborador','excluir-cliente'] },
 
-{ id:'conta-colaborador', cat:'clientes', titulo:'Como funciona a conta do colaborador?',
-  perfis:['Administrador'],
-  intro:'Cliente do tipo <b>Colaborador</b> tem desconto na comanda, e o consumo fica na conta dele. A comanda fecha só no caixa, e o administrador dá baixa como “Descontado do salário”.',
-  onde:'[[Clientes › Editar › Tipo de cliente]]' },
+{ id:'conta-colaborador', cat:'clientes', atualizado:'05/12/2026', titulo:'Como funciona a conta do funcionário?',
+  perfis:['Administrador','Caixa'],
+  intro:'Cliente do tipo <b>Funcionário</b> tem desconto na comanda. A comanda dele fica na aba <b>Funcionários</b> das comandas e pode ficar sempre aberta.',
+  onde:'[[Clientes › Editar › Tipo › Funcionário]] (só o administrador define)',
+  secoes:[{ h:'Como o funcionário paga', lista:[
+    '<b>Na hora</b>: dinheiro, Pix, cartão ou qualquer forma ligada, como um cliente normal (no caixa ou no app do garçom).',
+    '<b>Conta do colaborador</b> (só no caixa): o valor vai para a conta dele e o administrador dá baixa como <b>Descontado do salário</b> na Conta Corrente.'
+  ]}],
+  dicas:['A dívida do funcionário não bloqueia o consumo.'],
+  ver:['comandas-funcionarios'] },
 
 { id:'excluir-cliente', cat:'clientes', titulo:'Como excluir ou anonimizar um cliente?',
   perfis:['Administrador'],
@@ -658,10 +671,11 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'05/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
   intro:'Com um recebimento de Pix ativo (Mercado Pago), a Conta Corrente ganha <b>Cobrar por Pix</b>: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
+  dicas:['A cobrança do fiado que vai pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) também leva o link do Mercado Pago, junto da comanda em imagem e do Pix.'],
   ver:['mercado-pago'] },
 
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
@@ -795,6 +809,12 @@ window.AJUDA_ARTIGOS = [
     { h:'Financeiro', lista:['Conta do Cliente','Resumo do Dia','Exportar para o Contador','Cupons Fiscais','Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'ordenar-colunas', cat:'relatorios', atualizado:'05/12/2026', popular:true, titulo:'Como ordenar uma lista pela coluna?',
+  perfis:['Todos'],
+  intro:'Em relatórios e cadastros, clique no título de uma coluna para ordenar a lista por ela.',
+  passos:['1º clique: crescente (A a Z, menor para maior, data mais antiga primeiro). Aparece ▲.','2º clique: decrescente. Aparece ▼.','3º clique: volta à ordem original.'],
+  dicas:['Valores em R$, números, porcentagens e datas são ordenados pelo valor, não pelo texto.','Linhas de total ficam sempre no fim.','A ordem escolhida continua quando a tela se atualiza sozinha.'] },
 
 { id:'relatorio-caixas', cat:'relatorios', titulo:'Como ver o Relatório dos Caixas?',
   perfis:['Administrador'],

@@ -185,3 +185,19 @@ const cobFiadoTodosConfirmar = singleFlight('cob-fiado-todos', async function(){
   if(b && !b.querySelector('.cobf-acoes')) b.insertAdjacentHTML('beforeend', `<div class="cobf-acoes"><button type="button" class="op-btn primary" onclick="closeModal()">Fechar</button></div>`);
   if(cobFiadoNaTela()) renderContas();
 });
+
+// 05/12 (dono): a cobrança do fiado que vai pelo WhatsApp (manual ou automática ao fechar no fiado) leva junto o
+// link do Mercado Pago, quando há recebimento de Pix ativo. Gera o link do mesmo jeito do "Cobrar por Pix" (vale
+// 3 dias, cancela o anterior; pago, a baixa entra sozinha). Sem Pix ativo ou se falhar, a mensagem sai sem o link.
+async function cobFiadoLinkParaMensagem(m){
+  if(!m || !(typeof isCloudMode==='function' && isCloudMode() && supabaseClient) || typeof recebimentosAtivo!=='function') return '';
+  if(!(Number(m.debt) > TOLERANCIA_CENTAVO)) return '';
+  try{
+    if(!recebimentosAtivo('pix') && typeof recebimentosCarregar==='function') await recebimentosCarregar();
+    if(!recebimentosAtivo('pix')) return '';
+    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id });
+    if(!r || r.falha || !r.link) return '';
+    if(r.cobranca) cobFiado.abertas[m.id] = { origem_id:m.id, situacao:r.cobranca.situacao, expira_em:r.cobranca.expira_em };
+    return String(r.link);
+  }catch(e){ return ''; }
+}

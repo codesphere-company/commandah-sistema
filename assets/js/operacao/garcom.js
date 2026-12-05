@@ -182,9 +182,8 @@ async function gcGoCloseComanda(){
   if(s.memberId){ try{ await MembersStore.refreshOne(s.memberId); }catch(e){} } // saldo (crédito ou pendência) mais novo
   // 08/11 (pedido do dono): o banco recusa o garçom lançar pagamento de pendência (fiado) no caixa; sócio
   // com pendência anterior fecha no caixa. Crédito do sócio segue valendo (não é pendência).
-  // D3 (08/11, pedido do dono): comanda de colaborador vai sempre para a conta dele (fiado), e isso só o
-  // caixa ou o administrador fazem. O garçom não fecha nem cobra na hora.
-  if(gcComandaDeColaborador(s)){ toast('Comanda de colaborador: feche no caixa.'); gcRenderComanda(); return; }
+  // D3 (08/11): comanda de colaborador ia sempre para a conta dele, só no caixa. 05/12 (dono): o funcionário paga
+  // como qualquer cliente, então o garçom cobra na hora; "Conta do colaborador" (salário) continua só no caixa.
   if(gcComandaTotals(s).debt>TOLERANCIA_CENTAVO){ toast('Sócio com pendência: feche no caixa.'); gcRenderComanda(); return; }
   gcFlow = { saleId, step:'charge', category:null, closeComanda:true, payMethod:null };
   gcRenderCharge();
@@ -589,7 +588,6 @@ async function gcConfirmCloseComanda(){
   if(s.locked){ toast('Comanda bloqueada no caixa. Peça para desbloquearem antes de fechar.'); return; }
   if(s.memberId){ try{ await MembersStore.refreshOne(s.memberId); }catch(e){} }
   const t = gcComandaTotals(s);
-  if(gcComandaDeColaborador(s)){ toast('Comanda de colaborador: feche no caixa.'); gcRenderComanda(); return; }
   if(t.debt>TOLERANCIA_CENTAVO){ toast('Sócio com pendência: feche no caixa.'); gcRenderComanda(); return; }
   // Total diferente do que o garçom mostrou ao cliente (item lançado em outro aparelho, saldo do sócio
   // mudou): confere antes.
@@ -663,9 +661,11 @@ async function gcConfirmOrder(){
 }
 async function gcSelectMember(memberId){
   const m = state.members.find(x=>x.id===memberId); if(!m) return;
-  const existing = state.sales.find(s=>s.status==='open' && s.memberId===memberId);
+  const existing = await comandaAbertaDoSocio(memberId); // 05/12: confere no servidor (outro aparelho pode ter aberto)
   if(existing){ gcOpenComanda(existing.id); return; }
   if(!await ensureMemberCanOpen(m, ()=>gcSelectMember(memberId))) return;
+  const jaAberta = await comandaAbertaDoSocio(memberId); // a liberação pode ter demorado
+  if(jaAberta){ gcOpenComanda(jaAberta.id); return; }
   const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:m.id, dependentId:null, dependentName:'', customerName:m.name, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
   state.sales.push(s); save('sales');
   gcOpenFlow(s.id);

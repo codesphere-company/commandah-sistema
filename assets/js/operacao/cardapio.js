@@ -98,7 +98,7 @@ function openRequestDetail(id){const r=state.requests.find(x=>x.id===id);if(!r)r
 function openRejectRequest(id){const r=state.requests.find(x=>x.id===id);if(!r||r.status!=='pendente')return;openModal('Recusar Solicitação',`<div class="consumer-form-frame"><p>Informe o motivo para manter o histórico do atendimento.</p><div class="field"><label>Motivo da recusa</label><select id="requestRejectPreset"><option value="">Selecione...</option><option>Produto indisponível</option><option>Estoque insuficiente</option><option>Fora do horário de atendimento</option><option>Não foi possível confirmar o cliente</option><option>Outro motivo</option></select></div><div class="field"><label>Detalhes</label><textarea id="requestRejectNote" rows="4"></textarea></div></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-delete" onclick="rejectRequest(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN.x}</span> Confirmar recusa</button></div>`);document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');}
 async function acceptRequest(id){
   const r = state.requests.find(x=>x.id===id); if(!r) return;
-  let sale = state.sales.find(s=>s.status==='open' && ((r.memberId && s.memberId===r.memberId) || (!r.memberId && s.customerName===r.customerName)));
+  let sale = r.memberId ? await comandaAbertaDoSocio(r.memberId) : state.sales.find(s=>s.status==='open' && !r.memberId && s.customerName===r.customerName); // 05/12: confere no servidor
   const createdSale = !sale;
   if(!sale && r.memberId && !await ensureMemberCanOpen(state.members.find(m=>m.id===r.memberId), ()=>acceptRequest(id))) return;
   if(!sale){

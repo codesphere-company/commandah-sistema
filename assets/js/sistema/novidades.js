@@ -5,6 +5,13 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-funcionarios-ordenar', data:'05/12/2026', itens:[
+    { titulo:'Link do Mercado Pago na cobrança do fiado', texto:'A cobrança do fiado pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) agora leva o link do Mercado Pago junto da comanda e do Pix. Pago pelo link, a baixa entra sozinha.', onde:'WhatsApp › cobrança do fiado' },
+    { titulo:'Funcionário paga como qualquer cliente', texto:'Na comanda do funcionário dá para receber em dinheiro, Pix, cartão ou qualquer forma ligada, no caixa ou no app do garçom. "Conta do colaborador" continua mandando para a conta dele (descontada do salário).', onde:'Comanda › Pagamento' },
+    { titulo:'Aba Funcionários nas comandas', texto:'As comandas de clientes do tipo Funcionário ficam numa aba separada da lista de comandas. No cadastro do cliente, o tipo "Colaborador" passou a se chamar "Funcionário".', onde:'Pedidos › Mesas/Comandas' },
+    { titulo:'Uma comanda aberta por pessoa', texto:'Antes de abrir uma comanda (caixa, app do garçom ou cardápio), o sistema confere no servidor se a pessoa já tem uma aberta em outro aparelho e abre a dela.', onde:'Comandas e app do garçom' },
+    { titulo:'Ordenar qualquer tabela pela coluna', texto:'Em relatórios e cadastros, clique no título da coluna: 1º clique crescente, 2º decrescente, 3º volta à ordem original.', onde:'Relatórios e cadastros' },
+  ]},
   { id:'2026-12-05-compra-ja-paga', data:'05/12/2026', itens:[
     { titulo:'Nota de compra: "Já paguei" ou "Pagar depois"', texto:'No Pagamento da nota ou da compra sem nota, escolha "Já paguei" (com a data) ou "Pagar depois". Sem escolher, a compra não é lançada. Antes, escolher só a forma e a conta deixava a conta em aberto em Contas a Pagar.', onde:'Financeiro › Notas de compra › Pagamento' },
   ]},

@@ -180,7 +180,7 @@ async function abrirMandarConta(saleId){
 // Texto com a hora do fechamento, o consumo de hoje e o total em aberto (a pendência inteira vai no Pix,
 // decisão do desenho de 25/11).
 // semItens (02/12): legenda da imagem, que já traz os itens.
-function cobrancaWhatsappTexto(m, comPix, semItens){
+function cobrancaWhatsappTexto(m, comPix, semItens, linkMp){
   const clube = (state.settings && state.settings.clubName) || 'a lanchonete';
   const nome = contaWhatsappPrimeiroNome(m.name);
   const hoje = typeof todaysSalesForMember==='function' ? todaysSalesForMember(m.id) : [];
@@ -195,6 +195,7 @@ function cobrancaWhatsappTexto(m, comPix, semItens){
     if(ant.length) linhas.push('Conta anterior:', ...ant);
   }
   linhas.push(`*Total em aberto: ${fmt(Math.max(0, Number(m.debt)||0))}*`);
+  if(linkMp) linhas.push('Pague pelo Mercado Pago (Pix), a baixa é automática:', linkMp); // 05/12 (dono)
   if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.', 'Chave Pix: ' + contaWhatsappChavePix());
   else if(String((state.settings||{}).pixKey||'').trim()) linhas.push('Chave Pix para pagamento: ' + String(state.settings.pixKey).trim());
   linhas.push('Assim que o pagamento for feito, o consumo é liberado normalmente.');
@@ -208,9 +209,10 @@ async function abrirMandarCobranca(memberId, semPro){
     tipo:'cobranca', m:m0, botao:'Mandar cobrança pelo WhatsApp', semPro,
     nota:'Quando o comprovante chegar, confira e dê baixa no fiado como sempre. O pagamento libera o consumo.',
     valorFn:()=>Math.max(0, Number(membro().debt)||0),
-    textoFn:comPix=>cobrancaWhatsappTexto(membro(), comPix),
+    linkMp:true, // 05/12: mandarConta gera o link do Mercado Pago na hora de enviar
+    textoFn:(comPix, link)=>cobrancaWhatsappTexto(membro(), comPix, false, link),
     dadosFn:()=>contaImagemDadosFiado(membro()),
-    legendaFn:comPix=>cobrancaWhatsappTexto(membro(), comPix, true),
+    legendaFn:(comPix, link)=>cobrancaWhatsappTexto(membro(), comPix, true, link),
     podeEnviar:()=>Number(membro().debt) > TOLERANCIA_CENTAVO ? '' : 'Este cliente não tem mais conta em aberto.',
     aoEnviar:(jid, valor)=>{ logAction('Cobrança do fiado mandada pelo WhatsApp do Commandah para ' + membro().name + ' (' + fmt(valor) + ')'); toast('Cobrança enviada pelo WhatsApp.'); }
   });
@@ -223,7 +225,8 @@ async function contaWaPrevia(){
   const dados = atual.dadosFn(), img = dados ? await contaImagemPng(dados, brcode) : '';
   if(contaWaAtual !== atual || !el.isConnected || atual.comPix !== comPix) return; // a janela fechou ou o Pix foi desmarcado no meio
   // *texto* é negrito no WhatsApp: a prévia mostra como o cliente vê.
-  const corpo = img ? atual.legendaFn(!!brcode) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
+  const linkPrevia = atual.linkMp && typeof recebimentosAtivo==='function' && recebimentosAtivo('pix') ? '[link do Mercado Pago, gerado ao mandar]' : ''; // 05/12
+  const corpo = img ? atual.legendaFn(!!brcode, linkPrevia) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix, linkPrevia) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
   const txt = corpo + '\n\n' + CONTA_WA_RODAPE;
   el.innerHTML = (img ? `<img class="conta-wa-img" alt="${h('Comanda que o cliente recebe: ' + dados.titulo + ', total ' + dados.total)}" src="data:image/png;base64,${img}">` : '') + h(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
 }
@@ -245,7 +248,8 @@ async function mandarConta(){
   let r;
   try {
     // Textos e dados tirados junto com o valor, antes de esperar a imagem.
-    const texto = atual.textoFn(!!brcode), legenda = atual.legendaFn(!!brcode), dados = atual.dadosFn();
+    const link = atual.linkMp && typeof cobFiadoLinkParaMensagem==='function' ? await cobFiadoLinkParaMensagem(atual.m && ((state.members||[]).find(x=>x.id===atual.m.id) || atual.m)) : '';
+    const texto = atual.textoFn(!!brcode, link), legenda = atual.legendaFn(!!brcode, link), dados = atual.dadosFn();
     const imagem = dados ? await contaImagemPng(dados, brcode) : '';
     r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '' });
   } finally { contaWaEnviando = false; }

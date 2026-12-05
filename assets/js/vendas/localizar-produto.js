@@ -155,7 +155,7 @@ async function confirmComandaItemTransfer(saleId){
     const choice=transferAccount;
     if(!choice && !customer){ toast('Escolha o sócio ou informe o cliente avulso da nova comanda.'); return; }
     if(choice && choice.memberId){
-      const existing=state.sales.find(x=>x.status==='open'&&!x.canceled&&x.memberId===choice.memberId&&x.id!==saleId);
+      const existing=await comandaAbertaDoSocio(choice.memberId, saleId);
       if(existing){ target=existing; }
       else if(!await ensureMemberCanOpen(state.members.find(m=>m.id===choice.memberId), ()=>openComanda(saleId,true))) return;
     }
@@ -202,6 +202,8 @@ function buscarSocioDesconhecido(id){
 function comandaPersonData(s){const member=s.memberId?state.members.find(m=>m.id===s.memberId):null;if(s.memberId&&!member)buscarSocioDesconhecido(s.memberId);const person=member&&member.name||s.customerName||'Sem identificação',quota=member&&member.code?String(member.code):'';return{member,person,quota,label:quota?person+' — Cota '+quota:person};}
 function comandaListOrder(){ try{ return localStorage.getItem('cantina2:comandaOrder')==='nome'?'nome':'antigas'; }catch(e){ return 'antigas'; } }
 function setComandaListOrder(v){ try{ localStorage.setItem('cantina2:comandaOrder', v); }catch(e){} renderComandas(); }
+let comandaAba='clientes'; // 05/12: 'clientes' | 'funcionarios'
+function setComandaAba(aba){ comandaAba = aba==='funcionarios' ? 'funcionarios' : 'clientes'; comandaSelecionadaId = null; renderComandas(); }
 function renderComandas(){
   const el=document.getElementById('view-comandas');
   if(caixaTravadoAqui()){comandaAbertaId=null;el.innerHTML=`<div class="consumer-workspace"><section class="free-cash"><h2>Caixa travado</h2><div class="free-cash-actions free-cash-single"><button class="op-btn primary" onclick="switchView('caixa')">Ver o caixa</button></div><p class="sub" style="margin-top:25px">${h(textoCaixaTravado())}</p></section></div>`;return;} // caixa por operador (13/11)
@@ -213,7 +215,13 @@ function renderComandas(){
     if(cur&&cur.status==='open'&&!cur.canceled){ if(!el.querySelector('.comanda-inline[data-sale="'+CSS.escape(cur.id)+'"]')) renderComandaDetail(cur.id); return; }
     comandaAbertaId=null;
   }
-  const open=state.sales.filter(s=>s.status==='open'&&s.type==='comanda');
+  const abertasTodas=state.sales.filter(s=>s.status==='open'&&s.type==='comanda');
+  // 05/12 (dono): comandas dos funcionários (cliente do tipo Funcionário) numa aba separada: elas ficam sempre
+  // abertas e atrapalhavam a lista do dia.
+  const ehFunc=s=>!!(s.memberId&&memberIsColaborador(state.members.find(m=>m.id===s.memberId)));
+  const qtdFunc=abertasTodas.filter(ehFunc).length;
+  if(comandaAba==='funcionarios'&&!qtdFunc) comandaAba='clientes';
+  const open=abertasTodas.filter(s=>comandaAba==='funcionarios'?ehFunc(s):!ehFunc(s));
   // Lista de comandas abertas (pedido do dono, 09/10): cartões compactos que enchem a largura,
   // nome e total na mesma linha, cota e local abaixo, cor do tempo por idade (verde < 1 h,
   // amarelo < 2 h, vermelho a partir de 2 h), ordem escolhida e resumo do que está em aberto.
@@ -235,7 +243,7 @@ function renderComandas(){
       <span class="cc-meta">${meta.length?meta.map(h).join(' · '):'Sem cota ou local'}${s.contaEnviada?' · <b class="cc-conta">Conta enviada</b>':''}</span>
       <span class="cc-time" title="Tempo em aberto"><i class="cc-dot"></i>${fmtOpenDuration(ageMin)}</span>
     </button>`;}).join('');
-  el.innerHTML=`<div class="table-workspace comanda-workspace comanda-split"><div class="comanda-list-col"><div class="table-toolbar"><div class="op-search"><input type="search" id="comandaSearch" placeholder="Pessoa ou cota"></div><div class="seg-toggle" role="group" aria-label="Ordenar comandas"><button class="${order==='antigas'?'active':''}" onclick="setComandaListOrder('antigas')">Mais antigas</button><button class="${order==='nome'?'active':''}" onclick="setComandaListOrder('nome')">Nome</button></div><div style="flex:1"></div><div class="pdv-menu-wrap"><button class="op-btn ${comandaOptionsOpen?'active':''}" onclick="toggleComandaOptions()"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${comandaOptionsOpen?`<div class="pdv-menu" style="top:48px"><button onclick="openMergeOrdersModal()">⇄ &nbsp; Juntar pedidos</button><button onclick="refreshComandas()"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button></div>`:''}</div><button class="op-btn primary" onclick="openNewComandaModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Abrir comanda</button></div><div class="comanda-list-head"><h3 class="table-heading">Comandas abertas <span>${open.length}</span></h3><span class="comanda-list-sum">Em aberto: <b class="mono">${fmt(totalAberto)}</b></span></div><div class="comanda-grid" id="comandaTiles"><button class="comanda-card comanda-card-add" onclick="openNewComandaModal()" title="Abrir nova mesa ou comanda"><span class="cc-plus">＋</span><span>Abrir comanda</span></button>${cards}</div></div>${comandaPanelHtml(state.sales.find(s=>s.id===comandaSelecionadaId))}</div>`;
+  el.innerHTML=`<div class="table-workspace comanda-workspace comanda-split"><div class="comanda-list-col"><div class="table-toolbar"><div class="op-search"><input type="search" id="comandaSearch" placeholder="Pessoa ou cota"></div><div class="seg-toggle" role="group" aria-label="Ordenar comandas"><button class="${order==='antigas'?'active':''}" onclick="setComandaListOrder('antigas')">Mais antigas</button><button class="${order==='nome'?'active':''}" onclick="setComandaListOrder('nome')">Nome</button></div><div style="flex:1"></div><div class="pdv-menu-wrap"><button class="op-btn ${comandaOptionsOpen?'active':''}" onclick="toggleComandaOptions()"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${comandaOptionsOpen?`<div class="pdv-menu" style="top:48px"><button onclick="openMergeOrdersModal()">⇄ &nbsp; Juntar pedidos</button><button onclick="refreshComandas()"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button></div>`:''}</div><button class="op-btn primary" onclick="openNewComandaModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Abrir comanda</button></div><div class="comanda-list-head"><h3 class="table-heading">${comandaAba==='funcionarios'?'Comandas de funcionários':'Comandas abertas'} <span>${open.length}</span></h3>${qtdFunc?`<div class="seg-toggle comanda-abas" role="tablist" aria-label="Quais comandas"><button type="button" role="tab" aria-selected="${comandaAba!=='funcionarios'}" class="${comandaAba!=='funcionarios'?'active':''}" onclick="setComandaAba('clientes')">Clientes <span class="ag-n">${abertasTodas.length-qtdFunc}</span></button><button type="button" role="tab" aria-selected="${comandaAba==='funcionarios'}" class="${comandaAba==='funcionarios'?'active':''}" onclick="setComandaAba('funcionarios')">Funcionários <span class="ag-n">${qtdFunc}</span></button></div>`:''}<span class="comanda-list-sum">Em aberto: <b class="mono">${fmt(totalAberto)}</b></span></div><div class="comanda-grid" id="comandaTiles"><button class="comanda-card comanda-card-add" onclick="openNewComandaModal()" title="Abrir nova mesa ou comanda"><span class="cc-plus">＋</span><span>Abrir comanda</span></button>${cards}</div></div>${comandaPanelHtml(state.sales.find(s=>s.id===comandaSelecionadaId))}</div>`;
   const search=document.getElementById('comandaSearch');
   search.oninput=e=>{const q=e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');document.querySelectorAll('#comandaTiles .comanda-card[data-search]').forEach(card=>card.style.display=card.dataset.search.includes(q)?'':'none');};
   // a atualização periódica redesenha a lista: mantém o que estava digitado na busca
@@ -269,12 +277,13 @@ async function saveNewNamedComanda(){
   if(!choice){ closeModal(); openNovoPedidoModal(null, customerName); return; }
   if(choice&&choice.memberId){
     const member = state.members.find(x=>x.id===choice.memberId);
-    const existing=state.sales.find(x=>x.status==='open'&&x.memberId===choice.memberId);if(existing){closeModal();renderAll();toast('Essa cota já tem uma comanda aberta — abrindo ela.');openComanda(existing.id,true);return;}
+    const existing=await comandaAbertaDoSocio(choice.memberId);if(existing){closeModal();renderAll();toast('Essa cota já tem uma comanda aberta — abrindo ela.');openComanda(existing.id,true);return;}
     if(!await ensureMemberCanOpen(member, ()=>createComandaForAccount(choice,''))) return;
   }
   await createComandaForAccount(choice, customerName);
 }
 async function createComandaForAccount(choice, customerName){
+  if(choice&&choice.memberId){ const ja=await comandaAbertaDoSocio(choice.memberId); if(ja){ closeModal(); renderAll(); toast('Essa cota já tem uma comanda aberta — abrindo ela.'); openComanda(ja.id,true); return; } } // 05/12
   const s={id:uid(),type:'comanda',tableNumber:null,orderNumber:await nextOrderNumber(),memberId:choice&&choice.memberId||null,dependentId:null,dependentName:'',customerName:choice?choice.name:customerName,items:[],total:0,status:'open',payments:[],openedAt:new Date().toISOString(),operatorName:currentUser.name};state.sales.push(s);save('sales');closeModal();renderAll();openNovoPedidoModal(s.id);
 }
 

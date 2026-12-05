@@ -54,7 +54,9 @@ function openPaymentModal(mode, comandaId){
   // da conferência às cegas, como todo fiado). Sem pagar na hora com desconto. Parcial já recebido em
   // dinheiro continua dinheiro; só o que falta vai para a conta.
   const contaColaborador = mode==='comanda' && memberIsColaborador(preselected ? state.members.find(m=>m.id===preselected) : null);
-  const methods = contaColaborador ? [{key:'F',method:'fiado',label:'Conta do colaborador',icon:ICN.doc}] : methodConfig();
+  // 05/12 (dono): o funcionário também paga na hora (dinheiro, Pix, cartão...) como qualquer cliente; "Conta do
+  // colaborador" continua sendo a forma que manda para a conta dele (descontada do salário).
+  const methods = contaColaborador ? [{key:'F',method:'fiado',label:'Conta do colaborador',icon:ICN.doc}, ...methodConfig().filter(m=>m.method!=='fiado')] : methodConfig();
   // 09/11 (pedido do dono): sem nenhuma forma ligada a janela abre (comanda sem nada a cobrar fecha normal); só barra quando há valor a cobrar.
   const semFormas = !methods.length, avisoSemFormas = 'Ligue uma forma de pagamento em Formas de pagamento para receber.';
   // Visual A, etapa 3 (22/10): duas colunas (resumo e opções | forma de pagamento e confirmar),
@@ -101,14 +103,14 @@ function openPaymentModal(mode, comandaId){
     <label class="comp-switch pag-mb8"><input type="checkbox" id="payPrintReceipt"><span></span> <b class="pag-normal">Imprimir comprovante (se o cliente pedir)</b></label>
     </div><div class="pay-col">
     <label class="np-label pag-bloco">Forma de pagamento <span class="pag-rotulo">(atalho de teclado entre parênteses)</span></label>
-    ${contaColaborador?'<p class="sub pag-nota" id="payColabNote">Comanda de colaborador: o valor vai para a conta dele (descontado do salário).</p>':''}
+    ${contaColaborador?'<p class="sub pag-nota" id="payColabNote">Funcionário: pague na hora (dinheiro, Pix, cartão) ou escolha <b>Conta do colaborador</b> para descontar do salário.</p>':''}
     <div class="pay-method-grid" id="payMethodGrid">
       ${methods.map(m=>`<button class="pay-method-btn" data-key="${m.key}" data-method="${h(m.method)}" onclick="selectPayMethod(${jsArg(m.key)})"><span class="pay-method-icon">${m.icon}</span><span>${h(m.label)}</span><span class="pay-method-key">${m.key}</span></button>`).join('')}
     </div>
     <div class="pay-maq" id="payMaqBox" hidden></div>
     <div class="row pag-mt10">
-      <div class="field pag-flex"><label>Valor desta forma</label><input id="payPartAmount" type="number" min="0.01" step="0.01" ${contaColaborador?'readonly':''}></div>
-      <button class="btn pag-adicionar" id="addPaymentBtn"${contaColaborador?' style="display:none"':''} ${contaColaborador?'disabled':''}>+ &nbsp; Adicionar</button>
+      <div class="field pag-flex"><label>Valor desta forma</label><input id="payPartAmount" type="number" min="0.01" step="0.01"></div>
+      <button class="btn pag-adicionar" id="addPaymentBtn">+ &nbsp; Adicionar</button>
     </div>
     <div class="pay-maq-espera" id="payMaqEspera" role="status" aria-live="polite" hidden></div>
     <p class="pag-erro" id="fiadoWarning" style="display:none">Este associado possui saldo devedor pendente e não pode usar fiado até quitar.</p>
@@ -263,7 +265,7 @@ function openPaymentModal(mode, comandaId){
   function mostrarTroco(){
     const pago = tempPayments.reduce((a,p)=>a+p.amount,0), falta = finalTotal-pago, digitado = parseFloat(document.getElementById('payPartAmount').value)||0;
     const vaiEntrar = falta>TOLERANCIA_CENTAVO && currentMethod().method!=='fiado' ? digitado : 0, troco = arredondaCentavos(pago+vaiEntrar-finalTotal);
-    document.getElementById('payTroco').hidden = !(troco>TOLERANCIA_CENTAVO) || (selMember.value && changeDecision==='credito' && pago>finalTotal) || contaColaborador;
+    document.getElementById('payTroco').hidden = !(troco>TOLERANCIA_CENTAVO) || (selMember.value && changeDecision==='credito' && pago>finalTotal);
     document.getElementById('payTrocoValor').textContent = fmt(Math.max(0,troco));
   }
   window.renderPaymentPartsGlobal = renderPaymentParts;
@@ -417,10 +419,9 @@ function openPaymentModal(mode, comandaId){
   }
   // D4, 08/11 (pedido do dono): na comanda do colaborador o restante inteiro vai para a conta dele no Confirmar;
   // "+ Adicionar" e "Rachar a conta" ficam escondidos e travados (não mudavam nada e confundiam).
-  document.getElementById('addPaymentBtn').onclick = ()=>{ if(contaColaborador) return; addCurrentPayment(false); };
+  document.getElementById('addPaymentBtn').onclick = ()=>{ addCurrentPayment(false); };
   document.getElementById('payPartAmount').addEventListener('input', mostrarTroco);
   document.getElementById('payPartAmount').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addPaymentBtn').click(); } });
-  if(contaColaborador && methods.length) selectPayMethod(methods[0].key); // colaborador: a única forma é a conta dele (D3)
   recomputeTotals();
   const avisoDescontoMaq = 'Há pagamento aprovado na maquininha: remova a parte antes de mudar o desconto.';
   document.getElementById('applyCouponBtn').onclick = ()=>{
@@ -510,7 +511,6 @@ function openPaymentModal(mode, comandaId){
     // campo, a forma escolhida entra sozinha. Se isso gerar troco para sócio, para aqui para o
     // caixa escolher "Devolver Troco" ou "Deixar como Crédito" e confirmar de novo.
     // D3: na comanda de colaborador vai sempre o restante inteiro para a conta (o valor do campo não vale).
-    if(contaColaborador) tempPayments = finalTotal>TOLERANCIA_CENTAVO ? [{method:'fiado', amount:arredondaCentavos(finalTotal)}] : [];
     const faltaAntes = finalTotal - tempPayments.reduce((a,p)=>a+p.amount,0);
     if(semFormas && faltaAntes>TOLERANCIA_CENTAVO){ toast(avisoSemFormas); return; }
     const valorNoCampo = parseFloat(document.getElementById('payPartAmount').value);
