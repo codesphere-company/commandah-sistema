@@ -225,6 +225,10 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 .seg-toggle button.active{background:var(--c-surface);color:var(--c-text);box-shadow:var(--sh-1)}
 .comanda-list-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 10px}
 .comanda-list-head .table-heading{margin:0}
+/* 05/12: abas Clientes / Funcionários na lista de comandas. */
+.comanda-list-head{flex-wrap:wrap}
+.comanda-abas{align-self:center}
+.comanda-abas .ag-n{margin-left:6px;font-variant-numeric:tabular-nums;opacity:.8}
 .comanda-list-head .table-heading span{display:inline-block;min-width:26px;padding:1px 8px;margin-left:6px;border-radius:var(--r-pill);background:var(--c-primary-soft);color:var(--c-primary-text);font-size:var(--fs-md);text-align:center}
 .comanda-list-sum{color:var(--c-text-2);font-size:var(--fs-md)}
 .comanda-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}

@@ -40,8 +40,9 @@ async function fiadoWaMandar(m, tipo){
     if(!contaWhatsappPixFalta(valor)){
       try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ brcode = ''; qr = ''; }
     }
-    texto = cobrancaWhatsappTexto(m, !!brcode);
-    legenda = cobrancaWhatsappTexto(m, !!brcode, true);
+    const link = typeof cobFiadoLinkParaMensagem==='function' ? await cobFiadoLinkParaMensagem(m) : ''; // 05/12: link do Mercado Pago
+    texto = cobrancaWhatsappTexto(m, !!brcode, false, link);
+    legenda = cobrancaWhatsappTexto(m, !!brcode, true, link);
     imagem = await contaImagemPng(contaImagemDadosFiado(m), brcode); // 02/12: a conta vai em imagem; '' = texto
     if(!imagem) legenda = '';
     rodape = CONTA_WA_RODAPE;

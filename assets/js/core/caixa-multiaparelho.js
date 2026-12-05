@@ -119,6 +119,13 @@ const SalesStore = {
     return data || [];
   }
 };
+// 05/12 (dono): abriam 2 comandas da mesma pessoa (garçom e caixa). A lista de cada aparelho pode estar alguns
+// segundos atrasada; antes de abrir uma comanda, busca no servidor o que mudou e confere de novo.
+async function comandaAbertaDoSocio(memberId, ignorarId){
+  if(!memberId) return null;
+  if(typeof isCloudMode==='function' && isCloudMode() && supabaseClient && storageApi){ try{ mergeSalesChanges(await SalesStore.changes()); }catch(e){ /* sem rede: confere com o que tem */ } }
+  return state.sales.find(s=>s && s.status==='open' && !s.canceled && s.memberId===memberId && s.id!==ignorarId) || null;
+}
 // Junta no state.sales o que mudou no servidor. Devolve true se algo mudou na tela.
 function mergeSalesChanges(rows){
   let changed = false;
