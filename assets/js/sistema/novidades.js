@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-garcom-fiado', data:'05/12/2026', itens:[
+    { titulo:'Pagar o fiado no app do garçom e seguir pedindo', texto:'No app do garçom, ao pagar o fiado do cliente bloqueado, o sistema não pergunta mais se vai levar mais alguma coisa (isso abria a Ficha, que o app não tem, e voltava para as comandas). Pago o fiado, o pedido do cliente abre na hora.', onde:'App do garçom › cliente bloqueado › Pagar' },
+  ]},
   { id:'2026-12-05-ficha-nome', data:'05/12/2026', itens:[
     { titulo:'Nome do cliente avulso na Ficha', texto:'O nome digitado na Ficha agora fica gravado no pedido e sai no Monitor de Cozinha, na ficha impressa e na TV do Monitor de Pedidos. Antes ele ia como observação e aparecia "Cliente avulso".', onde:'Ficha (balcão)' },
   ]},
