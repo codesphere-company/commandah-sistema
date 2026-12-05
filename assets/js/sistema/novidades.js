@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-central-ajuda', data:'05/12/2026', itens:[
+    { titulo:'Central de Ajuda', texto:'Passo a passo de todas as telas do Commandah, com busca e assuntos numerados, em commandah.com.br/ajuda. Abre também pelo botão "Abrir a Central de Ajuda" na tela Ajuda.', onde:'Ajuda › Central de Ajuda' },
+  ]},
   { id:'2026-12-05-estoque-ao-vivo', data:'05/12/2026', itens:[
     { titulo:'Produto que volta ao estoque aparece sem sair da Ficha', texto:'Quando o estoque de um produto é lançado em outro aparelho, ele volta a aparecer na Ficha e no Novo pedido da comanda em até 10 segundos, sem precisar sair e lançar o pedido de novo. Os produtos já escolhidos continuam no pedido.', onde:'Ficha e Novo pedido' },
   ]},
