@@ -1,0 +1,931 @@
+/* ============ CENTRAL DE AJUDA: CONTEÚDO ============ */
+/* 05/12/2026. Um objeto por artigo:
+   { id, cat, titulo, popular?, perfis?, intro, onde?, passos?, secoes?:[{h,p?,lista?,numerada?}], dicas?, atencao?, ver?:[ids], tags?, atualizado? }
+   [[Menu › Tela]] vira o destaque de caminho. Texto em português simples, do jeito que a equipe fala.
+   REGRA (dono, 05/12): toda regra, função ou tela nova do sistema entra aqui no mesmo PR (artigo novo ou
+   atualizado, com "atualizado" na data), junto da entrada em NOVIDADES (assets/js/sistema/novidades.js). */
+window.AJUDA_ASSUNTOS = [
+  { id:'primeiros-passos', nome:'Primeiros passos', desc:'Entrar, PIN, atualizações e navegação' },
+  { id:'caixa', nome:'Caixa', desc:'Abrir, fechar, passar o caixa e lançamentos' },
+  { id:'cofre', nome:'Cofre', desc:'Sangrias, troco e recolhimento' },
+  { id:'comandas', nome:'Comandas e pedidos', desc:'Abrir comanda, Novo pedido e itens' },
+  { id:'ficha', nome:'Ficha (balcão)', desc:'Venda rápida no caixa e cliente avulso' },
+  { id:'pagamento', nome:'Pagamento', desc:'Formas, troco, desconto, dividir a conta' },
+  { id:'garcom', nome:'App do garçom', desc:'Pedidos e cobrança pelo celular' },
+  { id:'cozinha', nome:'Cozinha e Monitor de Pedidos', desc:'Monitor de preparo e TV do cliente' },
+  { id:'impressao', nome:'Impressoras e fichas', desc:'Programa de impressão, modelo e corte' },
+  { id:'produtos', nome:'Produtos', desc:'Cadastro, tamanhos, opções e código de barras' },
+  { id:'estoque', nome:'Estoque', desc:'Estoque por produto, contagem e insumos' },
+  { id:'notas-compra', nome:'Notas de compra', desc:'Notas dos fornecedores e compra sem nota' },
+  { id:'clientes', nome:'Clientes e sócios', desc:'Cadastro, cota, colaborador e privacidade' },
+  { id:'fiado', nome:'Fiado (Conta Corrente)', desc:'Bloqueio, pagamento, crédito e cobrança' },
+  { id:'maquininhas', nome:'Maquininhas e TEF', desc:'Taxas, vínculos e cobrança integrada' },
+  { id:'pix', nome:'Pix e Mercado Pago', desc:'Chave Pix, QR e link de pagamento' },
+  { id:'nfce', nome:'Cupom fiscal (NFC-e)', desc:'Emissão, CPF na nota e cancelamento' },
+  { id:'financeiro', nome:'Financeiro', desc:'Contas a pagar, categorias e conferência' },
+  { id:'relatorios', nome:'Relatórios', desc:'Vendas, caixas, recebimentos e DRE' },
+  { id:'whatsapp', nome:'WhatsApp', desc:'Conversas, conta e cobrança do fiado' },
+  { id:'cardapio', nome:'Cardápio digital (QR)', desc:'Cardápio na mesa e pedido pelo celular' },
+  { id:'marketing', nome:'Marketing', desc:'Cupons de desconto' },
+  { id:'equipe', nome:'Equipe e acesso', desc:'Colaboradores, perfis, PIN e segurança' },
+  { id:'configuracoes', nome:'Configurações', desc:'Central de configurações e ajustes gerais' },
+  { id:'escritorio', nome:'Escritório de contabilidade', desc:'Acesso do contador e arquivos' },
+  { id:'totem', nome:'Totem de autoatendimento', desc:'Pedido pelo próprio cliente' }
+];
+
+window.AJUDA_ARTIGOS = [
+
+/* ---------- 01 PRIMEIROS PASSOS ---------- */
+{ id:'entrar-com-pin', cat:'primeiros-passos', popular:true, titulo:'Como entrar no Commandah com o PIN?',
+  perfis:['Todos'],
+  intro:'Cada pessoa da equipe entra com o <b>próprio PIN</b>. É pelo PIN que o sistema sabe quem lançou cada pedido, quem abriu o caixa e quem deu cada desconto.',
+  onde:'Tela de entrada do sistema (commandah.com.br)',
+  passos:[
+    'Abra <b>commandah.com.br</b> no computador, tablet ou celular.',
+    'Toque no seu nome. Se não aparecer, digite o nome na busca e tecle <b>Enter</b>.',
+    'Digite o seu PIN.',
+    'Na próxima vez o aparelho lembra quem entrou por último e mostra <b>Continuar como…</b>: só falta o PIN.'
+  ],
+  dicas:['No celular, use “Adicionar à tela inicial” do navegador: o Commandah abre como um aplicativo.'],
+  atencao:[
+    'Nunca use o PIN de outra pessoa. Tudo o que for lançado fica no nome de quem entrou.',
+    'Se aparecer que o PIN <b>não pôde ser conferido</b>, o problema é a internet, não o PIN. Confira a conexão e tente de novo.'
+  ], ver:['pin-facil','sessao-unica'] },
+
+{ id:'pin-facil', cat:'primeiros-passos', titulo:'Por que o sistema pediu para trocar o meu PIN?',
+  perfis:['Todos'],
+  intro:'PINs fáceis de adivinhar, como 1234, 0000, 123456 ou outras sequências, não são aceitos. Quem entra com um PIN assim troca o PIN logo ao entrar, antes de operar.',
+  passos:['Entre com o PIN atual.','Na janela que aparece, digite um PIN novo que não seja sequência nem número repetido.','Confirme. A partir daí use o PIN novo.'],
+  dicas:['Administrador usa PIN de 6 dígitos.'] },
+
+{ id:'versao-nova', cat:'primeiros-passos', titulo:'Por que o aparelho voltou para a tela do PIN sozinho?',
+  perfis:['Todos'],
+  intro:'Quando sai uma atualização do Commandah, todos os aparelhos reiniciam sozinhos e voltam para a tela do PIN. Assim ninguém fica trabalhando numa versão velha.',
+  passos:['Entre de novo com o seu PIN.','Pronto: você já está na versão nova. As novidades aparecem na janela de novidades do sistema.'],
+  dicas:['Quem estiver no meio de um pedido, com uma janela aberta ou esperando a maquininha termina antes: o aparelho só reinicia depois.'],
+  ver:['sessao-unica'] },
+
+{ id:'sessao-unica', cat:'primeiros-passos', titulo:'Por que fui desconectado quando entrei em outro aparelho?',
+  perfis:['Todos'],
+  intro:'Cada conta de colaborador fica aberta em <b>um aparelho por vez</b>. Se a mesma conta entrar em outro aparelho, o anterior volta para a tela do PIN em até 30 segundos, com um aviso.',
+  dicas:['A conta da Cozinha fica de fora dessa regra: ela pode abrir o monitor em mais de uma tela.'],
+  atencao:['Se você foi desconectado sem ter entrado em outro lugar, avise o administrador: alguém pode estar usando o seu PIN.'] },
+
+{ id:'navegar-menus', cat:'primeiros-passos', titulo:'Como encontrar as telas do sistema?',
+  perfis:['Todos'],
+  intro:'O menu da esquerda leva às áreas do sistema. Relatórios, Configurações, Financeiro, Marketing, Produtos e Apps abrem uma página com os itens em grupos, uma linha explicando cada um e uma busca.',
+  passos:[
+    'Toque na área no menu da esquerda (por exemplo, <b>Relatórios</b>).',
+    'Digite parte do nome na busca do alto ou toque no item.',
+    'Dentro de um item, a barra de cima mostra o botão de voltar (ex.: <b>‹ Relatórios</b>) e os outros itens do mesmo grupo.'
+  ],
+  dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.'] },
+
+{ id:'primeiro-acesso', cat:'primeiros-passos', titulo:'Primeiros passos de um estabelecimento novo',
+  perfis:['Dono','Administrador'],
+  intro:'Quem cria um estabelecimento novo responde como atende (sócios, mesas, balcão e onde os pedidos são preparados) e segue uma lista de primeiros passos até a primeira venda.',
+  passos:[
+    'Na tela de entrada, toque em <b>Criar novo estabelecimento</b> e digite o <b>código de convite</b> recebido na contratação.',
+    'Responda às perguntas de como o estabelecimento atende.',
+    'Siga a lista de primeiros passos: cadastrar produtos, colaboradores, formas de pagamento e impressoras.',
+    'Abra o caixa e faça a primeira venda.'
+  ],
+  atencao:['Sem o código de convite não é possível criar um estabelecimento.'],
+  ver:['conta-do-dono-2fa','cadastrar-colaborador'] },
+
+{ id:'caiu-internet', cat:'primeiros-passos', popular:true, titulo:'O que fazer quando cai a internet ou a impressora?',
+  perfis:['Todos'],
+  intro:'O Commandah trabalha pela internet. Sem ela, o sistema não grava vendas. Siga estes passos para não perder nenhum pedido.',
+  secoes:[
+    { h:'Caiu a internet', numerada:true, lista:[
+      'O rodapé mostra a <b>Conexão</b>. Sem internet, não feche contas.',
+      'Anote em papel: comanda, itens, valor e forma de pagamento. Lance tudo quando a internet voltar.',
+      'Apareceu a faixa vermelha <b>“Não foi possível salvar”</b>? Não feche a página. Quando a internet voltar, toque em <b>Tentar de novo</b>.',
+      'Sem internet a NFC-e não sai. Quando voltar, o administrador emite as notas que faltaram pelo detalhe de cada pedido.',
+      'Celular do garçom sem sinal: use o Wi-Fi do estabelecimento ou leve o pedido ao caixa, que lança em <b>Novo pedido</b>.'
+    ]},
+    { h:'Parou a impressora', numerada:true, lista:[
+      'Confira papel, tampa fechada e se está ligada. O computador da impressão precisa estar ligado e com internet.',
+      'Enquanto isso, a cozinha vê os pedidos no <b>Monitor de Cozinha</b>.',
+      'Depois de arrumar, na comanda, toque em <b>Reimprimir</b> nos itens que não saíram.'
+    ]}
+  ],
+  atencao:['Se aparecer erro ao enviar um pedido, ele <b>não</b> foi para a cozinha. Confira a comanda antes de mandar de novo, para não sair dobrado.'],
+  ver:['programa-impressao'] },
+
+/* ---------- 02 CAIXA ---------- */
+{ id:'abrir-caixa', cat:'caixa', popular:true, titulo:'Como abrir o caixa?',
+  perfis:['Caixa','Administrador'],
+  intro:'O caixa precisa estar aberto para receber pagamentos. Na abertura você informa o dinheiro de troco que está na gaveta.',
+  onde:'[[Caixa]] (menu da esquerda)',
+  passos:[
+    'Entre com o seu PIN e toque em <b>Caixa</b>.',
+    'Com o caixa fechado, aparece o cartão com o campo grande para contar a gaveta.',
+    'Conte o dinheiro da gaveta e digite o valor.',
+    'Toque em <b>Abrir caixa</b>.',
+    'Confira no rodapé: <b>Conexão: Conectado</b> e <b>Caixa: Aberto</b>.'
+  ],
+  dicas:['Com o “caixa por operador” ligado, cada computador é um caixa (Caixa 1, Caixa 2...). Se o computador ainda não é um caixa, o administrador escolhe ali mesmo qual caixa ele é.'],
+  ver:['caixa-por-operador','fechar-caixa'] },
+
+{ id:'fechar-caixa', cat:'caixa', popular:true, titulo:'Como fechar o caixa no fim do turno?',
+  perfis:['Caixa','Administrador'],
+  intro:'No fechamento você conta o dinheiro da gaveta e as outras formas que o administrador marcou. O fechamento é “às cegas”: quem fecha não vê o valor esperado.',
+  onde:'[[Caixa › Fechar / passar o caixa]]',
+  passos:[
+    'Conte a gaveta <b>antes</b> de fechar.',
+    'Toque em <b>Fechar / passar o caixa</b> e escolha <b>Fechar no fim da noite</b>.',
+    'Digite o dinheiro contado e as outras formas pedidas e toque em <b>Conferir contagem</b>.',
+    'O sistema avisa quanto deixar de troco na gaveta e quanto separar para o cofre.',
+    'Confira o que digitou e toque em <b>Finalizar</b>.'
+  ],
+  atencao:['Use <b>Corrigir contagem</b> só se contou errado, nunca para “fazer bater”. A diferença, se houver, é vista pelo administrador.','Com diferença, o caixa pode ficar travado até um administrador ou o dono liberar.'],
+  ver:['passar-caixa','troco-por-caixa','relatorio-caixas'] },
+
+{ id:'passar-caixa', cat:'caixa', titulo:'Como passar o caixa para outra pessoa (troca de turno)?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na troca de pessoa (por exemplo, na janta), o caixa é passado sem fechar o dia: o dinheiro continua na gaveta.',
+  onde:'[[Caixa › Fechar / passar o caixa]]',
+  passos:[
+    'Quem sai toca em <b>Fechar / passar o caixa</b> e escolhe <b>Passar o caixa</b>.',
+    'Se a contagem na passagem estiver ligada, conta a gaveta e confirma.',
+    'Quem entra faz login com o próprio PIN e toca em <b>Abrir caixa</b>.'
+  ],
+  dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Configurações › Caixa por operador]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
+
+{ id:'novo-lancamento-caixa', cat:'caixa', titulo:'Como lançar sangria, reforço de troco ou pagamento pelo caixa?',
+  perfis:['Caixa','Administrador'],
+  intro:'Todo dinheiro que entra ou sai da gaveta fora de uma venda é lançado no caixa, sempre com o motivo.',
+  onde:'[[Caixa › Novo lançamento]]',
+  passos:[
+    'Toque em <b>Novo lançamento</b>.',
+    'Escolha o tipo: entrada (reforço de troco), sangria, pagamento de funcionário, diária de freelancer ou outro pagamento.',
+    'Digite o valor e o motivo (e o nome de quem recebeu, quando for pagamento).',
+    'Confirme.'
+  ],
+  dicas:['A sangria vai para a lista “A recolher” do cofre.','A diária de freelancer aparece separada no fechamento.'],
+  atencao:['“Outro pagamento” só o administrador lança.'],
+  ver:['cofre-recolher'] },
+
+{ id:'caixa-por-operador', cat:'caixa', titulo:'Como funciona o caixa por operador (vários caixas)?',
+  perfis:['Administrador','Dono'],
+  intro:'Com o caixa por operador, cada computador tem o seu caixa (Caixa 1, Caixa 2...), com contagem na abertura e no fechamento. Diferença trava até um administrador ou o dono liberar.',
+  onde:'[[Configurações › Caixa por operador]]',
+  passos:[
+    'Ligue o caixa por operador em <b>Configurações › Caixa por operador</b>.',
+    'Em cada computador, escolha uma vez <b>Este computador é o…</b> (Caixa 1, Caixa 2...).',
+    'Em cada caixa, escolha a <b>Impressora deste caixa</b> e o <b>Troco (R$)</b> que fica de uma noite para a outra.'
+  ],
+  dicas:[
+    'O administrador e o dono veem todos os caixas numa tela: quem está em cada um, desde que horas e se algum está travado.',
+    'Ligue <b>Uma pessoa pode abrir vários caixas</b> se a mesma pessoa opera Caixa 1 e Caixa 2 ao mesmo tempo.'
+  ],
+  ver:['troco-por-caixa','cofre-visao-geral'] },
+
+{ id:'troco-por-caixa', cat:'caixa', titulo:'Como definir o troco que fica em cada caixa?',
+  perfis:['Administrador'],
+  intro:'Cada caixa tem o campo <b>Troco (R$)</b>: o dinheiro que fica na gaveta de uma noite para a outra. O que passar do troco vai para o cofre.',
+  onde:'[[Configurações › Caixa por operador]]',
+  passos:['Abra <b>Caixa por operador</b>.','No caixa desejado, preencha <b>Troco (R$)</b>.','Salve. No fechamento, o sistema avisa: “Deixe R$ X de troco na gaveta e separe R$ Y para o cofre.”'] },
+
+{ id:'fechamentos-anteriores', cat:'caixa', titulo:'Como ver os meus fechamentos anteriores?',
+  perfis:['Caixa'],
+  intro:'O operador vê só os turnos que ele mesmo fechou, com as transações de cada um. O caixa de outra pessoa não aparece.',
+  onde:'[[Caixa › Fechamentos anteriores]]',
+  ver:['relatorio-caixas'] },
+
+/* ---------- 03 COFRE ---------- */
+{ id:'cofre-visao-geral', cat:'cofre', popular:false, titulo:'Para que serve o Cofre?',
+  perfis:['Administrador'],
+  intro:'O Cofre guarda o dinheiro que sai dos caixas (sangrias e sobra do fechamento). Ele mostra o saldo, o que falta recolher e o extrato. Só aparece para o administrador e com o caixa por operador ligado.',
+  onde:'[[Caixa › Todos os caixas › Cofre]] (último item da lista)',
+  secoes:[{ h:'As seis escolhas do Cofre', lista:[
+    '<b>A recolher</b>: sangrias esperando chegar ao cofre.',
+    '<b>Contar cofre</b>: confere o saldo; a diferença fica no extrato.',
+    '<b>Abastecer caixa</b>: leva troco do cofre para um caixa.',
+    '<b>Recolher de caixa fechado</b>: traz o dinheiro de um caixa que já fechou.',
+    '<b>Outra saída</b>: qualquer outra retirada, com motivo.',
+    '<b>Extrato</b>: tudo o que entrou e saiu.'
+  ]}],
+  ver:['cofre-recolher'] },
+
+{ id:'cofre-recolher', cat:'cofre', titulo:'Como recolher uma sangria no cofre?',
+  perfis:['Administrador'],
+  intro:'A sangria tirada do caixa entra na lista “A recolher”. Quando o dinheiro chega ao cofre, o administrador confirma e conta o valor.',
+  onde:'[[Cofre › A recolher]]',
+  passos:['Abra o Cofre e toque em <b>A recolher</b>.','Escolha a sangria.','Conte o dinheiro e digite o valor recebido.','Confirme. Se não bater, a diferença fica registrada no extrato.'] },
+
+/* ---------- 04 COMANDAS ---------- */
+{ id:'abrir-comanda', cat:'comandas', popular:true, titulo:'Como abrir uma comanda?',
+  perfis:['Caixa','Garçom','Administrador'],
+  intro:'A comanda junta tudo o que um cliente consome até pagar. No clube, a comanda é do sócio (pela cota).',
+  onde:'[[Pedidos › Mesas/Comandas]]',
+  passos:['Toque em <b>+ Abrir comanda</b>.','Busque o cliente pelo nome ou pela cota (só números = cota exata).','Confirme. A comanda aparece na lista de comandas em andamento.'],
+  dicas:['Cliente avulso (sem cota) não abre comanda: escolha os itens e o local e o sistema vai direto para o pagamento.'],
+  atencao:['Se aparecer <b>Consumo bloqueado</b>, o cliente tem fiado pendente. Receba o pagamento ou chame o administrador.'],
+  ver:['novo-pedido','bloqueio-fiado'] },
+
+{ id:'novo-pedido', cat:'comandas', popular:true, titulo:'Como lançar um Novo pedido na comanda?',
+  perfis:['Caixa','Administrador'],
+  intro:'O Novo pedido lança itens na comanda e manda as fichas para a cozinha, o bar ou a churrasqueira. Ele tem duas etapas: primeiro os itens, depois a entrega.',
+  onde:'[[Comandas › abrir a comanda › Novo pedido]]',
+  passos:[
+    'Abra a comanda e toque em <b>Novo pedido</b>.',
+    'Toque na categoria e nos produtos. A busca procura em todos os produtos, mesmo dentro de uma categoria. Na comanda que já tem pedidos, o primeiro bloco é <b>Já pedidos</b>.',
+    'Produto com opções (tamanho, sabor, ponto) abre a escolha. Para alterar um item do carrinho, toque no lápis.',
+    'Avance para a entrega: escolha <b>quem está pedindo</b>, o <b>local de entrega</b> (digite parte do nome ou o número da mesa) e a <b>observação do pedido</b>, se houver.',
+    'Na linha <b>Fichas</b>, escolha <b>Tudo junto</b> ou <b>Uma por item</b>.',
+    'Confirme. As fichas saem nas impressoras de cada estação e o pedido aparece no Monitor da cozinha.'
+  ],
+  dicas:['Com leitor de código de barras no caixa, é só bipar: o produto entra no pedido.','Se um produto voltar ao estoque enquanto você lança, ele aparece em até 10 segundos, sem sair do pedido.'],
+  atencao:['Todo pedido pede o local de entrega. Se o cliente vai buscar, escolha <b>Retirar no balcão</b>.'],
+  ver:['fichas-tudo-junto','observacao-pedido','editar-item-enviado'] },
+
+{ id:'fichas-tudo-junto', cat:'comandas', titulo:'Fichas: tudo junto ou uma por item?',
+  perfis:['Caixa','Administrador'],
+  intro:'Ao enviar um pedido, o caixa e o administrador escolhem como as fichas saem. <b>Tudo junto</b> imprime uma ficha com todos os itens. <b>Uma por item</b> separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas).',
+  onde:'[[Novo pedido › Entrega › Fichas]]',
+  dicas:['A escolha fica guardada no aparelho.'],
+  atencao:['Na impressora da <b>cozinha</b>, cada item sempre sai numa ficha própria, uma por unidade, qualquer que seja a escolha.'],
+  ver:['ficha-por-impressora'] },
+
+{ id:'observacao-pedido', cat:'comandas', titulo:'Como mandar uma observação para a cozinha?',
+  perfis:['Caixa','Garçom'],
+  intro:'A observação do pedido (“sem cebola”, “ponto da carne”) sai impressa na ficha, aparece no Monitor da cozinha e fica no histórico da comanda.',
+  passos:['No Novo pedido (ou no app do garçom), preencha <b>Observação do pedido</b> na etapa de entrega.','Para um item só, use a observação do item ao escolher as opções.'],
+  dicas:['O tamanho da letra da observação na ficha é ajustável em [[Configurações › Impressoras › Modelo da ficha]].'] },
+
+{ id:'editar-item-enviado', cat:'comandas', titulo:'Como mudar a quantidade de um item já enviado?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na comanda, o item já enviado tem o botão <b>Quantidade</b> (lápis).',
+  passos:['Abra a comanda e encontre o item no histórico.','Toque no lápis de <b>Quantidade</b>.','Aumentar manda só a diferença para a cozinha. Diminuir tira só a parte que sai, devolve o estoque e corrige o Monitor.'],
+  dicas:['Antes de enviar, use <b>Editar</b> no carrinho para trocar tamanho, sabores, adicionais ou observação.'],
+  ver:['cancelar-item'] },
+
+{ id:'cancelar-item', cat:'comandas', titulo:'Como cancelar ou reimprimir um item da comanda?',
+  perfis:['Caixa','Administrador'],
+  intro:'O histórico da comanda mostra os itens agrupados por lançamento. Cada linha tem os ícones de Reimprimir, Repetir e Cancelar (pare o mouse em cima para ver o nome).',
+  passos:['Abra a comanda.','No item errado, toque em <b>Cancelar</b>. O item fica riscado e o estoque volta.','Ficha que não saiu: toque em <b>Reimprimir</b>. O ícone do lançamento reimprime todos os itens dele.'],
+  atencao:['Cancelar item exige a permissão de cancelamento. O garçom não cancela: ele pede ao caixa.'] },
+
+{ id:'imprimir-comanda', cat:'comandas', titulo:'Como imprimir a comanda completa?',
+  perfis:['Caixa','Administrador'],
+  intro:'O botão Imprimir da comanda (e da Conta Resumida) imprime a comanda com os itens, o crédito, o serviço e o total.',
+  passos:['Abra a comanda e toque em <b>Imprimir</b>.','O administrador escolhe a impressora na janela “Onde imprimir a comanda?” (ou “Imprimir aqui (navegador)”). A última escolha fica marcada.','Os demais imprimem direto na impressora do caixa.'] },
+
+{ id:'bloquear-pedido', cat:'comandas', titulo:'Para que serve o Bloquear pedido?',
+  perfis:['Caixa'],
+  intro:'<b>Bloquear pedido</b> impede novos pedidos na comanda, por exemplo quando o cliente já pediu a conta. No app do garçom, a comanda aparece com cadeado.' },
+
+{ id:'mandar-conta-whatsapp', cat:'comandas', titulo:'Como mandar a conta da comanda pelo WhatsApp?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na comanda aberta de um cliente, <b>Mandar conta pelo WhatsApp</b> envia pelo número do estabelecimento a conta em imagem (itens com data e hora, total e QR do Pix) e, em seguida, o código Pix copia e cola.',
+  passos:['Abra a comanda e toque em <b>Mandar conta pelo WhatsApp</b>.','A comanda fica com o selo <b>Conta enviada · aguardando Pix</b>.','Quando o cliente mandar o comprovante, confira e dê baixa como sempre.'],
+  atencao:['Para o Pix ir junto, preencha a chave, o nome e a cidade em [[Configurações › Sistema › Ajustes do Cupom]].','Recurso do plano Pro, com o WhatsApp conectado.'],
+  ver:['whatsapp-conectar'] },
+
+{ id:'cliente-avulso-comanda', cat:'comandas', titulo:'Como atender um cliente avulso (sem cota)?',
+  perfis:['Caixa'],
+  intro:'No clube, o cliente avulso não abre comanda: ele paga na hora.',
+  passos:['Em <b>Comandas › Abrir comanda</b>, escolha cliente avulso.','Escolha os itens e o local.','O sistema vai direto para o pagamento. Pago, o pedido vai para a cozinha e a venda fecha.'],
+  atencao:['Se fechar o pagamento sem pagar, nada é enviado para a cozinha.'],
+  ver:['venda-ficha'] },
+
+/* ---------- 05 FICHA ---------- */
+{ id:'venda-ficha', cat:'ficha', popular:true, titulo:'Como fazer uma venda rápida na Ficha (balcão)?',
+  perfis:['Caixa','Administrador'],
+  intro:'A Ficha é a venda de balcão: o cliente escolhe, paga e retira. Ela abre nas categorias em blocos grandes, como no app do garçom.',
+  onde:'[[Pedidos › Caixa/PDV]] (Ficha)',
+  passos:[
+    'Toque na categoria e nos produtos (ou use a busca, ou bipe o código de barras).',
+    'Digite o <b>nome para chamar</b> o cliente. Ele sai na ficha, no Monitor da cozinha e na TV do Monitor de Pedidos.',
+    'Escolha o <b>local de entrega</b>, se houver. Sem escolher, fica retirar no balcão.',
+    'Toque em cobrar, escolha a forma de pagamento e confirme.',
+    'Depois de cobrar, a Ficha volta às categorias.'
+  ],
+  dicas:['Se o cliente for sócio com fiado, a Ficha também recebe o fiado junto com os produtos.'],
+  ver:['pagar-fiado-levar-mais','escolher-forma'] },
+
+{ id:'bipar-produto', cat:'ficha', titulo:'Como usar o leitor de código de barras?',
+  perfis:['Caixa'],
+  intro:'Com o leitor ligado ao computador do caixa, basta bipar: o produto entra na Ficha, no Novo pedido ou na comanda aberta.',
+  passos:['Cadastre o código de barras no produto (ou em cada tamanho).','No caixa, bipe o produto. O código de um tamanho já lança o produto naquele tamanho.','Se o código não for encontrado, o sistema avisa o código lido.'],
+  ver:['codigo-barras'] },
+
+/* ---------- 06 PAGAMENTO ---------- */
+{ id:'escolher-forma', cat:'pagamento', popular:true, titulo:'Como receber o pagamento de uma comanda?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na janela de Pagamento você escolhe a forma, confere o valor e confirma. Nenhuma forma vem marcada: é preciso escolher antes de confirmar.',
+  onde:'[[Comanda › Pagamento]] (também na Ficha e no delivery)',
+  passos:[
+    'Toque em <b>Pagamento</b>.',
+    'Escolha a forma (atalhos: A dinheiro, P Pix, C crédito, B débito, F fiado).',
+    'Confira o valor. Para misturar formas, digite o valor da primeira, adicione e escolha a próxima.',
+    'Com maquininha integrada, o valor vai sozinho para a maquininha e a parte só entra quando ela aprovar.',
+    'Toque em <b>Confirmar pagamento</b>.'
+  ],
+  dicas:['CPF na nota, cupom, desconto, rachar e dividir por produto ficam em <b>Mais opções</b>.','O campo Associado aparece sozinho quando você escolhe Fiado.','Comprovante só se o cliente pedir: marque <b>Imprimir comprovante</b> antes de concluir.'],
+  ver:['troco','desconto','dividir-por-produto'] },
+
+{ id:'troco', cat:'pagamento', titulo:'Como calcular o troco?',
+  perfis:['Caixa'],
+  intro:'Digite em <b>Valor desta forma</b> o valor que o cliente entregou em dinheiro. O troco aparece na hora. Ao confirmar, uma janela mostra o troco até alguém tocar em OK.' },
+
+{ id:'desconto', cat:'pagamento', titulo:'Como dar desconto na hora de cobrar?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na tela de pagamento, em <b>Mais opções</b>, há o campo <b>Desconto</b> em R$ ou %.',
+  passos:['Abra <b>Mais opções › Desconto</b>.','Digite o valor e escolha R$ ou %.','Toque em <b>Aplicar</b>.'],
+  atencao:['O administrador aplica direto. Outro perfil precisa do PIN de um administrador. O desconto fica na venda com quem autorizou.'],
+  ver:['cupons'] },
+
+{ id:'dividir-por-produto', cat:'pagamento', titulo:'Como dividir a conta por produto?',
+  perfis:['Caixa','Administrador'],
+  intro:'Cada pessoa paga só o que consumiu. A comanda continua cobrando o que falta.',
+  onde:'[[Comanda › Pagamento › Mais opções › Dividir por produto]]',
+  passos:[
+    'Toque em <b>Dividir por produto</b> e marque o que a pessoa consumiu.',
+    'O sistema pergunta se ela vai pedir mais alguma coisa. “Sim” abre o Novo pedido; confirmado, a divisão volta com o pedido novo marcado.',
+    'Receba a parte. Com maquininha integrada, a parte vai direto para a maquininha e só entra na comanda depois de aprovada.'
+  ],
+  ver:['receber-parcial'] },
+
+{ id:'receber-parcial', cat:'pagamento', titulo:'Como receber uma parte da conta (pagamento parcial)?',
+  perfis:['Caixa'],
+  intro:'Alguém vai embora antes e paga a parte dele: use <b>Receber parcial</b>. O valor sai do total da comanda.',
+  dicas:['O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
+
+{ id:'cpf-na-nota', cat:'pagamento', titulo:'Como colocar CPF ou CNPJ na nota fiscal?',
+  perfis:['Caixa'],
+  intro:'Na tela de pagamento, em Mais opções, preencha <b>CPF ou CNPJ na nota (opcional)</b>. O número vai na NFC-e da venda. O sistema confere se o número é válido.',
+  dicas:['Também dá para preencher no quadro da NFC-e da comanda antes de emitir.'] },
+
+{ id:'formas-pagamento', cat:'pagamento', titulo:'Como ligar, desligar ou criar formas de pagamento?',
+  perfis:['Administrador'],
+  intro:'As formas de pagamento são configuráveis: ligue, desligue, crie novas (como “Pago online”) e diga quem confere cada uma. Fiado e Vale só aparecem na venda se estiverem ligados.',
+  onde:'[[Financeiro › Organização de Contas › Formas de Pagamento]]',
+  dicas:['Use “Pix CNPJ” quando o cliente pagar pela chave e “Pix” quando pagar pelo QR da maquininha.','Cada forma de cartão e Pix da maquininha pode ter taxa (%) e prazo para o dinheiro cair.'],
+  ver:['cadastrar-maquininha'] },
+
+{ id:'trocar-forma', cat:'pagamento', titulo:'Como corrigir uma forma de pagamento lançada errada?',
+  perfis:['Administrador'],
+  intro:'O administrador troca a forma de um pedido ou de um pagamento de fiado lançado errado.',
+  onde:'[[Relatórios › Recebimentos (Pedidos e Fiado)]]',
+  atencao:['Não troca o que foi pago na maquininha integrada, pagamento parcial nem pedido com nota fiscal autorizada.'] },
+
+{ id:'admin-imprimir', cat:'pagamento', titulo:'Por que o sistema pergunta se quero imprimir?',
+  perfis:['Administrador'],
+  intro:'Com um administrador logado, ao lançar um pedido aparece “Imprimir as fichas?”: Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom imprimem direto.' },
+
+/* ---------- 07 APP DO GARÇOM ---------- */
+{ id:'garcom-lancar-pedido', cat:'garcom', popular:true, titulo:'Como o garçom lança um pedido pelo celular?',
+  perfis:['Garçom'],
+  intro:'O garçom lança os pedidos pelo celular. O pedido vai direto para a cozinha, a churrasqueira ou o bar, e a ficha imprime lá. Não precisa avisar o caixa.',
+  passos:[
+    'Abra o Commandah no celular e entre com o seu PIN.',
+    'Na tela de comandas, digite o nome ou a cota do cliente, ou toque numa comanda em andamento.',
+    'Escolha <b>quem está pedindo</b> (titular ou dependente).',
+    'Toque na categoria e nos produtos, ou use a busca. O que o cliente já pediu aparece primeiro em <b>Costuma pedir</b>.',
+    'Toque em <b>Revisar</b>: confira as quantidades, o local e a observação.',
+    'Toque em <b>Enviar pedido</b>.'
+  ],
+  dicas:['O botão <b>+ Abrir comanda</b> fica sempre no rodapé.','Desistiu antes de enviar? <b>Descartar pedido</b>.'],
+  atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
+  ver:['garcom-cobrar','garcom-fiado'] },
+
+{ id:'garcom-cobrar', cat:'garcom', titulo:'Como o garçom fecha a conta no celular?',
+  perfis:['Garçom'],
+  intro:'O garçom pode cobrar a comanda pelo app. Com maquininha integrada (TEF), o valor vai sozinho para a maquininha.',
+  onde:'[[App do garçom › comanda › Cobrar]]',
+  passos:['Abra a comanda e toque em <b>Cobrar</b>.','Escolha a forma (crédito, débito, Pix...).','Se tiver maquininha ligada a você, ela já vem marcada; com TEF, o valor vai para ela.','A venda só fecha depois de aprovada na maquininha.'],
+  ver:['vincular-maquininha','tef-garcom'] },
+
+{ id:'garcom-fiado', cat:'garcom', titulo:'Como pagar o fiado e pedir mais pelo app do garçom?',
+  perfis:['Garçom'],
+  intro:'Quando o cliente está bloqueado pelo fiado, o garçom pode receber o fiado e já lançar produtos novos, tudo numa passada na maquininha.',
+  passos:[
+    'No cliente bloqueado, toque em <b>Pagar</b>.',
+    'O sistema pergunta se o cliente vai levar mais alguma coisa. Toque em <b>Sim, adicionar produtos</b>.',
+    'Escolha os produtos no próprio app.',
+    'No Cobrar aparecem os produtos e o fiado em aberto. Passe tudo de uma vez na maquininha.',
+    'O pedido vai para a cozinha e o fiado é baixado.'
+  ],
+  ver:['bloqueio-fiado','pagar-fiado-levar-mais'] },
+
+/* ---------- 08 COZINHA ---------- */
+{ id:'monitor-cozinha', cat:'cozinha', popular:true, titulo:'Como usar o Monitor de Cozinha?',
+  perfis:['Cozinha'],
+  intro:'O Monitor de Cozinha mostra os pedidos na tela, do mais antigo para o mais novo, com o tempo de espera. Ele mostra as escolhas do item igual à ficha (ex.: “1x CHAPA DE SUÍNO 1kg AO PONTO”).',
+  onde:'[[Pedidos › Monitor de Cozinha]]',
+  passos:[
+    'Entre com o PIN da cozinha. A tela entra no Modo TV (letra grande).',
+    'Se houver mais de uma área, escolha qual estação é esta tela (cozinha, churrasqueira, bar).',
+    'Ao começar um pedido, toque em <b>Iniciar preparo</b>.',
+    'Quando estiver pronto, toque em <b>Pronto</b>: fecha o pedido inteiro.'
+  ],
+  dicas:['Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
+  ver:['monitor-pedidos'] },
+
+{ id:'monitor-pedidos', cat:'cozinha', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+  perfis:['Administrador'],
+  intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
+  onde:'[[Apps › Ferramentas › Monitor de Pedidos]]',
+  passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
+  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra só o logo e quando ela abre.'],
+  ver:['horario-cozinha'] },
+
+/* ---------- 09 IMPRESSÃO ---------- */
+{ id:'programa-impressao', cat:'impressao', popular:true, titulo:'Como instalar o programa de impressão?',
+  perfis:['Administrador'],
+  intro:'As fichas e comprovantes saem pelo programa de impressão do Commandah, instalado no computador ligado às impressoras. Ele só aceita ordens do Commandah oficial e imprime só em impressoras da rede interna.',
+  onde:'[[Configurações › Impressoras]]',
+  passos:['Em <b>Configurações › Impressoras</b>, baixe o programa.','Coloque o arquivo em <b>C:\\Commandah</b> e abra.','Faça o pareamento com o estabelecimento seguindo a tela.','Cadastre as impressoras (cozinha, bar, churrasqueira, caixa) e a estação de cada uma.'],
+  dicas:['O programa se atualiza sozinho nas versões novas.'],
+  atencao:['O computador da impressão precisa ficar ligado e com internet durante o expediente.'] },
+
+{ id:'ficha-por-impressora', cat:'impressao', titulo:'Como personalizar a ficha de cada impressora?',
+  perfis:['Administrador'],
+  intro:'Em Modelo da ficha há uma aba para cada impressora. Ela usa o Padrão até você tocar em <b>Personalizar esta impressora</b>.',
+  onde:'[[Configurações › Impressoras › Modelo da ficha]]',
+  secoes:[{ h:'O que dá para ajustar', lista:[
+    'Tamanho da observação do item e do pedido (normal, um pouco maior ou 2x).',
+    'Preço na linha: total ou detalhado (10 x 8,00 = 80,00) e linha entre os produtos.',
+    'Tamanho dos adicionais e o sabor junto do nome (“1x ÁGUA COM GÁS”).',
+    'Corte do papel e linhas antes do corte.'
+  ]}],
+  dicas:['Dá para copiar de outra impressora ou voltar ao Padrão.'],
+  ver:['corte-papel','fichas-tudo-junto'] },
+
+{ id:'corte-papel', cat:'impressao', titulo:'A impressora não corta ou corta o texto. O que fazer?',
+  perfis:['Administrador'],
+  intro:'Cada impressora pode ter o seu corte do papel. A impressora avança só até a guilhotina e corta, com menos sobra.',
+  onde:'[[Configurações › Impressoras › Modelo da ficha › Corte do papel]]',
+  passos:['Abra a aba da impressora.','Bematech em modo ESC/Bema: escolha a opção <b>Bematech (ESC/Bema)</b>.','Se o texto sai baixo ou é cortado, aumente as <b>linhas antes do corte</b>.'] },
+
+{ id:'colaborador-sem-imprimir', cat:'impressao', titulo:'Como fazer um colaborador lançar sem imprimir?',
+  perfis:['Administrador'],
+  intro:'Desmarque <b>Imprimir fichas e comprovantes</b> no cadastro do colaborador: os pedidos dele não imprimem em lugar nenhum e continuam indo para a tela da cozinha.',
+  onde:'[[Configurações › Colaboradores]]' },
+
+/* ---------- 10 PRODUTOS ---------- */
+{ id:'cadastrar-produto', cat:'produtos', popular:true, titulo:'Como cadastrar um produto?',
+  perfis:['Administrador'],
+  intro:'O cadastro do produto define nome, preço, categoria, foto, onde ele é preparado (estação) e os dados fiscais.',
+  onde:'[[Produtos › Produtos › Novo]]',
+  passos:[
+    'Toque em <b>Novo</b>.',
+    'Preencha nome, categoria e preço.',
+    'Escolha a estação de preparo (cozinha, bar, churrasqueira...).',
+    'Se quiser, escolha a foto (qualquer foto até 25 MB; o sistema reduz sozinho).',
+    'Na aba <b>Fiscal</b>, confira NCM, CFOP e CSOSN.',
+    'Salve. O Salvar fica sempre à vista no alto da janela.'
+  ],
+  dicas:['Produto sem Código PDV ganha o próximo número livre ao salvar. É esse código que sai na NFC-e.','A janela do produto não fecha ao clicar fora: feche pelo X ou por Cancelar.'],
+  ver:['tamanhos','grupos-opcoes','codigo-barras'] },
+
+{ id:'tamanhos', cat:'produtos', titulo:'Como cadastrar produto com tamanhos?',
+  perfis:['Administrador'],
+  intro:'Produto com tamanhos (lata, 600 ml, 2 L) usa uma grade de tamanhos, com preço, estoque e código de barras por tamanho.',
+  onde:'[[Produtos › cadastro › aba Tamanhos]]',
+  passos:['Cadastre a grade em <b>Produtos › Grades de tamanho</b>.','No produto, escolha o tipo <b>Produto por Tamanho</b> e a grade.','Em cada tamanho, preencha preço e, se quiser, código de barras e estoque.'],
+  dicas:['Tamanho que acabou: desmarque <b>Ativo / Em falta</b> e salve. Ele some da venda até marcar de novo.','Para trocar entre Produto e Produto por Tamanho, selecione o produto e toque em <b>Trocar tipo</b>: preço, ficha, código e estoque vão junto.'],
+  ver:['separar-sabores'] },
+
+{ id:'separar-sabores', cat:'produtos', titulo:'Como separar os sabores em produtos diferentes?',
+  perfis:['Administrador'],
+  intro:'Produto com pergunta de sabor (ex.: FANTA) pode virar um produto por sabor (FANTA LARANJA, FANTA UVA...), cada um com o seu estoque.',
+  onde:'[[Produtos › selecionar o produto › Separar sabores]]',
+  passos:['Selecione o produto na lista.','Toque em <b>Separar sabores</b> e escolha qual pergunta é o sabor.','Marque os tamanhos de cada sabor e confirme. O preço e o cadastro são copiados e o original é apagado.','Depois, ligue o estoque e o código de barras em cada um.'] },
+
+{ id:'grupos-opcoes', cat:'produtos', titulo:'Como criar grupos de opções (adicionais, ponto da carne)?',
+  perfis:['Administrador'],
+  intro:'Grupos de opções são as perguntas do produto: sabor da água, ponto da carne, adicionais do lanche. Cada grupo tem mínimo, máximo e itens inclusos.',
+  onde:'[[Produtos › Grupos de opções]]',
+  dicas:['Em grupo de escolha única, a escolha sai junto do nome na ficha (“1x ÁGUA COM GÁS”). Para mudar, use <b>Na ficha</b>: Automático, Sempre junto do nome ou Nunca.'] },
+
+{ id:'codigo-barras', cat:'produtos', titulo:'Como cadastrar o código de barras?',
+  perfis:['Administrador'],
+  intro:'O campo <b>Código de barras</b> fica no cadastro do produto e em cada tamanho. Aceita o que o leitor mandar.',
+  passos:['Abra o produto.','Clique no campo Código de barras e bipe a embalagem.','Salve.'],
+  ver:['bipar-produto'] },
+
+{ id:'produtos-em-falta', cat:'produtos', popular:true, titulo:'Como tirar um produto da venda quando acaba?',
+  perfis:['Caixa','Administrador'],
+  intro:'Acabou um item? Pause o produto e ele sai da venda em todos os aparelhos (caixa, garçom e cardápio) em poucos segundos.',
+  onde:'[[Pedidos › Produtos em falta]]',
+  passos:['Abra <b>Produtos em falta</b>.','Pause o produto.','Quando voltar, ative de novo na mesma tela.'],
+  ver:['esgotar-sem-estoque'] },
+
+{ id:'alterar-em-lote', cat:'produtos', titulo:'Como mudar o preço de vários produtos de uma vez?',
+  perfis:['Administrador'],
+  intro:'<b>Alterar em Lote</b> muda preço e outros dados de vários produtos de uma vez.',
+  onde:'[[Produtos › Alterar em Lote]]' },
+
+{ id:'excluir-cadastro', cat:'produtos', titulo:'Como excluir um produto ou outro cadastro?',
+  perfis:['Administrador'],
+  intro:'Produtos, Observações, Categorias, Insumos, Clientes, Fornecedores, Categoria de Contas e Contas a Pagar têm o botão <b>Excluir</b> na barra.',
+  passos:['Marque a linha na lista.','Toque em <b>Excluir</b> e confirme.'],
+  atencao:['Categoria com produto, insumo em ficha técnica e cliente com saldo ou comanda aberta não são excluídos.'] },
+
+/* ---------- 11 ESTOQUE ---------- */
+{ id:'estoque-produto', cat:'estoque', popular:true, titulo:'Como controlar o estoque dos produtos?',
+  perfis:['Administrador'],
+  intro:'Dá para colocar quanto tem de cada produto (e de cada tamanho). Cada venda baixa 1 e as entradas pelas Notas de compra somam.',
+  onde:'[[Produtos › Estoque dos produtos]]',
+  passos:[
+    'Abra <b>Estoque dos produtos</b>. A tela abre nas categorias.',
+    'Toque na categoria e digite o que contou na prateleira: o número digitado vira o estoque.',
+    'Produto com tamanhos tem uma linha por tamanho.'
+  ],
+  dicas:['Também dá para ligar produto por produto na aba <b>Estoque</b> do cadastro.','Estoque lançado em outro aparelho aparece na Ficha e no Novo pedido em até 10 segundos.'],
+  atencao:['Se acabar, o sistema vende mesmo assim: o estoque fica negativo, em vermelho, para recontar. Para tirar da venda no zero, veja o artigo abaixo.'],
+  ver:['esgotar-sem-estoque','insumos'] },
+
+{ id:'esgotar-sem-estoque', cat:'estoque', titulo:'Como tirar o produto da venda quando o estoque chega a zero?',
+  perfis:['Administrador'],
+  intro:'A chave <b>Tirar da venda quando o estoque chegar a zero</b> faz o produto ou tamanho com estoque controlado sair da venda no zero e voltar sozinho quando o estoque é contado ou entra por nota.',
+  onde:'[[Produtos › Estoque dos produtos]]',
+  atencao:['Conte o estoque antes de ligar, senão produtos com estoque errado somem da venda.'] },
+
+{ id:'insumos', cat:'estoque', titulo:'O que são insumos e ficha técnica?',
+  perfis:['Administrador'],
+  intro:'Insumos são os ingredientes e porções usados nas fichas técnicas (ex.: carne moída em porções). A venda do produto baixa os insumos da ficha.',
+  onde:'[[Produtos › Insumos]]',
+  dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em Estoque dos produtos.'] },
+
+/* ---------- 12 NOTAS DE COMPRA ---------- */
+{ id:'notas-compra', cat:'notas-compra', atualizado:'05/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
+  perfis:['Administrador'],
+  intro:'As notas fiscais emitidas contra o CNPJ do estabelecimento chegam sozinhas. Cada nota passa por quatro etapas: conferida, contabilidade, pagamento e estoque.',
+  onde:'[[Financeiro › Notas de compra]] (ou Produtos › Notas de compra)',
+  passos:[
+    'Abra a nota.',
+    'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista.',
+    'No Pagamento, escolha <b>Já paguei</b> (com a data) ou <b>Pagar depois</b>. Sem escolher, a nota não é lançada.',
+    'Escolha a forma de pagamento e a conta (Itaú, Cofre...), mesmo que ainda vá pagar.',
+    'Confirme: a entrada no estoque e a conta a pagar saem juntas. Dá para desfazer.'
+  ],
+  dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','No topo aparecem quantas notas faltam em cada etapa; tocar num número filtra.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
+  ver:['nota-pela-chave','compra-sem-nota'] },
+
+{ id:'nota-pela-chave', cat:'notas-compra', titulo:'Como lançar uma nota que não chegou sozinha?',
+  perfis:['Administrador'],
+  intro:'Use <b>Lançar pela chave</b> e digite ou bipe os 44 números da chave de acesso do papel da nota. O sistema busca a nota completa, com os itens.',
+  onde:'[[Notas de compra › Lançar pela chave]]' },
+
+{ id:'compra-sem-nota', cat:'notas-compra', atualizado:'05/12/2026', titulo:'Como lançar uma compra sem nota fiscal?',
+  perfis:['Administrador'],
+  intro:'Para fornecedor que não emite nota (feira, produtor, padaria), use <b>Compra sem nota</b>.',
+  onde:'[[Notas de compra › Compra sem nota]]',
+  passos:[
+    'Pesquise o fornecedor pelo nome ou CPF/CNPJ. Se não aparecer, toque em <b>Cadastrar</b> ali mesmo.',
+    'Escolha a data e lance os itens com quantidade e valor.',
+    'Se quiser, use <b>Ler recibo</b>: tire a foto (ou PDF) do recibo e o sistema preenche fornecedor, data, itens e valores.',
+    'Confira tudo e salve. A compra segue como uma nota: escolha o destino de cada item.',
+    'No Pagamento, toque em <b>Já paguei</b> se já pagou (a conta entra como paga em Contas a Pagar) ou em <b>Pagar depois</b>. Depois confirme.'
+  ],
+  atencao:['A leitura do recibo pode errar. Nada é gravado antes de você tocar em Salvar. Há um limite de leituras por dia.'] },
+
+{ id:'produto-novo-pela-nota', cat:'notas-compra', titulo:'Como criar um produto novo a partir da nota?',
+  perfis:['Administrador'],
+  intro:'Ao abrir uma nota, marque o item como <b>Produto novo no cardápio</b>, informe nome e preço de venda. No Confirmar, o produto é criado com a ficha técnica ligada ao estoque. Os dados fiscais vêm da nota e ficam marcados “conferir”.' },
+
+{ id:'tratar-no-sistema', cat:'notas-compra', titulo:'O que é “Tratar no sistema” numa nota antiga?',
+  perfis:['Administrador'],
+  intro:'Nota emitida antes da data de início fica só para consulta. O administrador abre a nota e clica em <b>Tratar no sistema</b>: só ela passa a ficar pendente para conferir, dar entrada no estoque e lançar as contas.' },
+
+/* ---------- 13 CLIENTES ---------- */
+{ id:'cadastrar-cliente', cat:'clientes', popular:true, titulo:'Como cadastrar um cliente ou sócio?',
+  perfis:['Caixa','Administrador'],
+  intro:'O cadastro do cliente guarda cota (no clube), nome, celular e tipo de cliente. A cota é o primeiro campo.',
+  onde:'[[Clientes › Clientes › Novo]]',
+  passos:['Toque em <b>Novo</b>.','Preencha a <b>Cota</b> e o <b>Nome</b>.','Preencha o celular com DDD (usado pelo WhatsApp e pelo cardápio digital).','Salve.'],
+  dicas:['Na lista, clique no título de uma coluna para ordenar. A cota ordena como número.','Para achar pela cota, escolha “Cota” ao lado da pesquisa: 18 não traz 180.'],
+  ver:['conta-colaborador','excluir-cliente'] },
+
+{ id:'conta-colaborador', cat:'clientes', titulo:'Como funciona a conta do colaborador?',
+  perfis:['Administrador'],
+  intro:'Cliente do tipo <b>Colaborador</b> tem desconto na comanda, e o consumo fica na conta dele. A comanda fecha só no caixa, e o administrador dá baixa como “Descontado do salário”.',
+  onde:'[[Clientes › Editar › Tipo de cliente]]' },
+
+{ id:'excluir-cliente', cat:'clientes', titulo:'Como excluir ou anonimizar um cliente?',
+  perfis:['Administrador'],
+  intro:'Sem histórico, o cadastro é apagado. Com vendas, fiado ou pontos, o sistema oferece anonimizar, para não quebrar os relatórios.',
+  onde:'[[Clientes › cadastro › Excluir]]',
+  atencao:['Saldo ou comanda aberta impedem a exclusão.'],
+  ver:['privacidade'] },
+
+{ id:'privacidade', cat:'clientes', titulo:'Como o Commandah protege os dados dos sócios (LGPD)?',
+  perfis:['Administrador','Dono'],
+  intro:'O garçom não recebe CPF, telefone e endereço dos sócios. Anonimizar um sócio apaga o nome também no histórico de vendas e pedidos.',
+  onde:'[[Configurações › Privacidade]]',
+  dicas:['Dá para ligar a anonimização automática de quem passou do prazo, com aviso antes.'] },
+
+/* ---------- 14 FIADO ---------- */
+{ id:'conta-corrente', cat:'fiado', popular:true, titulo:'Como ver e receber o fiado na Conta Corrente?',
+  perfis:['Caixa','Administrador'],
+  intro:'A Conta Corrente (Fiado) lista quem deve, com cota, saldo e o consumo de cada fiado. Ela abre mostrando só quem tem saldo.',
+  onde:'[[Financeiro › Conta Corrente (Fiado)]]',
+  passos:[
+    'Pesquise pelo nome ou pela cota.',
+    'Selecione o cliente e toque em <b>Registrar Pagamento</b>.',
+    'Escolha a forma e o valor. No cartão ou Pix, o valor pode ir direto para a maquininha; o pagamento só entra depois de aprovado.',
+    'Confirme. Pagando tudo, o cliente desbloqueia.'
+  ],
+  dicas:['Cada fiado tem <b>Ver comanda</b> (só consulta) e <b>Imprimir comanda</b>.','Para ver quem está zerado, marque “Saldo Zerado” nos filtros.'],
+  ver:['credito-fiado','cobrar-por-pix','pagar-fiado-levar-mais'] },
+
+{ id:'bloqueio-fiado', cat:'fiado', titulo:'Por que o cliente está com consumo bloqueado?',
+  perfis:['Todos'],
+  intro:'O cliente com fiado pendente fica bloqueado para novos pedidos na comanda, na Ficha, no app do garçom e no cardápio digital.',
+  secoes:[{ h:'Como liberar', lista:[
+    'Receber o fiado (Conta Corrente, Pagar do cliente bloqueado ou app do garçom).',
+    'Ou o administrador libera o cliente. A liberação vale só para a dívida daquele momento: um fiado novo lançado depois bloqueia de novo.'
+  ]}],
+  ver:['conta-corrente','garcom-fiado'] },
+
+{ id:'pagar-fiado-levar-mais', cat:'fiado', titulo:'Como receber o fiado e vender mais na mesma passada?',
+  perfis:['Caixa'],
+  intro:'Ao receber o fiado, o sistema pergunta se o cliente vai levar mais alguma coisa. “Sim” abre a Ficha com o cliente: os produtos e o fiado passam juntos na maquininha.',
+  ver:['garcom-fiado'] },
+
+{ id:'credito-fiado', cat:'fiado', titulo:'Como adicionar ou remover crédito do cliente?',
+  perfis:['Caixa','Administrador'],
+  intro:'O cliente pode deixar um valor adiantado, que abate sozinho nas próximas compras.',
+  onde:'[[Financeiro › Conta Corrente (Fiado)]]',
+  secoes:[
+    { h:'Adicionar crédito', numerada:true, lista:['Selecione o cliente.','Toque em <b>Adicionar crédito</b>.','Digite o valor e escolha a forma de pagamento (entra no caixa).','Confirme.'] },
+    { h:'Remover crédito (administrador)', numerada:true, lista:['Selecione o cliente com crédito.','Toque em <b>Remover crédito</b>.','Digite o valor (até o crédito que o cliente tem) e o motivo.','Confirme. O caixa não muda.'] }
+  ],
+  dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
+
+{ id:'cobrar-por-pix', cat:'fiado', titulo:'Como cobrar o fiado por link de Pix?',
+  perfis:['Caixa','Administrador'],
+  intro:'Com um recebimento de Pix ativo (Mercado Pago), a Conta Corrente ganha <b>Cobrar por Pix</b>: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
+  onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
+  ver:['mercado-pago'] },
+
+{ id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
+  perfis:['Administrador'],
+  intro:'A tela Cobranças mostra os links e cobranças, com filtros de período, situação, forma e origem, e exporta planilha.',
+  onde:'[[Financeiro › Cobranças]]' },
+/* ---------- 15 MAQUININHAS E TEF ---------- */
+{ id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
+  perfis:['Administrador'],
+  intro:'Cadastre cada maquininha de cartão (qualquer marca) com a taxa e o prazo do contrato: débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. A taxa fica gravada em cada venda.',
+  onde:'[[Financeiro › Organização de Contas › Maquininhas]]',
+  passos:[
+    'Toque em <b>Nova maquininha</b>.',
+    'Em cada forma, marque se faz, a taxa (%) e os dias para o dinheiro cair.',
+    'Em <b>Juros do parcelado</b>, diga se a casa paga ou o cliente paga.',
+    'Se quiser, abra <b>Taxas por bandeira</b> e copie a tabela da operadora.',
+    'Salve.'
+  ],
+  dicas:['<b>Copiar as taxas de</b> puxa a tabela inteira de outra maquininha igual.','Desativar tira a maquininha do caixa e mantém o histórico.'],
+  ver:['vincular-maquininha','tef-ativar'] },
+
+{ id:'vincular-maquininha', cat:'maquininhas', titulo:'Como deixar uma maquininha fixa no caixa ou com um garçom?',
+  perfis:['Administrador'],
+  intro:'A maquininha ligada já vem marcada no pagamento. Quem não tem maquininha ligada pode tocar numa para mandar o valor, ou seguir sem escolher (vale a taxa geral).',
+  secoes:[
+    { h:'Fixa no caixa', p:'No cadastro da maquininha, escolha em <b>Fica no caixa</b> o caixa onde ela fica.' },
+    { h:'Com um colaborador', p:'Em [[Configurações › Equipe e acesso › Colaboradores]], escolha em <b>Maquininha deste colaborador</b> a que fica com ele.' }
+  ] },
+
+{ id:'tef-ativar', cat:'maquininhas', titulo:'Como ativar a maquininha integrada (TEF)?',
+  perfis:['Administrador'],
+  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Apps › TEF.',
+  onde:'[[Apps › TEF › Maquininhas]]',
+  passos:[
+    'Cadastre o fornecedor da integração em <b>Fornecedores</b>.',
+    'Em <b>Maquininhas</b>, toque em <b>Ativar pela maquininha</b> na linha da maquininha.',
+    'Na maquininha, abra o app do fornecedor, toque em <b>Vincular PDV</b> e leia o QR Code da tela.',
+    'A situação muda para <b>Ativada</b>.'
+  ],
+  dicas:['<b>Renomear</b> troca o nome da maquininha; o nome novo vale também em Maquininhas.'],
+  ver:['tef-caixa'] },
+
+{ id:'tef-caixa', cat:'maquininhas', titulo:'Como o caixa cobra pela maquininha integrada?',
+  perfis:['Caixa'],
+  intro:'Com a opção ligada em <b>Apps › TEF › No caixa</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
+  passos:['Escolha a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas.','Toque em Confirmar. A tela mostra “Aguardando na maquininha”.','A parte só entra quando a maquininha aprovar, com bandeira e NSU. Recusou: aparece o motivo.'],
+  dicas:['Se a maquininha não responder, dá para lançar sem integração, como antes.','Na Stone, depois de aprovado, ela pergunta se imprime a segunda via.'] },
+
+{ id:'tef-garcom', cat:'maquininhas', titulo:'Como o garçom cobra pela maquininha integrada?',
+  perfis:['Garçom'],
+  intro:'No app do garçom, ao escolher crédito, débito ou Pix e marcar uma maquininha ativada no TEF, o valor vai sozinho para a maquininha. A venda só fecha depois de aprovada.',
+  ver:['garcom-cobrar'] },
+
+{ id:'conferencia-pagamentos', cat:'maquininhas', titulo:'Como conferir o que entrou nas maquininhas?',
+  perfis:['Administrador'],
+  intro:'A Conferência de pagamentos mostra o que entrou em cartão, Pix e vales, com taxa, líquido, dia previsto e maquininha. Marque vários pagamentos de uma vez como conferidos.',
+  onde:'[[Financeiro › Conferência › Conferência de pagamentos]]',
+  dicas:['Filtre pela maquininha para bater com o extrato de cada uma.'] },
+
+/* ---------- 16 PIX ---------- */
+{ id:'chave-pix', cat:'pix', titulo:'Como configurar a chave Pix que sai na conta?',
+  perfis:['Administrador'],
+  intro:'A chave Pix, o nome e a cidade preenchidos em Ajustes do Cupom saem na conta do WhatsApp (QR e copia e cola) e na comanda.',
+  onde:'[[Configurações › Sistema › Ajustes do Cupom]]' },
+
+{ id:'mercado-pago', cat:'pix', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
+  perfis:['Administrador','Dono'],
+  intro:'Com o Mercado Pago ligado, o “Cobrar por Pix” manda pelo WhatsApp o link com o Pix do saldo. Quando o cliente paga, a baixa entra no fiado sozinha.',
+  onde:'[[Configurações › Recebimentos]]',
+  passos:['Na conta do Mercado Pago do estabelecimento, gere o Access Token de produção.','Cole o token no Commandah em <b>Recebimentos</b> e salve.','Teste com uma cobrança pequena.'],
+  atencao:['O token é como uma senha: cole só no Commandah e não mande por mensagem.'],
+  ver:['cobrar-por-pix'] },
+
+/* ---------- 17 NFC-e ---------- */
+{ id:'nfce-emissao', cat:'nfce', popular:true, titulo:'Como funciona a emissão da NFC-e?',
+  perfis:['Caixa','Administrador'],
+  intro:'Com a NFC-e ligada, o cupom fiscal é emitido sozinho ao concluir o pagamento. O sistema pergunta “Imprimir o cupom fiscal?” antes de imprimir (Enter imprime).',
+  onde:'[[Configurações › NFC-e]]',
+  dicas:['Para imprimir direto, desligue “Perguntar antes de imprimir o cupom fiscal”.','O mesmo produto pelo mesmo preço sai numa linha só, com a quantidade somada.'],
+  atencao:['Apareceu o aviso vermelho “NFC-e não emitida” ou “recusou”? Avise o administrador. Sem internet a nota não sai; ela é emitida depois pelo detalhe do pedido.'],
+  ver:['cpf-na-nota','nfce-cancelar'] },
+
+{ id:'nfce-cancelar', cat:'nfce', titulo:'Como cancelar uma NFC-e?',
+  perfis:['Administrador'],
+  intro:'Só o administrador cancela a nota fiscal, pela comanda fechada. O sistema guarda o XML do cancelamento, que vai no pacote da contabilidade.',
+  onde:'[[Comanda fechada › Cancelar NFC-e]]' },
+
+{ id:'nfce-emprestado', cat:'nfce', titulo:'Itens emprestados (caixa térmica) saem na nota?',
+  perfis:['Administrador'],
+  intro:'Não. Produto com CFOP 5908 (caixa térmica, travessa emprestada) não entra na NFC-e: a nota sai com os outros itens da comanda.',
+  onde:'[[Produtos › Editar › aba Fiscal]]' },
+
+{ id:'nfce-emissor', cat:'nfce', titulo:'Como cadastrar o emissor da NFC-e?',
+  perfis:['Dono'],
+  intro:'Cada estabelecimento emite pela própria conta no emissor de notas. O dono cadastra o token da conta na tela da NFC-e; o token fica guardado só no servidor.',
+  onde:'[[Configurações › NFC-e (nota fiscal)]]',
+  atencao:['A nota de verdade (produção) só sai depois que a equipe do Commandah libera o estabelecimento.'] },
+
+/* ---------- 18 FINANCEIRO ---------- */
+{ id:'contas-pagar', cat:'financeiro', popular:true, titulo:'Como usar as Contas a Pagar?',
+  perfis:['Administrador'],
+  intro:'As contas aparecem em grupos: Vencidas, Vence hoje, Próximos 7 dias e Mais adiante, cada um com o total. As notas de compra viram contas a pagar sozinhas.',
+  onde:'[[Financeiro › Contas a Pagar]]',
+  passos:['Filtre por Em aberto, Pagas ou Tudo, pesquisa e categoria.','Na conta, toque em <b>Pagar</b> (já abre com “pago” marcado).','Informe a forma e a conta usada e confirme.'] },
+
+{ id:'categorias-conta', cat:'financeiro', titulo:'Como organizar as categorias de conta?',
+  perfis:['Administrador'],
+  intro:'As categorias organizam despesas e receitas e alimentam o DRE. Sem categoria cadastrada, use <b>Criar categorias sugeridas</b>.',
+  onde:'[[Financeiro › Categoria de Contas]]',
+  dicas:['Marque o Grupo DRE “Compra de mercadorias (estoque)” na categoria das compras de mercadoria, para o DRE não contar a mercadoria duas vezes.'] },
+
+{ id:'contas-bancarias', cat:'financeiro', titulo:'Como cadastrar as contas bancárias?',
+  perfis:['Administrador'],
+  intro:'Cadastre as contas da casa (bancos, Cofre...). Ao lançar uma nota ou conta a pagar, escolha de qual conta sai o pagamento.',
+  onde:'[[Financeiro › Contas Bancárias]]' },
+
+{ id:'fornecedores', cat:'financeiro', titulo:'Como cadastrar fornecedores?',
+  perfis:['Administrador'],
+  intro:'Os fornecedores ficam em Financeiro › Fornecedores. Na compra sem nota, dá para cadastrar ali mesmo, sem duplicar.',
+  onde:'[[Financeiro › Fornecedores]]' },
+
+/* ---------- 19 RELATÓRIOS ---------- */
+{ id:'relatorios-lista', cat:'relatorios', popular:true, titulo:'Quais relatórios o Commandah tem?',
+  perfis:['Administrador'],
+  intro:'Os relatórios ficam numa página com grupos e busca. Dentro de um relatório, as Opções de Pesquisa (período e filtros) ficam à esquerda.',
+  onde:'[[Relatórios]]',
+  secoes:[
+    { h:'Vendas', lista:['Relatório de Vendas (por forma de pagamento e itens)','Vendas dos Garçons','Mais Vendidos','Histórico de Pedidos (busca por nome ou cota)','Vendas com divergência','Histórico de Itens Vendidos','Ranking de Atendimentos'] },
+    { h:'Caixa', lista:['Relatório dos Caixas','Histórico do Caixa'] },
+    { h:'Auditoria', lista:['Movimentações por Usuário'] },
+    { h:'Financeiro', lista:['Conta do Cliente','Resumo do Dia','Exportar para o Contador','Cupons Fiscais','Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] }
+  ],
+  dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'relatorio-caixas', cat:'relatorios', titulo:'Como ver o Relatório dos Caixas?',
+  perfis:['Administrador'],
+  intro:'Um grupo por dia e uma linha por turno, com o vendido e se o caixa bateu, sobrou ou faltou. <b>Ver</b> abre as transações do turno: vendas, sangrias, pagamentos e fiado recebido.',
+  onde:'[[Relatórios › Caixa › Relatório dos Caixas]]',
+  dicas:['A pesquisa procura cliente, cota, forma ou valor e mostra os turnos que têm.','Exportar CSV gera uma linha por transação.'] },
+
+{ id:'recebimentos', cat:'relatorios', titulo:'Qual a diferença entre vendido e recebido?',
+  perfis:['Administrador'],
+  intro:'Recebimentos e Resumo Financeiro mostram só o dinheiro que entrou: o pago na hora mais o fiado pago (inclusive conta antiga). O que ficou no fiado entra quando o cliente pagar. O descontado do salário aparece à parte.',
+  onde:'[[Relatórios › Recebimentos (Pedidos e Fiado)]]' },
+
+{ id:'vendas-divergencia', cat:'relatorios', titulo:'O que é o relatório Vendas com divergência?',
+  perfis:['Administrador'],
+  intro:'O sistema confere cada venda fechada com o cadastro (preço, desconto, crédito e pagamento). Venda que não bate fica listada nesse relatório.',
+  onde:'[[Relatórios › Vendas com divergência]]' },
+
+{ id:'dre', cat:'relatorios', titulo:'Como ler o DRE Simplificado?',
+  perfis:['Administrador','Dono'],
+  intro:'O DRE mostra receitas, custo dos produtos, taxas de cartão e despesas do período. Contas da categoria “Compra de mercadorias” aparecem numa linha à parte.',
+  onde:'[[Relatórios › DRE Simplificado]]',
+  ver:['categorias-conta'] },
+
+/* ---------- 20 WHATSAPP ---------- */
+{ id:'whatsapp-conectar', cat:'whatsapp', titulo:'Como conectar o WhatsApp do estabelecimento?',
+  perfis:['Administrador'],
+  intro:'O administrador conecta o número do estabelecimento lendo um QR com o celular, como no WhatsApp Web. Recurso do plano Pro.',
+  onde:'[[Configurações › WhatsApp]]',
+  atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número.'] },
+
+{ id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
+  perfis:['Caixa','Administrador'],
+  intro:'A tela WhatsApp mostra as conversas do número do estabelecimento. Mensagem nova aparece com aviso e som em qualquer tela.',
+  onde:'[[Clientes › WhatsApp]]',
+  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'] },
+
+{ id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
+  perfis:['Administrador'],
+  intro:'Com “No fiado, mandar sozinho” ligado, a conta vai pelo WhatsApp quando a comanda fecha no fiado, e o aviso de consumo liberado vai quando o pagamento zera a conta.',
+  onde:'[[Configurações › WhatsApp]]',
+  dicas:['Se não der para mandar, a mensagem fica em <b>WhatsApp › Não enviadas</b>, com Reenviar e Descartar.'] },
+
+/* ---------- 21 CARDÁPIO ---------- */
+{ id:'cardapio-ligar', cat:'cardapio', titulo:'Como ligar o cardápio digital no QR da mesa?',
+  perfis:['Administrador'],
+  intro:'O cliente aponta a câmera para o QR da mesa e vê os produtos com foto, preço e opções no celular, sem instalar nada.',
+  onde:'[[Apps › Cardápio Digital]]',
+  passos:['Ligue o cardápio.','Imprima o QR de cada mesa.','Produto pausado ou sem estoque some do cardápio.'],
+  atencao:['“Desligar o cardápio” fica no fim, em vermelho, e pede confirmação.'] },
+
+{ id:'cardapio-pedir', cat:'cardapio', titulo:'Como o sócio pede pelo cardápio e marca na cota?',
+  perfis:['Cliente'],
+  intro:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código de 6 números no WhatsApp) ou visitante, escolhe os produtos e envia. O pedido vai para a cozinha como o do garçom.',
+  atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
+
+/* ---------- 22 MARKETING ---------- */
+{ id:'cupons', cat:'marketing', titulo:'Como criar um cupom de desconto?',
+  perfis:['Administrador'],
+  intro:'Cupons dão desconto na conta toda ou só em categorias e produtos marcados.',
+  onde:'[[Marketing › Cupons]]',
+  passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
+
+/* ---------- 23 EQUIPE ---------- */
+{ id:'cadastrar-colaborador', cat:'equipe', popular:true, titulo:'Como cadastrar um colaborador e o PIN?',
+  perfis:['Administrador'],
+  intro:'Cada pessoa da equipe tem o próprio cadastro, perfil e PIN.',
+  onde:'[[Configurações › Equipe e acesso › Colaboradores]]',
+  passos:['Toque em <b>Novo</b>.','Preencha o nome e o usuário (sai em “Lançado por” na ficha).','Em <b>Acesso e Permissões</b>, escolha o perfil e defina o PIN.','Se quiser, escolha a maquininha do colaborador e se ele imprime fichas.','Salve. Se o servidor recusar o PIN, a janela diz o motivo.'],
+  ver:['perfis'] },
+
+{ id:'perfis', cat:'equipe', titulo:'Quais são os perfis de acesso?',
+  perfis:['Administrador'],
+  intro:'O perfil define o que cada pessoa pode fazer. Dá para dar permissões a mais para um colaborador específico.',
+  secoes:[{ h:'Perfis', lista:[
+    '<b>Administrador</b>: tudo, inclusive relatórios, configurações, descontos e cancelamentos.',
+    '<b>Caixa</b>: caixa, comandas, Ficha, pagamentos e fiado.',
+    '<b>Garçom</b>: lança pedido e fecha comanda pelo celular.',
+    '<b>Cozinha</b>: Monitor de Cozinha.'
+  ]}] },
+
+{ id:'conta-do-dono-2fa', cat:'equipe', titulo:'Como proteger a conta do dono com verificação em duas etapas?',
+  perfis:['Dono'],
+  intro:'O dono protege a conta com um código de 6 números de um aplicativo no celular (Google Authenticator ou parecido). Quem souber só a senha não entra como dono.',
+  onde:'[[Tela do PIN › Proteger a conta do dono]]' },
+
+/* ---------- 24 CONFIGURAÇÕES ---------- */
+{ id:'central-configuracoes', cat:'configuracoes', titulo:'Como encontrar uma configuração?',
+  perfis:['Administrador'],
+  intro:'Configurações abre uma página com tudo em grupos (Estabelecimento, Equipe e acesso, Áreas e impressão, Dados e registros, Plano e ajuda), uma linha explicando cada item e uma busca.',
+  onde:'[[Configurações]]' },
+
+{ id:'horario-cozinha', cat:'configuracoes', titulo:'Como configurar o horário da cozinha?',
+  perfis:['Administrador'],
+  intro:'O horário da cozinha é usado pelo Monitor de Pedidos e pelas respostas prontas do WhatsApp.',
+  onde:'[[Configurações › Sistema › Horário da Cozinha]]' },
+
+{ id:'logo-cores', cat:'configuracoes', titulo:'Como trocar o logotipo e as cores?',
+  perfis:['Administrador'],
+  intro:'O logotipo pode ser escolhido em qualquer tamanho: o sistema reduz sozinho e mantém o fundo transparente. A cor de destaque vale também no cardápio digital.',
+  onde:'[[Configurações › Sistema]]' },
+
+{ id:'local-obrigatorio', cat:'configuracoes', titulo:'Como funciona o local de entrega obrigatório?',
+  perfis:['Administrador'],
+  intro:'Todo pedido pede o local de entrega antes de enviar. Se o cliente vai buscar, escolha “Retirar no balcão”.',
+  onde:'[[Configurações › Geral › Pedidos]]' },
+
+{ id:'erros-sistema', cat:'configuracoes', titulo:'Onde vejo os erros do sistema?',
+  perfis:['Administrador'],
+  intro:'Os erros ficam em Erros do Sistema, com o motivo, para o administrador e o suporte investigarem.',
+  onde:'[[Configurações › Erros do Sistema]]' },
+
+/* ---------- 25 ESCRITÓRIO ---------- */
+{ id:'escritorio-acesso', cat:'escritorio', titulo:'Como dar acesso ao escritório de contabilidade?',
+  perfis:['Dono'],
+  intro:'O escritório ganha acesso só de leitura ao dia a dia, compras, contas, vendas e notas fiscais. Ele nunca altera nada.',
+  onde:'[[Tela do PIN › Escritório de contabilidade]] (só com a conta dona)',
+  passos:['Toque em <b>Escritório de contabilidade</b> e gere o código (uso único, vale 7 dias).','Mande o código ao escritório.','O escritório abre <b>commandah.com.br/?escritorio</b>, cria a conta e usa o código.'],
+  dicas:['No mesmo botão você vê os escritórios ligados e remove o acesso a qualquer hora.'],
+  ver:['escritorio-xml'] },
+
+{ id:'escritorio-xml', cat:'escritorio', titulo:'Como o escritório baixa os XML das notas?',
+  perfis:['Contador'],
+  intro:'Na página do escritório, a aba Notas fiscais separa Autorizadas, Canceladas e Rejeitadas. <b>Baixar XML (.zip)</b>, com as datas De e Até, gera a planilha e os XML do período.',
+  onde:'[[commandah.com.br/?escritorio › Notas fiscais]]' },
+
+/* ---------- 26 TOTEM ---------- */
+{ id:'totem', cat:'totem', titulo:'Como usar o totem de autoatendimento?',
+  perfis:['Administrador'],
+  intro:'O totem deixa o próprio cliente montar o pedido numa tela (tablet ou monitor de toque).',
+  onde:'[[Apps › Totem]]',
+  passos:['Abra o Totem no aparelho que ficará com o cliente.','Toque em <b>Tela cheia</b>.','O cliente escolhe os produtos e finaliza.'],
+  dicas:['Em tela pequena, o título e os botões passam para a linha de baixo. O totem não sugere nomes digitados por clientes anteriores.'] }
+
+];

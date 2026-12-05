@@ -5,6 +5,12 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-compra-ja-paga', data:'05/12/2026', itens:[
+    { titulo:'Nota de compra: "Já paguei" ou "Pagar depois"', texto:'No Pagamento da nota ou da compra sem nota, escolha "Já paguei" (com a data) ou "Pagar depois". Sem escolher, a compra não é lançada. Antes, escolher só a forma e a conta deixava a conta em aberto em Contas a Pagar.', onde:'Financeiro › Notas de compra › Pagamento' },
+  ]},
+  { id:'2026-12-05-central-ajuda', data:'05/12/2026', itens:[
+    { titulo:'Central de Ajuda', texto:'Passo a passo de todas as telas do Commandah, com busca e assuntos numerados, em commandah.com.br/ajuda. Abre também pelo botão "Abrir a Central de Ajuda" na tela Ajuda.', onde:'Ajuda › Central de Ajuda' },
+  ]},
   { id:'2026-12-05-estoque-ao-vivo', data:'05/12/2026', itens:[
     { titulo:'Produto que volta ao estoque aparece sem sair da Ficha', texto:'Quando o estoque de um produto é lançado em outro aparelho, ele volta a aparecer na Ficha e no Novo pedido da comanda em até 10 segundos, sem precisar sair e lançar o pedido de novo. Os produtos já escolhidos continuam no pedido.', onde:'Ficha e Novo pedido' },
   ]},

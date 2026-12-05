@@ -46,7 +46,11 @@ docs/                 HANDOFF (estado atual), ARQUITETURA, historico/
 - Arquivo novo: criar na pasta da área, acrescentar a tag com o mesmo `?v=` no lugar certo da ordem e rodar as checagens.
 - Achar uma função: `grep -rn "function nome" assets/js`. Cada arquivo começa com o marcador `/* ============ SEÇÃO ============ */`.
 
-## Convenções
+## Central de Ajuda (regra do dono, 05/12/2026)
+- Página pública em `ajuda/` (https://commandah.com.br/ajuda/): `artigos.js` (conteúdo), `ajuda.js` (motor), `ajuda.css`.
+- **Toda regra, função ou tela nova (ou mudança de uma existente) entra na Central de Ajuda no mesmo PR**: artigo novo ou atualizado em `ajuda/artigos.js`, com `atualizado:'DD/MM/AAAA'`, junto da entrada em NOVIDADES (`assets/js/sistema/novidades.js`). Mudou `ajuda/*.css|js`? Troque o `?v=` em `ajuda/index.html`.
+- Texto para quem opera (caixa, garçom, administrador): caminho do menu em `[[Menu › Tela]]`, passos curtos. Nada de detalhe interno (tabelas, funções, segredos, dados do clube).
+
 - Código, comentários, UI e commits em **português**. Nomes de função em camelCase inglês/misto, como já existe (ex.: `renderComandas`, `gcConfirmOrder`).
 - Comentários citam o ID da auditoria/tarefa (SEG-12, PROD-17, t207...) com o porquê.
 - Ações que gravam venda/pedido passam por `singleFlight` (trava de duplo clique).

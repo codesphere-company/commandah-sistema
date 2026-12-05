@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Central de Ajuda do Commandah (05/12/2026): página pública, fora do app. Conteúdo em artigos.js; motor em ajuda.js.
+     Regra: toda regra, função ou tela nova do sistema ganha ou atualiza um artigo aqui (ver CLAUDE.md). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Central de Ajuda — Commandah</title>
+<meta name="description" content="Passo a passo de todas as telas e funções do Commandah: caixa, comandas, garçom, cozinha, estoque, fiado, maquininhas, NFC-e, relatórios e mais.">
+<link rel="icon" href="../assets/marca/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ajuda.css?v=20261205b">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <a class="logo" href="./" data-nav="inicio" aria-label="Central de Ajuda do Commandah — início">
+      <img src="../assets/marca/horizontal-cor-escuro.svg" alt="Commandah" width="168" height="36">
+      <span class="logo-sub">Central de Ajuda</span>
+    </a>
+    <form class="busca" role="search" id="formBusca">
+      <label for="campoBusca" class="sr">Buscar na ajuda</label>
+      <input id="campoBusca" type="search" placeholder="Buscar: abrir caixa, fiado, maquininha..." autocomplete="off">
+      <button type="submit">Buscar</button>
+    </form>
+  </div>
+</header>
+<main id="conteudo" class="pagina" tabindex="-1"></main>
+<footer class="rodape">
+  <div class="rodape-in">© <span id="ano">2026</span> Commandah · <a href="../">Entrar no sistema</a></div>
+</footer>
+<script src="artigos.js?v=20261205b"></script>
+<script src="ajuda.js?v=20261205a"></script>
+</body>
+</html>
