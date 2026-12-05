@@ -119,7 +119,7 @@ function abrirEdicaoMaquininha(id){
   const taxas = taxasDoParcelado(m);
   const parc = m.parcelado;
   const juros = `<select id="maqJuros" aria-label="Juros do parcelado" ${parc?'':'disabled'}><option value="estabelecimento" ${jurosDoParcelado(m)!=='administradora'?'selected':''}>Sem juros para o cliente (a casa paga)</option><option value="administradora" ${jurosDoParcelado(m)==='administradora'?'selected':''}>Com juros para o cliente (a administradora cobra)</option></select>`;
-  const tef = maq && maqTemTef() ? `<p class="sub maq-tef">TEF: ${maqSituacaoTef(maq.id)} Ativar ou trocar em Apps › TEF.</p>` : '';
+  const tef = maq && maqTemTef() ? `<p class="sub maq-tef">TEF: ${maqSituacaoTef(maq.id)} Ativar ou trocar em Financeiro › Recebimentos › TEF.</p>` : '';
   openModal(maq?'Editar maquininha':'Nova maquininha', `<div class="crud-modal-body maq-form">
     <div class="grid2"><div class="field"><label for="maqNome">Nome</label><input id="maqNome" value="${h(m.nome)}" maxlength="40" placeholder="Ex.: Stone, Rede"></div>
     <div class="field"><label for="maqCnpj">CNPJ da credenciadora (opcional)</label><input id="maqCnpj" inputmode="numeric" value="${h(m.cnpjCredenciadora||'')}" maxlength="18" placeholder="Só os números"></div></div>

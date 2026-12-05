@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-menu-reorganizado', data:'05/12/2026', itens:[
+    { titulo:'Menu reorganizado: cada assunto num lugar só', texto:'Financeiro › Recebimentos junta Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças e Conferência. Financeiro › Fiscal junta NFC-e, Cupons Fiscais e Exportar para o Contador. Apps › Delivery junta Delivery, Meu Delivery, Mapas e Bina. Notas de compra e Fornecedores ficam em Produtos › Estoque e Compras. Nenhuma função mudou, só o caminho.', onde:'Menu' },
+    { titulo:'Atalhos novos', texto:'Caixa › Ajustes do Caixa (administrador) e Configurações › Horário da Cozinha. O WhatsApp se configura pelo botão Configurar WhatsApp dentro da própria tela; Logs foi para Relatórios › Auditoria.', onde:'Caixa, Configurações, WhatsApp' },
+  ]},
   { id:'2026-12-05-garcom-repetir', data:'05/12/2026', itens:[
     { titulo:'Repetir item no app do garçom', texto:'Na comanda aberta no celular, cada item lançado tem o botão Repetir: monta o mesmo pedido (tamanho, opções e pessoa) e vai para a confirmação, onde dá para mudar a quantidade antes de enviar.', onde:'App do garçom › Comanda' },
   ]},

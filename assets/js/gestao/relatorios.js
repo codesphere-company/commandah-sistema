@@ -430,7 +430,8 @@ function markReportNowrap(){ const v=document.getElementById('view-relatorios');
 function renderRelatorios(){ renderRelatoriosInner(); markReportNowrap(); }
 // 06/11: relatório que exige 'relatorios-gerencia' não abre para quem não tem (ex.: o caixa chegava em
 // Meu Negócio, o padrão, só por tocar em Relatórios). Cai no primeiro relatório que a pessoa pode ver.
-function relatorioPermitido(nome){const it=(RIBBON_TABS.find(t=>t.id==='relatorios')||{groups:[]}).groups.flatMap(g=>g.items).find(i=>i.actionArg===nome||i.label===nome);return !it||!it.perm||hasPerm(it.perm);}
+// 05/12: relatórios também ficam em Financeiro › Fiscal e Apps › Delivery; procura em todas as áreas.
+function relatorioPermitido(nome){const it=RIBBON_TABS.flatMap(t=>t.groups.flatMap(g=>g.items)).filter(i=>i.action==='openReportView').find(i=>i.actionArg===nome||i.label===nome);return !it||!it.perm||hasPerm(it.perm);}
 function primeiroRelatorioPermitido(){const it=(RIBBON_TABS.find(t=>t.id==='relatorios')||{groups:[]}).groups.flatMap(g=>g.items).find(i=>i.action==='openReportView'&&(!i.perm||hasPerm(i.perm))&&!MODULOS_EM_CONSTRUCAO.has(i.label));return it?it.actionArg:'Histórico de Pedidos';}
 function renderRelatoriosInner(){
   let report=activeRibbonAction||(hasPerm('relatorios-gerencia')?'Meu Negócio':primeiroRelatorioPermitido());

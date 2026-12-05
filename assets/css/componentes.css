@@ -445,3 +445,4 @@ body.tv-mode #view-cozinha .kacoes .kbtn-ready{min-height:64px}
 .fc-usa-padrao{display:grid;gap:12px;justify-items:start;padding:12px;border-radius:var(--r-md);background:var(--c-surface-2)}
 .fc-usa-padrao p{margin:0}
 .fc-imp-barra{margin-bottom:6px}
+.wa-config{align-self:flex-start}

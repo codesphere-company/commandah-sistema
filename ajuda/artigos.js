@@ -36,6 +36,19 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'05/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+  perfis:['Todos'],
+  intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
+  secoes:[
+    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar e <b>Ajustes do Caixa</b> (administrador, caixa por operador).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha, Produtos em falta.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
+    { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Alterar com NFe, Notas de compra e Fornecedores.'] },
+    { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
+    { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: Delivery, Meu Delivery, Mapas, Bina.','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect.'] },
+    { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
+  ],
+  dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
+
 { id:'entrar-com-pin', cat:'primeiros-passos', popular:true, titulo:'Como entrar no Commandah com o PIN?',
   perfis:['Todos'],
   intro:'Cada pessoa da equipe entra com o <b>próprio PIN</b>. É pelo PIN que o sistema sabe quem lançou cada pedido, quem abriu o caixa e quem deu cada desconto.',
@@ -151,7 +164,7 @@ window.AJUDA_ARTIGOS = [
     'Se a contagem na passagem estiver ligada, conta a gaveta e confirma.',
     'Quem entra faz login com o próprio PIN e toca em <b>Abrir caixa</b>.'
   ],
-  dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Configurações › Caixa por operador]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
+  dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Caixa › Ajustes do Caixa]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
 
 { id:'novo-lancamento-caixa', cat:'caixa', titulo:'Como lançar sangria, reforço de troco ou pagamento pelo caixa?',
   perfis:['Caixa','Administrador'],
@@ -170,9 +183,9 @@ window.AJUDA_ARTIGOS = [
 { id:'caixa-por-operador', cat:'caixa', titulo:'Como funciona o caixa por operador (vários caixas)?',
   perfis:['Administrador','Dono'],
   intro:'Com o caixa por operador, cada computador tem o seu caixa (Caixa 1, Caixa 2...), com contagem na abertura e no fechamento. Diferença trava até um administrador ou o dono liberar.',
-  onde:'[[Configurações › Caixa por operador]]',
+  onde:'[[Caixa › Ajustes do Caixa]]',
   passos:[
-    'Ligue o caixa por operador em <b>Configurações › Caixa por operador</b>.',
+    'Ligue o caixa por operador em <b>Caixa › Ajustes do Caixa</b> (administrador).',
     'Em cada computador, escolha uma vez <b>Este computador é o…</b> (Caixa 1, Caixa 2...).',
     'Em cada caixa, escolha a <b>Impressora deste caixa</b> e o <b>Troco (R$)</b> que fica de uma noite para a outra.'
   ],
@@ -185,7 +198,7 @@ window.AJUDA_ARTIGOS = [
 { id:'troco-por-caixa', cat:'caixa', titulo:'Como definir o troco que fica em cada caixa?',
   perfis:['Administrador'],
   intro:'Cada caixa tem o campo <b>Troco (R$)</b>: o dinheiro que fica na gaveta de uma noite para a outra. O que passar do troco vai para o cofre.',
-  onde:'[[Configurações › Caixa por operador]]',
+  onde:'[[Caixa › Ajustes do Caixa]]',
   passos:['Abra <b>Caixa por operador</b>.','No caixa desejado, preencha <b>Troco (R$)</b>.','Salve. No fechamento, o sistema avisa: “Deixe R$ X de troco na gaveta e separe R$ Y para o cofre.”'] },
 
 { id:'fechamentos-anteriores', cat:'caixa', titulo:'Como ver os meus fechamentos anteriores?',
@@ -369,7 +382,7 @@ window.AJUDA_ARTIGOS = [
 { id:'formas-pagamento', cat:'pagamento', titulo:'Como ligar, desligar ou criar formas de pagamento?',
   perfis:['Administrador'],
   intro:'As formas de pagamento são configuráveis: ligue, desligue, crie novas (como “Pago online”) e diga quem confere cada uma. Fiado e Vale só aparecem na venda se estiverem ligados.',
-  onde:'[[Financeiro › Organização de Contas › Formas de Pagamento]]',
+  onde:'[[Financeiro › Recebimentos › Formas de Pagamento]]',
   dicas:['Use “Pix CNPJ” quando o cliente pagar pela chave e “Pix” quando pagar pelo QR da maquininha.','Cada forma de cartão e Pix da maquininha pode ter taxa (%) e prazo para o dinheiro cair.'],
   ver:['cadastrar-maquininha'] },
 
@@ -443,7 +456,7 @@ window.AJUDA_ARTIGOS = [
 { id:'monitor-pedidos', cat:'cozinha', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
-  onde:'[[Apps › Ferramentas › Monitor de Pedidos]]',
+  onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
   passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
   dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra só o logo e quando ela abre.'],
   ver:['horario-cozinha'] },
@@ -533,7 +546,7 @@ window.AJUDA_ARTIGOS = [
 { id:'alterar-em-lote', cat:'produtos', titulo:'Como mudar o preço de vários produtos de uma vez?',
   perfis:['Administrador'],
   intro:'<b>Alterar em Lote</b> muda preço e outros dados de vários produtos de uma vez.',
-  onde:'[[Produtos › Alterar em Lote]]' },
+  onde:'[[Produtos › Produtos › Alterar em Lote]]' },
 
 { id:'excluir-cadastro', cat:'produtos', titulo:'Como excluir um produto ou outro cadastro?',
   perfis:['Administrador'],
@@ -545,7 +558,7 @@ window.AJUDA_ARTIGOS = [
 { id:'estoque-produto', cat:'estoque', popular:true, titulo:'Como controlar o estoque dos produtos?',
   perfis:['Administrador'],
   intro:'Dá para colocar quanto tem de cada produto (e de cada tamanho). Cada venda baixa 1 e as entradas pelas Notas de compra somam.',
-  onde:'[[Produtos › Estoque dos produtos]]',
+  onde:'[[Produtos › Estoque e Compras › Estoque dos produtos]]',
   passos:[
     'Abra <b>Estoque dos produtos</b>. A tela abre nas categorias.',
     'Toque na categoria e digite o que contou na prateleira: o número digitado vira o estoque.',
@@ -558,7 +571,7 @@ window.AJUDA_ARTIGOS = [
 { id:'esgotar-sem-estoque', cat:'estoque', titulo:'Como tirar o produto da venda quando o estoque chega a zero?',
   perfis:['Administrador'],
   intro:'A chave <b>Tirar da venda quando o estoque chegar a zero</b> faz o produto ou tamanho com estoque controlado sair da venda no zero e voltar sozinho quando o estoque é contado ou entra por nota.',
-  onde:'[[Produtos › Estoque dos produtos]]',
+  onde:'[[Produtos › Estoque e Compras › Estoque dos produtos]]',
   atencao:['Conte o estoque antes de ligar, senão produtos com estoque errado somem da venda.'] },
 
 { id:'insumos', cat:'estoque', titulo:'O que são insumos e ficha técnica?',
@@ -571,7 +584,7 @@ window.AJUDA_ARTIGOS = [
 { id:'notas-compra', cat:'notas-compra', atualizado:'05/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
   perfis:['Administrador'],
   intro:'As notas fiscais emitidas contra o CNPJ do estabelecimento chegam sozinhas. Cada nota passa por quatro etapas: conferida, contabilidade, pagamento e estoque.',
-  onde:'[[Financeiro › Notas de compra]] (ou Produtos › Notas de compra)',
+  onde:'[[Produtos › Estoque e Compras › Notas de compra]]',
   passos:[
     'Abra a nota.',
     'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista.',
@@ -689,12 +702,12 @@ window.AJUDA_ARTIGOS = [
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
   perfis:['Administrador'],
   intro:'A tela Cobranças mostra os links e cobranças, com filtros de período, situação, forma e origem, e exporta planilha.',
-  onde:'[[Financeiro › Cobranças]]' },
+  onde:'[[Financeiro › Recebimentos › Cobranças]]' },
 /* ---------- 15 MAQUININHAS E TEF ---------- */
 { id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
   perfis:['Administrador'],
   intro:'Cadastre cada maquininha de cartão (qualquer marca) com a taxa e o prazo do contrato: débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. A taxa fica gravada em cada venda.',
-  onde:'[[Financeiro › Organização de Contas › Maquininhas]]',
+  onde:'[[Financeiro › Recebimentos › Maquininhas]]',
   passos:[
     'Toque em <b>Nova maquininha</b>.',
     'Em cada forma, marque se faz, a taxa (%) e os dias para o dinheiro cair.',
@@ -715,8 +728,8 @@ window.AJUDA_ARTIGOS = [
 
 { id:'tef-ativar', cat:'maquininhas', titulo:'Como ativar a maquininha integrada (TEF)?',
   perfis:['Administrador'],
-  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Apps › TEF.',
-  onde:'[[Apps › TEF › Maquininhas]]',
+  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Financeiro › Recebimentos › TEF.',
+  onde:'[[Financeiro › Recebimentos › TEF › Maquininhas]]',
   passos:[
     'Cadastre o fornecedor da integração em <b>Fornecedores</b>.',
     'Em <b>Maquininhas</b>, toque em <b>Ativar pela maquininha</b> na linha da maquininha.',
@@ -728,7 +741,7 @@ window.AJUDA_ARTIGOS = [
 
 { id:'tef-caixa', cat:'maquininhas', titulo:'Como o caixa cobra pela maquininha integrada?',
   perfis:['Caixa'],
-  intro:'Com a opção ligada em <b>Apps › TEF › No caixa</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
+  intro:'Com a opção ligada em <b>Financeiro › Recebimentos › TEF › No caixa</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
   passos:['Escolha a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas.','Toque em Confirmar. A tela mostra “Aguardando na maquininha”.','A parte só entra quando a maquininha aprovar, com bandeira e NSU. Recusou: aparece o motivo.'],
   dicas:['Se a maquininha não responder, dá para lançar sem integração, como antes.','Na Stone, depois de aprovado, ela pergunta se imprime a segunda via.'] },
 
@@ -740,7 +753,7 @@ window.AJUDA_ARTIGOS = [
 { id:'conferencia-pagamentos', cat:'maquininhas', titulo:'Como conferir o que entrou nas maquininhas?',
   perfis:['Administrador'],
   intro:'A Conferência de pagamentos mostra o que entrou em cartão, Pix e vales, com taxa, líquido, dia previsto e maquininha. Marque vários pagamentos de uma vez como conferidos.',
-  onde:'[[Financeiro › Conferência › Conferência de pagamentos]]',
+  onde:'[[Financeiro › Recebimentos › Conferência de pagamentos]]',
   dicas:['Filtre pela maquininha para bater com o extrato de cada uma.'] },
 
 /* ---------- 16 PIX ---------- */
@@ -752,7 +765,7 @@ window.AJUDA_ARTIGOS = [
 { id:'mercado-pago', cat:'pix', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
   perfis:['Administrador','Dono'],
   intro:'Com o Mercado Pago ligado, o “Cobrar por Pix” manda pelo WhatsApp o link com o Pix do saldo. Quando o cliente paga, a baixa entra no fiado sozinha.',
-  onde:'[[Configurações › Recebimentos]]',
+  onde:'[[Financeiro › Recebimentos › TEF]]',
   passos:['Na conta do Mercado Pago do estabelecimento, gere o Access Token de produção.','Cole o token no Commandah em <b>Recebimentos</b> e salve.','Teste com uma cobrança pequena.'],
   atencao:['O token é como uma senha: cole só no Commandah e não mande por mensagem.'],
   ver:['cobrar-por-pix'] },
@@ -761,7 +774,7 @@ window.AJUDA_ARTIGOS = [
 { id:'nfce-emissao', cat:'nfce', popular:true, titulo:'Como funciona a emissão da NFC-e?',
   perfis:['Caixa','Administrador'],
   intro:'Com a NFC-e ligada, o cupom fiscal é emitido sozinho ao concluir o pagamento. O sistema pergunta “Imprimir o cupom fiscal?” antes de imprimir (Enter imprime).',
-  onde:'[[Configurações › NFC-e]]',
+  onde:'[[Financeiro › Fiscal › NFC-e]]',
   dicas:['Para imprimir direto, desligue “Perguntar antes de imprimir o cupom fiscal”.','O mesmo produto pelo mesmo preço sai numa linha só, com a quantidade somada.'],
   atencao:['Apareceu o aviso vermelho “NFC-e não emitida” ou “recusou”? Avise o administrador. Sem internet a nota não sai; ela é emitida depois pelo detalhe do pedido.'],
   ver:['cpf-na-nota','nfce-cancelar'] },
@@ -779,7 +792,7 @@ window.AJUDA_ARTIGOS = [
 { id:'nfce-emissor', cat:'nfce', titulo:'Como cadastrar o emissor da NFC-e?',
   perfis:['Dono'],
   intro:'Cada estabelecimento emite pela própria conta no emissor de notas. O dono cadastra o token da conta na tela da NFC-e; o token fica guardado só no servidor.',
-  onde:'[[Configurações › NFC-e (nota fiscal)]]',
+  onde:'[[Financeiro › Fiscal › NFC-e (nota fiscal)]]',
   atencao:['A nota de verdade (produção) só sai depois que a equipe do Commandah libera o estabelecimento.'] },
 
 /* ---------- 18 FINANCEIRO ---------- */
@@ -802,8 +815,8 @@ window.AJUDA_ARTIGOS = [
 
 { id:'fornecedores', cat:'financeiro', titulo:'Como cadastrar fornecedores?',
   perfis:['Administrador'],
-  intro:'Os fornecedores ficam em Financeiro › Fornecedores. Na compra sem nota, dá para cadastrar ali mesmo, sem duplicar.',
-  onde:'[[Financeiro › Fornecedores]]' },
+  intro:'Os fornecedores ficam em Produtos › Estoque e Compras › Fornecedores. Na compra sem nota, dá para cadastrar ali mesmo, sem duplicar.',
+  onde:'[[Produtos › Estoque e Compras › Fornecedores]]' },
 
 /* ---------- 19 RELATÓRIOS ---------- */
 { id:'relatorios-lista', cat:'relatorios', popular:true, titulo:'Quais relatórios o Commandah tem?',
@@ -811,10 +824,13 @@ window.AJUDA_ARTIGOS = [
   intro:'Os relatórios ficam numa página com grupos e busca. Dentro de um relatório, as Opções de Pesquisa (período e filtros) ficam à esquerda.',
   onde:'[[Relatórios]]',
   secoes:[
-    { h:'Vendas', lista:['Relatório de Vendas (por forma de pagamento e itens)','Vendas dos Garçons','Mais Vendidos','Histórico de Pedidos (busca por nome ou cota)','Vendas com divergência','Histórico de Itens Vendidos','Ranking de Atendimentos'] },
+    { h:'Vendas', lista:['Relatório de Vendas (por forma de pagamento e itens)','Vendas dos Garçons','Mais Vendidos','Histórico de Pedidos (busca por nome ou cota)','Vendas com divergência','Histórico de Itens Vendidos','Ranking de Atendimentos','Meu Negócio','Resumo do Dia'] },
     { h:'Caixa', lista:['Relatório dos Caixas','Histórico do Caixa'] },
-    { h:'Auditoria', lista:['Movimentações por Usuário'] },
-    { h:'Financeiro', lista:['Conta do Cliente','Resumo do Dia','Exportar para o Contador','Cupons Fiscais','Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] }
+    { h:'Fiado', lista:['Conta do Cliente'] },
+    { h:'Financeiro', lista:['Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] },
+    { h:'Estoque', lista:['Entradas e Saídas','Posição por Data'] },
+    { h:'Auditoria', lista:['Movimentações por Usuário','Logs'] },
+    { h:'Em outras áreas', p:'Meu Negócio e Resumo do Dia ficam em Vendas. Cupons Fiscais e Exportar para o Contador ficam em [[Financeiro › Fiscal]]; Meu Delivery em [[Apps › Delivery]].' }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
 
@@ -850,7 +866,7 @@ window.AJUDA_ARTIGOS = [
 { id:'whatsapp-conectar', cat:'whatsapp', titulo:'Como conectar o WhatsApp do estabelecimento?',
   perfis:['Administrador'],
   intro:'O administrador conecta o número do estabelecimento lendo um QR com o celular, como no WhatsApp Web. Recurso do plano Pro.',
-  onde:'[[Configurações › WhatsApp]]',
+  onde:'[[WhatsApp › Configurar WhatsApp]]',
   atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número.'] },
 
 { id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
@@ -862,7 +878,7 @@ window.AJUDA_ARTIGOS = [
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],
   intro:'Com “No fiado, mandar sozinho” ligado, a conta vai pelo WhatsApp quando a comanda fecha no fiado, e o aviso de consumo liberado vai quando o pagamento zera a conta.',
-  onde:'[[Configurações › WhatsApp]]',
+  onde:'[[WhatsApp › Configurar WhatsApp]]',
   dicas:['Se não der para mandar, a mensagem fica em <b>WhatsApp › Não enviadas</b>, com Reenviar e Descartar.'] },
 
 /* ---------- 21 CARDÁPIO ---------- */
@@ -917,7 +933,7 @@ window.AJUDA_ARTIGOS = [
 { id:'horario-cozinha', cat:'configuracoes', titulo:'Como configurar o horário da cozinha?',
   perfis:['Administrador'],
   intro:'O horário da cozinha é usado pelo Monitor de Pedidos e pelas respostas prontas do WhatsApp.',
-  onde:'[[Configurações › Sistema › Horário da Cozinha]]' },
+  onde:'[[Configurações › Áreas e impressão › Horário da Cozinha]]' },
 
 { id:'logo-cores', cat:'configuracoes', titulo:'Como trocar o logotipo e as cores?',
   perfis:['Administrador'],
