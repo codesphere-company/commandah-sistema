@@ -457,6 +457,31 @@ async function atualizarCatalogoSeMudou(){
   }catch(e){ return false; }
   finally{ catalogoLendo = false; }
 }
+/* 05/12 (dono): estoque lançado em outro aparelho (contagem, nota de compra) não aparecia na Ficha nem no Novo
+   pedido até sair e voltar, e sair perdia o pedido. Mesmo jeito do catálogo: confere só a versão da linha de
+   insumos (app_data.version, sobe a cada gravação) e, mudou, relê a lista. Não sobrescreve estoque deste aparelho
+   ainda não gravado (fila de gravação ou diferença da base). */
+let insumosVersao = null, estoqueLendo = false;
+async function atualizarEstoqueSeMudou(){
+  if(!isCloudMode() || !supabaseClient || !storageApi || estoqueLendo) return false;
+  estoqueLendo = true;
+  try{
+    const { data, error } = await supabaseClient.from('app_data').select('version').eq('tenant_id', storageApi.tenantId).eq('key', STORE.insumos).maybeSingle();
+    if(error || !data || data.version==null) return false;
+    if(insumosVersao==null){ insumosVersao = data.version; return false; } // primeira volta: só marca (a lista veio no carregamento)
+    if(String(data.version)===String(insumosVersao)) return false;
+    const fila = saveQueues.insumos;
+    await (fila||Promise.resolve()).catch(()=>{});
+    const pend = insumosDiff(insumosBase, state.insumos||[]);
+    if(pend.upserts.length || pend.deletes.length) return false; // mudança daqui ainda não gravada: próxima volta
+    const r = await supabaseClient.from('app_data').select('value, version').eq('tenant_id', storageApi.tenantId).eq('key', STORE.insumos).maybeSingle();
+    if(r.error || !r.data || !Array.isArray(r.data.value)) return false;
+    if(saveQueues.insumos!==fila) return false; // gravou durante a leitura: próxima volta
+    state.insumos = r.data.value; setInsumosBase(state.insumos); insumosVersao = r.data.version;
+    return true;
+  }catch(e){ return false; }
+  finally{ estoqueLendo = false; }
+}
 // Redesenha o que mostra produto: a tela ativa e, no app do garçom, a etapa em que ele está.
 function redesenharDepoisDoCatalogo(){
   const gc = document.getElementById('garcomApp');
@@ -468,5 +493,15 @@ function redesenharDepoisDoCatalogo(){
     }catch(e){}
     return;
   }
-  if(!document.querySelector('#modalRoot .modal')) renderAll();
+  // 05/12: Novo pedido aberto (janela): redesenha só a grade e as abas; o carrinho (npCart) fica.
+  if(document.getElementById('npProductGrid')){
+    try{ renderNpCatTabs(); renderNpProductGrid((document.getElementById('npProductSearch')||{}).value||''); }catch(e){}
+    return;
+  }
+  if(document.querySelector('#modalRoot .modal')) return;
+  // Ficha: a busca de produto guarda o foco ao redesenhar (renderBalcaoPdv); outro campo em uso (nome, local) perderia: tenta na próxima volta.
+  const foco = document.activeElement;
+  if(foco && foco.closest && foco.closest('#view-balcao') && foco.id!=='balcaoSearch' && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName)){ produtosRedesenharDepois = true; return; }
+  renderAll();
 }
+let produtosRedesenharDepois = false;
