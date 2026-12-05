@@ -168,10 +168,31 @@ function gcRenderComanda(){
       ${s.locked?'<div class="sale-pending-warning" role="alert">Comanda bloqueada no caixa: não aceita pedido nem fechamento pelo app.</div>':''}
       <button class="btn btn-primary btn-block" onclick="gcOpenFlow(${jsArg(s.id)})" ${s.locked?'disabled':''}><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo pedido</button>
       <div class="gc-section-label">Já lançado (${count} ${count===1?'item':'itens'})</div>
-      ${items.length ? items.map(i=>`<div class="gc-review-item gc-launched${i.canceled?' canceled':''}"><span><b>${Number(i.qty)||0}x</b> ${h(itemNomeTela(i))}<small>${h(i.requesterName||'')}${i.requesterName&&i.addedAt?' · ':''}${hora(i.addedAt)}${i.canceled?' · cancelado':''}</small></span><span class="mono">${fmt((Number(i.price)||0)*(Number(i.qty)||0))}</span></div>`).join('') : '<p class="gc-empty">Nada lançado ainda.</p>'}
+      ${items.length ? items.map(i=>`<div class="gc-review-item gc-launched${i.canceled?' canceled':''}"><span><b>${Number(i.qty)||0}x</b> ${h(itemNomeTela(i))}<small>${h(i.requesterName||'')}${i.requesterName&&i.addedAt?' · ':''}${hora(i.addedAt)}${i.canceled?' · cancelado':''}</small></span><span class="gc-launched-dir"><span class="mono">${fmt((Number(i.price)||0)*(Number(i.qty)||0))}</span>${!i.canceled && !i.weight && !s.locked && i.lineId ? `<button type="button" class="gc-repetir" onclick="gcRepetirItem(${jsArg(i.lineId)})" aria-label="Repetir ${h(itemNomeTela(i))}"><span class="b-ic" aria-hidden="true">${ICN.history}</span> Repetir</button>` : ''}</span></div>`).join('') : '<p class="gc-empty">Nada lançado ainda.</p>'}
       ${gcSummaryHtml(gcComandaTotals(s))}
     </div>
     <div class="gc-footer"><button class="gc-btn-back" onclick="gcRenderHome()"><span class="b-ic" aria-hidden="true">${ICN.chevLeft}</span> Voltar</button><button class="gc-btn-review" onclick="gcGoCloseComanda()" ${s.locked?'disabled':''}>Fechar conta <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevRight}</span></button></div>`;
+}
+/* Repetir (05/12, pedido do dono): igual ao "Repetir" da comanda no caixa. Monta o pedido com o mesmo item
+   (mesmo tamanho e opções, para a mesma pessoa) e vai para a tela de confirmação do garçom, onde dá para mudar
+   a quantidade, o local e a observação antes de enviar. Peça por peso não repete (cada peça tem o seu peso). */
+function gcRepetirItem(lineId){
+  const s = gcSale(); if(!s || s.status!=='open' || s.canceled){ toast('Esta comanda já foi fechada ou cancelada.'); gcRenderHome(); return; }
+  if(s.locked){ toast('Comanda bloqueada no caixa: não aceita pedido.'); return; }
+  const item = (s.items||[]).find(i=>i.lineId===lineId); if(!item || item.canceled) return;
+  if(item.weight){ toast('Carne por peso: lance a peça nova pelo peso.'); return; }
+  const product = state.products.find(p=>p.id===item.productId);
+  if(!product || product.active===false){ toast('Este produto não está mais disponível no catálogo.'); return; }
+  const rb = rebuildRepeatChoice(item, product);
+  if(!rb){ toast('Este item mudou no cadastro (tamanho ou opção) e não pode ser repetido.'); return; }
+  gcFlow = { saleId:s.id, step:'review', category:null }; gcCart=[]; levarJunto.gc=false; gcRequester=null;
+  cartAddLine(gcCart, product, rb.choice, 1, productAsksCopos(product) ? (item.copos!=null?item.copos:0) : undefined);
+  if(!canFulfillItems(gcCart)){ gcCart=[]; toast('Sem estoque para repetir este item.'); gcRenderComanda(); return; }
+  const chave = item.requesterType==='dependente' && item.requesterId ? 'dependent:'+item.requesterId
+    : item.requesterType==='avulso' || !s.memberId ? 'guest' : 'holder:'+s.memberId;
+  gcSetRequester(chave);
+  if(!gcRequester){ gcRenderCategories(); return; } // quem pediu está bloqueado: escolhe outra pessoa
+  gcRenderReview();
 }
 async function gcGoCloseComanda(){
   const saleId = gcFlow.saleId;

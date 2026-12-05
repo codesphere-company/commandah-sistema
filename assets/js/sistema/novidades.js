@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-garcom-repetir', data:'05/12/2026', itens:[
+    { titulo:'Repetir item no app do garçom', texto:'Na comanda aberta no celular, cada item lançado tem o botão Repetir: monta o mesmo pedido (tamanho, opções e pessoa) e vai para a confirmação, onde dá para mudar a quantidade antes de enviar.', onde:'App do garçom › Comanda' },
+  ]},
   { id:'2026-12-05-funcionarios-ordenar', data:'05/12/2026', itens:[
     { titulo:'Link do Mercado Pago na cobrança do fiado', texto:'A cobrança do fiado pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) agora leva o link do Mercado Pago junto da comanda e do Pix. Pago pelo link, a baixa entra sozinha.', onde:'WhatsApp › cobrança do fiado' },
     { titulo:'Funcionário paga como qualquer cliente', texto:'Na comanda do funcionário dá para receber em dinheiro, Pix, cartão ou qualquer forma ligada, no caixa ou no app do garçom. "Conta do colaborador" continua mandando para a conta dele (descontada do salário).', onde:'Comanda › Pagamento' },

@@ -399,6 +399,14 @@ window.AJUDA_ARTIGOS = [
   atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
   ver:['garcom-cobrar','garcom-fiado'] },
 
+{ id:'garcom-repetir', cat:'garcom', atualizado:'05/12/2026', titulo:'Como repetir um item pelo app do garçom?',
+  perfis:['Garçom'],
+  intro:'Na comanda aberta no celular, cada item já lançado tem o botão <b>Repetir</b>, igual ao da comanda no caixa.',
+  onde:'[[App do garçom › Comanda › Já lançado › Repetir]]',
+  passos:['Toque na comanda do cliente.','No item que o cliente quer de novo, toque em <b>Repetir</b>.','Na confirmação, ajuste a quantidade, o local e a observação, se precisar.','Toque em <b>Enviar pedido</b>.'],
+  dicas:['O item repete com o mesmo tamanho e as mesmas opções, para a mesma pessoa (titular ou dependente).'],
+  atencao:['Carne por peso não repete: lance a peça nova pelo peso.','Item cancelado ou produto tirado do cardápio não aparece com o botão.'] },
+
 { id:'garcom-cobrar', cat:'garcom', titulo:'Como o garçom fecha a conta no celular?',
   perfis:['Garçom'],
   intro:'O garçom pode cobrar a comanda pelo app. Com maquininha integrada (TEF), o valor vai sozinho para a maquininha.',
