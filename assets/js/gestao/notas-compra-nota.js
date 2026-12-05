@@ -83,7 +83,7 @@ function ncnPreparar(chave){
   const escolhas = {};
   ncnItens(n).forEach(it=>{ const e = ncnEscolhaLembrada(n, it); if(e) escolhas[it.n] = e; });
   const lemb = ncnPagamentoLembrado(n);
-  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:false, pagoEm:todayStr(), formaPagamento:lemb.forma, contaOrigem:lemb.conta, venc:ncnEmissaoDia(n) };
+  notaCompraAberta = { chave, escolhas, categoriaId:ncnCategoriaLembrada(n), jaPaga:null /* 05/12: escolha obrigatória (Já paguei / Pagar depois) */, pagoEm:todayStr(), formaPagamento:lemb.forma, contaOrigem:lemb.conta, venc:ncnEmissaoDia(n) };
   return n;
 }
 // Revisão final (achado 2): a lista não traz `dados` de toda nota; a que abre sem eles (estoque já feito, fora,
@@ -182,7 +182,7 @@ function ncnFiscalProdutoNovo(n, it){
 }
 function ncnSet(campo, valor){
   const A = notaCompraAberta; if(!A) return;
-  if(campo==='jaPaga'){ A.jaPaga = !!valor; notasCompraDesenhar(); return; }
+  if(campo==='jaPaga'){ A.jaPaga = valor===true || valor==='sim'; notasCompraDesenhar(); return; }
   if(['categoriaId','pagoEm','formaPagamento','contaOrigem','venc'].includes(campo)) A[campo] = String(valor||'');
 }
 
@@ -264,8 +264,10 @@ function ncnPagamentoHtml(n){
   const cats = (state.contaCategorias||[]).map(c=>[c.id, c.nome||c.name||'']);
   return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<div class="ncn-pag-campos">
     <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
-    <label class="ncn-check"><input type="checkbox" id="ncnJaPaga" ${A.jaPaga?'checked':''} onchange="ncnSet('jaPaga',this.checked)"> Já paga em</label>
-    <div class="field"><input id="ncnPagoEm" type="date" aria-label="Data do pagamento" value="${h(A.pagoEm)}" ${A.jaPaga?'':'disabled'} onchange="ncnSet('pagoEm',this.value)"></div>
+    <div class="field ncn-japaga"><span class="ncn-japaga-tit" id="ncnJaPagaTit">Esta compra já foi paga?</span><div class="ncn-japaga-bts" role="group" aria-labelledby="ncnJaPagaTit">
+      <button type="button" id="ncnJaPagaSim" class="op-btn${A.jaPaga===true?' primary':''}" aria-pressed="${A.jaPaga===true}" onclick="ncnSet('jaPaga','sim')">Já paguei</button>
+      <button type="button" id="ncnJaPagaNao" class="op-btn${A.jaPaga===false?' primary':''}" aria-pressed="${A.jaPaga===false}" onclick="ncnSet('jaPaga','nao')">Pagar depois</button></div></div>
+    ${A.jaPaga===true?`<div class="field"><label for="ncnPagoEm">Pago em</label><input id="ncnPagoEm" type="date" value="${h(A.pagoEm)}" onchange="ncnSet('pagoEm',this.value)"></div>`:''}
     <div class="field"><label for="ncnForma">Forma de pagamento</label><select id="ncnForma" onchange="ncnSet('formaPagamento',this.value)">${contaPagaFormasHtml(A.formaPagamento)}</select></div>
     <div class="field"><label for="ncnOrigem">${A.jaPaga?'Pago com a conta':'Pagar com a conta'}</label><select id="ncnOrigem" onchange="ncnSet('contaOrigem',this.value)">${contaPagaContasHtml(A.contaOrigem)}</select></div></div>${contaPagaSemContasHtml()}</section>`;
 }
@@ -326,6 +328,8 @@ async function ncnPagamento(n){
   if(n.pagamento_em || !hasPerm('contas')) return {};
   const A = notaCompraAberta, d = n.dados || {}, em = d.emitente || {}, cnpj = ncSoDigitos(n.emitente_cnpj);
   if(!A.categoriaId || !(state.contaCategorias||[]).some(c=>c.id===A.categoriaId)) return { erro:'Escolha a categoria da conta para lançar o pagamento.' };
+  // 05/12 (dono): a caixinha "Já paga em" começava desmarcada; escolhiam forma e conta e a compra entrava em aberto.
+  if(A.jaPaga!==true && A.jaPaga!==false) return { erro:'Diga se a compra já foi paga (Já paguei) ou se vai pagar depois.' };
   if(A.jaPaga && !/^\d{4}-\d{2}-\d{2}$/.test(A.pagoEm)) return { erro:'Informe a data em que a nota foi paga.' };
   const dups = Array.isArray(d.duplicatas) && d.duplicatas.length ? d.duplicatas : [{ numero:'1', vencimento:A.venc, valor:Number(n.valor)||Number(d.valor)||0 }];
   if(dups.some(x=>!/^\d{4}-\d{2}-\d{2}$/.test(String(x.vencimento||'')) || !(Number(x.valor)>0))) return { erro:'Confira o vencimento e o valor da conta a pagar.' };
@@ -349,7 +353,7 @@ async function ncnPagamento(n){
     const dup = String(x.numero || i+1), valor = ncnR2(x.valor);
     if((state.contas||[]).some(c=>c.notaChave===n.chave && String(c.notaDup)===dup)) return;
     criadas.push({ id:uid(), tipo:'pagar', descricao:`${ncDocumento(n)}${dups.length>1?` parcela ${i+1}/${dups.length}`:''} — ${forn.nome}`, valor, vencimento:x.vencimento,
-      categoriaId:A.categoriaId, fornecedorId:forn.id, lancamento:todayStr(), pago:A.jaPaga, dataPagamento:A.jaPaga ? A.pagoEm : '', desconto:0, juros:0,
+      categoriaId:A.categoriaId, fornecedorId:forn.id, lancamento:todayStr(), pago:A.jaPaga===true, dataPagamento:A.jaPaga ? A.pagoEm : '', desconto:0, juros:0,
       valorPago:A.jaPaga ? valor : 0, formaPagamento:A.formaPagamento, contaOrigem:A.contaOrigem.trim() /* 03/12: em toda nota, paga ou prevista */, frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:agora, notaChave:n.chave, notaDup:dup });
   });
   if(criadas.length){
@@ -466,6 +470,12 @@ async function ncnRodar(chave, etapas){
   let n = ncnNota(chave);
   if(!ncnAcionavel(n)){ toast('Esta nota é só para consulta.'); return; }
   if(!notaCompraAberta || notaCompraAberta.chave!==chave) n = ncnPreparar(chave);
+  // 05/12: sem "Já paguei"/"Pagar depois", nada é lançado (nem conferência nem estoque), para não ficar meio feito.
+  if(etapas.includes('pagamento') && n && !n.pagamento_em && hasPerm('contas') && notaCompraAberta.jaPaga!==true && notaCompraAberta.jaPaga!==false){
+    toast('Diga se a compra já foi paga (Já paguei) ou se vai pagar depois.', 'error');
+    const b = document.getElementById('ncnJaPagaSim'); if(b) b.focus();
+    return;
+  }
   const caixa = document.querySelector('#view-notascompra .ncn'); if(caixa) caixa.setAttribute('data-ocupado', '');
   const feitas = [], erros = [];
   try {
