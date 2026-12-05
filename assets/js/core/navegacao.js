@@ -30,7 +30,8 @@ function ribbonItemAction(it, allowed){
   // adicionado no futuro sem permissão apareça bloqueado em vez de aberto.
   // Item sem `action` e sem `view` (módulo de referência: Connect, TEF, Emissão
   // Fiscal) segue liberado — só abre um texto explicativo, não toca em dado.
-  const permitidoPelaLista = it.perm ? allowed.includes(it.perm)
+  // 05/12: permOu = segunda permissão que também libera (Notas de compra: insumos ou contas).
+  const permitidoPelaLista = it.perm ? (allowed.includes(it.perm) || (!!it.permOu && allowed.includes(it.permOu)))
                   : hasView ? allowed.includes(it.view)
                   : !hasAction;
   // 09/11: item "soAdmin" (conferência de pagamentos) exige administrador mesmo se a permissão vier na lista do colaborador.

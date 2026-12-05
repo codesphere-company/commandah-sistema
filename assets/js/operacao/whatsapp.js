@@ -125,13 +125,14 @@ async function waEntrar(){
   }
   v.innerHTML = `<div class="wa-tela">
     <aside class="wa-lista" aria-label="Conversas">
+      ${hasPerm('whatsapp')?`<button type="button" class="op-btn wa-config" onclick="openWhatsAppSettings()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar WhatsApp</button>`:''}<!-- 05/12: a configuração saiu de Configurações e fica aqui -->
       <input id="waPesquisa" type="search" placeholder="Pesquisar conversa" aria-label="Pesquisar conversa" oninput="waBuscaTxt=this.value;waDesenharLista()">
       <div class="wa-filtros" role="group" aria-label="Filtro"><button type="button" class="wa-filtro ativo" data-f="todas" onclick="waTrocarFiltro('todas')">Todas</button><button type="button" class="wa-filtro" data-f="nao" onclick="waTrocarFiltro('nao')">Não lidas</button><button type="button" class="wa-filtro" data-f="conta" onclick="waTrocarFiltro('conta')">Conta enviada</button><button type="button" class="wa-filtro" data-f="falhas" onclick="waTrocarFiltro('falhas')">Não enviadas <span class="wa-filtro-num" hidden></span></button></div>
       <div class="wa-conversas"></div>
     </aside>
     <section class="wa-chat-area" aria-label="Conversa">
       <header class="wa-chat-topo"><button type="button" class="wa-voltar op-btn" onclick="waVoltarLista()" aria-label="Voltar para as conversas">〈 Voltar</button><b class="wa-chat-nome"></b></header>
-      ${p.conectado===false ? `<p class="wa-desconectado">WhatsApp desconectado. O administrador conecta em Configurações › WhatsApp.</p>` : ''}
+      ${p.conectado===false ? `<p class="wa-desconectado">WhatsApp desconectado. O administrador conecta em <b>Configurar WhatsApp</b>, no topo da lista de conversas.</p>` : ''}
       <div class="wa-chat" aria-live="polite"></div>
       <div class="wa-respostas"></div>
       <div class="wa-compor"><textarea id="waTexto" rows="2" maxlength="4096" placeholder="Escreva a mensagem (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem"></textarea><button type="button" id="waEnviar" class="op-btn primary" onclick="waEnviar()">Enviar</button></div>

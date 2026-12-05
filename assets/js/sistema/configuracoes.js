@@ -1,6 +1,9 @@
 /* ============ CONFIGURAÇÕES DO SISTEMA ============ */
 let settingsPane='geral';
 function setSettingsPane(pane){settingsPane=pane;renderConfigSistema();}
+// 05/12 (reorganização do menu): atalhos que abrem as Configurações do Sistema já no ajuste certo.
+function abrirHorarioCozinha(){activeRibbonAction='Configurações do Sistema';settingsPane='cozinhahorario';switchView('config-sistema');}
+function abrirAjustesDoCaixa(){openSystemSettings();setTimeout(()=>{const b=document.getElementById('cfgCaixaBloco');if(b)b.scrollIntoView({block:'start'});},60);}
 function openSystemSettings(){activeRibbonAction='Configurações do Sistema';settingsPane='geral';switchView('config-sistema');}
 function openNumberingSettings(){activeRibbonAction='Numeração de Pedidos';settingsPane='numeracao';switchView('config-sistema');}
 function renderNumberingStandalone(el,s){
