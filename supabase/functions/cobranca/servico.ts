@@ -44,6 +44,8 @@ type Deps = {
   montar?: (k: Linha, segredos: Record<string, string>) => Conector;
   /** Etapa 2: endereço do site para o link de pagamento (padrão https://commandah.com.br). */
   site?: string;
+  /** Mercado Pago (04/12): endereço das Edge Functions (SUPABASE_URL/functions/v1), para o aviso. */
+  funcoes?: string;
   /** Só para teste: gera o token público. */
   token?: () => string;
 };
@@ -120,7 +122,9 @@ export function servico(deps: Deps) {
     if (deps.montar) return { con: deps.montar(k, segredos), segredos };
     const f = fornecedor(String(k.fornecedor), env);
     if (!f) throw new ErroPublico(409, "Este fornecedor não está disponível.");
-    return { con: f.fabrica(k.dados_publicos || {}, segredos, k.ambiente), segredos };
+    // Mercado Pago (04/12): o aviso de cada conector vai para /functions/v1/cobranca/aviso/<id do conector>.
+    const avisoUrl = deps.funcoes ? `${deps.funcoes.replace(/\/+$/, "")}/cobranca/aviso/${k.id}` : undefined;
+    return { con: f.fabrica(k.dados_publicos || {}, segredos, k.ambiente, { avisoUrl }), segredos };
   }
   async function conectorDo(q: Quem, id: string): Promise<Linha> {
     const k = id ? await banco.conector(id) : null;

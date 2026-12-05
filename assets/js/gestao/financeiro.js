@@ -145,6 +145,12 @@ function openFiadoEntry(type,preset){if(type==='debt'?!hasPerm('contas'):!(hasPe
     if(caixaTravadoAqui()){saveBtn.disabled=false;toast(textoCaixaTravado());return;}
   }
   /* 04/12 (pedido do dono): fiado pago em cartão/Pix vai direto para a maquininha ligada (TEF) e só lança aprovado. */
+  /* 04/12 (dono): antes de lançar (e da maquininha), pergunta se vai levar mais alguma coisa (lança junto na Ficha). */
+  if(type==='payment'&&method!=='salario'&&typeof perguntarLevarMais==='function'&&activeView!=='garcom'&&state.cashSession&&state.cashSession.status==='open'){ /* 04/12 (dono): toda forma e todo valor; só não no caixa fechado e no garçom */
+    const lev=await perguntarLevarMais(m,value);
+    if(lev==='voltar'){saveBtn.disabled=false;return;}
+    if(lev==='sim'){saveBtn.disabled=false;irParaFichaComFiado(m);return;}
+  }
   let maqFiado;
   if(type==='payment'&&method!=='salario'&&typeof cobrarFiadoNaMaquininha==='function'){maqFiado=await cobrarFiadoNaMaquininha(method,value,m,entryId);if(maqFiado===null){saveBtn.disabled=false;return;}}
   const debtAntes=Number(m.debt)||0; // etapa 4 do WhatsApp: pagamento que zera a conta manda "consumo liberado"

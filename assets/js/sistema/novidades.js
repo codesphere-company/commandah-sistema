@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-dividir-tef', data:'05/12/2026', itens:[
+    { titulo:'Pagar a parte e pedir mais na mesma passada', texto:'No Dividir por produto, antes de receber a parte o sistema pergunta se a pessoa vai pedir mais alguma coisa. "Sim" abre o Novo pedido da comanda; confirmado, a divisão volta com o que ela consumiu e o pedido novo marcados, e tudo passa de uma vez na maquininha.', onde:'Comanda › Fechar › Mais opções › Dividir por produto' },
+    { titulo:'Pagar o fiado e levar mais alguma coisa', texto:'Ao receber o fiado (pelo Pagar do cliente bloqueado ou pela Conta do Cliente), o sistema pergunta se o cliente vai levar mais alguma coisa. "Sim" abre a Ficha com o cliente: os produtos e o fiado passam juntos, de uma vez, na maquininha.', onde:'Pagamento do fiado' },
+    { titulo:'Dividir a conta pela maquininha integrada', texto:'No "Dividir por produto", cada pessoa paga só o que consumiu e a parte dela vai direto para a maquininha (débito, crédito ou Pix). A parte só entra na comanda depois de aprovada.', onde:'Comanda › Fechar › Mais opções › Dividir por produto' },
+  ]},
+  { id:'2026-12-05-mercado-pago', data:'05/12/2026', itens:[
+    { titulo:'Fiado por Pix com o Mercado Pago', texto:'Em Configurações › Recebimentos dá para ligar o Mercado Pago (Access Token de produção da conta do estabelecimento). Depois, "Cobrar por Pix" na Conta do Cliente manda pelo WhatsApp o link com o Pix do saldo; quando o cliente paga, a baixa entra no fiado sozinha.', onde:'Configurações › Recebimentos e Conta do Cliente', perms:['contas'] },
+  ]},
   { id:'2026-12-05-fiado-maquininha-todos', data:'05/12/2026', itens:[
     { titulo:'Fiado e venda vão para a maquininha também sem vínculo', texto:'No pagamento (inclusive a baixa do fiado pela cota), as maquininhas aparecem para todos. Quem está ligado a uma maquininha já a tem marcada; os demais tocam na maquininha para mandar o valor direto para ela, ou seguem sem escolher. Em Conta do Cliente, o sistema pergunta para qual maquininha mandar.', onde:'Pagamento e Conta do Cliente' },
   ]},
