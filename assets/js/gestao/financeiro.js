@@ -146,10 +146,11 @@ function openFiadoEntry(type,preset){if(type==='debt'?!hasPerm('contas'):!(hasPe
   }
   /* 04/12 (pedido do dono): fiado pago em cartão/Pix vai direto para a maquininha ligada (TEF) e só lança aprovado. */
   /* 04/12 (dono): antes de lançar (e da maquininha), pergunta se vai levar mais alguma coisa (lança junto na Ficha). */
-  if(type==='payment'&&method!=='salario'&&typeof perguntarLevarMais==='function'&&!(document.getElementById('garcomApp')&&document.getElementById('garcomApp').classList.contains('show'))&&hasPerm('balcao')&&state.cashSession&&state.cashSession.status==='open'){ /* 04/12 (dono): toda forma e todo valor; só não no caixa fechado e no garçom. 05/12 (dono): o app do garçom é uma camada (#garcomApp) sobre a tela, activeView nunca é 'garcom'; o "Sim" trocava para a Ficha por baixo e o app voltava ao início sem pedir. No app e sem acesso à Ficha não pergunta: paga o fiado e o runAfterFiadoPaid abre o pedido que estava bloqueado */
+  const noAppGarcom=!!(document.getElementById('garcomApp')&&document.getElementById('garcomApp').classList.contains('show'));
+  if(type==='payment'&&method!=='salario'&&typeof perguntarLevarMais==='function'&&(noAppGarcom||hasPerm('balcao'))&&state.cashSession&&state.cashSession.status==='open'){ /* 04/12 (dono): toda forma e todo valor; só não no caixa fechado e no garçom. 05/12 (dono): o app do garçom é uma camada (#garcomApp) sobre a tela, activeView nunca é 'garcom'; o "Sim" trocava para a Ficha por baixo e o app voltava ao início sem pedir. No app, o "Sim" abre os produtos do próprio app (gcComFiado) e o fiado vai junto no Cobrar; fora do app, só quem tem a Ficha */
     const lev=await perguntarLevarMais(m,value);
     if(lev==='voltar'){saveBtn.disabled=false;return;}
-    if(lev==='sim'){saveBtn.disabled=false;irParaFichaComFiado(m);return;}
+    if(lev==='sim'){saveBtn.disabled=false;if(noAppGarcom&&typeof gcComFiado==='function')gcComFiado(m);else irParaFichaComFiado(m);return;}
   }
   let maqFiado;
   if(type==='payment'&&method!=='salario'&&typeof cobrarFiadoNaMaquininha==='function'){maqFiado=await cobrarFiadoNaMaquininha(method,value,m,entryId);if(maqFiado===null){saveBtn.disabled=false;return;}}
