@@ -73,6 +73,18 @@ function gcOpenAvulso(){
   gcFlow = { saleId:null, step:'categories', category:null, avulso:name }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
   gcRenderCategories();
 }
+// 05/12 (dono): no app do garçom, pagar o fiado e "Sim, adicionar produtos" lança os produtos aqui mesmo,
+// como o avulso (venda de balcão, paga na hora), mas ligada ao sócio; no Cobrar o fiado vai junto, numa
+// passada só na maquininha (splitDebtFromPayments + recordDebtPaidWithSale, como no fechamento da comanda).
+function gcComFiado(member){
+  afterFiadoPaid = null; blockedContinue = null;
+  closeModal();
+  gcFlow = { saleId:null, step:'categories', category:null, avulso:member.name, fiadoMemberId:member.id }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
+  gcRenderCategories();
+  toast('Escolha os produtos e toque em Cobrar: o fiado de '+fmt(memberDebtDue(member))+' vai junto.');
+}
+function gcFiadoMembro(){ return gcFlow && gcFlow.fiadoMemberId ? (state.members||[]).find(m=>m.id===gcFlow.fiadoMemberId) : null; }
+function gcFiadoJunto(){ return memberDebtDue(gcFiadoMembro()); }
 // Comanda do fluxo atual; no avulso é uma venda ainda não gravada.
 function gcSale(){
   if(gcFlow.avulso) return { id:null, memberId:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', items:[] };
@@ -179,7 +191,7 @@ async function gcGoCloseComanda(){
 }
 function gcComandaDeColaborador(s){ return !!(s && s.memberId && memberIsColaborador(state.members.find(m=>m.id===s.memberId))); }
 function gcChargeTotal(){
-  if(!gcFlow.closeComanda) return gcCartTotal();
+  if(!gcFlow.closeComanda) return arredondaCentavos(gcCartTotal()+gcFiadoJunto());
   const s = state.sales.find(x=>x.id===gcFlow.saleId);
   return s ? gcComandaTotals(s).total : 0;
 }
@@ -372,6 +384,7 @@ function gcRenderCharge(){
   screen.innerHTML = gcBarHtml(s?'Fechar conta':'Cobrar', s?comandaPersonData(s).label:gcFlow.avulso) + `
     <div class="gc-body">
       ${t ? gcSummaryHtml(t) : ''}
+      ${!t && gcFlow.fiadoMemberId ? `<p class="sub">Produtos: <b class="mono">${fmt(gcCartTotal())}</b><br>Fiado em aberto: <b class="mono">${fmt(gcFiadoJunto())}</b></p>` : ''}
       <div class="gc-charge-total" ${t?'style="margin-top:14px"':''}><span>Total a cobrar</span><b class="mono">${fmt(total)}</b></div>
       ${total<=TOLERANCIA_CENTAVO ? '<p class="sub" style="margin-top:12px">Nada a cobrar: confirme para fechar a comanda.</p>' : `
       <label class="np-label" style="display:block;margin:16px 0 8px">Forma de pagamento</label>
@@ -503,8 +516,15 @@ async function gcConfirmCharge(){
   if(gcFlow.closeComanda) return gcConfirmCloseComanda();
   const method = gcFlow.payMethod;
   if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }
-  const total = gcCartTotal();
-  if(!(total>0)){ toast('Adicione ao menos um produto.'); return; }
+  const fm = gcFiadoMembro();
+  if(gcFlow.fiadoMemberId){
+    if(!fm){ toast('Cliente não encontrado. Feche no caixa.'); return; }
+    try{ await MembersStore.refreshOne(fm.id); }catch(e){}
+  }
+  const produtos = gcCartTotal(), debt = gcFlow.fiadoMemberId ? gcFiadoJunto() : 0, total = arredondaCentavos(produtos+debt);
+  if(!(produtos>0)){ toast('Adicione ao menos um produto.'); return; }
+  // O fiado mudou desde que a tela mostrou o total (pago em outro aparelho, fiado novo): confere antes.
+  if(gcFlow.fiadoMemberId && Math.abs(total-(gcFlow.shownTotal||0))>TOLERANCIA_CENTAVO){ gcRenderCharge(); toast('O fiado do cliente mudou. Confira o total antes de cobrar.'); return; }
   let pay = gcBuildPayment(method, total); if(!pay) return;
   await refreshCashState();
   if(!state.cashSession || state.cashSession.status!=='open'){ toast(gcMsgCaixaFechado()); return; }
@@ -512,20 +532,26 @@ async function gcConfirmCharge(){
   pay = await gcCobrarNaMaquininha(pay, gcFlow.cobOrigem); if(!pay) return;
   if(!gcChargeDraft){
     const local = gcFlow.local||'';
-    const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:null, requesterName:gcFlow.avulso, requesterType:'avulso'}));
+    const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:fm?fm.id:null, requesterName:gcFlow.avulso, requesterType:fm?'titular':'avulso'}));
     applyLevarJunto(items, levarJunto.gc);
     applyObsPedido(items, gcFlow.obs);
-    gcChargeDraft = { items, memberId:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', type:'balcao' };
+    gcChargeDraft = { items, memberId:fm?fm.id:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', type:'balcao' };
   }
   currentSaleDraft = gcChargeDraft;
-  const saleId = await finalizeSale('balcao', null, null, [pay], total, 0, 0, { subtotal: total, discount: 0, couponCode: null, creditApplied: 0, serviceCharge: 0, partialPaid: 0, local: gcFlow.local||'' });
+  const { salePayments, debtParts } = debt>TOLERANCIA_CENTAVO ? splitDebtFromPayments([pay], debt) : { salePayments:[pay], debtParts:[] };
+  const meta = { subtotal: produtos, discount: 0, couponCode: null, creditApplied: 0, serviceCharge: 0, partialPaid: 0, local: gcFlow.local||'' };
+  if(debt>TOLERANCIA_CENTAVO) meta.debtPaid = debt;
+  const saleId = await finalizeSale('balcao', null, fm?fm.id:null, salePayments, produtos, 0, 0, meta);
   if(!saleId){
     const warn = document.getElementById('gcChargePending');
     if(warn && gcChargeDraft.items.some(i=>i.sent)) warn.hidden = false;
     return;
   }
+  const debtAntes = fm ? Number(fm.debt)||0 : 0;
+  if(fm && debtParts.length) await recordDebtPaidWithSale(fm, debtParts, saleId);
   gcLigarCobranca([pay], saleId);
-  logAction('Garçom cobrou cliente avulso '+gcFlow.avulso+' — '+methodLabel(pay.method)+' '+fmt(pay.amount)+(pay.change?' (troco '+fmt(pay.change)+')':''));
+  logAction('Garçom cobrou '+(fm?'o fiado e os produtos de ':'cliente avulso ')+gcFlow.avulso+' — '+methodLabel(pay.method)+' '+fmt(pay.amount)+(pay.change?' (troco '+fmt(pay.change)+')':''));
+  if(fm && debtParts.length && typeof fiadoWaAposPagamento==='function') fiadoWaAposPagamento(fm.id, debtAntes);
   gcChargeDraft = null;
   autoEmitNfce(saleId); // não espera: a venda já está registrada
   toast(pay.change ? 'Pago e enviado. Troco: '+fmt(pay.change) : 'Pago e enviado!');

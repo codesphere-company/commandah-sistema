@@ -5,6 +5,12 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-garcom-fiado', data:'05/12/2026', itens:[
+    { titulo:'Pagar o fiado e pedir mais pelo app do garçom', texto:'No app do garçom, ao pagar o fiado do cliente bloqueado, "Sim, adicionar produtos" abre os produtos no próprio app (antes voltava para as comandas). No Cobrar aparecem os produtos e o fiado em aberto, e tudo passa de uma vez na maquininha: o pedido vai para a cozinha e o fiado é baixado.', onde:'App do garçom › cliente bloqueado › Pagar' },
+  ]},
+  { id:'2026-12-05-ficha-nome', data:'05/12/2026', itens:[
+    { titulo:'Nome do cliente avulso na Ficha', texto:'O nome digitado na Ficha agora fica gravado no pedido e sai no Monitor de Cozinha, na ficha impressa e na TV do Monitor de Pedidos. Antes ele ia como observação e aparecia "Cliente avulso".', onde:'Ficha (balcão)' },
+  ]},
   { id:'2026-12-05-dividir-tef', data:'05/12/2026', itens:[
     { titulo:'Pagar a parte e pedir mais na mesma passada', texto:'No Dividir por produto, antes de receber a parte o sistema pergunta se a pessoa vai pedir mais alguma coisa. "Sim" abre o Novo pedido da comanda; confirmado, a divisão volta com o que ela consumiu e o pedido novo marcados, e tudo passa de uma vez na maquininha.', onde:'Comanda › Fechar › Mais opções › Dividir por produto' },
     { titulo:'Pagar o fiado e levar mais alguma coisa', texto:'Ao receber o fiado (pelo Pagar do cliente bloqueado ou pela Conta do Cliente), o sistema pergunta se o cliente vai levar mais alguma coisa. "Sim" abre a Ficha com o cliente: os produtos e o fiado passam juntos, de uma vez, na maquininha.', onde:'Pagamento do fiado' },
