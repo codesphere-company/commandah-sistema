@@ -156,9 +156,15 @@ function startApp(){
     // BD-03: caixa aberto/fechado/lançado em outro aparelho aparece aqui também.
     // Caixa por operador (13/11): ligado, o polling próprio (iniciarPollingCaixa) cuida do refresh.
     if(!modoCaixaPorOperador()) refreshCashState().then(changed=>{ if(changed && !document.querySelector('#modalRoot .modal')) renderAll(); else if(changed) renderScoreboard(); });
-    // Revisão B2 (08/11): produto pausado/ativado ou catálogo editado em outro aparelho (caixa-multiaparelho.js).
-    atualizarCatalogoSeMudou().then(changed=>{ if(changed) redesenharDepoisDoCatalogo(); });
   }, 30000);
+  // Revisão B2 (08/11): produto pausado/ativado ou catálogo editado em outro aparelho (caixa-multiaparelho.js).
+  // 05/12 (dono): junto, o estoque (produto que volta a ter estoque aparece na Ficha e no Novo pedido sem sair deles).
+  // A cada 10 s (era 30 s no catálogo): só lê o número da versão; a lista só vem quando mudou.
+  setInterval(async ()=>{
+    if(!currentUser) return;
+    const [cat, est] = await Promise.all([atualizarCatalogoSeMudou(), atualizarEstoqueSeMudou()]);
+    if(cat || est || produtosRedesenharDepois){ produtosRedesenharDepois = false; redesenharDepoisDoCatalogo(); }
+  }, 10000);
   if(typeof waIniciarAvisos==='function') waIniciarAvisos(); // WhatsApp etapa 2 (25/11): aviso de mensagem nova
   iniciarPollingCaixa(); // caixa por operador (13/11): 5 s travado / 30 s normal, só com o ajuste ligado
   // Computador de caixa (impressão de tudo que for lançado aqui): descobre qual computador é.
