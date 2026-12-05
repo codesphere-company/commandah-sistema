@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-cozinha-item', data:'05/12/2026', itens:[
+    { titulo:'Fichas da cozinha item por item', texto:'Na impressora da cozinha cada item sai numa ficha própria, uma por unidade (2 porções = 2 fichas). As outras estações (bar, churrasqueira) continuam como antes.', onde:'Impressão das fichas' },
+  ]},
   { id:'2026-12-05-fiado-credito', data:'05/12/2026', itens:[
     { titulo:'Adicionar e remover crédito na Conta Corrente', texto:'Na Conta Corrente (fiado) há dois botões novos. "Adicionar crédito": o cliente deixa um valor adiantado, com a forma de pagamento (entra no caixa), e ele abate sozinho nas próximas compras. "Remover crédito" (administrador): tira o crédito lançado, até o valor que o cliente tem, sem mexer no caixa.', onde:'Financeiro › Conta Corrente (fiado)' },
   ]},
