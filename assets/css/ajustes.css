@@ -1107,6 +1107,11 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .pa-preparo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .pa-preparo label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md,10px);cursor:pointer;color:var(--c-text)}
 .pa-preparo label:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
+/* 05/12/2026: assistente de implantação em 3 passos */
+.pa-etapa{margin:0 0 6px;font-size:var(--fs-sm);font-weight:700;color:var(--c-primary-text)}
+.pa-caixa section h1:focus{outline:none}
+.pa-botoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.pa-botoes .btn-primary{min-width:120px}
 .pa-preparo input{width:18px;height:18px;accent-color:var(--c-primary)}
 
 /* Primeiros passos (auditoria 11/11, item 1): cartão no topo das telas de operação, só administrador. */
