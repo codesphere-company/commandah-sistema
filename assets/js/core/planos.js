@@ -9,7 +9,7 @@
 // do Commandah. Plano desconhecido (isento, teste, pro) ou sem informação: libera tudo (nunca trava o clube por
 // falha de rede). NFC-e, WhatsApp e TEF também são travados no servidor.
 // WhatsApp comercial do Commandah (só dígitos, com 55). Vazio = o aviso oferece o e-mail contato@.
-const COMMANDAH_WHATSAPP = '';
+const COMMANDAH_WHATSAPP = '5544997138363'; // 06/12: número informado pelo dono
 const PLANO_NIVEL = { balcao:0, padrao:0, salao:1, clube:2 };
 const PLANO_NOME = { balcao:'Balcão', salao:'Salão', clube:'Clube' };
 const RECURSOS_DO_PLANO = {
