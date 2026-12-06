@@ -251,7 +251,7 @@ async function mandarConta(){
     const link = atual.linkMp && typeof cobFiadoLinkParaMensagem==='function' ? await cobFiadoLinkParaMensagem(atual.m && ((state.members||[]).find(x=>x.id===atual.m.id) || atual.m)) : '';
     const texto = atual.textoFn(!!brcode, link), legenda = atual.legendaFn(!!brcode, link), dados = atual.dadosFn();
     const imagem = dados ? await contaImagemPng(dados, brcode) : '';
-    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '' });
+    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '', member_id:atual.m ? atual.m.id : undefined });
   } finally { contaWaEnviando = false; }
   if(!r || !r.ok){
     if(btn){ btn.disabled = false; btn.textContent = atual.botao; }
@@ -264,6 +264,7 @@ async function mandarConta(){
   const jidEnviado = r.jid || atual.jid; // 03/12: a função devolve o jid registrado no WhatsApp (celular sem o 9)
   if(atual.m) supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:jidEnviado, p_member_id:atual.m.id }).then(()=>{}, ()=>{});
   atual.aoEnviar(jidEnviado, valor);
+  if(r.na_fila) toast(waFilaTexto(r.espera_s)); // reforço 06/12: passou do ritmo, sai sozinha na vez
   contaWaAtual = null;
   closeModal();
   renderAll();

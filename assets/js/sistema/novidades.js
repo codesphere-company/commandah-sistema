@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-06-whatsapp-ritmo', data:'06/12/2026', itens:[
+    { titulo:'WhatsApp com ritmo para não bloquear o número', texto:'Conta e cobrança para quem não escreveu nas últimas 24 horas saem no máximo 1 a cada 2 minutos e 15 por hora. O que passar disso entra na fila e sai sozinho, com a hora avisada na tela. Para quem escreveu, nada muda.', onde:'Mandar conta pelo WhatsApp', perms:['whatsapp'] },
+    { titulo:'Aviso quando o WhatsApp desconecta', texto:'Se o número sair sem ninguém pedir (pelo celular ou por bloqueio), aparece uma faixa no topo até reconectar, com o atalho para ler o QR de novo ou usar o chip reserva.', onde:'Topo do sistema', perms:['whatsapp'] },
+  ]},
   { id:'2026-12-05-assistente-implantacao', data:'05/12/2026', itens:[
     { titulo:'Assistente de implantação para estabelecimentos novos', texto:'Quem cria um estabelecimento novo responde 3 passos (como atende, como recebe e como fala com o cliente) e recebe uma lista de primeiros passos feita para o plano contratado e para as respostas. Estabelecimentos que já usam o sistema não veem nada novo.', onde:'Primeiro acesso de um estabelecimento novo' },
   ]},

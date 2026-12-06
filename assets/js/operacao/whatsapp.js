@@ -55,6 +55,7 @@ async function waTickAvisos(){
   if(novas.length && !semAviso) waAvisar(novas.sort((a,b)=>waMs(b.ultima_em)-waMs(a.ultima_em))[0], novas.length);
   if(maior>waBaseAviso) waBaseAviso = maior;
   waDefinirContador(semAviso ? 0 : total);
+  waChecarQueda();
   // Na tela, o que mudou de não lidas (outro aparelho leu, chegou mensagem) entra na lista sem consulta extra.
   if(waConvs.length) waSincronizarNaoLidas(data);
 }
@@ -71,6 +72,34 @@ function waDefinirContador(n){
   if(typeof renderRibbonTabs==='function') renderRibbonTabs();
 }
 function waNomeConversa(c){ return (c && (c.nome_contato || (c.telefone && waFormatarNumero(c.telefone)))) || 'Contato'; }
+/* ---------- Reforço 06/12: aviso de queda e fila ---------- */
+// O número saiu sem o estabelecimento pedir (logout pelo celular, bloqueio): faixa no topo para quem usa o
+// WhatsApp, até reconectar. Confere no máximo 1 vez por minuto (whatsapp_queda, só leitura no banco).
+let waQuedaUlt = 0;
+async function waChecarQueda(){
+  if(Date.now() - waQuedaUlt < 60000) return;
+  waQuedaUlt = Date.now();
+  let q = null;
+  try { const { data, error } = await supabaseClient.rpc('whatsapp_queda'); if(!error) q = Array.isArray(data) ? data[0] : data; } catch(e){ return; }
+  const root = document.getElementById('localModeRoot'); if(!root) return;
+  const atual = root.querySelector('.wa-queda');
+  const caiu = q && q.situacao!=='conectado' && q.caiu_em;
+  if(!caiu){ if(atual){ atual.remove(); applyTopBannerOffset(); } return; }
+  if(atual) return;
+  const hora = new Date(q.caiu_em).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  const el = document.createElement('div');
+  el.className = 'local-mode print-stuck wa-queda'; el.setAttribute('role','alert');
+  el.innerHTML = '<div class="local-mode-ico" aria-hidden="true">&#9888;</div><div class="local-mode-txt"><span class="local-mode-title"></span><span class="local-mode-sub">Contas e cobranças não saem até reconectar. Abra WhatsApp › Conectar e leia o QR (no mesmo chip ou no chip reserva).</span></div><div class="print-fail-actions"><button type="button" class="local-mode-btn wa-queda-abrir">Abrir WhatsApp</button></div>';
+  el.querySelector('.local-mode-title').textContent = 'O WhatsApp desconectou em ' + hora + '.';
+  el.querySelector('button').addEventListener('click', ()=>{ if(typeof switchView==='function') switchView('whatsapp'); });
+  root.appendChild(el); applyTopBannerOffset();
+}
+// Conta que passou do ritmo foi para a fila: diz quando sai.
+function waFilaTexto(esperaS){
+  const quando = new Date(Date.now() + (Number(esperaS)||0)*1000).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  return 'Na fila do WhatsApp: sai por volta das ' + quando + ' (para não bloquear o número).';
+}
+
 function waAvisar(c, qtd){
   waBip();
   const root = document.getElementById('toastRoot'); if(!root) return;

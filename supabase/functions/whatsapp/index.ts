@@ -34,6 +34,13 @@
 //          de cobranca_mensagens (cliente: "Recebemos..."; administrador: Conferir e devoluções) pela instância do
 //          próprio estabelecimento; { enviadas, falhas }. Falha espera 1, 5, 30 min (até 10 tentativas ou 24 h);
 //          sem plano Pro não gasta tentativa.
+// Reforço (06/12/2026, migration 20261227000000_whatsapp_ritmo): bloqueio de 04/12 (~20 contas com imagem em 30 min).
+//          Contato frio (não escreveu nas últimas 24 h) tem ritmo: 1 envio a cada 2 min e 15 por hora por
+//          estabelecimento (whatsapp_ritmo_reservar). enviar_conta além do ritmo vai para a fila e devolve
+//          { ok, na_fila: true, espera_s }; enviar_texto além do ritmo devolve 429 com a espera. A fila sai pelo
+//          agendamento cobranca-mensagens (mensagens_cobranca entrega também a fila). Todo envio leva "delay"
+//          (a Evolution mostra "digitando..." antes). Saída não pedida (logout pelo celular, banimento) grava
+//          whatsapp_instancias.caiu_em, e o sistema mostra o aviso (whatsapp_queda).
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 
@@ -105,6 +112,35 @@ async function planoPro(tenantId: string): Promise<boolean> {
   const { data, error } = await admin.rpc("whatsapp_plano_pro", { p_tenant: tenantId });
   if (error) throw error;
   return data === true;
+}
+
+// ---------- Reforço 06/12: ritmo e fila para contato frio ----------
+// "digitando..." antes de cada mensagem (Evolution v2: delay em ms), de 0,8 a 1,8 s.
+const atraso = () => 800 + Math.floor(Math.random() * 1000);
+type Reserva = { id: number | null; espera: number };
+// Erro no banco (ex.: migration ainda não aplicada) não trava o envio: segue sem ritmo, com registro no log.
+async function reservar(tenantId: string, jids: string[], telefone: string | null, enfileirar: boolean,
+  corpo: Record<string, unknown> | null = null, memberId: string | null = null, por: string | null = null): Promise<Reserva> {
+  const { data, error } = await admin.rpc("whatsapp_ritmo_reservar", {
+    p_tenant: tenantId, p_jids: [...new Set(jids.filter(Boolean))], p_telefone: telefone, p_enfileirar: enfileirar,
+    p_corpo: corpo, p_member_id: memberId, p_por: por,
+  });
+  if (error) { console.error("[whatsapp] ritmo:", error.message); return { id: null, espera: 0 }; }
+  const r = (Array.isArray(data) ? data[0] : data) as { id: number | null; espera_s: number } | null;
+  return { id: r?.id ?? null, espera: Math.max(0, Number(r?.espera_s) || 0) };
+}
+async function resultadoFila(id: number | null, ok: boolean, erro: string | null, liberar: boolean): Promise<string | null> {
+  if (!id) return null;
+  const { data, error } = await admin.rpc("whatsapp_fila_resultado", { p_id: id, p_ok: ok, p_erro: erro, p_liberar: liberar });
+  if (error) { console.error("[whatsapp] fila resultado:", error.message); return null; }
+  return typeof data === "string" ? data : null;
+}
+const esperaTexto = (s: number) => s < 90 ? `${s} s` : `${Math.ceil(s / 60)} min`;
+async function marcarQueda(tenantId: string, motivo: number | null) {
+  const { error } = await admin.from("whatsapp_instancias")
+    .update(motivo === null ? { caiu_em: null, caiu_motivo: null } : { caiu_em: new Date().toISOString(), caiu_motivo: motivo })
+    .eq("tenant_id", tenantId);
+  if (error) console.error("[whatsapp] queda:", error.message);
 }
 
 async function evolution(method: string, path: string, body?: unknown) {
@@ -245,16 +281,28 @@ async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown
   if (!txt || txt.length > 4096) return json({ ok: false, erro: "Escreva a mensagem (até 4096 caracteres)." }, 400);
   const destino = await jidParaEnviar(tenantId, jid);
   if (!destino.jid) return destino.resposta as Response;
+  const pedido = jid;
   jid = destino.jid;
+  // Reforço 06/12: contato frio além do ritmo não manda agora (o chat não usa fila).
+  const vez = await reservar(tenantId, [pedido, jid], jid.endsWith("@lid") ? null : telefoneDe(jid), false, null, null, nome);
+  if (vez.espera > 0) {
+    return json({ ok: false, erro: `Para não bloquear o número, mensagem para quem não escreveu hoje sai no máximo 1 a cada 2 minutos. Tente de novo em ${esperaTexto(vez.espera)}.`, espera_s: vez.espera }, 429);
+  }
   let r;
   try {
-    r = await evolution("POST", `/message/sendText/${encodeURIComponent(tenantId)}`, { number: jid, text: txt });
+    r = await evolution("POST", `/message/sendText/${encodeURIComponent(tenantId)}`, { number: jid, text: txt, delay: atraso() });
   } catch (e) {
     console.error("[whatsapp] enviar_texto:", e);
+    await resultadoFila(vez.id, false, "Evolution sem resposta", true);
     return json({ ok: false, erro: FORA_DO_AR }, 503);
   }
   const evoId = r.ok ? String(((r.body?.key as Item | undefined) || {}).id || "") : "";
-  if (!evoId) { console.error("[whatsapp] enviar_texto:", r.status, r.body); return json({ ok: false, erro: FORA_DO_AR }, 503); }
+  if (!evoId) {
+    console.error("[whatsapp] enviar_texto:", r.status, r.body);
+    await resultadoFila(vez.id, false, "Evolution " + r.status, true);
+    return json({ ok: false, erro: FORA_DO_AR }, 503);
+  }
+  await resultadoFila(vez.id, true, null, false);
   const quando = new Date().toISOString();
   const telefone = jid.endsWith("@lid") ? null : telefoneDe(jid);
   await registrar(tenantId, { jid, telefone, nome: null, evoId, direcao: "saida", tipo: "texto", texto: txt, arquivo: null, mime: null, enviadaPor: nome, quando });
@@ -276,8 +324,9 @@ const brl = (v: number) => "R$ " + v.toFixed(2).replace(".", ",");
 
 // Manda, em ordem: o texto da conta, o Pix copia e cola sozinho (fácil de copiar), o QR e o rodapé. Para no
 // primeiro envio que falhar (503 com quantas foram), para o cliente não receber metade fora de ordem.
-async function enviarConta(tenantId: string, nome: string, body: Record<string, unknown>) {
-  let jid = typeof body.jid === "string" ? body.jid : "";
+type DadosConta = { texto: string; rodape: string; brcode: string; qr: string; imagem: string; legendaImagem: string; valor: number };
+// Confere o pedido de conta. Devolve os dados ou a resposta de erro.
+function lerConta(body: Record<string, unknown>): DadosConta | Response {
   const texto = typeof body.texto === "string" ? body.texto.trim() : "";
   const rodape = typeof body.rodape === "string" ? body.rodape.trim() : "";
   const brcode = typeof body.brcode === "string" ? body.brcode.trim() : "";
@@ -285,34 +334,36 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   const imagem = typeof body.imagem_png === "string" ? body.imagem_png.replace(/^data:image\/png;base64,/, "") : "";
   const legendaImagem = typeof body.legenda === "string" ? body.legenda.trim() : "";
   const valor = Number(body.valor);
-  if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
   if (!texto || texto.length > 4096 || rodape.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
   if (brcode && !pixValido(brcode)) return json({ ok: false, erro: "O Pix copia e cola não confere. Revise a chave, o nome e a cidade em Configurações." }, 400);
   if (qr && (qr.length > 200000 || !/^[A-Za-z0-9+/=]+$/.test(qr))) return json({ ok: false, erro: "QR do Pix inválido." }, 400);
   if (imagem && (imagem.length > 2000000 || !imagem.startsWith("iVBORw0KGgo") || !/^[A-Za-z0-9+/=]+$/.test(imagem))) return json({ ok: false, erro: "Imagem da comanda inválida." }, 400);
   if (legendaImagem.length > 1000) return json({ ok: false, erro: "Texto da conta inválido." }, 400);
-  const destino = await jidParaEnviar(tenantId, jid);
-  if (!destino.jid) return destino.resposta as Response;
-  jid = destino.jid;
-  const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [imagem ? { tipo: "imagem", conteudo: imagem } : { tipo: "texto", conteudo: texto }];
-  if (brcode) passos.push({ tipo: "texto", conteudo: brcode });
-  if (qr && !imagem) passos.push({ tipo: "imagem", conteudo: qr });
-  if (rodape) passos.push({ tipo: "texto", conteudo: rodape });
+  return { texto, rodape, brcode, qr, imagem, legendaImagem, valor };
+}
+
+// Manda, em ordem: o texto da conta (ou a imagem da comanda), o Pix copia e cola sozinho (fácil de copiar), o QR e o
+// rodapé. Para no primeiro envio que falhar, para o cliente não receber metade fora de ordem.
+async function mandarConta(tenantId: string, nome: string, jid: string, d: DadosConta): Promise<{ ok: boolean; enviadas: number }> {
+  const passos: { tipo: "texto" | "imagem"; conteudo: string }[] = [d.imagem ? { tipo: "imagem", conteudo: d.imagem } : { tipo: "texto", conteudo: d.texto }];
+  if (d.brcode) passos.push({ tipo: "texto", conteudo: d.brcode });
+  if (d.qr && !d.imagem) passos.push({ tipo: "imagem", conteudo: d.qr });
+  if (d.rodape) passos.push({ tipo: "texto", conteudo: d.rodape });
   const nomeInst = encodeURIComponent(tenantId);
-  const legenda = imagem ? legendaImagem : "QR do Pix" + (Number.isFinite(valor) && valor > 0 ? " · " + brl(valor) : "");
+  const legenda = d.imagem ? d.legendaImagem : "QR do Pix" + (Number.isFinite(d.valor) && d.valor > 0 ? " · " + brl(d.valor) : "");
   let enviadas = 0;
   for (const p of passos) {
     let r;
     try {
       r = p.tipo === "texto"
-        ? await evolution("POST", `/message/sendText/${nomeInst}`, { number: jid, text: p.conteudo })
-        : await evolution("POST", `/message/sendMedia/${nomeInst}`, { number: jid, mediatype: "image", mimetype: "image/png", media: p.conteudo, fileName: imagem ? "comanda.png" : "pix.png", caption: legenda });
+        ? await evolution("POST", `/message/sendText/${nomeInst}`, { number: jid, text: p.conteudo, delay: atraso() })
+        : await evolution("POST", `/message/sendMedia/${nomeInst}`, { number: jid, mediatype: "image", mimetype: "image/png", media: p.conteudo, fileName: d.imagem ? "comanda.png" : "pix.png", caption: legenda, delay: atraso() });
     } catch (e) {
       console.error("[whatsapp] enviar_conta:", e);
-      return json({ ok: false, erro: FORA_DO_AR, enviadas }, 503);
+      return { ok: false, enviadas };
     }
     const evoId = r.ok ? String(((r.body?.key as Item | undefined) || {}).id || "") : "";
-    if (!evoId) { console.error("[whatsapp] enviar_conta:", r.status); return json({ ok: false, erro: FORA_DO_AR, enviadas }, 503); }
+    if (!evoId) { console.error("[whatsapp] enviar_conta:", r.status); return { ok: false, enviadas }; }
     await registrar(tenantId, {
       jid, telefone: jid.endsWith("@lid") ? null : telefoneDe(jid), nome: null, evoId, direcao: "saida",
       tipo: p.tipo, texto: p.tipo === "texto" ? p.conteudo : legenda, arquivo: null, mime: p.tipo === "imagem" ? "image/png" : null,
@@ -320,7 +371,29 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
     });
     enviadas++;
   }
-  return json({ ok: true, jid, enviadas });
+  return { ok: true, enviadas };
+}
+
+async function enviarConta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  let jid = typeof body.jid === "string" ? body.jid : "";
+  if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  const d = lerConta(body);
+  if (d instanceof Response) return d;
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  const pedido = jid;
+  jid = destino.jid;
+  const memberId = typeof body.member_id === "string" && body.member_id.length <= 100 ? body.member_id : null;
+  const tipoEnvio = body.envio_tipo === "liberacao" ? "liberacao" : "cobranca";
+  // Reforço 06/12: contato frio além do ritmo vai para a fila e sai sozinho na vez dele.
+  const vez = await reservar(tenantId, [pedido, jid], jid.endsWith("@lid") ? null : telefoneDe(jid), true,
+    { ...d, envio_tipo: tipoEnvio }, memberId, nome);
+  if (vez.espera > 0) return json({ ok: true, jid, na_fila: true, espera_s: vez.espera });
+  const r = await mandarConta(tenantId, nome, jid, d);
+  // Parte já foi: a vez fica gasta (o cliente recebeu mensagem); nada foi: a vez volta a ficar livre.
+  await resultadoFila(vez.id, r.ok, r.ok ? null : "Evolution", !r.ok && r.enviadas === 0);
+  if (!r.ok) return json({ ok: false, erro: FORA_DO_AR, enviadas: r.enviadas }, 503);
+  return json({ ok: true, jid, enviadas: r.enviadas });
 }
 
 async function midia(tenantId: string, body: { evo_id?: unknown }) {
@@ -361,10 +434,18 @@ async function webhook(k: string, req: Request) {
     if (qr) await gravar(tenantId, "aguardando_qr", linha.numero, qr);
   } else if (evento === "connection.update") {
     const st = String(data.state || "");
-    if (st === "open") await gravar(tenantId, "conectado", numeroDe(data.wuid) || linha.numero, null);
-    else if (st === "close") {
+    if (st === "open") {
+      await gravar(tenantId, "conectado", numeroDe(data.wuid) || linha.numero, null);
+      await marcarQueda(tenantId, null);
+    } else if (st === "close") {
       const motivo = Number(data.statusReason ?? (data as { statusCode?: unknown }).statusCode);
-      if (!Number.isFinite(motivo) || SAIU_DE_VERDADE.has(motivo)) await gravar(tenantId, "desconectado", null, null);
+      if (!Number.isFinite(motivo) || SAIU_DE_VERDADE.has(motivo)) {
+        // Reforço 06/12: caiu estando conectado = saída que o estabelecimento não pediu (o "Desconectar" do
+        // sistema grava desconectado antes de sair, então não cai aqui).
+        const caiu = linha.situacao === "conectado";
+        await gravar(tenantId, "desconectado", null, null);
+        if (caiu) await marcarQueda(tenantId, Number.isFinite(motivo) ? motivo : 0);
+      }
     }
   }
   return json({ ok: true });
@@ -429,6 +510,8 @@ async function conectar(tenantId: string) {
 
 async function desconectar(tenantId: string) {
   const nome = encodeURIComponent(tenantId);
+  // Reforço 06/12: grava antes de sair, para o webhook do logout não virar "caiu" (aviso de queda).
+  if (await lerLinha(tenantId)) { await gravar(tenantId, "desconectado", null, null); await marcarQueda(tenantId, null); }
   try {
     const sair = await evolution("DELETE", `/instance/logout/${nome}`);
     const apagar = await evolution("DELETE", `/instance/delete/${nome}`);
@@ -485,13 +568,47 @@ async function mensagensCobranca() {
     if (!pro.get(m.tenant_id)) { falhas++; await resultado(false, "Sem o plano Pro do WhatsApp", false); continue; }
     const digitos = String(m.destino || "").replace(/\D/g, "");
     const numero = digitos.length <= 11 ? "55" + digitos : digitos;
+    // Reforço 06/12: contato frio além do ritmo espera a vez (não gasta tentativa; volta em 30 min).
+    const vez = await reservar(m.tenant_id, [numero + "@s.whatsapp.net"], numero, false);
+    if (vez.espera > 0) { falhas++; await resultado(false, "Aguardando a vez (limite para não bloquear o número)", false); continue; }
     let r;
-    try { r = await evolution("POST", `/message/sendText/${encodeURIComponent(m.tenant_id)}`, { number: numero, text: m.texto }); }
+    try { r = await evolution("POST", `/message/sendText/${encodeURIComponent(m.tenant_id)}`, { number: numero, text: m.texto, delay: atraso() }); }
     catch (e) { r = { ok: false, status: 0, body: null }; console.error("[whatsapp] mensagens_cobranca:", e); }
+    await resultadoFila(vez.id, r.ok, r.ok ? null : "Evolution", !r.ok);
     if (r.ok) { enviadas++; await resultado(true, null); }
     else { falhas++; await resultado(false, "Evolution " + (r.status || "sem resposta")); }
   }
-  return json({ ok: true, enviadas, falhas });
+  const fila = await filaEnviar(pro);
+  return json({ ok: true, enviadas, falhas, fila });
+}
+
+// Reforço 06/12: entrega as contas da fila que chegaram na vez. Falha tenta de novo em 5 min (até 3 vezes); na
+// última, a de um cliente vai para a lista "Não enviadas" (whatsapp_envios) para o caixa ver.
+async function filaEnviar(pro: Map<string, boolean>) {
+  const { data, error } = await admin.rpc("whatsapp_fila_pegar", { p_n: 3 });
+  if (error) { console.error("[whatsapp] fila pegar:", error.message); return { enviadas: 0, falhas: 0 }; }
+  let enviadas = 0, falhas = 0;
+  for (const f of (data || []) as { id: number; tenant_id: string; jid: string; member_id: string | null; corpo: Record<string, unknown> | null; criada_por: string | null }[]) {
+    if (!pro.has(f.tenant_id)) pro.set(f.tenant_id, await planoPro(f.tenant_id).catch(() => false));
+    const d = f.corpo ? lerConta(f.corpo) : null;
+    let ok = false, erro = "Sem o plano Pro do WhatsApp";
+    if (!d || d instanceof Response) erro = "Conta inválida na fila";
+    else if (pro.get(f.tenant_id)) {
+      const r = await mandarConta(f.tenant_id, f.criada_por || "Fila do WhatsApp", f.jid, d);
+      ok = r.ok; erro = r.enviadas ? "Parte da conta foi; confira a conversa" : "WhatsApp fora do ar ou desconectado";
+      // Parte já foi: não manda de novo (o cliente receberia em dobro).
+      if (!r.ok && r.enviadas) { await admin.from("whatsapp_fila").update({ tentativas: 3 }).eq("id", f.id); }
+    }
+    const sit = await resultadoFila(f.id, ok, ok ? null : erro, false);
+    if (ok) { enviadas++; continue; }
+    falhas++;
+    if (sit === "falhou" && f.member_id) {
+      const tipo = f.corpo && f.corpo.envio_tipo === "liberacao" ? "liberacao" : "cobranca";
+      const { error: e } = await admin.from("whatsapp_envios").insert({ tenant_id: f.tenant_id, member_id: f.member_id, tipo, motivo: "Não saiu da fila do WhatsApp: " + erro, criada_por: f.criada_por });
+      if (e) console.error("[whatsapp] fila não enviada:", e.message);
+    }
+  }
+  return { enviadas, falhas };
 }
 
 Deno.serve(comCors(async (req) => {
