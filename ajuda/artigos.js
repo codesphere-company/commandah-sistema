@@ -112,10 +112,10 @@ window.AJUDA_ARTIGOS = [
 
 { id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
   perfis:['Equipe Commandah'],
-  intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Só a equipe Commandah entra, com a conta de dono e a verificação em duas etapas.',
+  intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Tem entrada própria: só a conta da equipe Commandah entra, com senha e verificação em duas etapas. Entrar no painel não muda quem está logado no sistema.',
   passos:[
-    'Entre no sistema (commandah.com.br) com a conta de dono e conclua a verificação em duas etapas.',
-    'No mesmo navegador, abra <b>commandah.com.br/painel</b>.',
+    'Abra <b>commandah.com.br/painel</b>. Na primeira vez, toque em <b>Primeiro acesso ou esqueci a senha</b>, digite o e-mail da equipe e abra o link que chegar para definir a senha.',
+    'Entre com e-mail e senha. Na primeira entrada, o painel pede para ativar a verificação em duas etapas: leia o QR com um aplicativo autenticador e digite o código. Nas próximas, só o código.',
     '<b>Clientes:</b> plano, situação da assinatura, vencimento, último uso, vendas dos últimos 30 dias e andamento da implantação. Clique na linha para abrir a ficha e anotar responsável, telefone e observações.',
     '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.'
   ],

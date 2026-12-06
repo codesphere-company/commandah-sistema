@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Painel da equipe Commandah (05/12/2026, pedido do dono): página separada do sistema, com tudo sobre os clientes
-     (estabelecimentos), convites e implantação. Só a equipe (tabela equipe_commandah + verificação em duas etapas)
+     (estabelecimentos), convites e implantação. Entrada própria (conta da equipe). Só a equipe (tabela equipe_commandah + verificação em duas etapas)
      consegue os dados: as RPCs do banco conferem; esta página só mostra. Assinatura só para ver nesta versão. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ezfoymdesmarpunmixbs.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ezfoymdesmarpunmixbs.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
 <meta name="robots" content="noindex, nofollow">
 <title>Painel da equipe — Commandah</title>
 <link rel="icon" href="../assets/marca/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="painel.css?v=20261205b">
+<link rel="stylesheet" href="painel.css?v=20261205d">
 </head>
 <body>
 <header class="topo">
@@ -25,10 +25,12 @@
       <button type="button" data-aba="clientes" aria-current="page">Clientes</button>
       <button type="button" data-aba="convites">Convites</button>
     </nav>
+    <button type="button" class="bt-sair" id="btSair" hidden>Sair</button>
   </div>
 </header>
 <main id="conteudo" class="pagina" tabindex="-1"><p class="vazio">Carregando…</p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js" integrity="sha384-xPW3QHswsICVC2mW6BFNwMbhpLkbZ133fKOhxNx3QGGgAOJfL3O9t8r2aWn1aez6" crossorigin="anonymous"></script>
-<script src="painel.js?v=20261205b"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="painel.js?v=20261205d"></script>
 </body>
 </html>

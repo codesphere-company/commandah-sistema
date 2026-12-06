@@ -1,7 +1,6 @@
 /* ============ PAINEL DA EQUIPE: MOTOR ============ */
 /* 05/12/2026 (pedido do dono): tudo sobre os clientes num lugar só, fora do sistema dos estabelecimentos.
-   Usa a sessão do dono já aberta em commandah.com.br (mesmo navegador: o supabase-js guarda a sessão no
-   localStorage do mesmo endereço). Quem decide o acesso é o banco: as RPCs conferem equipe_commandah e a
+   Tem entrada própria (conta da equipe, contato@commandah.com.br), com sessão separada da do sistema. Quem decide o acesso é o banco: as RPCs conferem equipe_commandah e a
    verificação em duas etapas (aal2). Assinatura só para ver nesta versão ("só ver por enquanto"). */
 (function(){
   'use strict';
@@ -198,17 +197,115 @@
   });
   abas.addEventListener('click', ev=>{ const b = ev.target.closest('[data-aba]'); if(b){ aba = b.dataset.aba; render(); el.focus({preventScroll:true}); } });
 
-  async function iniciar(){
-    if(!window.supabase || typeof window.supabase.createClient!=='function') return aviso('Não foi possível carregar', 'Confira a internet e recarregue a página.');
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  /* ---- Entrada própria do painel (05/12/2026, pedido do dono: a equipe usa contato@commandah.com.br, não a
+     conta do clube). Sessão separada da do sistema (storageKey própria): entrar aqui não troca quem está logado
+     no sistema neste navegador. Fluxo: convite/recuperação → definir senha; e-mail e senha; verificação em duas
+     etapas (ativar na primeira vez, código nas outras). O banco só libera os dados com aal2. */
+  function telaForm(titulo, texto, campos, botao, aoEnviar, extra){
+    abas.hidden = true;
+    el.innerHTML = `<div class="cartao aviso-centro entrada"><h1>${esc(titulo)}</h1><p class="sub">${texto}</p>${extra||''}
+      <form id="formEntrada">${campos}<button type="submit" class="bt bt-pri bt-largo" id="btEntrada">${esc(botao)}</button><p class="msg erro-msg" id="msgEntrada" role="alert"></p></form></div>`;
+    const f = document.getElementById('formEntrada'), bt = document.getElementById('btEntrada'), msg = document.getElementById('msgEntrada');
+    let indo = false;
+    f.addEventListener('submit', async ev=>{
+      ev.preventDefault(); if(indo) return; indo = true; bt.disabled = true; msg.textContent = '';
+      try{ await aoEnviar(msg); } catch(e){ msg.textContent = e && e.message ? e.message : 'Não deu certo. Tente de novo.'; }
+      indo = false; bt.disabled = false;
+    });
+    const primeiro = f.querySelector('input'); if(primeiro) primeiro.focus();
+  }
+  const campo = (id, rotulo, tipo, extra)=>`<div class="campo"><label for="${id}">${esc(rotulo)}</label><input id="${id}" type="${tipo}" ${extra||''}></div>`;
+  const val = id => document.getElementById(id).value;
+
+  function telaEntrar(){
+    telaForm('Entrar no painel', 'Use a conta da equipe Commandah.',
+      campo('enEmail','E-mail','email','autocomplete="username" required')+campo('enSenha','Senha','password','autocomplete="current-password" required'),
+      'Entrar', async msg=>{
+        const { error } = await sb.auth.signInWithPassword({ email:val('enEmail').trim(), password:val('enSenha') });
+        if(error){ msg.textContent = 'E-mail ou senha incorretos.'; return; }
+        seguir();
+      });    const f = document.getElementById('formEntrada');
+    f.insertAdjacentHTML('afterend', '<p class="sub link-centro"><button type="button" class="link" id="btLink">Primeiro acesso ou esqueci a senha</button></p>');
+    document.getElementById('btLink').addEventListener('click', telaReceberLink);
+  }
+  function telaReceberLink(){
+    telaForm('Receber link para definir a senha', 'Enviamos um link para o e-mail da conta. Abra no mesmo aparelho e defina a senha.',
+      campo('rlEmail','E-mail','email','autocomplete="username" required'),
+      'Enviar link', async msg=>{
+        const { error } = await sb.auth.resetPasswordForEmail(val('rlEmail').trim(), { redirectTo: location.origin + location.pathname });
+        if(error){ msg.textContent = 'Não foi possível enviar agora. Tente de novo em alguns minutos.'; return; }
+        msg.classList.remove('erro-msg');
+        msg.textContent = 'Se o e-mail for de uma conta, o link chega em instantes. Confira também o spam.';
+      });
+  }
+  function telaDefinirSenha(){
+    telaForm('Defina sua senha', 'Escolha a senha da conta da equipe (pelo menos 10 caracteres).',
+      campo('dsSenha','Nova senha','password','autocomplete="new-password" minlength="10" required')+campo('dsSenha2','Repita a senha','password','autocomplete="new-password" minlength="10" required'),
+      'Salvar senha', async msg=>{
+        if(val('dsSenha').length < 10){ msg.textContent = 'A senha precisa de pelo menos 10 caracteres.'; return; }
+        if(val('dsSenha')!==val('dsSenha2')){ msg.textContent = 'As duas senhas não são iguais.'; return; }
+        const { error } = await sb.auth.updateUser({ password:val('dsSenha') });
+        if(error){ msg.textContent = 'Não foi possível salvar: '+error.message; return; }
+        seguir();
+      });
+  }
+  function telaCodigo(fatorId){
+    telaForm('Código de verificação', 'Digite o código de 6 números do aplicativo autenticador.',
+      campo('cdCodigo','Código','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required'),
+      'Confirmar', async msg=>{
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId:fatorId, code:val('cdCodigo').trim() });
+        if(error){ msg.textContent = 'Código incorreto. Confira o aplicativo e tente de novo.'; return; }
+        seguir();
+      });
+  }
+  async function telaAtivarVerificacao(){
+    const { data:lista } = await sb.auth.mfa.listFactors();
+    for(const f of ((lista && lista.all)||[]).filter(f=>f.status!=='verified')){ try{ await sb.auth.mfa.unenroll({ factorId:f.id }); }catch(e){} }
+    const { data, error } = await sb.auth.mfa.enroll({ factorType:'totp', friendlyName:'Painel '+new Date().toISOString().slice(0,10) });
+    if(error) return aviso('Não foi possível ativar a verificação', error.message);
+    telaForm('Ative a verificação em duas etapas', 'Obrigatória para o painel. 1. Instale um aplicativo autenticador (Google Authenticator ou parecido). 2. Adicione uma conta lendo o QR abaixo. 3. Digite o código de 6 números.',
+      campo('avCodigo','Código do aplicativo','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required'),
+      'Ativar', async msg=>{
+        const { error:e2 } = await sb.auth.mfa.challengeAndVerify({ factorId:data.id, code:val('avCodigo').trim() });
+        if(e2){ msg.textContent = 'Código incorreto. Confira o aplicativo e tente de novo.'; return; }
+        seguir();
+      },
+      `<div id="avQr" class="qr"></div><p class="sub">Sem câmera? Digite esta chave no aplicativo: <code>${esc(data.totp.secret)}</code></p>`);
+    const qr = document.getElementById('avQr');
+    if(window.QRCode) new window.QRCode(qr, { text:data.totp.uri, width:180, height:180, colorDark:'#24123A', colorLight:'#ffffff' });
+    else qr.textContent = 'O QR não carregou; use a chave abaixo.';
+  }
+  async function sair(){ try{ await sb.auth.signOut({ scope:'local' }); }catch(e){} location.replace(location.pathname); }
+
+  async function seguir(){
     const { data:s } = await sb.auth.getSession();
-    if(!s || !s.session) return aviso('Entre com a sua conta de dono', 'O painel usa a mesma entrada do sistema. Entre em commandah.com.br com e-mail, senha e a verificação em duas etapas, e volte aqui.', { href:'../', rotulo:'Entrar no sistema' });
+    if(!s || !s.session){ document.getElementById('btSair').hidden = true; return telaEntrar(); }
+    document.getElementById('btSair').hidden = false;
+    const { data:n } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(n && n.currentLevel!=='aal2'){
+      if(n.nextLevel==='aal2'){
+        const { data:lista } = await sb.auth.mfa.listFactors();
+        const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
+        if(f) return telaCodigo(f.id);
+      }
+      return telaAtivarVerificacao();
+    }
     const { data:eq, error } = await sb.rpc('sou_equipe');
-    if(error || eq!==true) return aviso('Sem acesso', 'Este painel é só da equipe Commandah. Se você é da equipe, entre no sistema com a conta de dono e conclua a verificação em duas etapas.', { href:'../', rotulo:'Ir para o sistema' });
+    if(error || eq!==true) return aviso('Sem acesso', 'Este painel é só da equipe Commandah. Esta conta não faz parte da equipe.');
     try{ await Promise.all([carregarClientes(), carregarConvites()]); }
     catch(e){ return aviso('Não foi possível carregar os clientes', 'Tente de novo em instantes. ('+(e.message||'erro')+')'); }
     abas.hidden = false;
     render();
+  }
+
+  async function iniciar(){
+    if(!window.supabase || typeof window.supabase.createClient!=='function') return aviso('Não foi possível carregar', 'Confira a internet e recarregue a página.');
+    const tipo = new URLSearchParams(location.hash.slice(1)).get('type'); // antes do supabase-js limpar o endereço
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ storageKey:'commandah-painel-auth', detectSessionInUrl:true, persistSession:true } });
+    document.getElementById('btSair').addEventListener('click', sair);
+    const { data:s } = await sb.auth.getSession();
+    if(s && s.session && (tipo==='invite' || tipo==='recovery')){ history.replaceState(null, '', location.pathname); return telaDefinirSenha(); }
+    seguir();
   }
   iniciar();
 })();
