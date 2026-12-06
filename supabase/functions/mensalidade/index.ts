@@ -7,6 +7,7 @@
 // POST { acao: "rotina" } + x-segredo = MENSALIDADE_SEGREDO -> cron diário: abre/atrasa/suspende e confere os cartões
 // POST /mensalidade/aviso?k=<MENSALIDADE_SEGREDO>  -> aviso do Mercado Pago (payment / subscription_*)
 //
+// Aviso opcional (Pix já manda notification_url; o cartão é conferido também na rotina diária).
 // O aviso só diz "olhe este id": a situação vem sempre da consulta à API com o token da plataforma (um aviso falso
 // não paga nada). Secrets: MP_PLATAFORMA_TOKEN (Access Token de produção), MENSALIDADE_SEGREDO.
 // Publicar com --no-verify-jwt (cron e aviso não têm JWT; o resto confere o JWT aqui dentro).
@@ -205,6 +206,15 @@ async function rotina() {
   let conferidas = 0;
   const { data: pend } = await admin.from("mensalidades").select("mp_pagamento_id").eq("situacao", "pendente").not("mp_pagamento_id", "is", null).limit(50);
   for (const p of pend || []) if (await conferirPagamento(String(p.mp_pagamento_id))) conferidas++;
+  // Cartão sem depender do aviso (o dono não precisa configurar webhook no painel): confere a assinatura e as
+  // cobranças mensais dela.
+  const { data: cartoes } = await admin.from("assinaturas").select("tenant_id, mp_assinatura_id").not("mp_assinatura_id", "is", null).limit(200);
+  for (const c of cartoes || []) {
+    const id = String(c.mp_assinatura_id);
+    await conferirAssinatura(id);
+    const r = await mp("GET", `/authorized_payments/search?preapproval_id=${encodeURIComponent(id)}`);
+    for (const ap of (r.json?.results || []).slice(-3)) if (ap?.payment?.id && (await conferirPagamento(String(ap.payment.id)))) conferidas++;
+  }
   return json({ ok: true, ...data, conferidas });
 }
 
