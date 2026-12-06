@@ -37,17 +37,24 @@ gerar o convite sem depender de ninguém, e o cliente chegar sozinho até a prim
 
 ## Desenho
 
-### 1. Tela "Convites" (só equipe Commandah)
+### 1. Painel da equipe: commandah.com.br/painel (decisão do dono, 05/12)
 
-- Migration nova: tabela `equipe_commandah (user_id uuid primary key)` com a conta do dono; RPCs
-  `security definer`: `sou_equipe()` (boolean), `convite_gerar(p_plano text, p_obs text)` (confere
-  `auth.uid()` na equipe, chama a lógica do `convite_criar`, devolve o código uma vez) e
-  `convites_recentes()` (últimos 30: final do código, plano, obs, criado, vence, usado em, estabelecimento).
-- Planos válidos: `balcao`, `salao`, `clube`. Validade padrão 30 dias.
-- Tela: aparece no menu só se `sou_equipe()` for verdadeiro. Campos: plano (3 cartões com preço), observação
-  (nome do cliente). Botão "Gerar convite" mostra o código e "Copiar mensagem" com texto pronto:
-  link de cadastro + código + "vale 30 dias".
-- Lista dos convites recentes com situação (aberto, usado, vencido).
+Página própria, fora do sistema dos estabelecimentos (como a Central de Ajuda), com tudo sobre os clientes.
+**Só ver** a assinatura nesta versão (dono: "só ver por enquanto"); a cobrança vem com a plataforma de pagamento.
+
+- Entrada: usa a sessão do dono já aberta em commandah.com.br (mesmo navegador, mesmo armazenamento do
+  supabase-js). Sem sessão: "Entre no sistema com a sua conta de dono" + link. Acesso só para quem está em
+  `equipe_commandah` **e** com a verificação em duas etapas feita (`aal2` no token); senão "Sem acesso".
+- Migration: `equipe_commandah (user_id)` com a conta do dono; `clientes_contato (tenant_id, responsavel,
+  telefone, obs, atualizado_em)`; RPCs `security definer` que conferem equipe + aal2:
+  `sou_equipe()`, `painel_clientes()`, `painel_salvar_contato(...)`, `convite_gerar(p_plano, p_obs)`,
+  `convites_recentes()`.
+- **Clientes:** lista com nome (settings.clubName ou business_name), plano, situação, vencimento, entrada,
+  último uso (última venda), vendas dos últimos 30 dias, passos da implantação feitos/total.
+- **Ficha do cliente:** responsável, telefone e observações (editáveis pela equipe), convites usados por ele,
+  respostas do assistente e passos feitos.
+- **Convites:** plano (3 cartões com preço), nome do cliente, "Gerar convite", código + "Copiar mensagem"
+  (link + código + "vale 30 dias"); lista dos recentes (aberto, usado, vencido, cancelado).
 
 ### 2. Plano visível para o estabelecimento
 
@@ -102,7 +109,6 @@ houver dado para conferir; senão, "Já fiz".
 
 ## Para o construtor decidir
 
-- Onde fica a tela Convites no menu (sugestão: Configurações › Equipe Commandah).
 - Chaves exatas dos interruptores de cada recurso (conferir no código; não criar interruptor novo).
 - Texto da mensagem do convite.
 - Teste em conta nova na bancada local antes de publicar.

@@ -4,7 +4,7 @@
 
 **Goal:** dono gera convite com plano numa tela; cliente novo responde 3 blocos no primeiro acesso; "Primeiros passos" sob medida.
 
-**Architecture:** migration nova com `equipe_commandah` + RPCs `security definer` (`sou_equipe`, `convite_gerar`, `convites_recentes`, `meu_plano`). Front: regras puras em `primeiro-acesso-regras.js` (testadas no Node), tela em `primeiro-acesso.js`, tela Convites nova em `sistema/convites.js`.
+**Architecture:** migration nova com `equipe_commandah` + RPCs `security definer` (`sou_equipe`, `convite_gerar`, `convites_recentes`, `meu_plano`). Front: regras puras em `primeiro-acesso-regras.js` (testadas no Node), tela em `primeiro-acesso.js`, painel da equipe separado em `painel/`.
 
 **Tech Stack:** JS clássico sem build, Supabase Postgres/RLS, Node `vm` + `assert` nos testes.
 
@@ -101,21 +101,25 @@
 - [ ] **Step 3:** Conferir no Chrome em `npx serve .` com estado de conta nova simulado (ou bancada local `../auditoria-2026-11-03`): os 3 passos, pular, voltar, recarregar no passo 2 reabre no passo 1 sem duplicar mesas.
 - [ ] **Step 4:** bump, `check-app`, `check-load-order`; commit.
 
-### Task 5: Tela Convites
+### Task 5: Painel da equipe (commandah.com.br/painel)
 
 **Files:**
-- Create: `assets/js/sistema/convites.js` (tag no `index.html` depois de `configuracoes.js`)
-- Modify: `assets/js/sistema/configuracoes.js:26` (aba `['convites','Convites','ticket']` só se `state.souEquipe`)
-- Modify: `assets/js/core/dados.js` (`state.souEquipe` via `rpc('sou_equipe')`, falha = false)
+- Create: `painel/index.html` (CSP própria, supabase-js 2.117.0 com o mesmo SRI do `index.html`), `painel/painel.css` (tokens roxos como `ajuda/ajuda.css`), `painel/painel.js`
+- Migration da Task 1 ganha `clientes_contato`, `painel_clientes()`, `painel_salvar_contato(p_tenant text, p_responsavel text, p_telefone text, p_obs text)`; todas as RPCs da equipe conferem `auth.uid()` em `equipe_commandah` e `coalesce(auth.jwt()->>'aal','')='aal2'`.
 
 **Interfaces:**
 - Consumes: RPCs da Task 1.
-- Produces: `renderConvites()`, `gerarConvite()` (em `singleFlight`), `copiarMensagemConvite(codigo, plano)`.
+- `painel_clientes()` devolve por estabelecimento: `tenant_id, nome, plano, situacao, vence_em, entrada, ultimo_uso, vendas_30d, settings_implantacao jsonb, settings_atendimento jsonb, passos_feitos jsonb, responsavel, telefone, obs`.
 
-- [ ] **Step 1:** Painel: 3 cartões de plano (Balcão R$ 149, Salão R$ 299, Clube R$ 499), campo "Nome do cliente" (obs), botão "Gerar convite". Resultado: código grande + "Copiar mensagem". Mensagem: `Olá! Seu acesso ao Commandah (plano <Plano>) está pronto.\n1. Abra https://commandah.com.br\n2. Toque em "Criar novo estabelecimento"\n3. Use o código: <CÓDIGO>\nO código vale 30 dias.` (conferir o texto real do botão de cadastro em `estabelecimento.js`).
-- [ ] **Step 2:** Lista de `convites_recentes()`: final, plano, cliente, criado, situação (`usado` se `usado_em`, `vencido` se `vence_em < now`, `cancelado`, senão `aberto`).
-- [ ] **Step 3:** Conferir no Chrome com a conta do dono (o dono entra; Claude não digita senha/PIN).
-- [ ] **Step 4:** bump, checks, commit.
+- [ ] **Step 1:** Sessão: `createClient(URL, ANON)` com a mesma chave padrão do app; `getSession()` vazio → aviso + link `../`. `rpc('sou_equipe')` false → "Sem acesso".
+- [ ] **Step 2:** Abas Clientes / Convites. Clientes: tabela ordenável; clique abre a ficha (contato editável, salvar via `painel_salvar_contato`; respostas e passos; convites do tenant).
+- [ ] **Step 3:** Convites: cartões Balcão R$ 149, Salão R$ 299, Clube R$ 499; "Nome do cliente"; "Gerar convite" (trava de duplo clique); "Copiar mensagem": `Olá! Seu acesso ao Commandah (plano <Plano>) está pronto.
+1. Abra https://commandah.com.br
+2. Toque em "Criar novo estabelecimento"
+3. Use o código: <CÓDIGO>
+O código vale 30 dias.` (conferir o texto real do botão em `estabelecimento.js`). Lista dos recentes com situação.
+- [ ] **Step 4:** Conferir no Chrome (o dono entra; Claude não digita senha nem código).
+- [ ] **Step 5:** Commit.
 
 ### Task 6: Ajuda, novidades e PR
 
