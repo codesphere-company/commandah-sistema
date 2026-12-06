@@ -6,6 +6,7 @@
   'use strict';
   const SUPABASE_URL = 'https://ezfoymdesmarpunmixbs.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_m56iV0j3aIHlj_jth44jyw_CIw7CmyG';
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAFTbsXihCdq8uC0z'; // o mesmo do sistema: o Supabase Auth exige captcha em entrar e recuperar senha
   const PLANOS = {
     balcao:{ nome:'Balcão', preco:'R$ 149/mês', desc:'Lanchonete, 1 caixa, sem NFC-e' },
     salao:{ nome:'Salão', preco:'R$ 299/mês', desc:'Garçom, cozinha, estoque, financeiro, NFC-e' },
@@ -124,6 +125,17 @@
       const bt = document.getElementById('ctSalvar'), msg = document.getElementById('ctMsg');
       bt.disabled = true; msg.textContent = 'Salvando…';
       const val = id => document.getElementById(id).value;
+  // Captcha (Cloudflare Turnstile): o token vale uma vez; depois de usar, o widget é reiniciado.
+  let tsId = null, tsToken = null;
+  function captchaHtml(){ return '<div id="tsBox" class="ts-box"></div>'; }
+  function montarCaptcha(tentativas){
+    tsToken = null; tsId = null;
+    if(!window.turnstile){ if((tentativas||0) < 40) setTimeout(()=>montarCaptcha((tentativas||0)+1), 250); return; }
+    const box = document.getElementById('tsBox'); if(!box) return;
+    tsId = window.turnstile.render(box, { sitekey:TURNSTILE_SITE_KEY, callback:t=>{ tsToken = t; }, 'expired-callback':()=>{ tsToken = null; }, 'error-callback':()=>{ tsToken = null; } });
+  }
+  function reiniciarCaptcha(){ tsToken = null; try{ if(window.turnstile && tsId!=null) window.turnstile.reset(tsId); }catch(e){} }
+  function tokenCaptcha(msg){ if(tsToken) return tsToken; msg.textContent = 'Aguarde a verificação de segurança (o quadro acima) e tente de novo.'; return null; }
       const { error } = await sb.rpc('painel_salvar_contato', { p_tenant:tenant, p_responsavel:val('ctResp'), p_telefone:val('ctTel'), p_obs:val('ctObs') });
       bt.disabled = false;
       if(error){ msg.textContent = 'Não foi possível salvar: '+error.message; return; }
@@ -216,27 +228,43 @@
   }
   const campo = (id, rotulo, tipo, extra)=>`<div class="campo"><label for="${id}">${esc(rotulo)}</label><input id="${id}" type="${tipo}" ${extra||''}></div>`;
   const val = id => document.getElementById(id).value;
+  // Captcha (Cloudflare Turnstile): o token vale uma vez; depois de usar, o widget é reiniciado.
+  let tsId = null, tsToken = null;
+  function captchaHtml(){ return '<div id="tsBox" class="ts-box"></div>'; }
+  function montarCaptcha(tentativas){
+    tsToken = null; tsId = null;
+    if(!window.turnstile){ if((tentativas||0) < 40) setTimeout(()=>montarCaptcha((tentativas||0)+1), 250); return; }
+    const box = document.getElementById('tsBox'); if(!box) return;
+    tsId = window.turnstile.render(box, { sitekey:TURNSTILE_SITE_KEY, callback:t=>{ tsToken = t; }, 'expired-callback':()=>{ tsToken = null; }, 'error-callback':()=>{ tsToken = null; } });
+  }
+  function reiniciarCaptcha(){ tsToken = null; try{ if(window.turnstile && tsId!=null) window.turnstile.reset(tsId); }catch(e){} }
+  function tokenCaptcha(msg){ if(tsToken) return tsToken; msg.textContent = 'Aguarde a verificação de segurança (o quadro acima) e tente de novo.'; return null; }
 
   function telaEntrar(){
     telaForm('Entrar no painel', 'Use a conta da equipe Commandah.',
-      campo('enEmail','E-mail','email','autocomplete="username" required')+campo('enSenha','Senha','password','autocomplete="current-password" required'),
+      campo('enEmail','E-mail','email','autocomplete="username" required')+campo('enSenha','Senha','password','autocomplete="current-password" required')+captchaHtml(),
       'Entrar', async msg=>{
-        const { error } = await sb.auth.signInWithPassword({ email:val('enEmail').trim(), password:val('enSenha') });
-        if(error){ msg.textContent = 'E-mail ou senha incorretos.'; return; }
+        const captchaToken = tokenCaptcha(msg); if(!captchaToken) return;
+        const { error } = await sb.auth.signInWithPassword({ email:val('enEmail').trim(), password:val('enSenha'), options:{ captchaToken } });
+        reiniciarCaptcha();
+        if(error){ msg.textContent = /captcha/i.test(error.message||'') ? 'A verificação de segurança falhou. Aguarde o quadro e tente de novo.' : 'E-mail ou senha incorretos.'; return; }
         seguir();
-      });    const f = document.getElementById('formEntrada');
+      });    montarCaptcha();
+    const f = document.getElementById('formEntrada');
     f.insertAdjacentHTML('afterend', '<p class="sub link-centro"><button type="button" class="link" id="btLink">Primeiro acesso ou esqueci a senha</button></p>');
     document.getElementById('btLink').addEventListener('click', telaReceberLink);
   }
   function telaReceberLink(){
     telaForm('Receber link para definir a senha', 'Enviamos um link para o e-mail da conta. Abra no mesmo aparelho e defina a senha.',
-      campo('rlEmail','E-mail','email','autocomplete="username" required'),
+      campo('rlEmail','E-mail','email','autocomplete="username" required')+captchaHtml(),
       'Enviar link', async msg=>{
-        const { error } = await sb.auth.resetPasswordForEmail(val('rlEmail').trim(), { redirectTo: location.origin + location.pathname });
-        if(error){ msg.textContent = 'Não foi possível enviar agora. Tente de novo em alguns minutos.'; return; }
+        const captchaToken = tokenCaptcha(msg); if(!captchaToken) return;
+        const { error } = await sb.auth.resetPasswordForEmail(val('rlEmail').trim(), { redirectTo: location.origin + location.pathname, captchaToken });
+        reiniciarCaptcha();
+        if(error){ msg.textContent = /rate|limit/i.test(error.message||'') ? 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar agora: '+(error.message||'erro'); return; }
         msg.classList.remove('erro-msg');
         msg.textContent = 'Se o e-mail for de uma conta, o link chega em instantes. Confira também o spam.';
-      });
+      });    montarCaptcha();
   }
   function telaDefinirSenha(){
     telaForm('Defina sua senha', 'Escolha a senha da conta da equipe (pelo menos 10 caracteres).',
