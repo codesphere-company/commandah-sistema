@@ -935,9 +935,9 @@ window.AJUDA_ARTIGOS = [
   intro:'O horário da cozinha é usado pelo Monitor de Pedidos e pelas respostas prontas do WhatsApp.',
   onde:'[[Configurações › Áreas e impressão › Horário da Cozinha]]' },
 
-{ id:'logo-cores', cat:'configuracoes', titulo:'Como trocar o logotipo e as cores?',
+{ id:'logo-cores', cat:'configuracoes', atualizado:'05/12/2026', titulo:'Como trocar o logotipo?',
   perfis:['Administrador'],
-  intro:'O logotipo pode ser escolhido em qualquer tamanho: o sistema reduz sozinho e mantém o fundo transparente. A cor de destaque vale também no cardápio digital.',
+  intro:'O logotipo pode ser escolhido em qualquer tamanho: o sistema reduz sozinho e mantém o fundo transparente. Desde 05/12/2026 as cores do sistema e do cardápio digital são as do Commandah (roxo); o estabelecimento personaliza o logotipo e o nome.',
   onde:'[[Configurações › Sistema]]' },
 
 { id:'local-obrigatorio', cat:'configuracoes', titulo:'Como funciona o local de entrega obrigatório?',
