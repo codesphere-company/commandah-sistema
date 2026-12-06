@@ -1988,3 +1988,5 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 #modalRoot .cmd-opcao input[type="radio"]{display:inline-block;width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--c-primary)}
 #modalRoot .cmd-opcao:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
 #modalRoot .cmd-opcao b{color:var(--c-text)}
+/* 06/12: "Imprimir conta" no app do garçom, abaixo do Novo pedido */
+#garcomApp .gc-imprimir-conta{margin-top:10px}

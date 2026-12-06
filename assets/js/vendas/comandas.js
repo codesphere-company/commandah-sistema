@@ -839,9 +839,9 @@ async function printSaleReceipt(saleId){
   await printCaixaReceipt(member?member.name:(sale.customerName||'Cliente avulso'), member?member.code:'', sale.items||[], sale.orderNumber, imp, receiptPayLines(sale.payments, sale.total));
   toast('Comprovante enviado para '+(imp.nome||imp.osName)+'.');
 }
-async function printCaixaReceipt(who, cota, items, orderNumber, imp, payLines){
+async function printCaixaReceipt(who, cota, items, orderNumber, imp, payLines, precoDetalhe){
   const printerOsName = imp.osName || imp.nome;
-  const text = buildTicketText(who, cota, '', 'caixa', (items||[]).filter(i=>!i.canceled), orderNumber, paperColumns(imp), !!imp.ip, payLines, state.settings.receiptFooter, imp);
+  const text = buildTicketText(who, cota, '', 'caixa', (items||[]).filter(i=>!i.canceled), orderNumber, paperColumns(imp), !!imp.ip, payLines, state.settings.receiptFooter, imp, precoDetalhe);
   if(supabaseClient && getTenantId()){
     try{
       const job = { tenant_id: getTenantId(), printer_name: printerOsName, printer_ip: imp.ip||null, content: corteDaImpressora(text, imp.ip, imp.osName), status: 'pendente' };
@@ -909,13 +909,13 @@ function imprimirComandaCompleta(saleId){
 }
 async function imprimirComandaEm(saleId, imp){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
-  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines)) toast('Comanda enviada para '+(imp.nome||imp.osName)+'.');
+  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines, true)) toast('Comanda enviada para '+(imp.nome||imp.osName)+'.');
 }
 function imprimirComandaAqui(saleId){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
   const win = window.open('', '_blank', 'width=380,height=600');
   if(!win){ toast('O navegador bloqueou a janela de impressão. Libere as janelas deste site e toque de novo.', 'error'); return; }
-  win.document.write(`<html><head><title>Comanda</title></head><body style="margin:12px">${ticketLinesToHtml(buildTicketLines(d.who, d.cota, '', 'caixa', d.items, d.orderNumber, d.payLines, ''), 48)}</body></html>`);
+  win.document.write(`<html><head><title>Comanda</title></head><body style="margin:12px">${ticketLinesToHtml(buildTicketLines(d.who, d.cota, '', 'caixa', d.items, d.orderNumber, d.payLines, '', undefined, true), 48)}</body></html>`);
   win.document.close(); win.focus();
   setTimeout(()=>{ win.print(); }, 300);
 }

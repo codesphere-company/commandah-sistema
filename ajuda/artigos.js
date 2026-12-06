@@ -298,9 +298,10 @@ window.AJUDA_ARTIGOS = [
   atencao:['Cancelar item exige a permissão de cancelamento. O garçom não cancela: ele pede ao caixa.'] },
 
 { id:'imprimir-comanda', cat:'comandas', titulo:'Como imprimir a comanda completa?',
-  perfis:['Caixa','Administrador'],
-  intro:'O botão Imprimir da comanda (e da Conta Resumida) imprime a comanda com os itens, o crédito, o serviço e o total.',
-  passos:['Abra a comanda e toque em <b>Imprimir</b>.','O administrador escolhe a impressora na janela “Onde imprimir a comanda?” (ou “Imprimir aqui (navegador)”). A última escolha fica marcada.','Os demais imprimem direto na impressora do caixa.'] },
+  perfis:['Caixa','Garçom','Administrador'],
+  intro:'Quando o cliente pede a conta, o botão Imprimir da comanda (e da Conta Resumida) imprime cada produto com a quantidade e o preço de cada um (2 x R$ 8,00 = R$ 16,00), o crédito, o serviço e o total.',
+  passos:['Abra a comanda e toque em <b>Imprimir</b>. No app do garçom, toque em <b>Imprimir conta</b>.','O administrador escolhe a impressora na janela “Onde imprimir a comanda?” (ou “Imprimir aqui (navegador)”). A última escolha fica marcada.','Os demais imprimem direto na impressora do caixa.'],
+  dicas:['A conta sempre mostra o preço de cada produto, mesmo que a ficha da cozinha esteja em “Total da linha”.','Colaborador marcado como “não imprime” não vê o botão.'] },
 
 { id:'bloquear-pedido', cat:'comandas', titulo:'Para que serve o Bloquear pedido?',
   perfis:['Caixa'],

@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-06-imprimir-conta', data:'06/12/2026', itens:[
+    { titulo:'Conta impressa com o preço de cada produto', texto:'Quando o cliente pede a conta, o Imprimir da comanda sai com cada produto, a quantidade, o preço de cada um (2 x R$ 8,00 = R$ 16,00) e o total. No app do garçom, a comanda ganhou o botão Imprimir conta.', onde:'Comanda › Imprimir · App do garçom › Comanda' },
+  ]},
   { id:'2026-12-05-assistente-implantacao', data:'05/12/2026', itens:[
     { titulo:'Assistente de implantação para estabelecimentos novos', texto:'Quem cria um estabelecimento novo responde 3 passos (como atende, como recebe e como fala com o cliente) e recebe uma lista de primeiros passos feita para o plano contratado e para as respostas. Estabelecimentos que já usam o sistema não veem nada novo.', onde:'Primeiro acesso de um estabelecimento novo' },
   ]},
