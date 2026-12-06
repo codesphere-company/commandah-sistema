@@ -8,7 +8,7 @@ const assert = require('assert');
 
 const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'sistema', 'primeiro-acesso-regras.js'), 'utf8'), ctx);
-const { precisaPrimeiroAcesso, montarAtendimento, estacaoPadraoProduto, telaInicialDoAdmin, passosPrimeirosPassos } = ctx;
+const { precisaPrimeiroAcesso, montarAtendimento, estacaoPadraoProduto, telaInicialDoAdmin, passosPrimeirosPassos, planoEfetivo, opcoesDoPlano, montarImplantacao } = ctx;
 
 let n = 0;
 function t(nome, fn) {
@@ -112,6 +112,77 @@ t('passosPrimeirosPassos: marcação manual', () => {
   const p = passosPrimeirosPassos(st);
   assert.strictEqual(p.find(x => x.id === 'nfce').feito, true);
   assert.strictEqual(p.find(x => x.id === 'impressoras').feito, false);
+});
+
+/* ---- 05/12/2026: assistente de implantação (plano + blocos 2 e 3) ---- */
+t('planoEfetivo', () => {
+  assert.strictEqual(planoEfetivo('clube'), 'clube');
+  assert.strictEqual(planoEfetivo('salao'), 'salao');
+  assert.strictEqual(planoEfetivo('balcao'), 'balcao');
+  assert.strictEqual(planoEfetivo('padrao'), 'livre');
+  assert.strictEqual(planoEfetivo('isento'), 'livre');
+  assert.strictEqual(planoEfetivo(null), 'livre');
+  assert.strictEqual(planoEfetivo('xyz'), 'livre');
+});
+t('opcoesDoPlano', () => {
+  igual(opcoesDoPlano('balcao'), { socios: false, fiado: false, cobrancaFiado: false, avisoNfceAdicional: true });
+  igual(opcoesDoPlano('salao'), { socios: false, fiado: false, cobrancaFiado: false, avisoNfceAdicional: false });
+  igual(opcoesDoPlano('clube'), { socios: true, fiado: true, cobrancaFiado: true, avisoNfceAdicional: false });
+  igual(opcoesDoPlano(null), { socios: true, fiado: true, cobrancaFiado: true, avisoNfceAdicional: false });
+});
+const formas = (o) => Object.assign({ dinheiro: false, credito: false, debito: false, pix: false, vale: false, fiado: false }, o || {});
+const resp = (o) => Object.assign({ formas: formas({ dinheiro: true, credito: true, debito: true, pix: true }), tef: false, nfce: false, whatsapp: false, cardapio: false, cobrancaFiado: false, pulouRecebe: false, pulouCliente: false, em: EM }, o || {});
+t('montarImplantacao: nenhuma forma marcada', () => {
+  assert.strictEqual(montarImplantacao(resp({ formas: formas() }), 'salao').error, 'Marque pelo menos uma forma de pagamento.');
+});
+t('montarImplantacao: formas desmarcadas viram desligadas', () => {
+  igual(montarImplantacao(resp({ formas: formas({ dinheiro: true, pix: true }), pulouCliente: true }), 'salao').formasDesligadas, ['credito', 'debito', 'vale', 'fiado']);
+});
+t('montarImplantacao: fiado fora do plano é desligado', () => {
+  const r = montarImplantacao(resp({ formas: formas({ dinheiro: true, fiado: true }), cobrancaFiado: true }), 'salao');
+  assert.ok(r.formasDesligadas.includes('fiado'));
+  assert.strictEqual(r.implantacao.cliente.cobrancaFiado, false);
+});
+t('montarImplantacao: clube mantém fiado', () => {
+  const r = montarImplantacao(resp({ formas: formas({ dinheiro: true, fiado: true }) }), 'clube');
+  assert.ok(!r.formasDesligadas.includes('fiado'));
+});
+t('montarImplantacao: pular blocos não muda nada', () => {
+  const r = montarImplantacao(resp({ formas: formas(), pulouRecebe: true, pulouCliente: true }), 'salao');
+  igual(r.formasDesligadas, []);
+  assert.strictEqual(r.implantacao.recebe, null);
+  assert.strictEqual(r.implantacao.cliente, null);
+  assert.strictEqual(r.implantacao.em, EM);
+});
+const stImpl = (impl, plano, extra) => Object.assign({ settings: { implantacao: impl, atendimento: { socios: false } }, plano, users: [], products: [], sales: [], impressoras: [] }, extra || {});
+const impl = (r, c) => ({ recebe: r, cliente: c, em: EM });
+t('passos: salão com TEF e WhatsApp', () => {
+  const p = passosPrimeirosPassos(stImpl(impl({ tef: true, nfce: false }, { whatsapp: true, cardapio: false, cobrancaFiado: false }), 'salao'), {});
+  igual(p.map(x => x.id), ['dados', 'colaboradores', 'produtos', 'impressoras', 'tef', 'whatsapp', 'venda']);
+});
+t('passos: nota e cardápio quando marcados', () => {
+  const p = passosPrimeirosPassos(stImpl(impl({ tef: false, nfce: true }, { whatsapp: false, cardapio: true, cobrancaFiado: false }), 'balcao'), {});
+  igual(p.map(x => x.id), ['dados', 'colaboradores', 'produtos', 'impressoras', 'nfce', 'cardapio', 'venda']);
+});
+t('passos: clube com sócios', () => {
+  const st = stImpl(impl(null, null), 'clube'); st.settings.atendimento.socios = true;
+  const ids = passosPrimeirosPassos(st, {}).map(x => x.id);
+  assert.ok(ids.indexOf('socios') > -1 && ids.indexOf('socios') < ids.indexOf('venda'));
+});
+t('passos: sócios fora do plano Clube não aparece', () => {
+  const st = stImpl(impl(null, null), 'salao'); st.settings.atendimento.socios = true;
+  assert.ok(!passosPrimeirosPassos(st, {}).some(x => x.id === 'socios'));
+});
+t('passos: conta sem implantação mantém os 6 de hoje', () => {
+  igual(passosPrimeirosPassos({ settings: {}, users: [], products: [], sales: [], impressoras: [] }, {}).map(x => x.id), ['dados', 'colaboradores', 'produtos', 'nfce', 'impressoras', 'venda']);
+});
+t('passos: conferência automática dos novos', () => {
+  const st = stImpl(impl({ tef: true, nfce: false }, { whatsapp: true, cardapio: true, cobrancaFiado: false }), 'clube', { members: [{ id: 'm1' }] }); st.settings.atendimento.socios = true;
+  const p = passosPrimeirosPassos(st, { tefConfigurado: true, whatsappConectado: false });
+  assert.strictEqual(p.find(x => x.id === 'tef').feito, true);
+  assert.strictEqual(p.find(x => x.id === 'whatsapp').feito, false);
+  assert.strictEqual(p.find(x => x.id === 'socios').feito, true);
+  assert.strictEqual(p.find(x => x.id === 'cardapio').feito, false);
 });
 
 console.log('OK: ' + n + ' teste(s) do primeiro acesso.');
