@@ -935,6 +935,12 @@ window.AJUDA_ARTIGOS = [
   intro:'O horário da cozinha é usado pelo Monitor de Pedidos e pelas respostas prontas do WhatsApp.',
   onde:'[[Configurações › Áreas e impressão › Horário da Cozinha]]' },
 
+{ id:'abertura-copia-local', cat:'configuracoes', atualizado:'05/12/2026', titulo:'Por que o sistema abre mais rápido depois da primeira vez?',
+  perfis:['Administrador','Caixa','Garçom'],
+  intro:'Cada aparelho guarda uma cópia das vendas do estabelecimento. Ao abrir, o sistema busca no servidor só o que mudou desde a última vez e confere a quantidade de vendas; se não bater, baixa tudo de novo sozinho. A primeira abertura em um aparelho (ou depois de 3 dias sem abrir) baixa o histórico inteiro e é mais demorada.',
+  atencao:['A cópia fica no navegador do aparelho. Em aparelho que não é do estabelecimento, use [[Configurações › Sobre › Trocar/reconfigurar este aparelho]] ao terminar: isso apaga a cópia.'],
+  tags:['lento','demora','abrir','carregar','cache','internet'] },
+
 { id:'logo-cores', cat:'configuracoes', atualizado:'05/12/2026', titulo:'Como trocar o logotipo?',
   perfis:['Administrador'],
   intro:'O logotipo pode ser escolhido em qualquer tamanho: o sistema reduz sozinho e mantém o fundo transparente. Desde 05/12/2026 as cores do sistema e do cardápio digital são as do Commandah (roxo); o estabelecimento personaliza o logotipo e o nome.',

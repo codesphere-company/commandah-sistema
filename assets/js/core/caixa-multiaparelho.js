@@ -98,24 +98,47 @@ function setSalesBase(list){ salesBase = cashMovementsMap(list); }
 function markSaleServer(sale){ if(sale && sale.id) salesBase.set(sale.id, JSON.stringify(sale)); }
 function noteSalesCursor(rows){ (rows||[]).forEach(r=>{ if(r.updated_at && (!salesCursor || r.updated_at > salesCursor)) salesCursor = r.updated_at; }); }
 const SalesStore = {
+  /* 05/12/2026: abertura com a cópia local (vendas-cache.js). Com cópia válida busca só o que mudou desde
+     ela (em páginas) e confere a contagem no servidor; sem cópia, ou se a contagem não bater, baixa tudo. */
   async load(){
-    const out = [];
+    const tenant = storageApi.tenantId;
+    const copia = await VendasCache.ler(tenant);
+    if(copia){
+      try{
+        salesCursor = copia.cursor;
+        const since = new Date(new Date(copia.cursor).getTime() - 15000).toISOString();
+        for(let from = 0; ; from += 1000){
+          const { data, error } = await supabaseClient.from('sales').select('id,seq,data,updated_at,deleted_at').eq('tenant_id', tenant)
+            .gt('updated_at', since).order('updated_at', { ascending:true }).order('id', { ascending:true }).range(from, from + 999);
+          if(error) throw error;
+          noteSalesCursor(data); VendasCache.aplicar(tenant, data||[]);
+          if(!data || data.length < 1000) break;
+        }
+        const { count, error } = await supabaseClient.from('sales').select('id', { count:'exact', head:true }).eq('tenant_id', tenant).is('deleted_at', null);
+        if(error) throw error;
+        if(count === VendasCache.total){ const out = VendasCache.vendas(); setSalesBase(out); return out; }
+      }catch(e){ /* cai para a leitura completa */ }
+      VendasCache.descartar(); salesCursor = null;
+    }
+    const out = [], rows = [];
     for(let from = 0; ; from += 1000){
-      const { data, error } = await supabaseClient.from('sales').select('id,data,updated_at').eq('tenant_id', storageApi.tenantId)
+      const { data, error } = await supabaseClient.from('sales').select('id,seq,data,updated_at').eq('tenant_id', tenant)
         .is('deleted_at', null).order('seq', { ascending:true }).range(from, from + 999);
       if(error) throw error;
-      noteSalesCursor(data); out.push(...(data||[]).map(r=>r.data));
+      noteSalesCursor(data); out.push(...(data||[]).map(r=>r.data)); rows.push(...(data||[]));
       if(!data || data.length < 1000) break;
     }
+    if(salesCursor) VendasCache.iniciar(tenant, rows, salesCursor);
     setSalesBase(out);
     return out;
   },
   async changes(){
     const since = salesCursor ? new Date(new Date(salesCursor).getTime() - 15000).toISOString() : '1970-01-01T00:00:00Z';
-    const { data, error } = await supabaseClient.from('sales').select('id,data,updated_at,deleted_at').eq('tenant_id', storageApi.tenantId)
+    const { data, error } = await supabaseClient.from('sales').select('id,seq,data,updated_at,deleted_at').eq('tenant_id', storageApi.tenantId)
       .gt('updated_at', since).order('updated_at', { ascending:true }).limit(1000);
     if(error) throw error;
     noteSalesCursor(data);
+    VendasCache.aplicar(storageApi.tenantId, data||[]);
     return data || [];
   }
 };
