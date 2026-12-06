@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-assistente-implantacao', data:'05/12/2026', itens:[
+    { titulo:'Assistente de implantação para estabelecimentos novos', texto:'Quem cria um estabelecimento novo responde 3 passos (como atende, como recebe e como fala com o cliente) e recebe uma lista de primeiros passos feita para o plano contratado e para as respostas. Estabelecimentos que já usam o sistema não veem nada novo.', onde:'Primeiro acesso de um estabelecimento novo' },
+  ]},
   { id:'2026-12-05-abertura-rapida', data:'05/12/2026', itens:[
     { titulo:'Sistema abre mais rápido', texto:'Cada aparelho guarda uma cópia das vendas e, ao abrir, busca só o que mudou desde a última vez, em vez de baixar o histórico inteiro. Se algo não bater com o servidor, baixa tudo de novo sozinho. Trocar de estabelecimento apaga a cópia.', onde:'Abertura do sistema' },
   ]},

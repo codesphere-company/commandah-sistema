@@ -94,17 +94,33 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.'] },
 
-{ id:'primeiro-acesso', cat:'primeiros-passos', titulo:'Primeiros passos de um estabelecimento novo',
+{ id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Primeiros passos de um estabelecimento novo',
   perfis:['Dono','Administrador'],
-  intro:'Quem cria um estabelecimento novo responde como atende (sócios, mesas, balcão e onde os pedidos são preparados) e segue uma lista de primeiros passos até a primeira venda.',
+  intro:'Quem cria um estabelecimento novo responde um assistente de 3 passos e segue uma lista de primeiros passos feita para o plano contratado e para as respostas, até a primeira venda.',
   passos:[
-    'Na tela de entrada, toque em <b>Criar novo estabelecimento</b> e digite o <b>código de convite</b> recebido na contratação.',
-    'Responda às perguntas de como o estabelecimento atende.',
-    'Siga a lista de primeiros passos: cadastrar produtos, colaboradores, formas de pagamento e impressoras.',
-    'Abra o caixa e faça a primeira venda.'
+    'Na tela de entrada, preencha e-mail, senha, o <b>código de convite</b> recebido na contratação e o nome do estabelecimento, e toque em <b>Criar novo estabelecimento</b>.',
+    '<b>Passo 1 — Como você atende?</b> Nome, mesas, balcão com ficha e onde os pedidos são preparados. Sócios com cota só aparece no plano Clube.',
+    '<b>Passo 2 — Como você recebe?</b> Formas de pagamento do caixa, se usa maquininha integrada (TEF) e se emite nota fiscal. Dá para pular.',
+    '<b>Passo 3 — Como você fala com o cliente?</b> WhatsApp, cardápio digital e, no plano Clube, cobrança automática do fiado. Dá para pular.',
+    'Toque em <b>Concluir</b> e siga o cartão <b>Deixe o Commandah pronto para vender</b>: cada passo abre a tela certa; os que o sistema não confere sozinho têm o botão <b>Já fiz</b>.',
+    'Por último, faça a primeira venda de teste.'
   ],
-  atencao:['Sem o código de convite não é possível criar um estabelecimento.'],
+  dicas:['Nada é gravado antes de Concluir: se fechar no meio, o assistente recomeça do passo 1.','Tudo pode ser mudado depois em Configurações e em Financeiro › Recebimentos.'],
+  atencao:['Sem o código de convite não é possível criar um estabelecimento.','No plano Balcão a nota fiscal (NFC-e) é um adicional.'],
+  tags:['assistente','implantação','plano','convite','começar'],
   ver:['conta-do-dono-2fa','cadastrar-colaborador'] },
+
+{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
+  perfis:['Equipe Commandah'],
+  intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Só a equipe Commandah entra, com a conta de dono e a verificação em duas etapas.',
+  passos:[
+    'Entre no sistema (commandah.com.br) com a conta de dono e conclua a verificação em duas etapas.',
+    'No mesmo navegador, abra <b>commandah.com.br/painel</b>.',
+    '<b>Clientes:</b> plano, situação da assinatura, vencimento, último uso, vendas dos últimos 30 dias e andamento da implantação. Clique na linha para abrir a ficha e anotar responsável, telefone e observações.',
+    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.'
+  ],
+  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','A assinatura só aparece para ver nesta versão; mudanças ainda são feitas pela equipe no banco.'],
+  tags:['convite','clientes','plano','assinatura','equipe'] },
 
 { id:'caiu-internet', cat:'primeiros-passos', popular:true, titulo:'O que fazer quando cai a internet ou a impressora?',
   perfis:['Todos'],
