@@ -36,6 +36,8 @@ async function carregarDados(){
   const ordersP = OrdersStore.load().catch(()=>{ readFailed.orders = true; return []; });
   // 05/12/2026 (assistente de implantação): plano do estabelecimento; falha = sem restrição (não aborta o login).
   const planoP = isCloudMode() ? Promise.resolve(supabaseClient.rpc('meu_plano')).then(r=>r && !r.error ? r.data : null).catch(()=>null) : Promise.resolve(null);
+  // 06/12 (trava por plano): plano + adicionais; falha ou banco sem a função = null = libera tudo (core/planos.js).
+  const planoInfoP = isCloudMode() ? Promise.resolve(supabaseClient.rpc('meu_plano_info')).then(r=>r && !r.error ? r.data : null).catch(()=>null) : Promise.resolve(null);
   const salesP = isCloudMode() ? SalesStore.load().catch(()=>{ readFailed.sales = true; setSalesBase([]); return []; }) : null;
   // t404: na nuvem, as chaves vêm numa leitura só; se ela falhar, lê uma por uma como antes.
   let many = null;
@@ -67,6 +69,7 @@ async function carregarDados(){
   state.orders = await ordersP;
   if(salesP) state.sales = await salesP;
   state.plano = await planoP;
+  state.planoInfo = await planoInfoP;
 
   /* ---- SEMEADURA DE PADRÕES: quando é seguro gravar ----------------------
      storageApi.get() usa .maybeSingle(): linha filtrada pela RLS volta como

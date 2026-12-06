@@ -12,6 +12,11 @@ let gcChargeDraft = null;
 function gcRenderHome(){
   gcFlow = { saleId:null, step:'home', category:null }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
   const screen = document.getElementById('gcScreen'); if(!screen) return;
+  // 06/12 (trava por plano): o app do garçom é do plano Salão. Fora dele, explica e deixa sair.
+  if(typeof recursoLiberado==='function' && !recursoLiberado('garcom')){
+    screen.innerHTML = gcBarHtml('App do garçom', '') + `<div class="gc-body"><div class="empty-state"><p><b>O app do garçom faz parte do plano Salão.</b></p><p>Peça ao administrador para liberar. Enquanto isso, os pedidos são lançados no caixa.</p><button class="btn btn-block" onclick="gcLogout()">Sair</button></div></div>`;
+    return;
+  }
   // a atualização periódica redesenha a tela: mantém o que estava digitado na busca
   const prev = document.getElementById('gcSearch'), prevQ = prev ? prev.value : '', searchFocused = document.activeElement===prev;
   const open = state.sales.filter(s=>s.status==='open');

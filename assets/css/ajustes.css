@@ -1990,3 +1990,6 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 #modalRoot .cmd-opcao b{color:var(--c-text)}
 /* 06/12: "Imprimir conta" no app do garçom, abaixo do Novo pedido */
 #garcomApp .gc-imprimir-conta{margin-top:10px}
+
+/* 06/12 (trava por plano): janela "Disponível no plano X" */
+.plano-aviso{margin:0 0 8px}.plano-aviso-sub{color:var(--c-text-muted,#5D5867);margin:0}.plano-acoes a.btn{text-decoration:none}
