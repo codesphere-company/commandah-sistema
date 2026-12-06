@@ -58,6 +58,7 @@ async function changeTenantSetup(){
   if(!await confirmarAcao('Isso vai desconectar este aparelho e pedir login de novo. Os dados continuam salvos no Supabase, só esse aparelho vai precisar entrar de novo. Continuar?')) return;
   try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}
   try{ localStorage.removeItem(TENANT_KEY); }catch(e){}
+  try{ await VendasCache.apagarTudo(); }catch(e){} // 05/12: cópia local das vendas sai junto
   location.reload();
 }
 async function tenantSignIn(){

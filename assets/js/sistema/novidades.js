@@ -5,6 +5,15 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-05-assistente-implantacao', data:'05/12/2026', itens:[
+    { titulo:'Assistente de implantação para estabelecimentos novos', texto:'Quem cria um estabelecimento novo responde 3 passos (como atende, como recebe e como fala com o cliente) e recebe uma lista de primeiros passos feita para o plano contratado e para as respostas. Estabelecimentos que já usam o sistema não veem nada novo.', onde:'Primeiro acesso de um estabelecimento novo' },
+  ]},
+  { id:'2026-12-05-abertura-rapida', data:'05/12/2026', itens:[
+    { titulo:'Sistema abre mais rápido', texto:'Cada aparelho guarda uma cópia das vendas e, ao abrir, busca só o que mudou desde a última vez, em vez de baixar o histórico inteiro. Se algo não bater com o servidor, baixa tudo de novo sozinho. Trocar de estabelecimento apaga a cópia.', onde:'Abertura do sistema' },
+  ]},
+  { id:'2026-12-05-cor-roxa', data:'05/12/2026', itens:[
+    { titulo:'Sistema com as cores do Commandah', texto:'Botões, destaques e a moldura passaram do verde para o roxo da marca, no sistema e no cardápio digital. O estabelecimento continua trocando o logotipo e o nome; a escolha de cor saiu das Configurações.', onde:'Todas as telas' },
+  ]},
   { id:'2026-12-05-menu-reorganizado', data:'05/12/2026', itens:[
     { titulo:'Menu reorganizado: cada assunto num lugar só', texto:'Financeiro › Recebimentos junta Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças e Conferência. Financeiro › Fiscal junta NFC-e, Cupons Fiscais e Exportar para o Contador. Apps › Delivery junta Delivery, Meu Delivery, Mapas e Bina. Notas de compra e Fornecedores ficam em Produtos › Estoque e Compras. Nenhuma função mudou, só o caminho.', onde:'Menu' },
     { titulo:'Atalhos novos', texto:'Caixa › Ajustes do Caixa (administrador) e Configurações › Horário da Cozinha. O WhatsApp se configura pelo botão Configurar WhatsApp dentro da própria tela; Logs foi para Relatórios › Auditoria.', onde:'Caixa, Configurações, WhatsApp' },

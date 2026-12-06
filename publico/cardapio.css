@@ -1,13 +1,13 @@
 /* Cardápio digital (página pública), 26/11/2026. Celular primeiro; mesmas cores do Commandah. */
 :root{
   --bg:#f4f6f5; --surface:#ffffff; --ink:#16211d; --ink-2:#56645f; --line:#dde5e2;
-  --brand:#0e7a5f; --brand-soft:#e2f2ec; --brand-ink:#ffffff; --amber:#9a5c00; --amber-soft:#fdf0d9; --chip:#eef3f1;
+  --brand:#5B2A86; --brand-soft:#F1EAF8; --brand-ink:#ffffff; /* 05/12: roxo da marca */ --amber:#9a5c00; --amber-soft:#fdf0d9; --chip:#eef3f1;
   --f:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#0f1513; --surface:#17201d; --ink:#e8efec; --ink-2:#a7b5b0; --line:#2a3632;
-  --brand:#3fbf95; --brand-soft:#173a30; --brand-ink:#06231a; --amber:#f0b45a; --amber-soft:#3a2a12; --chip:#222d29; color-scheme:dark}}
+  --brand:#B497DA; --brand-soft:#2A2036; --brand-ink:#1A0F28; --amber:#f0b45a; --amber-soft:#3a2a12; --chip:#222d29; color-scheme:dark}}
 /* Cor da marca do estabelecimento (03/12): cardapio.js calcula os tons já com contraste. */
 :root[data-marca]{--brand:var(--marca-claro);--brand-soft:var(--marca-claro-soft)}
 @media (prefers-color-scheme: dark){:root[data-marca]{--brand:var(--marca-escuro);--brand-soft:var(--marca-escuro-soft)}}

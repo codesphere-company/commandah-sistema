@@ -69,7 +69,32 @@ function telaInicialDoAdmin(settings){
   return (settings && settings.atendimento && settings.atendimento.balcao) ? 'balcao' : 'comandas';
 }
 
-// Os seis passos do cartão, na ordem aprovada pelo dono. `feito` vem da conferência automática ou da
+/* 05/12/2026 (assistente de implantação): plano do estabelecimento (meu_plano() no banco). Conta antiga,
+   isenta, em teste ou sem resposta = 'livre' (sem restrição). */
+function planoEfetivo(plano){ return (plano==='balcao'||plano==='salao'||plano==='clube') ? plano : 'livre'; }
+// O que cada plano mostra no assistente. Fiado com cota e cobrança automática são do plano Clube.
+function opcoesDoPlano(plano){
+  const p = planoEfetivo(plano), clube = p==='clube'||p==='livre';
+  return { socios:clube, fiado:clube, cobrancaFiado:clube, avisoNfceAdicional:p==='balcao' };
+}
+const FORMAS_DO_ASSISTENTE = ['dinheiro','credito','debito','pix','vale','fiado'];
+// Blocos 2 ("Como recebe") e 3 ("Como fala com o cliente"). Bloco pulado não muda nada.
+function montarImplantacao(resp, plano){
+  const r = resp || {}, op = opcoesDoPlano(plano), f = r.formas || {};
+  let recebe = null, cliente = null, formasDesligadas = [];
+  if(!r.pulouRecebe){
+    const marcadas = FORMAS_DO_ASSISTENTE.filter(m=>!!f[m] && (m!=='fiado' || op.fiado));
+    if(!marcadas.length) return { error:'Marque pelo menos uma forma de pagamento.' };
+    // Mesma regra da tela de Formas (FORMAS_AVISO_ULTIMA): só Fiado não basta para vender.
+    if(!marcadas.some(m=>m!=='fiado')) return { error:'Marque pelo menos uma forma de pagamento além do Fiado.' };
+    formasDesligadas = FORMAS_DO_ASSISTENTE.filter(m=>!marcadas.includes(m));
+    recebe = { formas:marcadas, tef:!!r.tef, nfce:!!r.nfce };
+  }
+  if(!r.pulouCliente) cliente = { whatsapp:!!r.whatsapp, cardapio:!!r.cardapio, cobrancaFiado: op.cobrancaFiado && !!r.cobrancaFiado };
+  return { implantacao:{ recebe, cliente, em:r.em }, formasDesligadas };
+}
+
+// Os passos do cartão, na ordem aprovada pelo dono. `feito` vem da conferência automática ou da
 // marcação manual ("Já fiz") em settings.primeirosPassos.feitos.
 function passosPrimeirosPassos(st, extras){
   const s = (st && st.settings) || {};
@@ -83,13 +108,36 @@ function passosPrimeirosPassos(st, extras){
     nfce: x.emissorConfigurado===true,
     impressoras: (st.impressoras||[]).length>0,
     venda: (st.sales||[]).some(v=>v.status==='closed' && !v.canceled),
+    tef: x.tefConfigurado===true,
+    whatsapp: x.whatsappConectado===true,
+    socios: (st.members||[]).length>0,
   };
-  return [
-    { id:'dados', titulo:'Dados do estabelecimento', detalhe:'nome, logo, endereço' },
-    { id:'colaboradores', titulo:'Colaboradores', detalhe:'caixa, garçom, cozinha, com PIN' },
-    { id:'produtos', titulo:'Produtos', detalhe:'cadastre ou importe a planilha' },
-    { id:'nfce', titulo:'Nota fiscal', detalhe:'token da Brasil NFe e série' },
-    { id:'impressoras', titulo:'Impressoras', detalhe:'instalar o agente e parear' },
-    { id:'venda', titulo:'Primeira venda de teste', detalhe:'abra uma comanda, lance e feche' },
-  ].map(p=>({ ...p, feito: !!(auto[p.id] || manual[p.id]) }));
+  const P = {
+    dados:{ id:'dados', titulo:'Dados do estabelecimento', detalhe:'nome, logo, endereço' },
+    colaboradores:{ id:'colaboradores', titulo:'Colaboradores', detalhe:'caixa, garçom, cozinha, com PIN' },
+    produtos:{ id:'produtos', titulo:'Produtos', detalhe:'cadastre ou importe a planilha' },
+    nfce:{ id:'nfce', titulo:'Nota fiscal', detalhe:'token da Brasil NFe e série' },
+    impressoras:{ id:'impressoras', titulo:'Impressoras', detalhe:'instalar o agente e parear' },
+    tef:{ id:'tef', titulo:'Maquininha TEF', detalhe:'cadastrar a maquininha integrada' },
+    whatsapp:{ id:'whatsapp', titulo:'Conectar o WhatsApp', detalhe:'ler o QR com o celular da casa' },
+    cardapio:{ id:'cardapio', titulo:'Cardápio digital', detalhe:'imprimir o QR das mesas' },
+    socios:{ id:'socios', titulo:'Sócios e cotas', detalhe:'cadastrar ou importar a planilha' },
+    venda:{ id:'venda', titulo:'Primeira venda de teste', detalhe:'abra uma comanda, lance e feche' },
+  };
+  // 05/12/2026: conta que passou pelo assistente vê só os passos do plano e das respostas;
+  // conta que passou pela tela antiga continua com os seis de sempre.
+  const imp = s.implantacao;
+  let ids;
+  if(!imp) ids = ['dados','colaboradores','produtos','nfce','impressoras','venda'];
+  else {
+    const rec = imp.recebe || {}, cli = imp.cliente || {}, op = opcoesDoPlano(st.plano);
+    ids = ['dados','colaboradores','produtos','impressoras'];
+    if(rec.tef) ids.push('tef');
+    if(rec.nfce) ids.push('nfce');
+    if(cli.whatsapp) ids.push('whatsapp');
+    if(cli.cardapio) ids.push('cardapio');
+    if(op.socios && s.atendimento && s.atendimento.socios) ids.push('socios');
+    ids.push('venda');
+  }
+  return ids.map(id=>({ ...P[id], feito: !!(auto[id] || manual[id]) }));
 }
