@@ -886,6 +886,13 @@ window.AJUDA_ARTIGOS = [
   onde:'[[WhatsApp › Configurar WhatsApp]]',
   atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número. O sistema já segura esse ritmo sozinho.'] },
 
+{ id:'minha-assinatura', cat:'configuracoes', titulo:'Como pagar a mensalidade do Commandah',
+  perfis:['Administrador'],
+  intro:'A mensalidade fica em <b>Configurações › Minha Assinatura</b>: plano, valor, vencimento e situação.',
+  passos:['Para pagar com Pix, toque em <b>Pagar com Pix</b>: aparece o QR e o código copia e cola. O sistema confirma sozinho em alguns minutos.','Para não precisar lembrar todo mês, toque em <b>Cobrar todo mês no cartão</b>: abre o Mercado Pago para você cadastrar o cartão. Depois disso a cobrança é automática.','A mensalidade aparece para pagar 5 dias antes do vencimento.'],
+  atencao:['Depois do vencimento, aparece uma faixa avisando para quem é administrador.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
+  ver:['planos'] },
+
 { id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
   perfis:['Administrador'],
   intro:'O Commandah tem 3 planos. O que não faz parte do seu plano continua no menu, com o selo <b>Plano Salão</b>, <b>Plano Clube</b> ou <b>Adicional</b>; tocar nele mostra como liberar.',

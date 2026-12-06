@@ -118,7 +118,7 @@ const HIDDEN_MODULES = new Set(['Emissão Fiscal']); // a NFC-e de verdade fica 
 // Decisão do dono (31/10): em vez de esconder, esses módulos aparecem no menu com o selo
 // "Em construção" e, no clique, só avisam (não abrem a tela que finge funcionar). A Fidelidade
 // voltou normal: funciona (cupons.js). Para liberar um módulo quando ficar pronto, tire o nome daqui.
-const MODULOS_EM_CONSTRUCAO = new Set(['Connect','SMS','Disparador Inteligente','Pix Online','Bina','Mapas','Balança','Minha Assinatura','Meu Delivery','Delivery']);
+const MODULOS_EM_CONSTRUCAO = new Set(['Connect','SMS','Disparador Inteligente','Pix Online','Bina','Mapas','Balança','Meu Delivery','Delivery']);
 // 12/11 (decisão do dono): em vez de "Em construção", os recursos aparecem como do plano Pro, com "em breve"
 // porque ainda não funcionam (quem pagar não pode achar que já usa). Minha Assinatura é a cobrança, não um recurso Pro.
 function seloEmBreve(label){ return label==='Minha Assinatura' ? 'Em breve' : 'Pro · em breve'; }
