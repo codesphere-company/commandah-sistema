@@ -1,4 +1,4 @@
-name: Publicar às 03:00
+name: Publicar às 07:00
 
 # 01/12/2026: o clube usa o Commandah em produção desde hoje, então nada vai para a main durante o
 # movimento. A janela combinada com o dono é 03:00 da manhã (Brasília). Este robô roda no próprio GitHub,
@@ -13,12 +13,13 @@ name: Publicar às 03:00
 # syntax-check verde também fica para trás (a proteção da main barra o merge). Se algum PR falhar, o job
 # termina vermelho e o GitHub manda e-mail.
 #
-# Cron em UTC: 06:00 UTC = 03:00 em Brasília (sem horário de verão). O GitHub pode atrasar o agendado em
+# 05/12/2026 (dono): janela passou para 07:00 de Brasília (etiqueta continua "publicar-3h" para não quebrar os PRs marcados).
+# Cron em UTC: 10:00 UTC = 07:00 em Brasília (sem horário de verão). O GitHub pode atrasar o agendado em
 # alguns minutos, às vezes mais. "Run workflow" na aba Actions roda na hora (para teste ou emergência).
 
 on:
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 10 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -60,7 +61,7 @@ jobs:
             fi
             if gh pr view "$n" --json files --jq '.files[].path' | grep -q '^supabase/'; then
               echo "::warning::PR #$n mexe em supabase/; precisa de publicação manual."
-              gh pr comment "$n" --body "Robô das 03:00: este PR altera \`supabase/\` (migration ou função) e precisa de publicação manual. Não fiz o merge." || true
+              gh pr comment "$n" --body "Robô das 07:00: este PR altera \`supabase/\` (migration ou função) e precisa de publicação manual. Não fiz o merge." || true
               gh pr edit "$n" --remove-label "$ETIQUETA" || true
               falhas=$((falhas+1)); echo "::endgroup::"; continue
             fi
