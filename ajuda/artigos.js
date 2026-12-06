@@ -94,6 +94,18 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.'] },
 
+{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
+  perfis:['Equipe Commandah'],
+  intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Tem entrada própria: só a conta da equipe Commandah entra, com senha e verificação em duas etapas. Entrar no painel não muda quem está logado no sistema.',
+  passos:[
+    'Abra <b>commandah.com.br/painel</b>. Na primeira vez, toque em <b>Primeiro acesso ou esqueci a senha</b>, digite o e-mail da equipe e abra o link que chegar para definir a senha.',
+    'Entre com e-mail e senha. Na primeira entrada, o painel pede para ativar a verificação em duas etapas: leia o QR com um aplicativo autenticador e digite o código. Nas próximas, só o código.',
+    '<b>Clientes:</b> plano, situação da assinatura, vencimento, último uso, vendas dos últimos 30 dias e andamento da implantação. Clique na linha para abrir a ficha e anotar responsável, telefone e observações.',
+    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.'
+  ],
+  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','A assinatura só aparece para ver nesta versão; mudanças ainda são feitas pela equipe no banco.'],
+  tags:['convite','clientes','plano','assinatura','equipe'] },
+
 { id:'primeiro-acesso', cat:'primeiros-passos', titulo:'Primeiros passos de um estabelecimento novo',
   perfis:['Dono','Administrador'],
   intro:'Quem cria um estabelecimento novo responde como atende (sócios, mesas, balcão e onde os pedidos são preparados) e segue uma lista de primeiros passos até a primeira venda.',

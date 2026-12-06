@@ -15,6 +15,9 @@
      SEG-0412 (auditoria 04/12): dos CDNs só os arquivos exatos que o site usa (antes o domínio inteiro: jsdelivr e
      unpkg servem qualquer pacote npm, o que furava a CSP). Biblioteca nova = acrescentar o endereço exato aqui. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js https://unpkg.com/@supabase/supabase-js@2.117.0/dist/umd/supabase.js https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://ezfoymdesmarpunmixbs.supabase.co wss://ezfoymdesmarpunmixbs.supabase.co http://localhost:9123 http://127.0.0.1:9123; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- 05/12/2026: convite ou troca de senha do Supabase cai na raiz quando o endereço de volta não é aceito; quem define
+     a senha é o painel (painel/), antes do supabase-js do sistema guardar a sessão aqui. -->
+<script>if(/access_token=/.test(location.hash)&&/type=(invite|recovery)/.test(location.hash))location.replace('painel/'+location.hash);</script>
 <!-- Item 7 (auditoria 11/11, decisão do dono 16/11): o Commandah não abre dentro de outra página (clickjacking: um
      site por cima esconderia os botões do app). O GitHub Pages não deixa mandar o cabeçalho e frame-ancestors não vale
      em meta CSP, então a defesa é aqui, antes de qualquer outra coisa: a página nasce escondida e só aparece se estiver
