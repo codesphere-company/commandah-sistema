@@ -81,7 +81,7 @@ $$;
 
 create or replace function public.painel_clientes()
 returns table (tenant_id text, nome text, plano text, situacao text, vence_em date, entrada timestamptz,
-               ultimo_uso timestamptz, vendas_30d bigint, implantacao jsonb, atendimento jsonb, passos_feitos jsonb,
+               ultimo_uso timestamptz, vendas_30d bigint, implantacao jsonb, atendimento jsonb, primeiros_passos jsonb,
                responsavel text, telefone text, obs text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -93,7 +93,7 @@ begin
            (select max(v.updated_at) from public.sales v where v.tenant_id = t.tenant_id),
            (select count(*) from public.sales v where v.tenant_id = t.tenant_id and v.deleted_at is null
               and v.updated_at > now() - interval '30 days'),
-           s.value->'implantacao', s.value->'atendimento', s.value->'primeirosPassos'->'feitos',
+           s.value->'implantacao', s.value->'atendimento', s.value->'primeirosPassos',
            k.responsavel, k.telefone, k.obs
       from public.tenant_owners t
       left join public.assinaturas a on a.tenant_id = t.tenant_id
