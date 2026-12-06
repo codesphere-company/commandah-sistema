@@ -137,8 +137,11 @@ function itemDetalhesTela(it){
   if(c && c.v===2){ const n = String(c.notes||'').trim(); return itemExtrasTela(it).concat(n ? ['Obs.: '+n] : []); }
   return it.notes ? [String(it.notes)] : [];
 }
-function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg){
+function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg, precoDetalhe){
   const c = fichaConfig(cfg), f = ticketFields(who, cota, local, items), isCaixa = estacao==='caixa';
+  // 06/12 (pedido do dono): a conta impressa para o cliente sempre mostra o preço de cada produto (2 x R$ 8,00 = R$ 16,00),
+  // seja qual for o "Preço na linha" da ficha.
+  if(precoDetalhe) c.precoLinha = 'detalhe';
   const showPrices = isCaixa || c.mostrarPrecoProducao;
   const L = [];
   // Separadores seguidos viram um só (o mais forte).
@@ -300,9 +303,9 @@ function ticketLinesToHtml(L, W){
   return `<div style="font-family:Consolas,'Courier New',monospace;font-size:12px;width:${W}ch;max-width:100%;color:#111">${rows}</div>`;
 }
 // imp (04/12, opcional): a impressora de destino, para usar a ficha própria dela.
-function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer, imp){
+function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer, imp, precoDetalhe){
   const W = columns || 48, cfg = imp ? fichaConfigDaImpressora(imp) : undefined;
-  const L = buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg);
+  const L = buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg, precoDetalhe);
   return escPos ? ticketLinesToEscPos(L, W, cfg) : ticketLinesToPlain(L, W);
 }
 
