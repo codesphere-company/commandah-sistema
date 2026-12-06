@@ -884,7 +884,20 @@ window.AJUDA_ARTIGOS = [
   perfis:['Administrador'],
   intro:'O administrador conecta o número do estabelecimento lendo um QR com o celular, como no WhatsApp Web. Recurso do plano Pro.',
   onde:'[[WhatsApp › Configurar WhatsApp]]',
-  atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número.'] },
+  atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número. O sistema já segura esse ritmo sozinho.'] },
+
+{ id:'whatsapp-ritmo', cat:'whatsapp', titulo:'Por que a conta foi para a fila do WhatsApp?',
+  perfis:['Administrador','Caixa'],
+  intro:'Para o número não ser bloqueado, mensagem para quem <b>não escreveu ao estabelecimento nas últimas 24 horas</b> sai no máximo 1 a cada 2 minutos e 15 por hora. Para quem escreveu, não há limite.',
+  passos:['Ao mandar a conta ou a cobrança além desse ritmo, aparece <b>Na fila do WhatsApp: sai por volta das …</b>.','A conta sai sozinha nessa hora, mesmo com o sistema fechado. A comanda já fica com o selo <b>Conta enviada</b>.','Se não sair depois de 3 tentativas, a cobrança de um cliente vai para <b>WhatsApp › Não enviadas</b>.'],
+  atencao:['No chat da tela WhatsApp, mensagem para quem não escreveu hoje não entra na fila: o sistema diz quanto esperar.','Antes de cada mensagem o WhatsApp mostra “digitando…” por 1 a 2 segundos, como uma pessoa.'],
+  ver:['whatsapp-queda'] },
+
+{ id:'whatsapp-queda', cat:'whatsapp', titulo:'O WhatsApp desconectou ou o número foi bloqueado. E agora?',
+  perfis:['Administrador'],
+  intro:'Se o número sair sem ninguém pedir (saída pelo celular, bloqueio do WhatsApp), aparece no topo do sistema <b>O WhatsApp desconectou em …</b> até reconectar. Enquanto isso, contas e cobranças não saem.',
+  passos:['Toque em <b>Abrir WhatsApp</b> na faixa.','Em <b>Configurar WhatsApp</b>, toque em <b>Conectar</b> e leia o QR com o celular do estabelecimento.','Se o número foi bloqueado, leia o QR com o <b>chip reserva</b> (outro número só do estabelecimento, já com WhatsApp instalado). As conversas antigas ficam no sistema.'],
+  dicas:['Deixe um chip reserva pronto, com o WhatsApp ativado e usado de vez em quando (número parado há muito tempo bloqueia mais fácil).','Depois de reconectar, reenvie o que ficou em <b>WhatsApp › Não enviadas</b>.'] },
 
 { id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
   perfis:['Caixa','Administrador'],

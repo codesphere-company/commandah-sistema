@@ -47,13 +47,13 @@ async function fiadoWaMandar(m, tipo){
     if(!imagem) legenda = '';
     rodape = CONTA_WA_RODAPE;
   } else texto = liberacaoWhatsappTexto(m);
-  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda });
+  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda, member_id:m.id, envio_tipo:tipo });
   if(!r || !r.ok){
     const parte = r && r.enviadas ? ` Parte já foi (${r.enviadas} ${r.enviadas>1?'mensagens':'mensagem'}): confira a conversa antes de reenviar.` : '';
     return { ok:false, erro:((r && r.erro) || WA_FALHA) + parte };
   }
   supabaseClient.rpc('whatsapp_vincular_cliente', { p_jid:r.jid || destino.jid, p_member_id:m.id }).then(()=>{}, ()=>{}); // 03/12: r.jid = o registrado no WhatsApp (sem o 9)
-  return { ok:true, valor };
+  return { ok:true, valor, naFila:!!r.na_fila, esperaS:r.espera_s }; // reforço 06/12: na fila = sai sozinha na vez
 }
 
 /* ---------- Fila "Não enviadas" ---------- */
@@ -113,7 +113,7 @@ async function fiadoWaReenviar(id){
     if(r.ok){
       await supabaseClient.from('whatsapp_envios').update({ resolvida_em:new Date().toISOString(), resolvida_por:fiadoWaQuem(), resolucao:r.nada ? 'descartada' : 'enviada', tentativas:Math.min(1000, (e.tentativas||1) + 1) }).eq('id', id);
       if(!r.nada) logAction(`${FIADO_WA_TIPO[e.tipo]} reenviado pelo WhatsApp para ${m.name}`);
-      toast(r.nada ? 'Este cliente não tem mais conta em aberto.' : 'Mensagem enviada pelo WhatsApp.');
+      toast(r.nada ? 'Este cliente não tem mais conta em aberto.' : r.naFila ? waFilaTexto(r.esperaS) : 'Mensagem enviada pelo WhatsApp.');
     } else {
       await supabaseClient.from('whatsapp_envios').update({ motivo:String(r.erro).slice(0, 300), tentativas:Math.min(1000, (e.tentativas||1) + 1) }).eq('id', id);
       toast(r.erro, 'erro');
