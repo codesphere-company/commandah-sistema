@@ -135,6 +135,9 @@ const resp = (o) => Object.assign({ formas: formas({ dinheiro: true, credito: tr
 t('montarImplantacao: nenhuma forma marcada', () => {
   assert.strictEqual(montarImplantacao(resp({ formas: formas() }), 'salao').error, 'Marque pelo menos uma forma de pagamento.');
 });
+t('montarImplantacao: só Fiado não basta', () => {
+  assert.strictEqual(montarImplantacao(resp({ formas: formas({ fiado: true }) }), 'clube').error, 'Marque pelo menos uma forma de pagamento além do Fiado.');
+});
 t('montarImplantacao: formas desmarcadas viram desligadas', () => {
   igual(montarImplantacao(resp({ formas: formas({ dinheiro: true, pix: true }), pulouCliente: true }), 'salao').formasDesligadas, ['credito', 'debito', 'vale', 'fiado']);
 });

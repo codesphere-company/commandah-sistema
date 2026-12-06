@@ -122,6 +122,7 @@ $$;
 revoke all on function public.sou_equipe(), public.exigir_equipe(), public.convite_gerar(text, text),
   public.convites_recentes(), public.painel_clientes(), public.painel_salvar_contato(text, text, text, text),
   public.meu_plano() from public, anon;
+revoke all on function public.exigir_equipe() from authenticated;
 grant execute on function public.sou_equipe(), public.convite_gerar(text, text), public.convites_recentes(),
   public.painel_clientes(), public.painel_salvar_contato(text, text, text, text), public.meu_plano() to authenticated;
 

@@ -85,6 +85,8 @@ function montarImplantacao(resp, plano){
   if(!r.pulouRecebe){
     const marcadas = FORMAS_DO_ASSISTENTE.filter(m=>!!f[m] && (m!=='fiado' || op.fiado));
     if(!marcadas.length) return { error:'Marque pelo menos uma forma de pagamento.' };
+    // Mesma regra da tela de Formas (FORMAS_AVISO_ULTIMA): só Fiado não basta para vender.
+    if(!marcadas.some(m=>m!=='fiado')) return { error:'Marque pelo menos uma forma de pagamento além do Fiado.' };
     formasDesligadas = FORMAS_DO_ASSISTENTE.filter(m=>!marcadas.includes(m));
     recebe = { formas:marcadas, tef:!!r.tef, nfce:!!r.nfce };
   }

@@ -25,7 +25,7 @@
 
   function aviso(titulo, texto, link){
     abas.hidden = true;
-    el.innerHTML = `<div class="cartao aviso-centro"><h1>${esc(titulo)}</h1><p class="sub">${esc(texto)}</p>${link?`<a class="bt bt-pri" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(link.href)}">${esc(link.rotulo)}</a>`:''}</div>`;
+    el.innerHTML = `<div class="cartao aviso-centro"><h1>${esc(titulo)}</h1><p class="sub">${esc(texto)}</p>${link?`<a class="bt bt-pri bt-link" href="${esc(link.href)}">${esc(link.rotulo)}</a>`:''}</div>`;
   }
 
   // Implantação: quantos passos o cliente marcou/concluiu. A conferência automática (produtos, vendas...)
@@ -33,7 +33,7 @@
   function implantacaoTexto(c){
     const pp = c.primeiros_passos || {};
     if(pp.concluidoEm) return { txt:'Concluída', cls:'ok' };
-    if(!c.atendimento) return { txt:'Não começou', cls:'erro' };
+    if(!c.atendimento) return c.plano==='isento'||c.plano==='teste'||!c.plano ? { txt:'Conta anterior', cls:'' } : { txt:'Não começou', cls:'erro' };
     const feitos = Object.values(pp.feitos||{}).filter(Boolean).length;
     return { txt:'Em andamento'+(feitos?` (${feitos} ${feitos===1?'passo feito':'passos feitos'})`:''), cls:'aviso' };
   }
@@ -66,7 +66,7 @@
     });
     const ativos = clientes.filter(c=>c.situacao==='ativa').length;
     const teste = clientes.filter(c=>c.situacao==='teste').length;
-    const implantando = clientes.filter(c=>implantacaoTexto(c).cls!=='ok').length;
+    const implantando = clientes.filter(c=>{ const k = implantacaoTexto(c).cls; return k==='aviso'||k==='erro'; }).length;
     el.innerHTML = `<h1>Clientes</h1><p class="sub">Todos os estabelecimentos. Clique numa linha para ver a ficha.</p>
       <div class="resumo">
         <div class="cartao"><b>${clientes.length}</b><small>estabelecimentos</small></div>
@@ -94,10 +94,10 @@
       <h1>${esc(c.nome)}</h1><p class="sub">${esc(c.tenant_id)} · entrou em ${data(c.entrada)}</p>
       <div class="grade2">
         <div>
-          <div class="cartao"><h2 style="margin-top:0;font-size:18px">Assinatura</h2>
+          <div class="cartao"><h2 class="tit-cartao">Assinatura</h2>
             <p>Plano <b>${esc(nomePlano(c.plano))}</b> · ${seloSituacao(c.situacao)} · vence em ${data(c.vence_em)}</p>
-            <p class="vazio" style="margin:0">Só para ver nesta versão. Mudanças de assinatura ainda são feitas pela equipe no banco.</p></div>
-          <div class="cartao"><h2 style="margin-top:0;font-size:18px">Contato</h2>
+            <p class="vazio sem-margem">Só para ver nesta versão. Mudanças de assinatura ainda são feitas pela equipe no banco.</p></div>
+          <div class="cartao"><h2 class="tit-cartao">Contato</h2>
             <form id="formContato">
               <div class="campo"><label for="ctResp">Responsável</label><input id="ctResp" maxlength="120" value="${esc(c.responsavel||'')}"></div>
               <div class="campo"><label for="ctTel">Telefone</label><input id="ctTel" maxlength="40" inputmode="tel" value="${esc(c.telefone||'')}"></div>
@@ -106,17 +106,17 @@
             </form></div>
         </div>
         <div>
-          <div class="cartao"><h2 style="margin-top:0;font-size:18px">Uso</h2>
+          <div class="cartao"><h2 class="tit-cartao">Uso</h2>
             <p>Último uso: <b>${dataHora(c.ultimo_uso)}</b><br>Vendas nos últimos 30 dias: <b>${Number(c.vendas_30d)||0}</b></p></div>
-          <div class="cartao"><h2 style="margin-top:0;font-size:18px">Implantação <span class="selo ${im.cls}">${esc(im.txt)}</span></h2>
+          <div class="cartao"><h2 class="tit-cartao">Implantação <span class="selo ${im.cls}">${esc(im.txt)}</span></h2>
             ${c.atendimento ? `<ul class="passos">
               <li>Atendimento: ${[at.socios&&'sócios', at.mesas&&(at.qtdMesas+' mesas'), at.balcao&&'balcão com ficha'].filter(Boolean).map(esc).join(', ')||'—'}</li>
-              <li>Formas de pagamento: ${rec ? esc((rec.formas||[]).join(', ')) : 'pulou'}</li>
+              <li>Formas de pagamento: ${rec ? (Array.isArray(rec.formas) ? esc(rec.formas.join(', ')) : '—') : 'pulou'}</li>
               <li>Maquininha TEF: ${rec ? sim(rec.tef) : 'pulou'} · Nota fiscal: ${rec ? sim(rec.nfce) : 'pulou'}</li>
               <li>WhatsApp: ${cli ? sim(cli.whatsapp) : 'pulou'} · Cardápio digital: ${cli ? sim(cli.cardapio) : 'pulou'}${cli && cli.cobrancaFiado ? ' · Cobrança do fiado: Sim' : ''}</li>
               <li>Passos marcados como feitos: ${esc(Object.keys((c.primeiros_passos||{}).feitos||{}).join(', ')||'nenhum')}</li>
             </ul>` : '<p class="vazio">Ainda não respondeu o primeiro acesso.</p>'}</div>
-          <div class="cartao"><h2 style="margin-top:0;font-size:18px">Convites usados</h2>
+          <div class="cartao"><h2 class="tit-cartao">Convites usados</h2>
             ${seus.length ? `<ul class="passos">${seus.map(v=>`<li>•••• ${esc(v.final)} · ${esc(nomePlano(v.plano))} · usado em ${dataHora(v.usado_em)}</li>`).join('')}</ul>` : '<p class="vazio">Nenhum (conta criada antes dos convites).</p>'}</div>
         </div>
       </div>`;
@@ -147,14 +147,14 @@
       <div class="cartao">
         <form id="formConvite">
           <div class="planos" role="radiogroup" aria-label="Plano">${Object.entries(PLANOS).map(([k,p],i)=>`<label class="plano"><input type="radio" name="plano" value="${k}"${i===1?' checked':''}><b>${esc(p.nome)}</b><span class="preco">${esc(p.preco)}</span><small>${esc(p.desc)}</small></label>`).join('')}</div>
-          <div class="campo" style="max-width:420px"><label for="cvObs">Nome do cliente</label><input id="cvObs" maxlength="120" placeholder="Ex.: Bar do Zé (João)"></div>
+          <div class="campo campo-curto"><label for="cvObs">Nome do cliente</label><input id="cvObs" maxlength="120" placeholder="Ex.: Bar do Zé (João)"></div>
           <button type="submit" class="bt bt-pri" id="cvGerar">Gerar convite</button><p class="msg" id="cvMsg" role="status"></p>
         </form>
-        ${novo ? `<hr style="border:0;border-top:1px solid var(--linha);margin:18px 0"><p style="margin:0">Código do convite (aparece só agora):</p>
+        ${novo ? `<hr class="divisor"><p class="sem-margem">Código do convite (aparece só agora):</p>
           <div class="codigo">${esc(novo.codigo)}</div>
           <button type="button" class="bt bt-pri" id="cvCopiar">Copiar mensagem</button> <span class="msg" id="cvCopiado" role="status"></span>` : ''}
       </div>
-      <div class="cartao tabela-rolagem"><h2 style="margin-top:0;font-size:18px">Convites recentes</h2><table>
+      <div class="cartao tabela-rolagem"><h2 class="tit-cartao">Convites recentes</h2><table>
         <thead><tr><th>Código</th><th>Plano</th><th>Cliente</th><th>Criado</th><th>Vence</th><th>Situação</th><th>Estabelecimento</th></tr></thead>
         <tbody>${convites.map(v=>{ const [s,cls] = situacaoConvite(v); const t = clientes.find(c=>c.tenant_id===v.tenant_id);
           return `<tr><td>•••• ${esc(v.final)}</td><td>${esc(nomePlano(v.plano))}</td><td>${esc(v.obs||'—')}</td><td>${data(v.criado_em)}</td><td>${data(v.vence_em)}</td><td><span class="selo ${cls}">${s}</span></td><td>${esc(t ? t.nome : (v.tenant_id||'—'))}</td></tr>`; }).join('')
