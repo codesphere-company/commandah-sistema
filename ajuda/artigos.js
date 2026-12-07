@@ -719,17 +719,18 @@ window.AJUDA_ARTIGOS = [
   dicas:['Com o Mercado Pago ativo, toda cobrança do fiado pelo WhatsApp (Cobrar por Pix, Mandar cobrança, a que sai sozinha ao fechar no fiado e o Cobrar todos) leva o Pix do Mercado Pago. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha.','A chave Pix fixa de Ajustes do Cupom só vai na cobrança quando não há Mercado Pago. Pago por ela, a baixa continua sendo à mão.','No Cobrar todos a comanda vai em texto (sem imagem), com o copia e cola no fim da mensagem.'],
   ver:['mercado-pago','cobrar-todos-atrasados'] },
 
-{ id:'cobrar-todos-atrasados', cat:'fiado', atualizado:'06/12/2026', titulo:'Como cobrar de uma vez quem deve há mais de 7 dias?',
+{ id:'cobrar-todos-atrasados', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar de uma vez quem deve há mais de 7 dias?',
   perfis:['Caixa','Administrador'],
-  intro:'O botão <b>Cobrar todos</b> gera um link de Pix de 3 dias para cada cliente que deve há mais de X dias (vem 7; dá para trocar). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas, no ritmo que não bloqueia o número.',
+  intro:'O botão <b>Cobrar todos</b> gera um link de Pix de 3 dias para cada cliente que deve há mais de X dias (vem 7; dá para trocar nos botões). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas, no ritmo que não bloqueia o número.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar todos]]',
   passos:[
     'Toque em <b>Cobrar todos</b>.',
-    'Em <b>Só quem deve há mais de</b>, deixe 7 dias ou troque o número. A lista mostra cada cliente, há quantos dias deve e o valor.',
-    'Confira o tempo que a fila vai levar e toque em <b>Gerar links</b>.',
+    'No alto aparecem quantos clientes, quanto há a receber e quanto tempo a fila vai levar.',
+    'Em <b>Deve há mais de</b>, toque em Todos, 3, 7, 15 ou 30 dias. A lista mostra cada cliente, há quantos dias deve e o valor.',
+    'Toque em <b>Cobrar N clientes</b>. Na frente de cada nome aparece a situação: Aguardando, Gerando, Na fila, Link pronto, Sem telefone ou Erro (passe o mouse no Erro para ver o motivo).',
     'Pode fechar a janela: as mensagens saem sozinhas.'
   ],
-  dicas:['Para não bloquear o número, quem não escreveu ao clube nas últimas 24 horas recebe no máximo 1 mensagem a cada 2 minutos e 15 por hora. 60 clientes levam cerca de 4 horas.','A fila só manda das 8h às 21h. O que sobrar continua no dia seguinte, enquanto o link valer.','Colaboradores ficam de fora. Cliente sem telefone válido aparece com o link para copiar.','Para ver há quantos dias cada um deve, use também <b>Saldos em atraso</b>.'],
+  dicas:['Para não bloquear o número, quem não escreveu ao clube nas últimas 24 horas recebe no máximo 1 mensagem a cada 2 minutos e 15 por hora. 60 clientes levam cerca de 4 horas.','A fila só manda das 8h às 21h. O que sobrar continua no dia seguinte, enquanto o link valer.','Colaboradores ficam de fora. Cliente sem telefone válido aparece como Sem telefone, com o botão Copiar para mandar o link por outro meio.','Para ver há quantos dias cada um deve, use também <b>Saldos em atraso</b>.'],
   ver:['cobrar-por-pix','cobrancas'] },
 
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',

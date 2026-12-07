@@ -1833,17 +1833,39 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cobf{display:flex;flex-direction:column;gap:10px;max-width:560px}
 .cobf p{margin:0}
 .cobf-aviso{padding:8px 10px;border-radius:var(--r-md);background:var(--c-warning-soft);color:var(--c-text)}
-.cobf-valor{font-size:28px;font-weight:700;color:var(--c-text)}
-.cobf-link{width:100%;min-height:44px;font-family:var(--font-mono,monospace);font-size:13px}
-.cobf-acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
-.cobf-acoes .op-btn{min-height:44px}
 .cobf-lista{margin:0;padding:0;list-style:none;max-height:300px;overflow:auto;border:1px solid var(--c-border);border-radius:var(--r-md)}
 .cobf-lista li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--c-border)}
 .cobf-lista li:last-child{border-bottom:0}
-.cobf-links{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
-.cobf-linha{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto;gap:8px;align-items:center}
-.cobf-linha input{min-height:44px;font-size:13px}
-.cobf-linha .op-btn{min-height:44px}
+/* 07/12 (dono escolheu o visual B): janelas de cobrança com faixa do cliente e valor, Copiar dentro do campo,
+   números no topo e situação de cada devedor no Cobrar todos (conta-whatsapp.js e cobranca-fiado.js). */
+.cob-faixa{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);background:var(--c-primary-soft)}
+.cob-faixa-quem{display:flex;flex-direction:column;min-width:0}
+.cob-faixa-quem b{font-size:var(--fs-lg);color:var(--c-text);overflow-wrap:anywhere}
+.cob-faixa-quem span{font-size:var(--fs-sm);color:var(--c-primary-text)}
+.cob-faixa-valor{font-size:var(--fs-3xl);font-weight:800;line-height:1.1;color:var(--c-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cobf .field label{display:block;margin-bottom:var(--sp-1);font-size:var(--fs-sm);font-weight:600;color:var(--c-text-2)}
+.cob-copiar{display:flex;border:1px solid var(--c-border-input);border-radius:var(--r-sm);overflow:hidden;background:var(--c-surface)}
+.cob-copiar input{flex:1;min-width:0;min-height:var(--hit);border:0;border-radius:0;padding:0 var(--sp-3);font-size:var(--fs-lg);background:var(--c-surface);color:var(--c-text);text-overflow:ellipsis}
+.cob-copiar input.is-mono{font-family:var(--font-mono,monospace);font-size:var(--fs-md)}
+.cob-copiar button{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--hit);padding:0 var(--sp-4);border:0;border-left:1px solid var(--c-border-control);background:var(--c-surface-2);color:var(--c-text);font-weight:600;cursor:pointer}
+.cob-copiar button:hover{background:var(--c-surface-3)}
+.cob-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.cob-resumo div{display:flex;flex-direction:column;padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface-2)}
+.cob-resumo b{font-size:var(--fs-xl);color:var(--c-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:480px){.cob-resumo b{font-size:var(--fs-lg)}.cob-faixa-valor{font-size:var(--fs-2xl)}}
+.cob-resumo span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.cob-dias{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.cob-pil{min-height:var(--hit);padding:0 var(--sp-3);border:1px solid var(--c-border-control);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-text);font-weight:600;cursor:pointer}
+.cob-pil.is-on{background:var(--c-strong);border-color:var(--c-strong);color:var(--c-on-strong)}
+.cob-pil:disabled{cursor:default;opacity:.6}
+.cob-st{display:inline-block;margin-right:var(--sp-2);padding:1px var(--sp-2);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;white-space:nowrap;vertical-align:middle}
+.cob-st.is-ok{background:var(--c-success-soft);color:var(--c-success)}
+.cob-st.is-info{background:var(--c-info-soft);color:var(--c-info)}
+.cob-st.is-aviso{background:var(--c-warning-soft);color:var(--c-warning)}
+.cob-st.is-erro{background:var(--c-danger-soft);color:var(--c-danger);cursor:help}
+.cobf-lista li{align-items:center;min-height:var(--hit)}
+.cobf-lista .cobf-nome{flex:1;min-width:0}
+.cobf-lista .mono{white-space:nowrap}
 /* 03/12: Desfazer a última ação no monitor da cozinha */
 .kdesfazer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:var(--r-md);background:var(--c-text);color:var(--c-surface);box-shadow:var(--sh-3,0 8px 24px rgba(0,0,0,.25));font-size:var(--fs-lg)}
 .kdesfazer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
