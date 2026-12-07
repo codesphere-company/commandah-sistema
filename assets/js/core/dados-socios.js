@@ -68,6 +68,49 @@ async function lerCadastroPelaFuncao(nome, args){
   // for function", grant faltando) é erro de verdade e sobe (revisão final, T5).
   catch(e){ if(e && e.code==='42501' && /sem permissao/.test(e.message||'')) return []; throw e; }
 }
+function montarSocios(rows, deps, entries){
+  const depsByMember = {}, entriesByMember = {};
+  (deps||[]).forEach(d=>{ (depsByMember[d.member_id] = depsByMember[d.member_id]||[]).push(memberDependentFromRow(d)); });
+  (entries||[]).forEach(e=>{ (entriesByMember[e.member_id] = entriesByMember[e.member_id]||[]).push(debtEntryFromRow(e)); });
+  return (rows||[]).map(r=>memberFromRow(r, depsByMember[r.id], entriesByMember[r.id]));
+}
+/* Abertura leve (07/12): cópia local dos sócios e do fiado (core/copia-local.js). O cursor é o maior updated_at
+   recebido do servidor (gatilho com a hora do servidor, migration 20270101000000); sem updated_at nos lançamentos
+   (banco sem a migration) não guarda nada e a próxima abertura lê tudo, como antes. */
+function maiorUpdatedAt(linhas){ let max = null; (linhas||[]).forEach(r=>{ if(r && r.updated_at && (!max || r.updated_at > max)) max = r.updated_at; }); return max; }
+const CURSOR_VAZIO = '1970-01-01T00:00:00Z'; // nenhum lançamento visível (garçom sem caixa): busca desde o início
+function guardarCopiaDosSocios(rows, entries, baseEm){
+  const cursorM = maiorUpdatedAt(rows), cursorE = maiorUpdatedAt(entries) || (entries.length ? null : CURSOR_VAZIO);
+  if(!cursorM || !cursorE) return; // lançamento sem updated_at = banco sem a migration
+  CopiaLocal.gravar('socios', { cursorM, cursorE, membros: rows, lancamentos: entries, baseEm: baseEm || Date.now() });
+}
+// Com cópia: só o que mudou desde ela (menos 15 s de folga) + conferência das contagens. Devolve null para a
+// leitura completa: sem cópia, contagem diferente (apagado de vez), banco sem a migration ou qualquer erro.
+async function carregarSociosComCopia(tenantId){
+  const c = await CopiaLocal.ler('socios');
+  if(!c || !c.cursorM || !c.cursorE || !Array.isArray(c.membros) || !Array.isArray(c.lancamentos)) return null;
+  try{
+    const folga = iso => iso===CURSOR_VAZIO ? iso : new Date(new Date(iso).getTime() - 15000).toISOString();
+    const [novosM, deps, novosE, totalM, totalE] = await Promise.all([
+      fetchAllRows(()=>supabaseClient.rpc('members_list', { p_desde: folga(c.cursorM) }).order('id')),
+      lerCadastroPelaFuncao('member_dependents_list', {}),
+      fetchAllRows(()=>supabaseClient.from('member_debt_entries').select('*').eq('tenant_id', tenantId).gt('updated_at', folga(c.cursorE)).order('updated_at').order('id')),
+      Promise.resolve(supabaseClient.rpc('members_total')).then(r=>{ if(r.error) throw r.error; return Number(r.data); }),
+      Promise.resolve(supabaseClient.rpc('member_debt_entries_total')).then(r=>{ if(r.error) throw r.error; return Number(r.data); })
+    ]);
+    const juntar = (base, novos) => {
+      const pos = new Map(base.map((r, i)=>[r.id, i])), out = base.slice();
+      (novos||[]).forEach(r=>{ if(pos.has(r.id)) out[pos.get(r.id)] = r; else { pos.set(r.id, out.length); out.push(r); } });
+      return out;
+    };
+    const membros = juntar(c.membros, novosM);
+    // Lançamento novo é o mais recente: mantém a ordem da leitura completa (at desc).
+    const lancamentos = juntar(c.lancamentos, novosE).sort((a, b)=>a.at===b.at ? 0 : (a.at > b.at ? -1 : 1));
+    if(membros.length !== totalM || lancamentos.length !== totalE) return null;
+    guardarCopiaDosSocios(membros, lancamentos, c.baseEm);
+    return montarSocios(membros, deps, lancamentos);
+  }catch(e){ return null; }
+}
 const MembersStore = {
   async load(){
     if(isCloudMode()){
@@ -75,15 +118,15 @@ const MembersStore = {
       // O Supabase devolve no máximo 1000 linhas por consulta: o clube tem mais de 1000 sócios e
       // o extrato de fiado passa disso. Sem paginar, sócio e lançamento ficavam de fora (e o
       // saldo recalculado no aparelho saía errado).
+      const comCopia = await carregarSociosComCopia(tenantId);
+      if(comCopia) return comCopia;
       const [rows, deps, entries] = await Promise.all([
         lerCadastroPelaFuncao('members_list', {}),
         lerCadastroPelaFuncao('member_dependents_list', {}),
         fetchAllRows(()=>supabaseClient.from('member_debt_entries').select('*').eq('tenant_id', tenantId).order('at',{ascending:false}).order('id'))
       ]);
-      const depsByMember = {}, entriesByMember = {};
-      (deps||[]).forEach(d=>{ (depsByMember[d.member_id] = depsByMember[d.member_id]||[]).push(memberDependentFromRow(d)); });
-      (entries||[]).forEach(e=>{ (entriesByMember[e.member_id] = entriesByMember[e.member_id]||[]).push(debtEntryFromRow(e)); });
-      return (rows||[]).map(r=>memberFromRow(r, depsByMember[r.id], entriesByMember[r.id]));
+      guardarCopiaDosSocios(rows||[], entries||[]);
+      return montarSocios(rows, deps, entries);
     }
     const r = await storageApi.get(STORE.members);
     return r ? JSON.parse(r.value) : [];

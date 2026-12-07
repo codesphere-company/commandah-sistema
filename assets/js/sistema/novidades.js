@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-abertura-leve', data:'07/12/2026', itens:[
+    { titulo:'Sistema abre ainda mais rápido', texto:'Além das vendas, cada aparelho agora guarda os produtos, as configurações, os clientes e o fiado, e ao abrir busca só o que mudou. Em Wi-Fi fraco a diferença aparece mais. O histórico de estoque é buscado quando você abre a tela dele. Trocar/reconfigurar este aparelho apaga a cópia.', onde:'Ao abrir o sistema' }
+  ]},
   { id:'2026-12-07-listas-padrao', data:'07/12/2026', itens:[
     { titulo:'Listas de cadastro do mesmo jeito', texto:'Estações, Origens de Pedido, Colaboradores, Locais/Áreas, Quem Levou e Contas Bancárias agora têm a mesma arrumação: busca, Opções e Novo no alto, Editar e Excluir em cada linha e o total embaixo. No celular, cada linha vira um cartão. Numeração de Pedidos virou um formulário simples, com Voltar e Salvar embaixo.', onde:'Configurações', perms:['estacoes','origens','usuarios','locais','quemlevou','config-sistema','contascategorias'] }
   ]},
