@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-relatorios-molde', data:'07/12/2026', itens:[
+    { titulo:'Relatórios todos do mesmo jeito', texto:'Os relatórios agora têm a mesma arrumação: filtros na coluna da esquerda, com os atalhos Hoje, Ontem, 7 dias, 30 dias, Mês e Mês anterior (tocar já pesquisa), os números do período no topo e a tabela embaixo. O botão Filtros esconde a coluna; no celular a tabela vira lista.', onde:'Relatórios', perms:['relatorios','relatorios-gerencia','logs'] }
+  ]},
   { id:'2026-12-07-cobranca-pix-mp', data:'07/12/2026', itens:[
     { titulo:'Cobrança do fiado com o Pix do Mercado Pago', texto:'A cobrança do fiado pelo WhatsApp leva a comanda (consumo, conta anterior e total) e o Pix do Mercado Pago, com QR e copia e cola. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha. A chave Pix fixa só vai quando não há Mercado Pago.', onde:'Financeiro › Conta Corrente › Cobrar por Pix / Mandar cobrança', perms:['contas','whatsapp'] }
   ]},

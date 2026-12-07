@@ -2005,3 +2005,49 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .assin-pix{display:grid;gap:8px;max-width:360px;margin:0 auto}
 .assin-qr{display:flex;justify-content:center}.assin-qr img{border-radius:8px}
 #assinPixCopia{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+
+/* 06/12/2026 (lote 1 da padronização, visual 4 escolhido pelo dono): molde único dos relatórios.
+   Coluna de filtros à esquerda que recolhe, números no topo, ações à direita; no celular a tabela vira lista. */
+.rm{display:flex;flex-direction:column;gap:12px;color:var(--c-text-2);min-width:0}
+.rm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rm-resumo{color:var(--c-text-3);font-size:var(--fs-sm);flex:1;min-width:0}
+.rm:not(.rm-fechada) .rm-resumo{visibility:hidden}
+.rm-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.rm-corpo{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.rm-fechada .rm-corpo,.rm-sem-coluna .rm-corpo{grid-template-columns:minmax(0,1fr)}
+.rm-fechada .rm-col{display:none}
+.rm-col{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3);position:sticky;top:0}
+.rm-col b{display:block;color:var(--c-text);font-size:var(--fs-sm);margin-bottom:6px}
+.rm-col .field{margin:0}
+.rm-col .field>span,.rm-col .field>label{display:block;font-size:var(--fs-xs);color:var(--c-text-3);margin-bottom:2px}
+.rm-col input:not([type=checkbox]):not([type=radio]),.rm-col select{width:100%}
+.rm-col label:has(>input[type=checkbox]),.rm-col label:has(>input[type=radio]){display:flex;align-items:center;gap:6px;min-height:var(--hit);font-size:var(--fs-md)}
+.rm-col .sub{font-size:var(--fs-xs);color:var(--c-text-3);margin:0}
+.rm-atalhos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.rm-atalho{min-height:36px;border:1px solid var(--c-border-control);background:var(--c-surface-3);color:var(--c-text-2);border-radius:var(--r-pill);font:inherit;font-size:var(--fs-sm);cursor:pointer;padding:0 6px}
+.rm-atalho:hover{border-color:var(--c-primary)}
+.rm-atalho.on{background:var(--c-strong);color:var(--c-on-strong);border-color:var(--c-strong);font-weight:600}
+.rm-datas{display:grid;grid-template-columns:1fr;gap:8px}
+.rm-aplicar{width:100%;justify-content:center;min-height:var(--hit)}
+.rm-res{min-width:0;display:flex;flex-direction:column;gap:12px}
+.rm-res .det-stats{margin-bottom:0}
+.rm-res .finance-grid,.rm-res .op-grid{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);overflow:auto}
+.rm-res .finance-tabs{margin:0}
+@media(max-width:760px){
+  .rm-corpo{grid-template-columns:minmax(0,1fr)}
+  .rm-col{position:static}
+  .rm-head .rm-filtros-btn{flex:none}
+  .rm-resumo{display:none}
+  .rm-res table{min-width:0!important}
+  .rm-res thead{display:none}
+  .rm-res tbody tr{display:block;border-bottom:1px solid var(--c-border);padding:8px 10px}
+  .rm-res tbody td{display:flex;justify-content:space-between;gap:12px;border:0!important;padding:2px 0!important;white-space:normal!important;text-align:right}
+  .rm-res tbody td[data-rot]::before{content:attr(data-rot);color:var(--c-text-3);font-size:var(--fs-xs);text-align:left;flex:0 0 auto;max-width:45%}
+  .rm-res tbody td.empty{display:block;text-align:center}
+  .rm-res tbody td.empty::before{content:none}
+}
+@media print{.rm-head,.rm-col{display:none!important}.rm-corpo{display:block}}
+.rm-col .det-filtros.rm-det{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:0}
+.rm-col .det-filtros.rm-det .field,.rm-col .det-filtros.rm-det .det-campo-curto{min-width:0;width:100%}
+.rm-col .det-filtros.rm-det .op-btn.primary{width:100%;justify-content:center;min-height:var(--hit)}
+.rm-res .det-report{padding:0}
