@@ -10,6 +10,9 @@ moldes abaixo, os tokens de `assets/css/tokens.css` e o lugar certo no menu. Nad
 
 ## 1. Antes de escrever código
 
+0. **Regra do dono (06/12): antes de criar, mudar ou alterar uma tela, fazer 4 visuais diferentes** (maquetes num
+   artifact, todas dentro deste padrão) e apresentar. Só codar depois que o dono escolher. Correção de bug sem
+   mudança visível não precisa.
 1. Ache uma tela que já faz o mesmo tipo de coisa e copie o molde dela (tabela abaixo). Leia o arquivo de
    referência antes de escrever.
 2. Decida onde o item entra no menu (seção 3). Se não souber, pergunte ao dono antes de criar um grupo novo.
