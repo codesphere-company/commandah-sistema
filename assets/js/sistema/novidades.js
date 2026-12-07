@@ -339,7 +339,7 @@ const NOVIDADES = [
   { id:'2026-12-03-cupom-lista', data:'03/12/2026', itens:[
     { titulo:'Produtos do cupom alinhados',
       texto:'Na edição do cupom, a lista de categorias e produtos com desconto ficou alinhada: caixinha à esquerda, nome ao lado e categoria à direita.',
-      onde:'Marketing › Cupons', perms:['cupons'] },
+      onde:'Marketing › Promoções e cupons', perms:['cupons'] },
   ] },
   { id:'2026-12-02-monitor-fecha', data:'02/12/2026', itens:[
     { titulo:'Monitor de Pedidos fecha junto com a cozinha',
@@ -547,8 +547,8 @@ const NOVIDADES = [
   ] },
   { id:'2026-12-01-cupom-produtos', data:'01/12/2026', itens:[
     { titulo:'Cupom só em alguns produtos',
-      texto:'No cupom (Marketing › Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
-      onde:'Marketing › Cupons', perms:['cupons'] },
+      texto:'No cupom (Marketing › Promoções e cupons › aba Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
+      onde:'Marketing › Promoções e cupons', perms:['cupons'] },
   ] },
   { id:'2026-12-01-desconto-manual', data:'01/12/2026', itens:[
     { titulo:'Desconto em R$ ou % na hora de cobrar',
