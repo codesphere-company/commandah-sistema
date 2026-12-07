@@ -175,8 +175,11 @@ async function contaImagemPng(dados, brcode){
         centro('Leia o QR no app do banco', 23);
         centro('ou copie o código abaixo', 23);
         y += 8;
-        centro('Chave Pix', 23);
-        centro(contaWhatsappChavePix(), 28, true);
+        // 07/12 (revisão do #561): a chave fixa só aparece quando o QR é dela. Com o Pix do Mercado Pago, mostrar a
+        // chave fixa levava o cliente a pagar por ela, e aí a baixa não é automática.
+        const chave = contaWhatsappChavePix();
+        if(chave && String(brcode).includes(chave)){ centro('Chave Pix', 23); centro(chave, 28, true); }
+        else centro('Pix do Mercado Pago · baixa automática', 23);
         risco();
       }
       centro('NÃO É DOCUMENTO FISCAL', 24, true);
