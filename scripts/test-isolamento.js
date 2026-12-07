@@ -1,0 +1,279 @@
+// Teste de isolamento entre estabelecimentos (plano de 05/12/2026, "testes de isolamento no CI").
+// Roda contra um banco montado do zero por scripts/banco-teste/montar.sh (stubs + todas as migrations).
+// Nada aqui fala com produção.
+//
+// O que confere, sem lista fixa de tabelas (tabela nova entra sozinha):
+//  1. Toda tabela/visão de public que o app consegue ler (anon/authenticated) tem RLS ligada
+//     (visão: security_invoker). Tabela sem RLS e com acesso = vazamento entre estabelecimentos.
+//  2. Funções SECURITY DEFINER que qualquer um (anon, sem login) pode chamar: só as da lista
+//     PERMITIDAS_ANON abaixo. Função nova exposta sem login falha até alguém revisar e acrescentar.
+//  3. Para cada tabela com tenant_id: grava uma linha no estabelecimento A e outra no B (como
+//     postgres) e confere, como dono de B, admin de B, usuário sem estabelecimento e anon, que:
+//     não lê a linha de A; não altera nem apaga linha de A; não cria linha em nome de A;
+//     não muda a própria linha para A.
+// Cada verificação roda numa transação desfeita no fim.
+//
+// Uso: node scripts/test-isolamento.js   (conexão pelas variáveis PGHOST/PGPORT/PGUSER/PGDATABASE)
+// Precisa de: npm i --no-save pg@8
+const { Client } = require('pg');
+
+const PERMITIDAS_ANON = new Set([
+  // Usadas dentro das políticas de RLS (devolvem nada para quem não tem login).
+  'current_staff_role()',
+  'current_tenant_id()',
+  // Agente de impressão (Windows): entra com token próprio, sem login do Supabase.
+  'print_agent_claim_job(p_token text, p_job_id uuid)',
+  'print_agent_fetch_pending(p_token text)',
+  'print_agent_mark_status(p_token text, p_job_id uuid, p_status text, p_error text)',
+  'print_agent_pair_poll(p_code text, p_secret text)',
+  'print_agent_pair_start(p_machine text, p_version text)',
+  'print_agent_ping(p_token text)',
+  'print_agent_report(p_token text, p_machine text, p_version text, p_windows jsonb, p_network jsonb)',
+]);
+
+const U = {
+  ownerA: '00000000-0000-0000-0000-00000000000a',
+  ownerB: '00000000-0000-0000-0000-00000000000b',
+  adminB: '00000000-0000-0000-0000-0000000000b1',
+  semTenant: '00000000-0000-0000-0000-0000000000ff',
+};
+const ATORES = ['ownerB', 'adminB', 'semTenant', 'anon'];
+const SEED = `
+insert into auth.users(id,email) values ('${U.ownerA}','a@x'),('${U.ownerB}','b@x'),('${U.adminB}','adm-b@x'),('${U.semTenant}','st@x');
+insert into tenant_owners(user_id,tenant_id,business_name) values ('${U.ownerA}','t-a','A'),('${U.ownerB}','t-b','B');
+insert into tenant_staff(id,tenant_id,auth_user_id,role,pin_hash,active) values ('s-adm-b','t-b','${U.adminB}','admin','x',true);
+`;
+
+let client;
+const falhas = [];
+const avisos = [];
+let ok = 0;
+function check(nome, passou, detalhe) {
+  if (passou) ok++;
+  else falhas.push(`${nome}${detalhe ? ' — ' + detalhe : ''}`);
+}
+
+async function q(sql, params) {
+  await client.query('savepoint s');
+  try {
+    const r = await client.query(sql, params);
+    await client.query('release savepoint s');
+    return { ok: true, rows: r.rows, rowCount: r.rowCount };
+  } catch (e) {
+    await client.query('rollback to savepoint s');
+    return { ok: false, err: e.message };
+  }
+}
+
+async function comoAtor(ator) {
+  if (ator === 'anon') {
+    await client.query('set local role anon');
+    await client.query(`select set_config('request.jwt.claims', '{"role":"anon"}', true)`);
+  } else {
+    await client.query('set local role authenticated');
+    await client.query(`select set_config('request.jwt.claims', $1, true)`,
+      [JSON.stringify({ sub: U[ator], role: 'authenticated', aal: 'aal2' })]);
+  }
+}
+
+// ---------- 1 e 2: catálogo ----------
+async function checarCatalogo() {
+  const semRls = await client.query(`
+    select c.relname, c.relkind from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relkind in ('r','p')
+      and not c.relrowsecurity
+      and (has_table_privilege('anon',c.oid,'select,insert,update,delete')
+        or has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))`);
+  for (const r of semRls.rows) check(`tabela ${r.relname} acessível pelo app sem RLS`, false, 'ligue a RLS ou tire o grant');
+  check('todas as tabelas acessíveis pelo app têm RLS', semRls.rows.length === 0);
+
+  const visoes = await client.query(`
+    select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relkind in ('v','m')
+      and (has_table_privilege('anon',c.oid,'select') or has_table_privilege('authenticated',c.oid,'select'))
+      and not coalesce('security_invoker=true' = any(c.reloptions) or 'security_invoker=on' = any(c.reloptions), false)`);
+  for (const r of visoes.rows) check(`visão ${r.relname} legível pelo app sem security_invoker`, false, 'a visão passa por cima da RLS');
+
+  const definer = await client.query(`
+    select p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' f
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public' and p.prosecdef and has_function_privilege('anon',p.oid,'execute') order by 1`);
+  for (const r of definer.rows) {
+    check(`função SECURITY DEFINER ${r.f} liberada para anon`, PERMITIDAS_ANON.has(r.f),
+      'revogue de anon/public ou, se for de propósito, acrescente em PERMITIDAS_ANON');
+  }
+}
+
+// ---------- 3: linhas de teste em cada tabela com tenant_id ----------
+async function carregarEsquema() {
+  const tabelas = (await client.query(`
+    select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    join pg_attribute a on a.attrelid=c.oid and a.attname='tenant_id' and not a.attisdropped
+    where n.nspname='public' and c.relkind in ('r','p') order by 1`)).rows.map((r) => r.relname);
+  const cols = (await client.query(`
+    select table_name t, column_name c, udt_name u, data_type d, is_nullable n, column_default def, is_identity idn, is_generated gen
+    from information_schema.columns where table_schema='public' order by ordinal_position`)).rows;
+  const fks = (await client.query(`
+    select conrelid::regclass::text t, a.attname c, confrelid::regclass::text rt, af.attname rc
+    from pg_constraint k
+    join pg_attribute a on a.attrelid=k.conrelid and a.attnum=k.conkey[1]
+    join pg_attribute af on af.attrelid=k.confrelid and af.attnum=k.confkey[1]
+    where k.contype='f' and k.connamespace='public'::regnamespace and array_length(k.conkey,1)=1`)).rows;
+  const checks = (await client.query(`
+    select conrelid::regclass::text t, a.attname c, pg_get_constraintdef(k.oid) def
+    from pg_constraint k join pg_attribute a on a.attrelid=k.conrelid and a.attnum=k.conkey[1]
+    where k.contype='c' and k.connamespace='public'::regnamespace and array_length(k.conkey,1)=1`)).rows;
+  return { tabelas, cols, fks, checks };
+}
+
+// Colunas com check de formato que o gerador não adivinha. Tabela nova que aparecer como
+// "sem linha de teste" por causa de um check: acrescente o valor aqui.
+const VALORES_FIXOS = {
+  'notas_entrada.chave': () => String(seq).padStart(44, '0'),
+  'cobranca_mensagens.destino': () => '44999990000',
+  'pagamento_conectores.capacidades': () => '{pix}',
+  'pagamento_conectores.fornecedor': () => 'teste',
+};
+let seq = 0;
+function valorFalso(tabela, col, checks) {
+  seq++;
+  const fixo = VALORES_FIXOS[`${tabela}.${col.c}`];
+  if (fixo) return fixo();
+  const u = col.u;
+  // Coluna de texto com check de lista (status in ('a','b')): usa o primeiro valor permitido.
+  const ck = checks.find((k) => k.c === col.c);
+  if (ck && (u === 'text' || u === 'varchar') && /ANY|IN \(/.test(ck.def)) {
+    const lit = /'([^']*)'::/.exec(ck.def) || /'([^']*)'/.exec(ck.def);
+    if (lit) return lit[1];
+  }
+  if (u === 'uuid') return null; // preenchido por gen_random_uuid() no SQL
+  if (/^(int2|int4|int8|numeric|float4|float8)$/.test(u)) return 1;
+  if (u === 'bool') return false;
+  if (u === 'jsonb' || u === 'json') return ck && /'array'/.test(ck.def) ? '[]' : '{}';
+  if (u === 'timestamptz' || u === 'timestamp' || u === 'date') return new Date().toISOString();
+  if (u === 'bytea') return '\\x' + seq.toString(16).padStart(8, '0');
+  if (u === 'inet') return '127.0.0.1';
+  if (col.d === 'ARRAY') return '{}';
+  return `iso-${seq}`;
+}
+
+// Monta o insert de uma linha do estabelecimento `tenant`; devolve {sql, params}.
+async function montarInsert(esq, tabela, tenant) {
+  const cols = esq.cols.filter((c) => c.t === tabela);
+  const checks = esq.checks.filter((k) => k.t === tabela);
+  const nomes = []; const vals = []; const params = [];
+  for (const c of cols) {
+    if (c.gen === 'ALWAYS' || c.idn === 'YES') continue;
+    let v;
+    if (c.c === 'tenant_id') v = tenant;
+    else {
+      const fk = esq.fks.find((f) => f.t === tabela && f.c === c.c);
+      if (fk) {
+        // Referência: pega uma linha do mesmo estabelecimento na tabela de origem.
+        const temTenant = esq.cols.some((x) => x.t === fk.rt && x.c === 'tenant_id');
+        const r = await client.query(`select ${fk.rc}::text v from ${fk.rt} ${temTenant ? 'where tenant_id=$1' : ''} limit 1`, temTenant ? [tenant] : []);
+        if (r.rows.length) v = r.rows[0].v;
+        else if (c.n === 'YES') continue;
+        else return null; // origem ainda sem linha: tenta na próxima rodada
+      } else if (c.n === 'YES' || c.def != null) continue;
+      else v = valorFalso(tabela, c, checks);
+    }
+    nomes.push(`"${c.c}"`);
+    if (v === null && c.u === 'uuid') vals.push('gen_random_uuid()');
+    else { params.push(v); vals.push(`$${params.length}::${c.d === 'ARRAY' ? c.u.replace(/^_/, '') + '[]' : c.u}`); }
+  }
+  return { sql: `insert into public.${tabela}(${nomes.join(',')}) values (${vals.join(',')}) returning ${tenant === null ? '1' : 'tenant_id'}`, params };
+}
+
+// Grava uma linha de A e uma de B em cada tabela; repete enquanto houver progresso (dependências).
+async function semear(esq) {
+  const semeadas = new Set();
+  const erros = {};
+  // Tabelas de apoio sem tenant_id que outras referenciam (ex.: escritorios): uma linha qualquer.
+  const apoio = [...new Set(esq.fks.map((f) => f.rt.replace(/^public\./, '')))]
+    .filter((t) => !esq.tabelas.includes(t) && esq.cols.some((c) => c.t === t));
+  for (const t of apoio) {
+    const tem = await client.query(`select 1 from public.${t} limit 1`);
+    if (tem.rows.length) continue;
+    const ins = await montarInsert(esq, t, null);
+    if (ins) await q(ins.sql, ins.params);
+  }
+  for (let rodada = 0; rodada < 5; rodada++) {
+    let progresso = false;
+    for (const t of esq.tabelas) {
+      if (semeadas.has(t)) continue;
+      const jaTem = await client.query(`select count(*) filter (where tenant_id='t-a')::int a, count(*) filter (where tenant_id='t-b')::int b from public.${t}`);
+      let okA = jaTem.rows[0].a > 0; let okB = jaTem.rows[0].b > 0;
+      for (const [tenant, feito] of [['t-a', okA], ['t-b', okB]]) {
+        if (feito) continue;
+        const ins = await montarInsert(esq, t, tenant);
+        if (!ins) { erros[t] = 'referência sem linha'; continue; }
+        // Gatilhos que descobrem o estabelecimento pelo login (audit_log, client_errors) leem o usuário.
+        await client.query(`select set_config('request.jwt.claims', $1, true)`,
+          [JSON.stringify({ sub: tenant === 't-a' ? U.ownerA : U.ownerB, role: 'authenticated', aal: 'aal2' })]);
+        const r = await q(ins.sql, ins.params);
+        if (r.ok) { if (tenant === 't-a') okA = true; else okB = true; } else erros[t] = r.err;
+      }
+      if (okA && okB) { semeadas.add(t); delete erros[t]; progresso = true; }
+    }
+    if (!progresso) break;
+  }
+  return { semeadas, erros };
+}
+
+async function checarTabela(esq, t) {
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      // A linha nova para tentar criar em nome de A é montada antes de trocar de papel.
+      const ins = await montarInsert(esq, t, 't-a');
+      await comoAtor(ator);
+      const ler = await q(`select count(*)::int n from public.${t} where tenant_id='t-a'`);
+      check(`${ator} não lê ${t} de A`, !ler.ok || ler.rows[0].n === 0, ler.ok ? `${ler.rows[0].n} linha(s)` : '');
+      const alt = await q(`update public.${t} set tenant_id=tenant_id where tenant_id='t-a'`);
+      check(`${ator} não altera ${t} de A`, !alt.ok || alt.rowCount === 0, alt.ok ? `${alt.rowCount} linha(s)` : '');
+      const apa = await q(`delete from public.${t} where tenant_id='t-a'`);
+      check(`${ator} não apaga ${t} de A`, !apa.ok || apa.rowCount === 0, apa.ok ? `${apa.rowCount} linha(s)` : '');
+      // Gatilho que força o estabelecimento do usuário de volta não é falha: conta só o que ficou em A.
+      const mov = await q(`update public.${t} set tenant_id='t-a' where tenant_id='t-b' returning tenant_id`);
+      const movidas = mov.ok ? mov.rows.filter((r) => r.tenant_id === 't-a').length : 0;
+      check(`${ator} não passa linha de ${t} para A`, movidas === 0, `${movidas} linha(s)`);
+      if (ins) {
+        const cri = await q(ins.sql, ins.params);
+        const criadas = cri.ok ? cri.rows.filter((r) => r.tenant_id === 't-a').length : 0;
+        check(`${ator} não cria ${t} em nome de A`, criadas === 0, 'gravou');
+      }
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
+async function main() {
+  client = new Client({ database: process.env.PGDATABASE || 'commandah' });
+  await client.connect();
+  await client.query('begin');
+  await client.query(SEED);
+
+  await checarCatalogo();
+
+  const esq = await carregarEsquema();
+  const { semeadas, erros } = await semear(esq);
+  await client.query('commit'); // semente fica gravada; o banco é descartável
+
+  for (const t of esq.tabelas) {
+    if (semeadas.has(t)) await checarTabela(esq, t);
+    else avisos.push(`${t}: sem linha de teste (${(erros[t] || '?').slice(0, 120)})`);
+  }
+  // Controle: se quase nada foi semeado, o teste não está provando nada.
+  check(`linhas de teste em pelo menos 80% das ${esq.tabelas.length} tabelas com tenant_id`,
+    semeadas.size >= esq.tabelas.length * 0.8, `${semeadas.size} semeadas`);
+
+  await client.end();
+  console.log(`Isolamento: ${ok} ok, ${falhas.length} falha(s); ${semeadas.size}/${esq.tabelas.length} tabelas com linha de teste.`);
+  for (const a of avisos) console.log(`  aviso: ${a}`);
+  for (const f of falhas) console.log(`  FALHOU: ${f}`);
+  process.exit(falhas.length ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(2); });
