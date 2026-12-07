@@ -266,6 +266,13 @@ Deno.serve(comCors(async (req) => {
     return json({ nota: publicRow(saved || { ...nota, ...upd }) });
   }
   if (body.action !== "emitir") return json({ error: "Ação inválida." }, 400);
+  // 06/12 (trava por plano, migration 20261228000000): emitir é do plano Salão/Clube ou do adicional NFC-e.
+  // Consultar e cancelar nota já emitida continuam liberados. Erro no banco não trava (registra e segue).
+  {
+    const { data: libera, error: ePlano } = await admin.rpc("plano_libera", { p_tenant: who.tenantId, p_recurso: "nfce" });
+    if (ePlano) console.error("[nfce] plano_libera:", ePlano.message);
+    else if (libera === false) return json({ error: "A NFC-e faz parte do plano Salão ou do adicional NFC-e. Fale com o Commandah para liberar." }, 402);
+  }
   let linha: LinhaEmissor | null;
   try { linha = await lerEmissor(who.tenantId); } catch (e) { console.error("[nfce] emissor:", e); return json({ error: FALHA_EMISSOR }, 503); }
   const em = tokenDo(linha);
