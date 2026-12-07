@@ -726,7 +726,7 @@ window.AJUDA_ARTIGOS = [
   passos:[
     'Toque em <b>Cobrar todos</b>.',
     'No alto aparecem quantos clientes, quanto há a receber e quanto tempo a fila vai levar.',
-    'Em <b>Deve há mais de</b>, toque em Todos, 3, 7, 15 ou 30 dias. A lista mostra cada cliente, há quantos dias deve e o valor.',
+    'Em <b>Deve há mais de</b>, toque em Todos, 3, 7, 15 ou 30 dias. A lista mostra cada cliente, há quantos dias deve, a situação (A cobrar, Link aberto, Sem telefone ou Conferir) e o valor.',
     'Toque em <b>Cobrar N clientes</b>. Na frente de cada nome aparece a situação: Aguardando, Gerando, Na fila, Link pronto, Sem telefone ou Erro (passe o mouse no Erro para ver o motivo).',
     'Pode fechar a janela: as mensagens saem sozinhas.'
   ],
