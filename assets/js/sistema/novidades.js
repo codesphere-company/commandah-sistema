@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-06-assinatura', data:'06/12/2026', itens:[
+    { titulo:'Minha Assinatura', texto:'Veja o plano, o valor e o vencimento da mensalidade do Commandah e pague por Pix ou deixe cobrando todo mês no cartão.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] },
+  ]},
   { id:'2026-12-06-planos', data:'06/12/2026', itens:[
     { titulo:'Selo do plano no menu', texto:'O que não faz parte do plano do estabelecimento continua no menu com o selo Plano Salão, Plano Clube ou Adicional. Tocar mostra como liberar. Nada é apagado.', onde:'Menu · Ajuda › O que cada plano libera', perms:['config-sistema'] },
   ]},
