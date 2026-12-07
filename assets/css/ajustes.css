@@ -2166,3 +2166,15 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .num-cartoes span{font-size:var(--fs-sm);color:var(--c-text-3)}
 .num-cartoes b{font-size:var(--fs-3xl);color:var(--c-text)}
 .lista-form-rodape{display:flex;justify-content:space-between;gap:var(--sp-2);margin-top:auto;padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-border);background:var(--c-surface-2)}
+/* ---------- Lote 4 da padronização (07/12, visual A): menu limpo ----------
+   Abas de Promoções, Fidelidade e Cupons dentro da tela; janelinhas do menu no molde padrão (como as de cobrança). */
+.mkt-abas{padding:var(--sp-3) var(--sp-4) 0}
+#modalRoot .modal.janela-padrao{padding:0 var(--sp-4) var(--sp-4)}
+.janela-padrao>.modal-title{margin:0 calc(-1 * var(--sp-4)) var(--sp-4);min-height:52px;padding:14px 60px 14px var(--sp-4);background:var(--c-frame);color:var(--c-frame-text);font-size:var(--fs-lg);font-weight:700}
+.janela-padrao>.modal-close{position:absolute;top:4px;right:6px;float:none;margin:0;z-index:2;color:var(--c-frame-text)}
+.janela-padrao>.modal-close:hover{background:var(--c-frame-3);color:var(--c-frame-text)}
+.janela-padrao .consumer-modal-actions{max-width:none;margin:var(--sp-4) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-border);background:var(--c-surface-2);justify-content:flex-end;flex-wrap:wrap}
+.janela-padrao .consumer-modal-actions .consumer-back{margin-right:auto}
+#modalRoot .modal.janela-estreita{max-width:420px}
+.janela-corpo{display:flex;flex-direction:column;gap:var(--sp-3)}
+.janela-corpo .field input{min-height:var(--hit);font-size:var(--fs-lg)}

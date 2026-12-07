@@ -151,7 +151,7 @@ const RIBBON_TABS = [
       // 05/12 (reorganização do menu): estoque e compras num grupo só. Notas de compra fica só aqui (saiu do Financeiro).
       { label:'Estoque e Compras', items:[ {label:'Estoque dos produtos', desc:'Quanto tem de cada produto e de cada tamanho; contagem por categoria.', icon:ICN.layers, perm:'insumos', view:'contagem'} /* t-estoque (30/11) */,
           {label:'Insumos', desc:'Ingredientes e porções usados nas fichas técnicas.', icon:ICN.box, view:'insumos'},
-          {label:'Alterar com NFe', desc:'Dar entrada no estoque pelo XML da nota.', icon:ICN.fileIn, perm:'insumos', action:'openNfeStockWindow'},
+          /* 07/12 (lote 4, visual A): saiu 'Alterar com NFe', que abria a mesma tela de Notas de compra (Importar XML fica lá). */
           // t-notas (27/11): Notas de compra. 05/12: só aqui; aparece para quem tem insumos OU contas (perms).
           {label:'Notas de compra', desc:'Notas dos fornecedores e compras sem nota: conferir, lançar a conta e o estoque.', icon:ICN.receipt, view:'notascompra', perm:'insumos', permOu:'contas', escondeSemPerm:true},
           {label:'Fornecedores', desc:'Cadastro de quem vende para a casa.', icon:ICN.truck, view:'fornecedores'} ] }
@@ -159,7 +159,7 @@ const RIBBON_TABS = [
   // 27/11 (pedido do dono: "marketing e financeiro precisa acompanhar o menu dos relatorios no design"): Marketing e
   // Financeiro também abrem a central (sistema/central-config.js), com grupos, descrição e busca, em vez da faixa.
   { id:'marketing', label:'Marketing', central:true, busca:'Buscar no marketing', vazio:'Nada no marketing', groups:[
-      { label:'Benefícios', items:[ {label:'Promoções', desc:'Campanhas de desconto com período e produtos participantes.', icon:ICN.percent, perm:'cupons', action:"openMarketingView", actionArg:'promocoes'}, {label:'Fidelidade', desc:'Pontos dos clientes: saldo, crédito e resgate.', icon:ICN.heart, perm:'cupons', action:"openMarketingView", actionArg:'fidelidade'}, {label:'Cupons', desc:'Códigos de desconto com validade e regras.', icon:ICN.ticket, perm:'cupons', action:"openMarketingView", actionArg:'cupons'} ] },
+      { label:'Benefícios', items:[ {label:'Promoções e cupons', desc:'Promoções, fidelidade (pontos dos clientes) e cupons de desconto, em abas.', icon:ICN.percent, perm:'cupons', action:"openMarketingView", actionArg:'promocoes'} ] }, /* 07/12 (lote 4, visual A): eram 3 itens para a mesma tela */
       { label:'Divulgação', items:[ {label:'SMS', desc:'Mensagens de texto para os clientes, na hora ou agendadas.', icon:ICN.chat, perm:'cupons', action:'openSmsWindow'} ] },
       { label:'Relacionamento', items:[ {label:'Disparador Inteligente', desc:'Campanhas automáticas para os clientes.', icon:ICN.megaphone, perm:'cupons', action:'toggleMarketingRibbonMenu', actionArg:'disparador'} ] }
   ]},

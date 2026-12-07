@@ -362,14 +362,13 @@ function updateTitle(){
 }
 function openChangePinModal(){
   activeRibbonAction='Alterar Minha Senha'; renderRibbonToolbar();
-  openModal('Alterar Senha', `<div class="record-body" style="padding:12px 14px 0">
-    <div style="border:1px solid var(--c-border-strong);padding:18px 48px 14px;background:var(--c-surface-2)">
-      <div class="field"><label>Senha Atual:</label><input id="currentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" autofocus></div>
-      <div class="field"><label>Nova Senha:</label><input id="newPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><small class="sub">(4 dígitos)</small></div>
-      <div class="field"><label>Confirmar Nova Senha:</label><input id="confirmPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>
-    </div><div class="record-actions"><button class="op-btn primary" id="pinSaveBtn"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
-  document.querySelector('#modalRoot .modal').classList.add('record-modal');
-  document.querySelector('#modalRoot .modal').style.maxWidth='415px';
+  // 07/12 (lote 4, visual A): no molde padrão das janelas (faixa no topo, Voltar e Salvar no rodapé).
+  openModal('Alterar Senha', `<div class="janela-corpo">
+      <div class="field"><label for="currentPin">PIN atual</label><input id="currentPin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" autofocus></div>
+      <div class="field"><label for="newPin">Novo PIN</label><input id="newPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"><small class="sub">4 números</small></div>
+      <div class="field"><label for="confirmPin">Repita o novo PIN</label><input id="confirmPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>
+    </div><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Voltar</button><button type="button" class="consumer-save" id="pinSaveBtn">Salvar</button></div>`);
+  document.querySelector('#modalRoot .modal').classList.add('janela-estreita');
   document.getElementById('pinSaveBtn').onclick = ()=>{
     // Colaborador com login verificado pelo servidor: o PIN não fica guardado aqui, então esta
     // tela não tem como conferir a senha atual nem trocá-la de verdade (ela só gravava no

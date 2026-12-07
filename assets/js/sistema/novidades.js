@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-menu-limpo', data:'07/12/2026', itens:[
+    { titulo:'Menu sem itens repetidos', texto:'Promoções, Fidelidade e Cupons viraram um item só, Promoções e cupons, com as três abas dentro. Alterar com NFe saiu do menu: o XML da nota entra pelo Importar XML de Notas de compra. Ajustes do Caixa abre a nova seção Caixa das Configurações do Sistema. As janelas de senha, NFC-e, privacidade, assinatura e novidades ganharam o mesmo visual das outras.', onde:'Menu', perms:['cupons','insumos','config-sistema','senha-propria'] }
+  ]},
   { id:'2026-12-07-celular-cartoes', data:'07/12/2026', itens:[
     { titulo:'Telas que apertavam no celular, arrumadas', texto:'No celular, Agendados, Fila de Eventos, Erros do Sistema e Diagnóstico de Serviços mostram cada item como um cartão, sem precisar arrastar a tela para o lado. Agendados mostra os pedidos por dia. Backup e Ajuda ficam em blocos, um embaixo do outro. No computador nada mudou.', onde:'No celular' }
   ]},
@@ -336,7 +339,7 @@ const NOVIDADES = [
   { id:'2026-12-03-cupom-lista', data:'03/12/2026', itens:[
     { titulo:'Produtos do cupom alinhados',
       texto:'Na edição do cupom, a lista de categorias e produtos com desconto ficou alinhada: caixinha à esquerda, nome ao lado e categoria à direita.',
-      onde:'Marketing › Cupons', perms:['cupons'] },
+      onde:'Marketing › Promoções e cupons', perms:['cupons'] },
   ] },
   { id:'2026-12-02-monitor-fecha', data:'02/12/2026', itens:[
     { titulo:'Monitor de Pedidos fecha junto com a cozinha',
@@ -544,8 +547,8 @@ const NOVIDADES = [
   ] },
   { id:'2026-12-01-cupom-produtos', data:'01/12/2026', itens:[
     { titulo:'Cupom só em alguns produtos',
-      texto:'No cupom (Marketing › Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
-      onde:'Marketing › Cupons', perms:['cupons'] },
+      texto:'No cupom (Marketing › Promoções e cupons › aba Cupons › Editar) marque as categorias ou os produtos com desconto. Busque (ex.: "guri") e use "Marcar todos da busca". O desconto sai só desses itens da conta; sem nenhum marcado, vale para a conta toda.',
+      onde:'Marketing › Promoções e cupons', perms:['cupons'] },
   ] },
   { id:'2026-12-01-desconto-manual', data:'01/12/2026', itens:[
     { titulo:'Desconto em R$ ou % na hora de cobrar',
