@@ -16,6 +16,15 @@ catch (e) {
 }
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+// Alerta de varredura (06/12, "path traversal"): o caminho vem do index.html/pastas do repo, mas mesmo assim
+// só aceita arquivo relativo DENTRO da raiz (sem "..", sem caminho absoluto).
+function dentroDaRaiz(rel) {
+  const s = String(rel);
+  if (path.isAbsolute(s) || s.split(/[\\/]/).includes('..')) throw new Error('caminho fora do repositório: ' + s);
+  const abs = path.resolve(root, s);
+  if (abs !== root && !abs.startsWith(root + path.sep)) throw new Error('caminho fora do repositório: ' + s);
+  return abs;
+}
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(assets\/js\/[^"?]+)/g)].map(m => m[1]);
 const firstDecl = new Map();
@@ -23,7 +32,7 @@ const fnFiles = new Map();
 const problems = [];
 
 const asts = files.map((f, i) => {
-  const ast = acorn.parse(fs.readFileSync(path.join(root, f), 'utf8'), { ecmaVersion: 'latest', sourceType: 'script', locations: true });
+  const ast = acorn.parse(fs.readFileSync(dentroDaRaiz(f), 'utf8'), { ecmaVersion: 'latest', sourceType: 'script', locations: true });
   for (const n of ast.body) {
     const names = [];
     if (n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') {

@@ -11,6 +11,15 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+// Alerta de varredura (06/12, "path traversal"): o caminho vem do index.html/pastas do repo, mas mesmo assim
+// só aceita arquivo relativo DENTRO da raiz (sem "..", sem caminho absoluto).
+function dentroDaRaiz(rel) {
+  const s = String(rel);
+  if (path.isAbsolute(s) || s.split(/[\\/]/).includes('..')) throw new Error('caminho fora do repositório: ' + s);
+  const abs = path.resolve(root, s);
+  if (abs !== root && !abs.startsWith(root + path.sep)) throw new Error('caminho fora do repositório: ' + s);
+  return abs;
+}
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const errors = [];
 
@@ -27,7 +36,7 @@ const used = new Set();
 for (const [, file, , ver] of refs) {
   used.add(file);
   versions.add(ver || '(sem ?v=)');
-  const full = path.join(root, file);
+  const full = dentroDaRaiz(file);
   if (!fs.existsSync(full)) { errors.push(`${file}: referenciado no index.html mas não existe`); continue; }
   if (file.endsWith('.js')) {
     try { new vm.Script(fs.readFileSync(full, 'utf8'), { filename: file }); }
@@ -36,12 +45,12 @@ for (const [, file, , ver] of refs) {
 }
 // Item 7 (16/11): bibliotecas do próprio site (assets/vendor, versão no nome do arquivo, sem ?v=) precisam existir.
 for (const [, file] of html.matchAll(/<script src="(assets\/vendor\/[^"?]+)/g)) {
-  if (!fs.existsSync(path.join(root, file))) errors.push(`${file}: referenciado no index.html mas não existe`);
+  if (!fs.existsSync(dentroDaRaiz(file))) errors.push(`${file}: referenciado no index.html mas não existe`);
 }
 if (versions.size > 1) errors.push(`?v= diferente entre as tags: ${[...versions].join(', ')} (rode node scripts/bump-version.js)`);
 
 function walk(dir) {
-  const abs = path.join(root, dir);
+  const abs = dentroDaRaiz(dir);
   if (!fs.existsSync(abs)) return [];
   return fs.readdirSync(abs, { withFileTypes: true }).flatMap(d => d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]);
 }
