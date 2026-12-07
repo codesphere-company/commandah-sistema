@@ -16,29 +16,7 @@ Comanda/PDV de bares e lanchonetes, em produção. Estado atual e decisões: `do
 - Edge Functions só aceitam chamada de navegador vinda de `https://commandah.com.br` e `www` (fixos em `_shared/cors.ts`, SEG-0412) e das origens do secret `ALLOWED_ORIGINS`. Para testar de outra origem (localhost, prévia), acrescente no secret (separado por vírgula, sem barra no fim).
 
 ## Mapa das pastas
-```
-index.html            casca: <head>, HTML base, <link>/<script src> NA ORDEM de carregamento
-sw.js                 service worker (cache do app para abrir sem internet; nunca guarda dados)
-manifest.webmanifest  PWA
-assets/marca/         logos e ícones
-assets/css/           tokens → estrutura → componentes → ajustes (a ordem é a cascata)
-assets/js/core/       config, dados (load/save, stores, sync), login, navegação, janelas, CRUD, boot
-assets/js/cadastros/  insumos, produtos, dados fiscais do produto, associados, usuários
-assets/js/vendas/     venda/balcão, pagamento, delivery, comandas, localizar produto, agendamento, fila
-assets/js/operacao/   cozinha (KDS), garçom (mobile), caixa, cardápio, totem, painel de senhas
-assets/js/fiscal/     NFC-e: configuração, cupom (DANFE), emissão da comanda
-assets/js/impressao/  impressoras e impressão automática (agente local)
-assets/js/gestao/     relatórios, logs, contas, financeiro/fiado, cupons, alterar em lote
-assets/js/sistema/    configurações, backup, ajuda, LGPD, central de módulos
-assets/vendor/        bibliotecas de terceiros servidas pelo site (xlsx-0.20.3); versão no nome, sem ?v=
-supabase/migrations/  SQL versionado (AAAAMMDDhhmmss_nome.sql)
-supabase/functions/   nfce (Brasil NFe), staff-auth (login por PIN), cadastro (estabelecimento novo com convite)
-agente-impressao/     código C# do agente; build.cmd gera o .exe
-downloads/            .exe do agente servido pelo site (URL pública: não mover)
-scripts/              checagens do app e bump de versão (CI e hooks usam)
-docs/                 HANDOFF (estado atual), ARQUITETURA, historico/
-.github/workflows/    check do app (exigido na main) e backup do Supabase
-```
+Área por pasta em `assets/js/` (core, cadastros, vendas, operacao, fiscal, impressao, gestao, sistema); CSS em `assets/css/` na ordem tokens → estrutura → componentes → ajustes. Para achar código: `graphify query` ou `grep -rn "function nome" assets/js`.
 
 ## Regras dos scripts (importante)
 - Todos são **scripts clássicos** (não `type="module"`), síncronos, e compartilham o escopo global. Os `onclick="..."` do HTML gerado chamam funções globais: **não** transformar em módulo.
