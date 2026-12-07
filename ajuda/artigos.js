@@ -44,7 +44,7 @@ window.AJUDA_ARTIGOS = [
     { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Alterar com NFe, Notas de compra e Fornecedores.'] },
     { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
-    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: Delivery, Meu Delivery, Mapas, Bina.','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect.'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e outros parceiros (em breve).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
@@ -110,16 +110,18 @@ window.AJUDA_ARTIGOS = [
   tags:['assistente','implantação','plano','convite','começar'],
   ver:['conta-do-dono-2fa','cadastrar-colaborador'] },
 
-{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
+{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'07/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
   perfis:['Equipe Commandah'],
   intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Tem entrada própria: só a conta da equipe Commandah entra, com senha e verificação em duas etapas. Entrar no painel não muda quem está logado no sistema.',
   passos:[
     'Abra <b>commandah.com.br/painel</b>. Na primeira vez, toque em <b>Primeiro acesso ou esqueci a senha</b>, digite o e-mail da equipe e abra o link que chegar para definir a senha.',
     'Entre com e-mail e senha. Na primeira entrada, o painel pede para ativar a verificação em duas etapas: leia o QR com um aplicativo autenticador e digite o código. Nas próximas, só o código.',
     '<b>Clientes:</b> plano, situação da assinatura, vencimento, último uso, vendas dos últimos 30 dias e andamento da implantação. Clique na linha para abrir a ficha e anotar responsável, telefone e observações.',
-    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.'
+    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.',
+    '<b>Mudar o plano:</b> na ficha do cliente, no quadro <b>Assinatura</b>, escolha o plano, marque os adicionais (NFC-e, WhatsApp, TEF, caixa extra), a situação e o vencimento. O valor da mensalidade aparece embaixo; para um preço combinado (fundador), escreva em <b>Valor combinado</b>. Toque em <b>Salvar assinatura</b>, confira o resumo e toque em <b>Confirmar</b>.',
+    'Se o cliente já tem uma mensalidade aberta, marque <b>Atualizar também a mensalidade já aberta</b> para ela passar ao valor novo; sem a marca, o valor novo vale a partir da próxima. Toda mudança fica no quadro <b>Mudanças na assinatura</b>, com data e quem fez.'
   ],
-  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','A assinatura só aparece para ver nesta versão; mudanças ainda são feitas pela equipe no banco.'],
+  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','O estabelecimento vê o plano novo ao recarregar o sistema.','Isento ou Cancelada cancelam a mensalidade aberta. Suspensa trava os recursos pagos; caixa e ficha seguem.','Mudar o valor da mensalidade aberta descarta o Pix já gerado: o cliente gera outro em Configurações › Minha Assinatura.'],
   tags:['convite','clientes','plano','assinatura','equipe'] },
 
 { id:'caiu-internet', cat:'primeiros-passos', popular:true, titulo:'O que fazer quando cai a internet ou a impressora?',
@@ -709,12 +711,27 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', atualizado:'05/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
-  intro:'Com um recebimento de Pix ativo (Mercado Pago), a Conta Corrente ganha <b>Cobrar por Pix</b>: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
+  intro:'Com o Mercado Pago cadastrado em [[Financeiro › Recebimentos › TEF]] (Fornecedores), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
-  dicas:['A cobrança do fiado que vai pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) também leva o link do Mercado Pago, junto da comanda em imagem e do Pix.'],
-  ver:['mercado-pago'] },
+  passos:['Selecione o cliente e toque em Cobrar por Pix › Gerar link.','A janela mostra o link e o Pix copia e cola do Mercado Pago. Dá para copiar qualquer um dos dois.','Toque em Mandar pelo WhatsApp: vai a comanda (consumo, conta anterior e total) com o QR do Pix do Mercado Pago, e o copia e cola numa mensagem logo depois.'],
+  dicas:['Com o Mercado Pago ativo, toda cobrança do fiado pelo WhatsApp (Cobrar por Pix, Mandar cobrança, a que sai sozinha ao fechar no fiado e o Cobrar todos) leva o Pix do Mercado Pago. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha.','A chave Pix fixa de Ajustes do Cupom só vai na cobrança quando não há Mercado Pago. Pago por ela, a baixa continua sendo à mão.','No Cobrar todos a comanda vai em texto (sem imagem), com o copia e cola no fim da mensagem.'],
+  ver:['mercado-pago','cobrar-todos-atrasados'] },
+
+{ id:'cobrar-todos-atrasados', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar de uma vez quem deve há mais de 7 dias?',
+  perfis:['Caixa','Administrador'],
+  intro:'O botão <b>Cobrar todos</b> gera um link de Pix de 3 dias para cada cliente que deve há mais de X dias (vem 7; dá para trocar nos botões). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas, no ritmo que não bloqueia o número.',
+  onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar todos]]',
+  passos:[
+    'Toque em <b>Cobrar todos</b>.',
+    'No alto aparecem quantos clientes, quanto há a receber e quanto tempo a fila vai levar.',
+    'Em <b>Deve há mais de</b>, toque em Todos, 3, 7, 15 ou 30 dias. A lista mostra cada cliente, há quantos dias deve e o valor.',
+    'Toque em <b>Cobrar N clientes</b>. Na frente de cada nome aparece a situação: Aguardando, Gerando, Na fila, Link pronto, Sem telefone ou Erro (passe o mouse no Erro para ver o motivo).',
+    'Pode fechar a janela: as mensagens saem sozinhas.'
+  ],
+  dicas:['Para não bloquear o número, quem não escreveu ao clube nas últimas 24 horas recebe no máximo 1 mensagem a cada 2 minutos e 15 por hora. 60 clientes levam cerca de 4 horas.','A fila só manda das 8h às 21h. O que sobrar continua no dia seguinte, enquanto o link valer.','Colaboradores ficam de fora. Cliente sem telefone válido aparece como Sem telefone, com o botão Copiar para mandar o link por outro meio.','Para ver há quantos dias cada um deve, use também <b>Saldos em atraso</b>.'],
+  ver:['cobrar-por-pix','cobrancas'] },
 
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
   perfis:['Administrador'],
@@ -836,9 +853,9 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Fornecedores]]' },
 
 /* ---------- 19 RELATÓRIOS ---------- */
-{ id:'relatorios-lista', cat:'relatorios', popular:true, titulo:'Quais relatórios o Commandah tem?',
+{ id:'relatorios-lista', cat:'relatorios', atualizado:'06/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
   perfis:['Administrador'],
-  intro:'Os relatórios ficam numa página com grupos e busca. Dentro de um relatório, as Opções de Pesquisa (período e filtros) ficam à esquerda.',
+  intro:'Os relatórios ficam numa página com grupos e busca. Todos têm o mesmo jeito: filtros na coluna da esquerda, os números do período no topo e a tabela embaixo.',
   onde:'[[Relatórios]]',
   secoes:[
     { h:'Vendas', lista:['Relatório de Vendas (por forma de pagamento e itens)','Vendas dos Garçons','Mais Vendidos','Histórico de Pedidos (busca por nome ou cota)','Vendas com divergência','Histórico de Itens Vendidos','Ranking de Atendimentos','Meu Negócio','Resumo do Dia'] },
@@ -850,6 +867,13 @@ window.AJUDA_ARTIGOS = [
     { h:'Em outras áreas', p:'Meu Negócio e Resumo do Dia ficam em Vendas. Cupons Fiscais e Exportar para o Contador ficam em [[Financeiro › Fiscal]]; Meu Delivery em [[Apps › Delivery]].' }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'relatorio-filtros', cat:'relatorios', atualizado:'06/12/2026', titulo:'Como filtrar um relatório pelo período?',
+  perfis:['Administrador'],
+  intro:'Todo relatório tem os mesmos atalhos de período e a mesma coluna de filtros.',
+  onde:'[[Relatórios]]',
+  passos:['Abra o relatório. Os filtros ficam na coluna da esquerda.','Toque num atalho: Hoje, Ontem, 7 dias, 30 dias, Mês ou Mês ant. O relatório já pesquisa sozinho.','Para outras datas, mude De e Até e toque em Pesquisar.','Os números no topo (faturamento, quantidade, total) mudam junto com o período.'],
+  dicas:['O botão Filtros, no alto, esconde e mostra a coluna. Nos relatórios com muitas colunas ela começa escondida, para a tabela usar a tela toda. O sistema lembra a sua escolha em cada relatório.','No celular a coluna começa fechada e a tabela vira uma lista: cada linha mostra o nome da coluna ao lado do valor.','Imprimir e Exportar Excel ficam sempre no canto direito.'] },
 
 { id:'ordenar-colunas', cat:'relatorios', atualizado:'05/12/2026', popular:true, titulo:'Como ordenar uma lista pela coluna?',
   perfis:['Todos'],
@@ -885,6 +909,13 @@ window.AJUDA_ARTIGOS = [
   intro:'O administrador conecta o número do estabelecimento lendo um QR com o celular, como no WhatsApp Web. Recurso do plano Pro.',
   onde:'[[WhatsApp › Configurar WhatsApp]]',
   atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número. O sistema já segura esse ritmo sozinho.'] },
+
+{ id:'minha-assinatura', cat:'configuracoes', titulo:'Como pagar a mensalidade do Commandah',
+  perfis:['Administrador'],
+  intro:'A mensalidade fica em <b>Configurações › Minha Assinatura</b>: plano, valor, vencimento e situação.',
+  passos:['Para pagar com Pix, toque em <b>Pagar com Pix</b>: aparece o QR e o código copia e cola. O sistema confirma sozinho em alguns minutos.','Para não precisar lembrar todo mês, toque em <b>Cobrar todo mês no cartão</b>: abre o Mercado Pago para você cadastrar o cartão. Depois disso a cobrança é automática.','A mensalidade aparece para pagar 5 dias antes do vencimento.'],
+  atencao:['Depois do vencimento, aparece uma faixa avisando para quem é administrador.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
+  ver:['planos'] },
 
 { id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
   perfis:['Administrador'],

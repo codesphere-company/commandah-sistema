@@ -59,7 +59,12 @@ const banco: Banco = {
   terminal: (id) => UUID.test(id) ? uma("pagamento_terminais", "id", id) : Promise.resolve(null),
   async uso(tenantId, uso) {
     const { data } = await admin.from("pagamento_usos").select("conector_id").eq("tenant_id", tenantId).eq("uso", uso).maybeSingle();
-    return data?.conector_id || null;
+    if (data?.conector_id) return data.conector_id;
+    // 06/12 (dono não achou o Cobrar todos): sem escolha em "Qual atende cada uso", vale o primeiro fornecedor ativo
+    // que atende o uso (igual à maquininha na tela). Escolher continua valendo quando há mais de um.
+    const { data: k } = await admin.from("pagamento_conectores").select("id").eq("tenant_id", tenantId).eq("situacao", "ativo")
+      .contains("capacidades", [uso]).order("criado_em", { ascending: true }).limit(1).maybeSingle();
+    return k?.id || null;
   },
   async cobrancaPorReferencia(conectorId, referencia) {
     const { data } = await admin.from("cobrancas").select("*").eq("conector_id", conectorId).eq("referencia", referencia).maybeSingle();
@@ -224,7 +229,7 @@ Deno.serve(comCors(async (req) => {
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
       case "vincular": return json(await regras.vincular(q, { ids: body.ids, vinculo: String(body.vinculo ?? "") }));
       case "tirar_da_venda": await regras.tirarDaVenda(q, String(body.id || "")); return json({ ok: true });
-      case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || "") }));
+      case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || ""), fila: body.fila === true, texto: typeof body.texto === "string" ? body.texto.slice(0, 1000) : undefined }));
       case "config": await regras.configurar(q, { avisoFone: String(body.avisoFone ?? "") }); return json({ ok: true });
       default: return json({ error: "Ação desconhecida" }, 400);
     }

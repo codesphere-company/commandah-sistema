@@ -43,18 +43,28 @@ function planoNivel(){
 function recursoLiberado(recurso){
   const def = RECURSOS_DO_PLANO[recurso]; if(!def) return true;
   const nivel = planoNivel(); if(nivel===null) return true;
+  // 06/12 (mensalidade): assinatura suspensa ou cancelada trava os recursos pagos (igual a plano_libera).
+  if(['suspensa','cancelada'].includes(state.planoInfo.situacao)) return false;
   if(def.plano && nivel >= PLANO_NIVEL[def.plano]) return true;
   const adic = (state.planoInfo && Array.isArray(state.planoInfo.adicionais)) ? state.planoInfo.adicionais : [];
   return !!(def.adicional && adic.includes(def.adicional));
 }
 function recursoDoItem(it){ return it && (it.recurso || RECURSO_DO_ITEM[it.label]) || ''; }
 // Selo curto do item travado: "Plano Salão", "Plano Clube" ou "Adicional".
+function planoSuspenso(){ return !!(state.planoInfo && ['suspensa','cancelada'].includes(state.planoInfo.situacao) && planoNivel()!==null); }
 function seloDoPlano(recurso){
+  if(planoSuspenso()) return 'Suspenso';
   const def = RECURSOS_DO_PLANO[recurso] || {};
   return def.plano ? 'Plano ' + PLANO_NOME[def.plano] : 'Adicional';
 }
 function avisoDoPlano(recurso){
   const def = RECURSOS_DO_PLANO[recurso]; if(!def) return;
+  if(planoSuspenso()){
+    openModal(def.nome, `<p class="plano-aviso">A assinatura do Commandah está suspensa por falta de pagamento, e ${h(def.nome)} fica travado até a mensalidade ser paga.</p>
+      <p class="plano-aviso-sub">O caixa e a ficha continuam funcionando. Pagando, libera na hora.</p>
+      <div class="row cmd-mt12 plano-acoes"><button class="btn" onclick="closeModal()">Agora não</button><button class="btn btn-primary" onclick="openSubscriptionView()">Pagar a mensalidade</button></div>`);
+    return;
+  }
   const onde = def.plano ? `no plano <b>${h(PLANO_NOME[def.plano])}</b>` + (def.adicional ? ' ou como adicional' : '') : 'como adicional, em qualquer plano';
   const atual = state.planoInfo && PLANO_NOME[state.planoInfo.plano] ? ` Hoje o seu plano é o <b>${h(PLANO_NOME[state.planoInfo.plano])}</b>.` : '';
   const texto = encodeURIComponent('Olá! Quero liberar ' + def.nome + ' no Commandah.');

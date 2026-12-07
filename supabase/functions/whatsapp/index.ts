@@ -570,7 +570,15 @@ async function mensagensCobranca() {
     const numero = digitos.length <= 11 ? "55" + digitos : digitos;
     // Reforço 06/12: contato frio além do ritmo espera a vez (não gasta tentativa; volta em 30 min).
     const vez = await reservar(m.tenant_id, [numero + "@s.whatsapp.net"], numero, false);
-    if (vez.espera > 0) { falhas++; await resultado(false, "Aguardando a vez (limite para não bloquear o número)", false); continue; }
+    // 06/12 (Cobrar todos pela fila): volta exatamente na vez (antes, 30 min: com várias na espera saía só 1 a cada 30 min).
+    if (vez.espera > 0) {
+      falhas++;
+      const { error: e } = await admin.from("cobranca_mensagens")
+        .update({ falha: "Aguardando a vez (limite para não bloquear o número)", proxima_em: new Date(Date.now() + vez.espera * 1000).toISOString() })
+        .eq("id", m.id);
+      if (e) { console.error("[whatsapp] mensagens_cobranca vez:", e.message); await resultado(false, "Aguardando a vez (limite para não bloquear o número)", false); }
+      continue;
+    }
     let r;
     try { r = await evolution("POST", `/message/sendText/${encodeURIComponent(m.tenant_id)}`, { number: numero, text: m.texto, delay: atraso() }); }
     catch (e) { r = { ok: false, status: 0, body: null }; console.error("[whatsapp] mensagens_cobranca:", e); }

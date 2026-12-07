@@ -5,6 +5,25 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-janelas-cobranca', data:'07/12/2026', itens:[
+    { titulo:'Janelas de cobrança mais claras', texto:'Cobrar por Pix, Mandar cobrança pelo WhatsApp e Cobrar todos mostram o cliente e o valor grandes no alto. O Copiar fica dentro de cada campo. No Cobrar todos, os números (clientes, a receber e tempo na fila) ficam no topo, os dias viram botões e cada devedor mostra a situação na frente do nome: Na fila, Link pronto, Sem telefone ou Erro.', onde:'Financeiro › Conta Corrente', perms:['contas','receber-fiado','whatsapp'] }
+  ]},
+  { id:'2026-12-07-relatorios-molde', data:'07/12/2026', itens:[
+    { titulo:'Relatórios todos do mesmo jeito', texto:'Os relatórios agora têm a mesma arrumação: filtros na coluna da esquerda, com os atalhos Hoje, Ontem, 7 dias, 30 dias, Mês e Mês anterior (tocar já pesquisa), os números do período no topo e a tabela embaixo. O botão Filtros esconde a coluna; no celular a tabela vira lista.', onde:'Relatórios', perms:['relatorios','relatorios-gerencia','logs'] }
+  ]},
+  { id:'2026-12-07-cobranca-pix-mp', data:'07/12/2026', itens:[
+    { titulo:'Cobrança do fiado com o Pix do Mercado Pago', texto:'A cobrança do fiado pelo WhatsApp leva a comanda (consumo, conta anterior e total) e o Pix do Mercado Pago, com QR e copia e cola. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha. A chave Pix fixa só vai quando não há Mercado Pago.', onde:'Financeiro › Conta Corrente › Cobrar por Pix / Mandar cobrança', perms:['contas','whatsapp'] }
+  ]},
+  { id:'2026-12-06-pix-automatico', data:'06/12/2026', itens:[
+    { titulo:'Cobrar por Pix aparece sozinho', texto:'Com o Mercado Pago cadastrado, o Cobrar por Pix e o Cobrar todos já aparecem na Conta Corrente, sem precisar escolher nada em Qual atende cada uso. Com mais de um fornecedor de Pix, a escolha continua lá.', onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] }
+    ,{ titulo:'Um Delivery só', texto:'Em Apps fica um Delivery só: os pedidos do iFood, 99Food e outros parceiros (em breve). Meu Delivery saiu; Mapas e Bina foram para Ferramentas.', onde:'Apps › Delivery' }
+  ]},
+  { id:'2026-12-06-cobrar-atrasados', data:'06/12/2026', itens:[
+    { titulo:'Cobrar todos: só quem deve há mais de 7 dias', texto:'Em Financeiro › Conta Corrente, o Cobrar todos agora escolhe só quem deve há mais de X dias (vem 7). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas das 8h às 21h, no ritmo que não bloqueia o número. Não precisa deixar a tela aberta.', onde:'Financeiro › Conta Corrente › Cobrar todos', perms:['receber-fiado'] }
+  ]},
+  { id:'2026-12-06-assinatura', data:'06/12/2026', itens:[
+    { titulo:'Minha Assinatura', texto:'Veja o plano, o valor e o vencimento da mensalidade do Commandah e pague por Pix ou deixe cobrando todo mês no cartão.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] },
+  ]},
   { id:'2026-12-06-planos', data:'06/12/2026', itens:[
     { titulo:'Selo do plano no menu', texto:'O que não faz parte do plano do estabelecimento continua no menu com o selo Plano Salão, Plano Clube ou Adicional. Tocar mostra como liberar. Nada é apagado.', onde:'Menu · Ajuda › O que cada plano libera', perms:['config-sistema'] },
   ]},

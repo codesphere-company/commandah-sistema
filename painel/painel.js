@@ -1,7 +1,8 @@
 /* ============ PAINEL DA EQUIPE: MOTOR ============ */
 /* 05/12/2026 (pedido do dono): tudo sobre os clientes num lugar só, fora do sistema dos estabelecimentos.
    Tem entrada própria (conta da equipe, contato@commandah.com.br), com sessão separada da do sistema. Quem decide o acesso é o banco: as RPCs conferem equipe_commandah e a
-   verificação em duas etapas (aal2). Assinatura só para ver nesta versão ("só ver por enquanto"). */
+   verificação em duas etapas (aal2). Desde 07/12/2026 (plano dos R$ 7 mil, passo 3) a ficha muda plano, adicionais,
+   situação, vencimento e valor combinado (painel_salvar_assinatura, com histórico). */
 (function(){
   'use strict';
   const SUPABASE_URL = 'https://ezfoymdesmarpunmixbs.supabase.co';
@@ -12,12 +13,29 @@
     salao:{ nome:'Salão', preco:'R$ 299/mês', desc:'Garçom, cozinha, estoque, financeiro, NFC-e' },
     clube:{ nome:'Clube', preco:'R$ 499/mês', desc:'Salão + fiado com cotas, dependentes e cobrança' },
   };
+  // Mesma tabela de public.assinatura_valor (migration 20261229000000): Balcão 149, Salão 299, Clube 499;
+  // NFC-e 79 (inclusa no Salão e no Clube), WhatsApp 59 (incluso no Clube), TEF 49, caixa extra 29.
+  const PRECO_PLANO = { balcao:14900, padrao:14900, salao:29900, clube:49900 };
+  const ADICIONAIS = {
+    nfce:{ nome:'NFC-e', preco:7900, inclusoEm:['salao','clube'] },
+    whatsapp:{ nome:'WhatsApp', preco:5900, inclusoEm:['clube'] },
+    tef:{ nome:'TEF (maquininha)', preco:4900, inclusoEm:[] },
+    caixa_extra:{ nome:'Caixa extra', preco:2900, inclusoEm:[] },
+  };
+  const SITUACOES = [['ativa','Ativa'],['teste','Teste'],['isento','Isento'],['atrasada','Atrasada'],['suspensa','Suspensa'],['cancelada','Cancelada']];
+  function valorTabela(plano, adic){
+    if(PRECO_PLANO[plano]==null) return null;
+    return PRECO_PLANO[plano] + (adic||[]).reduce((t,k)=>{ const a = ADICIONAIS[k]; return t + (a && !a.inclusoEm.includes(plano==='padrao'?'balcao':plano) ? a.preco : 0); }, 0);
+  }
+  const reais = c => c==null ? '—' : (c/100).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+  const planoCompleto = c => nomePlano(c.plano) + ((c.adicionais||[]).length ? ' + ' + c.adicionais.map(k=>(ADICIONAIS[k]||{nome:k}).nome).join(', ') : '');
   const el = document.getElementById('conteudo');
   const abas = document.getElementById('abas');
   let sb = null, clientes = [], convites = [], ordem = { campo:'entrada', sobe:false }, aba = 'clientes';
 
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const data = v => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+  // Data sem hora (vence_em) vira meio-dia local: new Date('2026-12-10') é meia-noite UTC e mostraria o dia anterior no Brasil.
+  const data = v => v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v+'T12:00' : v).toLocaleDateString('pt-BR') : '—';
   const dataHora = v => v ? new Date(v).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) : '—';
   const nomePlano = p => (PLANOS[p] && PLANOS[p].nome) || (p==='isento' ? 'Isento' : p==='teste' ? 'Teste' : p || '—');
   const SELO_SITUACAO = { ativa:'ok', isento:'roxo', teste:'aviso', atrasada:'aviso', suspensa:'erro', cancelada:'erro' };
@@ -78,7 +96,7 @@
         <thead><tr>${COLUNAS.map(([k,r])=>`<th${k==='vendas_30d'?' class="num"':''} aria-sort="${ordem.campo===k?(ordem.sobe?'ascending':'descending'):'none'}"><button type="button" data-ordem="${k}">${esc(r)}${ordem.campo===k?(ordem.sobe?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead>
         <tbody>${lista.map(c=>{ const im = implantacaoTexto(c); return `<tr data-tenant="${esc(c.tenant_id)}" tabindex="0">
           <td><b>${esc(c.nome)}</b>${c.responsavel?`<br><small class="vazio">${esc(c.responsavel)}</small>`:''}</td>
-          <td>${esc(nomePlano(c.plano))}</td><td>${seloSituacao(c.situacao)}</td><td>${data(c.vence_em)}</td><td>${data(c.entrada)}</td>
+          <td>${esc(planoCompleto(c))}</td><td>${seloSituacao(c.situacao)}</td><td>${data(c.vence_em)}</td><td>${data(c.entrada)}</td>
           <td>${dataHora(c.ultimo_uso)}</td><td class="num">${Number(c.vendas_30d)||0}</td><td><span class="selo ${im.cls}">${esc(im.txt)}</span></td></tr>`; }).join('')
           || `<tr><td colspan="8" class="vazio">Nenhum estabelecimento.</td></tr>`}</tbody>
       </table></div>`;
@@ -94,9 +112,7 @@
       <h1>${esc(c.nome)}</h1><p class="sub">${esc(c.tenant_id)} · entrou em ${data(c.entrada)}</p>
       <div class="grade2">
         <div>
-          <div class="cartao"><h2 class="tit-cartao">Assinatura</h2>
-            <p>Plano <b>${esc(nomePlano(c.plano))}</b> · ${seloSituacao(c.situacao)} · vence em ${data(c.vence_em)}</p>
-            <p class="vazio sem-margem">Só para ver nesta versão. Mudanças de assinatura ainda são feitas pela equipe no banco.</p></div>
+          ${cartaoAssinatura(c)}
           <div class="cartao"><h2 class="tit-cartao">Contato</h2>
             <form id="formContato">
               <div class="campo"><label for="ctResp">Responsável</label><input id="ctResp" maxlength="120" value="${esc(c.responsavel||'')}"></div>
@@ -116,6 +132,7 @@
               <li>WhatsApp: ${cli ? sim(cli.whatsapp) : 'pulou'} · Cardápio digital: ${cli ? sim(cli.cardapio) : 'pulou'}${cli && cli.cobrancaFiado ? ' · Cobrança do fiado: Sim' : ''}</li>
               <li>Passos marcados como feitos: ${esc(Object.keys((c.primeiros_passos||{}).feitos||{}).join(', ')||'nenhum')}</li>
             </ul>` : '<p class="vazio">Ainda não respondeu o primeiro acesso.</p>'}</div>
+          <div class="cartao"><h2 class="tit-cartao">Mudanças na assinatura</h2><div id="asHist"><p class="vazio">Carregando…</p></div></div>
           <div class="cartao"><h2 class="tit-cartao">Convites usados</h2>
             ${seus.length ? `<ul class="passos">${seus.map(v=>`<li>•••• ${esc(v.final)} · ${esc(nomePlano(v.plano))} · usado em ${dataHora(v.usado_em)}</li>`).join('')}</ul>` : '<p class="vazio">Nenhum (conta criada antes dos convites).</p>'}</div>
         </div>
@@ -125,23 +142,150 @@
       const bt = document.getElementById('ctSalvar'), msg = document.getElementById('ctMsg');
       bt.disabled = true; msg.textContent = 'Salvando…';
       const val = id => document.getElementById(id).value;
-  // Captcha (Cloudflare Turnstile): o token vale uma vez; depois de usar, o widget é reiniciado.
-  let tsId = null, tsToken = null;
-  function captchaHtml(){ return '<div id="tsBox" class="ts-box"></div>'; }
-  function montarCaptcha(tentativas){
-    tsToken = null; tsId = null;
-    if(!window.turnstile){ if((tentativas||0) < 40) setTimeout(()=>montarCaptcha((tentativas||0)+1), 250); return; }
-    const box = document.getElementById('tsBox'); if(!box) return;
-    tsId = window.turnstile.render(box, { sitekey:TURNSTILE_SITE_KEY, callback:t=>{ tsToken = t; }, 'expired-callback':()=>{ tsToken = null; }, 'error-callback':()=>{ tsToken = null; } });
-  }
-  function reiniciarCaptcha(){ tsToken = null; try{ if(window.turnstile && tsId!=null) window.turnstile.reset(tsId); }catch(e){} }
-  function tokenCaptcha(msg){ if(tsToken) return tsToken; msg.textContent = 'Aguarde a verificação de segurança (o quadro acima) e tente de novo.'; return null; }
       const { error } = await sb.rpc('painel_salvar_contato', { p_tenant:tenant, p_responsavel:val('ctResp'), p_telefone:val('ctTel'), p_obs:val('ctObs') });
       bt.disabled = false;
       if(error){ msg.textContent = 'Não foi possível salvar: '+error.message; return; }
       Object.assign(c, { responsavel:val('ctResp').trim()||null, telefone:val('ctTel').trim()||null, obs:val('ctObs').trim()||null });
       msg.textContent = 'Contato salvo.';
     });
+    ligarAssinatura(c);
+    carregarHistorico(tenant);
+  }
+
+  /* ---- Assinatura na ficha (07/12/2026): plano, adicionais, situação, vencimento, valor combinado e tolerância.
+     O banco confere tudo de novo (painel_salvar_assinatura); aqui só monta o formulário e mostra o valor. */
+  function cartaoAssinatura(c){
+    const plano = PRECO_PLANO[c.plano]!=null && c.plano!=='padrao' ? c.plano : (c.plano||'salao');
+    const antigo = !PLANOS[plano];
+    const ab = c.aberta;
+    const opcoes = Object.entries(PLANOS).map(([k,p])=>`<label class="plano plano-curto"><input type="radio" name="asPlano" value="${k}"${k===plano?' checked':''}><b>${esc(p.nome)}</b><span class="preco">${esc(reais(PRECO_PLANO[k]))}</span></label>`).join('')
+      + (antigo ? `<label class="plano plano-curto"><input type="radio" name="asPlano" value="${esc(plano)}" checked><b>${esc(nomePlano(plano))}</b><small>plano antigo: libera tudo</small></label>` : '');
+    return `<div class="cartao"><h2 class="tit-cartao">Assinatura ${seloSituacao(c.situacao)}</h2>
+      <form id="formAssinatura">
+        <fieldset class="grupo"><legend>Plano</legend><div class="planos planos-3">${opcoes}</div></fieldset>
+        <fieldset class="grupo"><legend>Adicionais</legend><div class="marcas">${Object.entries(ADICIONAIS).map(([k,a])=>
+          `<label class="marca"><input type="checkbox" name="asAdic" value="${k}"${(c.adicionais||[]).includes(k)?' checked':''}> ${esc(a.nome)} <small data-adic-preco="${k}"></small></label>`).join('')}</div></fieldset>
+        <div class="linha2">
+          <div class="campo"><label for="asSituacao">Situação</label><select id="asSituacao">${SITUACOES.map(([k,r])=>`<option value="${k}"${k===c.situacao?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+          <div class="campo"><label for="asVence">Vencimento</label><input id="asVence" type="date" value="${esc(c.vence_em||'')}"></div>
+        </div>
+        <div class="linha2">
+          <div class="campo"><label for="asValor">Valor combinado (R$)</label><input id="asValor" inputmode="decimal" placeholder="Vazio = tabela" value="${c.valor_centavos!=null ? esc((c.valor_centavos/100).toFixed(2).replace('.',',')) : ''}"></div>
+          <div class="campo"><label for="asTol">Dias até suspender</label><input id="asTol" type="number" min="0" max="60" value="${esc(c.tolerancia_dias!=null ? c.tolerancia_dias : 7)}"></div>
+        </div>
+        <div class="campo"><label for="asObs">Observação da assinatura</label><input id="asObs" maxlength="500" placeholder="Ex.: fundador, preço travado até 12/2027" value="${esc(c.assinatura_obs||'')}"></div>
+        <p class="valor-mensal">Mensalidade: <b id="asValorMensal">—</b> <small id="asValorOrigem"></small></p>
+        ${ab ? (ab.pix_ate
+          ? `<p class="vazio aberta">Mensalidade aberta: ${esc(reais(ab.valor_centavos))}, vence ${data(ab.vence_em)}. O cliente já gerou um Pix que vale até ${dataHora(ab.pix_ate)}: o valor dela só pode mudar depois disso (o Pix antigo ainda pode ser pago).</p>`
+          : `<label class="marca aberta"><input type="checkbox" id="asAberta"> Atualizar também a mensalidade já aberta (${esc(reais(ab.valor_centavos))}, vence ${data(ab.vence_em)})${ab.tem_pix ? ' — o Pix vencido sai' : ''}</label>`) : ''}
+        <p class="msg aviso-msg" id="asAviso" role="status"></p>
+        <button type="submit" class="bt bt-pri" id="asSalvar">Salvar assinatura</button>
+        <div id="asConfirma" hidden class="confirma"><p id="asResumo"></p><button type="button" class="bt bt-pri" id="asSim">Confirmar</button> <button type="button" class="bt" id="asNao">Voltar</button></div>
+        <p class="msg" id="asMsg" role="status"></p>
+      </form></div>`;
+  }
+
+  function lerAssinatura(){
+    const v = id => document.getElementById(id).value;
+    const valorTxt = v('asValor').trim().replace(/\./g,'').replace(',', '.');
+    const ab = document.getElementById('asAberta');
+    return {
+      plano: (document.querySelector('input[name="asPlano"]:checked')||{}).value,
+      adicionais: [...document.querySelectorAll('input[name="asAdic"]:checked')].map(x=>x.value),
+      situacao: v('asSituacao'), vence: v('asVence') || null,
+      valor: valorTxt==='' ? null : Math.round(Number(valorTxt)*100),
+      tol: v('asTol')==='' ? 7 : Number(v('asTol')), obs: v('asObs'), aberta: !!(ab && ab.checked),
+    };
+  }
+
+  function ligarAssinatura(c){
+    const f = document.getElementById('formAssinatura'); if(!f) return;
+    const atualizar = ()=>{
+      const a = lerAssinatura();
+      Object.keys(ADICIONAIS).forEach(k=>{
+        const inc = ADICIONAIS[k].inclusoEm.includes(a.plano==='padrao'?'balcao':a.plano);
+        document.querySelector(`[data-adic-preco="${k}"]`).textContent = inc ? '(incluso no plano)' : '+ ' + reais(ADICIONAIS[k].preco);
+      });
+      const tab = valorTabela(a.plano, a.adicionais);
+      const combinado = a.valor!=null && Number.isFinite(a.valor);
+      document.getElementById('asValorMensal').textContent = combinado ? reais(a.valor) : tab==null ? 'sem cobrança' : reais(tab);
+      document.getElementById('asValorOrigem').textContent = combinado ? `(combinado; tabela seria ${reais(tab)})` : tab==null ? '(plano antigo)' : '(tabela)';
+      const avisos = [];
+      if(['ativa','atrasada','suspensa'].includes(a.situacao) && tab!=null && !a.vence) avisos.push('Informe o vencimento: sem ele a mensalidade não é cobrada.');
+      if(['isento','cancelada'].includes(a.situacao) && c.aberta) avisos.push('A mensalidade aberta será cancelada.');
+      if(a.situacao==='suspensa') avisos.push('Suspensa trava os recursos pagos; caixa e ficha seguem.');
+      document.getElementById('asAviso').textContent = avisos.join(' ');
+      document.getElementById('asConfirma').hidden = true; document.getElementById('asSalvar').hidden = false;
+    };
+    f.addEventListener('input', atualizar); f.addEventListener('change', atualizar); atualizar();
+    const msg = document.getElementById('asMsg');
+    f.addEventListener('submit', ev=>{
+      ev.preventDefault();
+      const a = lerAssinatura();
+      if(a.valor!=null && !(a.valor>=100)){ msg.textContent = 'Valor combinado inválido. Use, por exemplo, 239,00 ou deixe vazio.'; return; }
+      const muda = [];
+      if(a.plano!==c.plano) muda.push(`plano ${nomePlano(c.plano)} → ${nomePlano(a.plano)}`);
+      const ad0 = (c.adicionais||[]).slice().sort().join(','), ad1 = a.adicionais.slice().sort().join(',');
+      if(ad0!==ad1) muda.push('adicionais: ' + (a.adicionais.map(k=>ADICIONAIS[k].nome).join(', ')||'nenhum'));
+      if(a.situacao!==c.situacao) muda.push(`situação ${c.situacao||'—'} → ${a.situacao}`);
+      if((a.vence||'')!==(c.vence_em||'')) muda.push('vencimento ' + (a.vence ? data(a.vence) : 'sem data'));
+      if(a.valor!==(c.valor_centavos==null?null:c.valor_centavos)) muda.push('valor ' + (a.valor==null ? 'pela tabela' : reais(a.valor)));
+      if(a.tol!==(c.tolerancia_dias!=null ? c.tolerancia_dias : 7)) muda.push(`suspende após ${a.tol} dias`);
+      if((a.obs||'').trim()!==(c.assinatura_obs||'')) muda.push('observação: ' + ((a.obs||'').trim()||'apagada'));
+      if(a.aberta) muda.push('atualiza a mensalidade aberta');
+      document.getElementById('asResumo').textContent = muda.length ? `Confirmar para ${c.nome}: ${muda.join('; ')}.` : 'Nada mudou. Salvar assim mesmo?';
+      document.getElementById('asSalvar').hidden = true; document.getElementById('asConfirma').hidden = false; msg.textContent = '';
+    });
+    document.getElementById('asNao').addEventListener('click', ()=>{ document.getElementById('asConfirma').hidden = true; document.getElementById('asSalvar').hidden = false; });
+    let salvando = false;
+    document.getElementById('asSim').addEventListener('click', async ()=>{
+      if(salvando) return; salvando = true;
+      const bt = document.getElementById('asSim'); bt.disabled = true; msg.textContent = 'Salvando…';
+      const a = lerAssinatura();
+      const { data:r, error } = await sb.rpc('painel_salvar_assinatura', { p_tenant:c.tenant_id, p_plano:a.plano, p_situacao:a.situacao,
+        p_adicionais:a.adicionais, p_vence_em:a.vence, p_valor_centavos:a.valor, p_tolerancia_dias:a.tol, p_obs:a.obs, p_atualizar_aberta:a.aberta });
+      salvando = false; bt.disabled = false;
+      if(error){ msg.textContent = 'Não foi possível salvar: ' + error.message; return; }
+      try{ await carregarClientes(); }catch(e){}
+      telaFicha(c.tenant_id);
+      const m2 = document.getElementById('asMsg');
+      if(m2) m2.textContent = 'Assinatura salva. Mensalidade: ' + reais(r && r.valor_mensal) + '.'
+        + (r && r.abertas_atualizadas ? ' A mensalidade aberta foi atualizada.' : '') + (r && r.abertas_canceladas ? ' A mensalidade aberta foi cancelada.' : '')
+        + (r && r.reabertas ? ' A mensalidade desse vencimento foi reaberta.' : '')
+        + (r && r.abertas_com_pix ? ' A mensalidade aberta tem um Pix ainda válido e não mudou: repita depois que ele vencer.' : '')
+        + ' O estabelecimento vê a mudança ao recarregar o sistema.';
+    });
+  }
+
+  function descreverMudanca(h){
+    const a = h.antes || {}, d = h.depois || {}, partes = [];
+    if(!h.antes){
+      partes.push('assinatura criada: ' + nomePlano(d.plano) + ((d.adicionais||[]).length ? ' + ' + d.adicionais.map(k=>(ADICIONAIS[k]||{nome:k}).nome).join(', ') : ''));
+      partes.push('situação ' + d.situacao);
+      if(d.vence_em) partes.push('vencimento ' + data(d.vence_em));
+      if(d.valor_centavos!=null) partes.push('valor ' + reais(d.valor_centavos));
+      if(d.obs) partes.push('observação: ' + d.obs);
+    } else {
+      if(a.plano!==d.plano) partes.push(`plano ${nomePlano(a.plano)} → ${nomePlano(d.plano)}`);
+      if(JSON.stringify(a.adicionais||[])!==JSON.stringify(d.adicionais||[])) partes.push('adicionais: ' + ((d.adicionais||[]).map(k=>(ADICIONAIS[k]||{nome:k}).nome).join(', ')||'nenhum'));
+      if(a.situacao!==d.situacao) partes.push(`situação ${a.situacao} → ${d.situacao}`);
+      if(a.vence_em!==d.vence_em) partes.push('vencimento ' + (d.vence_em ? data(d.vence_em) : 'sem data'));
+      if(a.valor_centavos!==d.valor_centavos) partes.push('valor ' + (d.valor_centavos==null ? 'pela tabela' : reais(d.valor_centavos)));
+      if(a.tolerancia_dias!==d.tolerancia_dias) partes.push('suspende após ' + d.tolerancia_dias + ' dias');
+      if((a.obs||'')!==(d.obs||'')) partes.push('observação: ' + (d.obs||'apagada'));
+    }
+    if(d.mensalidade_atualizada) partes.push('mensalidade aberta atualizada');
+    if(d.mensalidade_cancelada) partes.push('mensalidade aberta cancelada');
+    if(d.mensalidade_reaberta) partes.push('mensalidade reaberta');
+    return partes.join('; ') || 'sem mudança';
+  }
+  async function carregarHistorico(tenant){
+    const box = document.getElementById('asHist'); if(!box) return;
+    const { data:d, error } = await sb.rpc('painel_historico_assinatura', { p_tenant:tenant });
+    const alvo = document.getElementById('asHist'); if(!alvo) return;
+    if(error){ alvo.innerHTML = `<p class="vazio">Não foi possível carregar (${esc(error.message)}).</p>`; return; }
+    alvo.innerHTML = (d && d.length) ? `<ul class="passos">${d.map(h=>`<li><small class="vazio">${dataHora(h.em)}${h.por_email?' · '+esc(h.por_email):''}</small><br>${esc(descreverMudanca(h))}</li>`).join('')}</ul>`
+      : '<p class="vazio">Nenhuma mudança pelo painel ainda.</p>';
   }
 
   function situacaoConvite(v){
