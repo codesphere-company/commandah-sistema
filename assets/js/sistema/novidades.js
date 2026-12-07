@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-janelas-cobranca', data:'07/12/2026', itens:[
+    { titulo:'Janelas de cobrança mais claras', texto:'Cobrar por Pix, Mandar cobrança pelo WhatsApp e Cobrar todos mostram o cliente e o valor grandes no alto. O Copiar fica dentro de cada campo. No Cobrar todos, os números (clientes, a receber e tempo na fila) ficam no topo, os dias viram botões e cada devedor mostra a situação na frente do nome: Na fila, Link pronto, Sem telefone ou Erro.', onde:'Financeiro › Conta Corrente', perms:['contas','receber-fiado','whatsapp'] }
+  ]},
   { id:'2026-12-07-relatorios-molde', data:'07/12/2026', itens:[
     { titulo:'Relatórios todos do mesmo jeito', texto:'Os relatórios agora têm a mesma arrumação: filtros na coluna da esquerda, com os atalhos Hoje, Ontem, 7 dias, 30 dias, Mês e Mês anterior (tocar já pesquisa), os números do período no topo e a tabela embaixo. O botão Filtros esconde a coluna; no celular a tabela vira lista.', onde:'Relatórios', perms:['relatorios','relatorios-gerencia','logs'] }
   ]},

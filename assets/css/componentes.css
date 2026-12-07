@@ -237,7 +237,6 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .conta-wa-falta{color:var(--c-warning)}
 .conta-wa-previa{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--c-bg);border:1px solid var(--c-border);border-radius:var(--r-md);padding:10px 12px;font-size:14px;line-height:1.5;max-height:40vh;overflow-y:auto}
 .conta-wa .wa-erro:empty{display:none}
-.conta-wa-acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .conta-enviada-tag{margin-left:8px;white-space:nowrap}
 .cc-conta{color:var(--c-warning)}
 .wa-cliente .conta-enviada-tag{display:inline-block;margin:0 0 8px}

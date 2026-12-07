@@ -122,6 +122,11 @@ function contaWhatsappQrPng(brcode){
   finally { box.remove(); }
 }
 
+// 07/12 (visual B das janelas de cobrança): faixa roxa clara com o cliente à esquerda e o valor grande à direita.
+// Usada em Mandar conta/cobrança pelo WhatsApp, Cobrar por Pix e Cobrar todos (cobranca-fiado.js).
+function cobFaixa(nome, sub, valorTxt){
+  return `<div class="cob-faixa"><div class="cob-faixa-quem"><b>${h(nome)}</b>${sub ? `<span>${h(sub)}</span>` : ''}</div><div class="cob-faixa-valor">${h(valorTxt)}</div></div>`;
+}
 // Janela comum (25/11): a conta da comanda (abrirMandarConta) e a cobrança do fiado (abrirMandarCobranca) usam a
 // mesma janela e o mesmo envio (enviar_conta). envio = { tipo, m, valorFn, textoFn(comPix), dadosFn, legendaFn(comPix), nota, botao, podeEnviar, aoEnviar(jid, valor), semPro }.
 async function contaWaAbrirJanela(titulo, envio){
@@ -132,13 +137,13 @@ async function contaWaAbrirJanela(titulo, envio){
   const box = document.getElementById('contaWaBox'); if(!box) return false;
   if(plano.pro===false){
     if(envio.semPro){ closeModal(); envio.semPro(); return false; }
-    box.innerHTML = `<p><b>Mandar pelo WhatsApp do Commandah faz parte do plano Pro.</b></p><p class="sub">Para ligar, fale com a equipe do Commandah.</p><div class="conta-wa-acoes"><button type="button" class="op-btn" onclick="closeModal()">Fechar</button></div>`;
+    box.innerHTML = `<p><b>Mandar pelo WhatsApp do Commandah faz parte do plano Pro.</b></p><p class="sub">Para ligar, fale com a equipe do Commandah.</p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Fechar</button></div>`;
     return false;
   }
   const destino = await contaWhatsappDestino(m);
   if(!document.getElementById('contaWaBox')) return false;
   if(!destino){
-    box.innerHTML = `<p class="wa-erro" role="alert">O cadastro de ${h(m.name)} não tem um telefone que dê para usar.</p><p class="sub">Coloque o celular com DDD no cadastro do cliente, ou ligue uma conversa a ele na tela WhatsApp.</p><div class="conta-wa-acoes"><button type="button" class="op-btn" onclick="closeModal()">Fechar</button></div>`;
+    box.innerHTML = `<p class="wa-erro" role="alert">O cadastro de ${h(m.name)} não tem um telefone que dê para usar.</p><p class="sub">Coloque o celular com DDD no cadastro do cliente, ou ligue uma conversa a ele na tela WhatsApp.</p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Fechar</button></div>`;
     return false;
   }
   // 07/12 (dono): na cobrança do fiado, com Pix do Mercado Pago ativo, o Pix que vai é o dele (baixa automática);
@@ -147,14 +152,14 @@ async function contaWaAbrirJanela(titulo, envio){
   const valor = envio.valorFn(), falta = mp ? (valor > TOLERANCIA_CENTAVO ? '' : 'Sem valor a pagar.') : contaWhatsappPixFalta(valor);
   contaWaAtual = { ...envio, jid:destino.jid, tel:destino.tel, comPix:!falta, mp };
   const para = destino.jid.endsWith('@lid') ? 'a conversa do cliente no WhatsApp' : waFormatarNumero(destino.tel || destino.jid.split('@')[0]);
-  box.innerHTML = `<p class="conta-wa-quem"><b>${h(m.name)}</b>${m.code ? ` · cota ${h(m.code)}` : ''}</p>
-    <p>Mandar para <b>${h(para)}</b></p>
-    <label class="conta-wa-pix"><input type="checkbox" id="contaWaPix" ${falta ? 'disabled' : 'checked'} onchange="if(contaWaAtual){contaWaAtual.comPix=this.checked;contaWaPrevia()}"> <span>Junto: Pix ${mp ? 'do Mercado Pago (baixa automática), ' : ''}copia e cola e QR de <b>${h(fmt(valor))}</b></span></label>
+  // 07/12 (dono escolheu o visual B): faixa com cliente e valor no alto, Pix numa caixa de marcar, prévia e rodapé padrão.
+  box.innerHTML = `${cobFaixa(m.name, (m.code ? 'cota ' + m.code + ' · ' : '') + 'para ' + para, fmt(valor))}
+    <label class="conta-wa-pix"><input type="checkbox" id="contaWaPix" ${falta ? 'disabled' : 'checked'} onchange="if(contaWaAtual){contaWaAtual.comPix=this.checked;contaWaPrevia()}"> <span>Mandar junto o Pix${mp ? ' do Mercado Pago <span class="cob-st is-ok">baixa automática</span>' : ' (copia e cola e QR)'}</span></label>
     ${falta ? `<p class="sub conta-wa-falta">${h(falta)}</p>` : ''}
     <div class="conta-wa-previa" id="contaWaPrevia"></div>
-    <p class="sub">${h(envio.nota)}</p>
+    ${mp ? '' : `<p class="sub">${h(envio.nota)}</p>`}
     <p class="wa-erro" id="contaWaErro" role="alert"></p>
-    <div class="conta-wa-acoes"><button type="button" class="op-btn" onclick="closeModal()">Cancelar</button><button type="button" class="op-btn primary" id="contaWaEnviar" onclick="mandarConta()">${h(envio.botao)}</button></div>`;
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="contaWaEnviar" onclick="mandarConta()">${h(envio.botao)}</button></div>`;
   contaWaPrevia();
   return true;
 }
