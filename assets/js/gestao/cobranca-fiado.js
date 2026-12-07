@@ -145,45 +145,71 @@ function cobFiadoDevedores(){
   return (state.members||[]).filter(m=>!m.archived && Number(m.debt) > TOLERANCIA_CENTAVO && !(typeof memberIsColaborador==='function' && memberIsColaborador(m)))
     .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR'));
 }
+// 06/12 (pedido do dono): "só quem deve há mais de X dias" (padrão 7) e, com o WhatsApp do Commandah conectado,
+// a mensagem vai para a fila do servidor (cobranca_mensagens tipo 'lote', migration 20261230000000): sai no ritmo
+// que não bloqueia o número (contato frio: 1 a cada 2 min, 15 por hora) e só das 8h às 21h. A tela não precisa
+// ficar aberta. Sem WhatsApp do Commandah, mostra os links para copiar, como antes.
+const COB_LOTE_POR_HORA = 15;
+let cobTodosDias = 7;
+function cobFiadoDiasEmAberto(m){
+  const open = typeof fiadoOpenDebts==='function' ? fiadoOpenDebts(m) : [];
+  if(!open.length || !open[0].at) return 0;
+  return Math.max(0, Math.floor((Date.now() - new Date(open[0].at).getTime()) / 86400000));
+}
+function cobFiadoFiltrados(){
+  const d = Math.max(0, Math.floor(Number(cobTodosDias)||0));
+  return cobFiadoDevedores().filter(m => cobFiadoDiasEmAberto(m) > d || (d===0));
+}
+function cobFiadoTempoFila(n){
+  const horas = n / COB_LOTE_POR_HORA;
+  if(n <= 1) return 'na hora';
+  if(horas < 1) return 'menos de 1 hora';
+  return 'cerca de ' + Math.ceil(horas) + ' hora' + (Math.ceil(horas) > 1 ? 's' : '');
+}
 function cobFiadoTodos(){
-  const lista = cobFiadoDevedores();
-  if(!lista.length){ toast('Nenhum cliente com saldo para cobrar.'); return; }
-  const total = lista.reduce((s,m)=>s+(Number(m.debt)||0),0), n = lista.length;
+  if(!cobFiadoDevedores().length){ toast('Nenhum cliente com saldo para cobrar.'); return; }
   openModal('Cobrar todos por Pix', `<div class="cobf" id="cobTodosBox" aria-live="polite">
-    <p><b>${n} cliente${n>1?'s':''}</b> · total ${h(fmt(total))}</p>
-    <ul class="cobf-lista">${lista.map(m=>`<li><span>${h(m.name)}</span><span class="mono">${h(fmt(Number(m.debt)||0))}</span></li>`).join('')}</ul>
-    <p class="sub">Gera um link de 3 dias para cada um (cancela o link anterior, se houver). Com o WhatsApp do Commandah conectado, manda a mensagem para cada cliente; sem ele, mostra os links para copiar. Colaboradores ficam de fora.</p>
-    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="cobTodosConfirmar" onclick="cobFiadoTodosConfirmar()">Gerar ${n} link${n>1?'s':''}</button></div>
+    <div class="field cobf-dias"><label for="cobTodosDias">Só quem deve há mais de</label>
+      <div class="row" style="align-items:center;gap:8px"><input id="cobTodosDias" type="number" min="0" max="365" step="1" inputmode="numeric" value="${h(String(cobTodosDias))}" style="max-width:96px" oninput="cobTodosDias=this.value;cobFiadoTodosLista()"><span>dias</span></div></div>
+    <div id="cobTodosLista"></div>
   </div>`);
+  cobFiadoTodosLista();
+}
+function cobFiadoTodosLista(){
+  const alvo = document.getElementById('cobTodosLista'); if(!alvo) return;
+  const lista = cobFiadoFiltrados();
+  if(!lista.length){ alvo.innerHTML = `<p class="sub">Ninguém deve há mais de ${h(String(Math.floor(Number(cobTodosDias)||0)))} dias.</p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Fechar</button></div>`; return; }
+  const total = lista.reduce((s,m)=>s+(Number(m.debt)||0),0), n = lista.length;
+  alvo.innerHTML = `<p><b>${n} cliente${n>1?'s':''}</b> · total ${h(fmt(total))}</p>
+    <ul class="cobf-lista">${lista.map(m=>`<li><span>${h(m.name)} <small class="sub">${cobFiadoDiasEmAberto(m)} dias</small></span><span class="mono">${h(fmt(Number(m.debt)||0))}</span></li>`).join('')}</ul>
+    <p class="sub">Gera um link de 3 dias para cada um (cancela o link anterior, se houver). Com o WhatsApp do Commandah conectado, as mensagens entram na fila e saem no ritmo que não bloqueia o número, só das 8h às 21h: ${n} mensage${n>1?'ns':'m'} levam ${cobFiadoTempoFila(n)} (quem escreveu hoje recebe antes). Não precisa deixar esta tela aberta. Sem ele, mostra os links para copiar. Colaboradores ficam de fora.</p>
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="cobTodosConfirmar" onclick="cobFiadoTodosConfirmar()">Gerar ${n} link${n>1?'s':''}</button></div>`;
 }
 const cobFiadoTodosConfirmar = singleFlight('cob-fiado-todos', async function(){
-  const lista = cobFiadoDevedores(), n = lista.length;
+  const lista = cobFiadoFiltrados(), n = lista.length;
   const box = document.getElementById('cobTodosBox'); if(!box || !n) return;
   const wa = await cobFiadoWhatsappDoCommandah();
   box.innerHTML = `<p id="cobTodosProg" role="status">0 de ${n}…</p><div id="cobTodosLinks" class="cobf-links"></div>`;
-  let enviados = 0, falhas = 0;
+  let naFila = 0, falhas = 0;
   for(let i=0; i<n; i++){
     const m = lista[i];
-    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id });
+    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id, fila:!!wa });
     const alvo = document.getElementById('cobTodosLinks'); if(!alvo) return; // fecharam a janela: para
     const linha = document.createElement('div'); linha.className = 'cobf-linha';
     if(r.falha || !r.link){ falhas++; linha.innerHTML = `<span>${h(m.name)}</span><span class="wa-erro">${h(r.falha || REC_FORA_DO_AR)}</span>`; }
     else{
       cobFiado.abertas[m.id] = { origem_id:m.id, situacao:r.cobranca.situacao, expira_em:r.cobranca.expira_em };
-      let foi = null;
-      if(wa) foi = await cobFiadoEnviarPeloCommandah(m, r.mensagem);
-      if(foi && foi.ok){ enviados++; linha.innerHTML = `<span>${h(m.name)}</span><span class="sub">Enviado pelo WhatsApp</span>`; }
-      else linha.innerHTML = `<span>${h(m.name)}${foi ? ` <small class="wa-erro">${h(foi.erro)}</small>` : ''}</span><input readonly value="${h(r.link)}" onfocus="this.select()"><button type="button" class="op-btn" onclick="cobFiadoCopiar(this.previousElementSibling.value)">Copiar</button>`;
+      if(r.na_fila){ naFila++; linha.innerHTML = `<span>${h(m.name)}</span><span class="sub">Na fila do WhatsApp</span>`; }
+      else linha.innerHTML = `<span>${h(m.name)}${wa ? ` <small class="wa-erro">Sem telefone que dê para usar</small>` : ''}</span><input readonly value="${h(r.link)}" onfocus="this.select()"><button type="button" class="op-btn" onclick="cobFiadoCopiar(this.previousElementSibling.value)">Copiar</button>`;
     }
     alvo.appendChild(linha);
     const prog = document.getElementById('cobTodosProg'); if(prog) prog.textContent = `${i+1} de ${n}…`;
   }
   const prog = document.getElementById('cobTodosProg');
-  if(prog) prog.textContent = `Pronto: ${n-falhas} de ${n} links gerados`+(enviados ? `, ${enviados} enviados pelo WhatsApp` : '')+(falhas ? `, ${falhas} com erro` : '')+'.';
-  if(typeof logAction==='function') logAction(`Cobrar todos por Pix: ${n-falhas} links gerados, ${enviados} enviados pelo WhatsApp`);
+  if(prog) prog.textContent = `Pronto: ${n-falhas} de ${n} links gerados`+(naFila ? `, ${naFila} na fila do WhatsApp (${cobFiadoTempoFila(naFila)}, das 8h às 21h)` : '')+(falhas ? `, ${falhas} com erro` : '')+'.';
+  if(typeof logAction==='function') logAction(`Cobrar todos por Pix (mais de ${Math.floor(Number(cobTodosDias)||0)} dias): ${n-falhas} links gerados, ${naFila} na fila do WhatsApp`);
   const b = document.getElementById('cobTodosBox');
   if(b && !b.querySelector('.cobf-acoes')) b.insertAdjacentHTML('beforeend', `<div class="cobf-acoes"><button type="button" class="op-btn primary" onclick="closeModal()">Fechar</button></div>`);
-  if(cobFiadoNaTela()) renderContas();
 });
 
 // 05/12 (dono): a cobrança do fiado que vai pelo WhatsApp (manual ou automática ao fechar no fiado) leva junto o

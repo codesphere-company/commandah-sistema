@@ -714,7 +714,20 @@ window.AJUDA_ARTIGOS = [
   intro:'Com um recebimento de Pix ativo (Mercado Pago), a Conta Corrente ganha <b>Cobrar por Pix</b>: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
   dicas:['A cobrança do fiado que vai pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) também leva o link do Mercado Pago, junto da comanda em imagem e do Pix.'],
-  ver:['mercado-pago'] },
+  ver:['mercado-pago','cobrar-todos-atrasados'] },
+
+{ id:'cobrar-todos-atrasados', cat:'fiado', atualizado:'06/12/2026', titulo:'Como cobrar de uma vez quem deve há mais de 7 dias?',
+  perfis:['Caixa','Administrador'],
+  intro:'O botão <b>Cobrar todos</b> gera um link de Pix de 3 dias para cada cliente que deve há mais de X dias (vem 7; dá para trocar). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas, no ritmo que não bloqueia o número.',
+  onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar todos]]',
+  passos:[
+    'Toque em <b>Cobrar todos</b>.',
+    'Em <b>Só quem deve há mais de</b>, deixe 7 dias ou troque o número. A lista mostra cada cliente, há quantos dias deve e o valor.',
+    'Confira o tempo que a fila vai levar e toque em <b>Gerar links</b>.',
+    'Pode fechar a janela: as mensagens saem sozinhas.'
+  ],
+  dicas:['Para não bloquear o número, quem não escreveu ao clube nas últimas 24 horas recebe no máximo 1 mensagem a cada 2 minutos e 15 por hora. 60 clientes levam cerca de 4 horas.','A fila só manda das 8h às 21h. O que sobrar continua no dia seguinte, enquanto o link valer.','Colaboradores ficam de fora. Cliente sem telefone válido aparece com o link para copiar.','Para ver há quantos dias cada um deve, use também <b>Saldos em atraso</b>.'],
+  ver:['cobrar-por-pix','cobrancas'] },
 
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
   perfis:['Administrador'],

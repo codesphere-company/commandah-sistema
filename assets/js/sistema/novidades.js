@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-06-cobrar-atrasados', data:'06/12/2026', itens:[
+    { titulo:'Cobrar todos: só quem deve há mais de 7 dias', texto:'Em Financeiro › Conta Corrente, o Cobrar todos agora escolhe só quem deve há mais de X dias (vem 7). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas das 8h às 21h, no ritmo que não bloqueia o número. Não precisa deixar a tela aberta.', onde:'Financeiro › Conta Corrente › Cobrar todos', perms:['receber-fiado'] }
+  ]},
   { id:'2026-12-06-assinatura', data:'06/12/2026', itens:[
     { titulo:'Minha Assinatura', texto:'Veja o plano, o valor e o vencimento da mensalidade do Commandah e pague por Pix ou deixe cobrando todo mês no cartão.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] },
   ]},
