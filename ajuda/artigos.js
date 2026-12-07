@@ -970,11 +970,12 @@ window.AJUDA_ARTIGOS = [
   passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
 
 /* ---------- 23 EQUIPE ---------- */
-{ id:'cadastrar-colaborador', cat:'equipe', popular:true, titulo:'Como cadastrar um colaborador e o PIN?',
+{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'07/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
   perfis:['Administrador'],
   intro:'Cada pessoa da equipe tem o próprio cadastro, perfil e PIN.',
   onde:'[[Configurações › Equipe e acesso › Colaboradores]]',
   passos:['Toque em <b>Novo</b>.','Preencha o nome e o usuário (sai em “Lançado por” na ficha).','Em <b>Acesso e Permissões</b>, escolha o perfil e defina o PIN.','Se quiser, escolha a maquininha do colaborador e se ele imprime fichas.','Salve. Se o servidor recusar o PIN, a janela diz o motivo.'],
+  dicas:['Para mudar ou tirar alguém, use <b>Editar</b> ou <b>Excluir</b> na linha da pessoa. E-mail e telefone não aparecem na lista, mas a busca acha por eles.','Estações, Origens de Pedido, Locais e Quem Levou funcionam do mesmo jeito: busca e Novo no alto, Editar e Excluir na linha.'],
   ver:['perfis'] },
 
 { id:'perfis', cat:'equipe', titulo:'Quais são os perfis de acesso?',

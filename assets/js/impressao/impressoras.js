@@ -6,19 +6,15 @@ function slugifyOrigem(nome){ return String(nome||'').toLowerCase().normalize('N
 function renderOrigens(){
   const el = document.getElementById('view-origens'); if(!el) return;
   const ro = !podeEditarCatalogo(); // M5: só consulta para quem não é administrador
-  const rows = state.origens.length ? state.origens.map(o=>{
-    const emUso = state.users.some(u=>u.origem===o.chave) || state.impressoras.some(p=>p.origem===o.chave);
-    return `<tr><td><b>${h(o.nome)}</b><br><small class="mono imp-chave">${h(o.chave)}</small></td>
-    <td>${state.users.filter(u=>u.origem===o.chave).length} usuário(s)</td>
-    <td>${state.impressoras.filter(p=>p.origem===o.chave).length} impressora(s)</td>
-    <td>${ro?'—':`<button class="btn btn-sm" onclick="openOrigemModal(${jsArg(o.id)})">Editar</button>
-    <button class="btn btn-sm btn-danger" onclick="deleteOrigem(${jsArg(o.id)})" ${emUso?'disabled title="Em uso por usuários ou impressoras — remova os vínculos primeiro"':''}>Excluir</button>`}</td></tr>`;
-  }).join('') : `<tr><td colspan="4" class="empty">Nenhuma origem cadastrada.</td></tr>`;
-  el.innerHTML = `<div class="panel"><h2>Origens de Pedido</h2>
-    <p class="sub">Uma origem é de onde um pedido chega (Caixa, App do Garçom, Totem, iFood, WhatsApp — o que fizer sentido pro seu negócio). Impressoras e usuários se vinculam a uma origem pra saber pra onde rotear cada pedido.</p>
-    ${ro?`<p class="sub"><b>${AVISO_SO_CONSULTA}</b></p>`:'<button class="btn btn-primary" onclick="openOrigemModal()">+ Nova origem</button>'}
-    <table class="imp-tabela"><tr><th>Origem</th><th>Usuários</th><th>Impressoras vinculadas</th><th>Ações</th></tr>${rows}</table>
-  </div>`;
+  // 07/12 (lote 2, visual A): molde das listas (core/crud.js).
+  const rows = state.origens.map(o=>{
+    const nu = state.users.filter(u=>u.origem===o.chave).length, ni = state.impressoras.filter(p=>p.origem===o.chave).length, emUso = nu>0 || ni>0;
+    return `<tr>${listaCel('Origem', `<b>${h(o.nome)}</b>`)}${listaCel('Usuários', nu ? nu+' '+listaPlural(nu,'usuário','usuários') : 'Nenhum')}${listaCel('Impressoras', ni ? ni+' '+listaPlural(ni,'impressora','impressoras') : 'Nenhuma')}${listaAcoes(ro, `openOrigemModal(${jsArg(o.id)})`, `deleteOrigem(${jsArg(o.id)})`, emUso?'disabled title="Em uso por usuários ou impressoras: remova os vínculos primeiro"':'')}</tr>`;
+  }).join('');
+  el.innerHTML = listaPadraoHtml({ titulo:'Origens de Pedido', ajuda:'De onde o pedido chega (Caixa, App do Garçom, Totem, iFood). Impressoras e usuários se ligam a uma origem.',
+    buscaId:'origensBusca', linhasId:'origensRows', opcoes:listaOpcoes('origens','renderOrigens()'), novo:ro?'':listaNovo('openOrigemModal()','Nova origem'),
+    cab:['Origem','Usuários','Impressoras'], linhas:rows, vazio:'Nenhuma origem cadastrada.', total:state.origens.length, rotuloTotal:listaPlural(state.origens.length,'origem','origens'), aviso:ro?AVISO_SO_CONSULTA:'' });
+  listaBusca('origensBusca','origensRows');
 }
 function openOrigemModal(id){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
@@ -53,19 +49,15 @@ async function deleteOrigem(id){
 function renderEstacoes(){
   const el = document.getElementById('view-estacoes'); if(!el) return;
   const ro = !podeEditarCatalogo(); // M5: só consulta para quem não é administrador
-  const rows = state.estacoes.length ? state.estacoes.map(e=>{
-    const emUso = state.products.some(p=>p.estacao===e.chave) || state.impressoras.some(p=>p.estacao===e.chave);
-    return `<tr><td><b>${h(e.nome)}</b><br><small class="mono imp-chave">${h(e.chave)}</small></td>
-    <td>${({imprime:'Só imprimir',tela:'Só tela (Monitor)',ambos:'Imprimir + Tela'})[e.saida]||e.saida}</td>
-    <td>${state.impressoras.filter(p=>p.estacao===e.chave).length} impressora(s)</td>
-    <td>${ro?'—':`<button class="btn btn-sm" onclick="openEstacaoModal(${jsArg(e.id)})">Editar</button>
-    <button class="btn btn-sm btn-danger" onclick="deleteEstacao(${jsArg(e.id)})" ${emUso?'disabled title="Em uso por produtos ou impressoras — remova os vínculos primeiro"':''}>Excluir</button>`}</td></tr>`;
-  }).join('') : `<tr><td colspan="4" class="empty">Nenhuma estação cadastrada.</td></tr>`;
-  el.innerHTML = `<div class="panel"><h2>Estações</h2>
-    <p class="sub">Uma estação é qualquer ponto de preparo do seu estabelecimento (Cozinha, Bar, Churrasqueira, Sobremesas, Confeitaria — o que fizer sentido pro seu negócio). Cada uma define se o pedido é impresso, mostrado num monitor/TV, ou os dois. Crie, edite ou remova estações livremente — produtos e impressoras se conectam a elas.</p>
-    ${ro?`<p class="sub"><b>${AVISO_SO_CONSULTA}</b></p>`:'<button class="btn btn-primary" onclick="openEstacaoModal()">+ Nova estação</button>'}
-    <table class="imp-tabela"><tr><th>Estação</th><th>Modo de saída</th><th>Impressoras vinculadas</th><th>Ações</th></tr>${rows}</table>
-  </div>`;
+  // 07/12 (lote 2, visual A): molde das listas (core/crud.js).
+  const rows = state.estacoes.map(e=>{
+    const ni = state.impressoras.filter(p=>p.estacao===e.chave).length, emUso = state.products.some(p=>p.estacao===e.chave) || ni>0;
+    return `<tr>${listaCel('Estação', `<b>${h(e.nome)}</b>`)}${listaCel('Saída', h(({imprime:'Só imprimir',tela:'Só tela (Monitor)',ambos:'Imprimir + Tela'})[e.saida]||e.saida||'—'))}${listaCel('Impressoras', ni ? ni+' '+listaPlural(ni,'impressora','impressoras') : 'Nenhuma')}${listaAcoes(ro, `openEstacaoModal(${jsArg(e.id)})`, `deleteEstacao(${jsArg(e.id)})`, emUso?'disabled title="Em uso por produtos ou impressoras: remova os vínculos primeiro"':'')}</tr>`;
+  }).join('');
+  el.innerHTML = listaPadraoHtml({ titulo:'Estações', ajuda:'Ponto de preparo (Cozinha, Bar, Churrasqueira). Define se o pedido é impresso, vai para a tela ou os dois.',
+    buscaId:'estacoesBusca', linhasId:'estacoesRows', opcoes:listaOpcoes('estacoes','renderEstacoes()'), novo:ro?'':listaNovo('openEstacaoModal()','Nova estação'),
+    cab:['Estação','Saída','Impressoras'], linhas:rows, vazio:'Nenhuma estação cadastrada.', total:state.estacoes.length, rotuloTotal:listaPlural(state.estacoes.length,'estação','estações'), aviso:ro?AVISO_SO_CONSULTA:'' });
+  listaBusca('estacoesBusca','estacoesRows');
 }
 function openEstacaoModal(id){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }

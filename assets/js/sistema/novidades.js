@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-listas-padrao', data:'07/12/2026', itens:[
+    { titulo:'Listas de cadastro do mesmo jeito', texto:'Estações, Origens de Pedido, Colaboradores, Locais/Áreas, Quem Levou e Contas Bancárias agora têm a mesma arrumação: busca, Opções e Novo no alto, Editar e Excluir em cada linha e o total embaixo. No celular, cada linha vira um cartão. Numeração de Pedidos virou um formulário simples, com Voltar e Salvar embaixo.', onde:'Configurações', perms:['estacoes','origens','usuarios','locais','quemlevou','config-sistema','contascategorias'] }
+  ]},
   { id:'2026-12-07-janelas-cobranca', data:'07/12/2026', itens:[
     { titulo:'Janelas de cobrança mais claras', texto:'Cobrar por Pix, Mandar cobrança pelo WhatsApp e Cobrar todos mostram o cliente e o valor grandes no alto. O Copiar fica dentro de cada campo. No Cobrar todos, os números (clientes, a receber e tempo na fila) ficam no topo, os dias viram botões e cada devedor mostra a situação na frente do nome: Na fila, Link pronto, Sem telefone ou Erro.', onde:'Financeiro › Conta Corrente', perms:['contas','receber-fiado','whatsapp'] }
   ]},
