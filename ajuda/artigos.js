@@ -44,7 +44,7 @@ window.AJUDA_ARTIGOS = [
     { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Alterar com NFe, Notas de compra e Fornecedores.'] },
     { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
-    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: Delivery, Meu Delivery, Mapas, Bina.','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect.'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e outros parceiros (em breve).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
@@ -709,9 +709,9 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', atualizado:'05/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'06/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
-  intro:'Com um recebimento de Pix ativo (Mercado Pago), a Conta Corrente ganha <b>Cobrar por Pix</b>: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
+  intro:'Com o Mercado Pago cadastrado em [[Financeiro › Recebimentos › TEF]] (Fornecedores), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
   dicas:['A cobrança do fiado que vai pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) também leva o link do Mercado Pago, junto da comanda em imagem e do Pix.'],
   ver:['mercado-pago','cobrar-todos-atrasados'] },

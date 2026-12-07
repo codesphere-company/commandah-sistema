@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-06-pix-automatico', data:'06/12/2026', itens:[
+    { titulo:'Cobrar por Pix aparece sozinho', texto:'Com o Mercado Pago cadastrado, o Cobrar por Pix e o Cobrar todos já aparecem na Conta Corrente, sem precisar escolher nada em Qual atende cada uso. Com mais de um fornecedor de Pix, a escolha continua lá.', onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] }
+    ,{ titulo:'Um Delivery só', texto:'Em Apps fica um Delivery só: os pedidos do iFood, 99Food e outros parceiros (em breve). Meu Delivery saiu; Mapas e Bina foram para Ferramentas.', onde:'Apps › Delivery' }
+  ]},
   { id:'2026-12-06-cobrar-atrasados', data:'06/12/2026', itens:[
     { titulo:'Cobrar todos: só quem deve há mais de 7 dias', texto:'Em Financeiro › Conta Corrente, o Cobrar todos agora escolhe só quem deve há mais de X dias (vem 7). Com o WhatsApp do Commandah conectado, as mensagens entram numa fila e saem sozinhas das 8h às 21h, no ritmo que não bloqueia o número. Não precisa deixar a tela aberta.', onde:'Financeiro › Conta Corrente › Cobrar todos', perms:['receber-fiado'] }
   ]},

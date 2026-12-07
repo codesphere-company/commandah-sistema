@@ -3,13 +3,12 @@ function renderReferenceModule(){
   const el=document.getElementById('view-modulos'); if(!el) return;
   const name=activeModuleReference||'Módulo';
   const definitions={
-    'Delivery':{icon:ICN.delivery,desc:'Central interna para acompanhar pedidos de entrega.',kind:'internal',actions:[['Abrir Caixa / PDV','balcao'],['Ver Cardápio Digital','cardapio'],['Consultar relatórios','relatorios']]},
+    'Delivery':{icon:ICN.delivery,desc:'Pedidos do iFood, 99Food e outros parceiros num lugar só.',kind:'internal',actions:[['Abrir Caixa / PDV','balcao'],['Ver Cardápio Digital','cardapio'],['Consultar relatórios','relatorios']]},
     'Bot WhatsApp':{icon:ICN.chat,desc:'Preparação de atendimento por mensagens e catálogo compartilhável.',kind:'external',needs:'provedor homologado, número comercial e credenciais de API'},
     'SMS':{icon:ICN.chat,desc:'Campanhas de comunicação para clientes que autorizaram contato.',kind:'external',needs:'provedor de SMS, créditos e consentimento LGPD'},
     'Disparador Inteligente':{icon:ICN.megaphone,desc:'Segmentação de clientes por histórico de compra e relacionamento.',kind:'external',needs:'canal de mensageria contratado e consentimento dos destinatários'},
     'Alterar com NFe':{icon:ICN.fileIn,desc:'Entrada assistida de produtos e custos a partir de documento fiscal.',kind:'external',needs:'arquivo fiscal válido e integração com provedor/SEFAZ'},
     'Pix Online':{icon:ICN.pix,desc:'Cobrança Pix com confirmação automática.',kind:'external',needs:'instituição financeira, contrato, chaves e webhook'},
-    'Meu Delivery':{icon:ICN.delivery,desc:'Indicadores de pedidos originados por canais de entrega.',kind:'internal',actions:[['Abrir relatórios','relatorios'],['Ver pedidos digitais','cardapio']]},
     'Bina':{icon:ICN.phone,desc:'Identificação de chamadas para localizar rapidamente o cadastro do cliente.',kind:'hardware',needs:'dispositivo de telefonia compatível e driver instalado'},
     'Mapas':{icon:ICN.map,desc:'Apoio a endereços e rotas de entrega.',kind:'external',needs:'provedor de mapas, chave de API e política de uso'},
     'Balança':{icon:ICN.scale,desc:'Leitura de peso para itens vendidos por medida.',kind:'hardware',needs:'balança compatível, porta configurada e driver'},

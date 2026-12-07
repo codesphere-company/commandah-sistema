@@ -13,9 +13,12 @@ const REC_CAPACIDADES = { pix:'Pix com QR', link_cartao:'Link de cartão', maqui
 const REC_FORA_DO_AR = 'Não foi possível falar com o servidor. Tente de novo.';
 
 // Para as telas das etapas 3 e 4: o recebimento ativo que atende o uso, ou null (tela fica como hoje).
+// 06/12 (dono não achou o Cobrar todos): sem escolha em "Qual atende cada uso", vale o primeiro fornecedor ativo
+// que atende o uso (a função cobranca faz igual). Antes, sem escolha, o Pix do fiado ficava escondido.
 function recebimentosAtivo(uso){
-  const id = recebimentosEstado.usos[uso];
-  const k = id && recebimentosEstado.conectores.find(c=>c.id===id && c.situacao==='ativo');
+  const E = recebimentosEstado, id = E.usos[uso];
+  const ativos = E.conectores.filter(c=>c.situacao==='ativo' && (c.capacidades||[]).includes(uso));
+  const k = (id && ativos.find(c=>c.id===id)) || (!id ? ativos[0] : null);
   return k ? { conectorId:k.id, apelido:k.apelido } : null;
 }
 
@@ -212,10 +215,10 @@ function recebimentosUsoHtml(){
   const usos = Object.keys(REC_CAPACIDADES).map(uso=>{
     const ops = E.conectores.filter(k=>k.situacao==='ativo' && (k.capacidades||[]).includes(uso));
     const atual = E.usos[uso]||'';
-    const opcoes = `<option value="">Nenhum</option>`+ops.map(k=>`<option value="${h(k.id)}" ${atual===k.id?'selected':''}>${h(k.apelido)}</option>`).join('');
+    const opcoes = `<option value="">${ops.length ? 'Automático ('+h(ops[0].apelido)+')' : 'Nenhum'}</option>`+ops.map(k=>`<option value="${h(k.id)}" ${atual===k.id?'selected':''}>${h(k.apelido)}</option>`).join('');
     return `<div class="field"><label for="recUso-${uso}">${h(REC_CAPACIDADES[uso])}</label><select id="recUso-${uso}" onchange="recebimentosUso(${jsArg(uso)}, this.value)" ${ops.length?'':'disabled'}>${opcoes}</select></div>`;
   }).join('');
-  return `<h3>Qual atende cada uso</h3><p class="sub rec-intro">Quando mais de um fornecedor atende a mesma coisa, escolha qual o sistema usa. Só aparecem os fornecedores ativos que atendem aquele uso.</p><div class="grid3 rec-usos-grade">${usos}</div>`+recebimentosMsgHtml();
+  return `<h3>Qual atende cada uso</h3><p class="sub rec-intro">Quando mais de um fornecedor atende a mesma coisa, escolha qual o sistema usa. Em Automático, vale o primeiro cadastrado. Só aparecem os fornecedores ativos que atendem aquele uso.</p><div class="grid3 rec-usos-grade">${usos}</div>`+recebimentosMsgHtml();
 }
 function recebimentosCaixaHtml(){
   return `<h3>No caixa</h3><label class="kh-ligar"><input type="checkbox" id="recMaqCaixa" ${maquininhaNoCaixa()?'checked':''} onchange="recebimentosMaqCaixa(this.checked)"> <b>Cobrar na maquininha pelo caixa</b></label><p class="sub">Ligado: no pagamento do caixa, a forma de maquininha com código ativado manda o valor, a forma e as parcelas para a maquininha, e a parte só entra quando ela aprovar. Desligado: o caixa digita na maquininha como antes.</p>`+recebimentosMsgHtml();
