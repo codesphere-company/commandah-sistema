@@ -11,7 +11,7 @@ Comanda/PDV de bares e lanchonetes, em produção. Estado atual e decisões: `do
 - Rodar local: `npx serve .` ou `python -m http.server` na raiz e abrir `http://localhost:<porta>/` (login real precisa do domínio publicado por causa do Turnstile).
 - Checar (o mesmo que o CI faz): `node scripts/check-app.js` e `node scripts/check-load-order.js` (precisa de `npm i --no-save acorn@8.14.0 acorn-walk@8.3.4`).
 - Depois de mudar qualquer arquivo de `assets/js` ou `assets/css`: `node scripts/bump-version.js` (troca o `?v=`; o CI recusa o PR sem isso).
-- Não há testes automáticos nem lint. Mudança de tela: conferir no Chrome (captura) e na bancada local (`../auditoria-2026-11-03`) antes do merge, e no site oficial logo depois.
+- Teste de isolamento entre estabelecimentos no CI (`teste-isolamento.yml`) em todo PR que mexe em migration; local: `bash scripts/banco-teste/montar.sh` + `node scripts/test-isolamento.js` (PGHOST/PGPORT/PGUSER do Postgres local, `npm i --no-save pg@8`). Fora isso, não há testes automáticos nem lint. Mudança de tela: conferir no Chrome (captura) e na bancada local (`../auditoria-2026-11-03`) antes do merge, e no site oficial logo depois.
 - Migrations e Edge Functions: ver "Como o Claude trabalha aqui" em `docs/HANDOFF.md` (CLI do Supabase desta máquina).
 - Edge Functions só aceitam chamada de navegador vinda de `https://commandah.com.br` e `www` (fixos em `_shared/cors.ts`, SEG-0412) e das origens do secret `ALLOWED_ORIGINS`. Para testar de outra origem (localhost, prévia), acrescente no secret (separado por vírgula, sem barra no fim).
 
