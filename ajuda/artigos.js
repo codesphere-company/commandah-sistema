@@ -711,11 +711,12 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', atualizado:'06/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
   intro:'Com o Mercado Pago cadastrado em [[Financeiro › Recebimentos › TEF]] (Fornecedores), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
-  dicas:['A cobrança do fiado que vai pelo WhatsApp (pelo botão ou sozinha ao fechar no fiado) também leva o link do Mercado Pago, junto da comanda em imagem e do Pix.'],
+  passos:['Selecione o cliente e toque em Cobrar por Pix › Gerar link.','A janela mostra o link e o Pix copia e cola do Mercado Pago. Dá para copiar qualquer um dos dois.','Toque em Mandar pelo WhatsApp: vai a comanda (consumo, conta anterior e total) com o QR do Pix do Mercado Pago, e o copia e cola numa mensagem logo depois.'],
+  dicas:['Com o Mercado Pago ativo, toda cobrança do fiado pelo WhatsApp (Cobrar por Pix, Mandar cobrança, a que sai sozinha ao fechar no fiado e o Cobrar todos) leva o Pix do Mercado Pago. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha.','A chave Pix fixa de Ajustes do Cupom só vai na cobrança quando não há Mercado Pago. Pago por ela, a baixa continua sendo à mão.','No Cobrar todos a comanda vai em texto (sem imagem), com o copia e cola no fim da mensagem.'],
   ver:['mercado-pago','cobrar-todos-atrasados'] },
 
 { id:'cobrar-todos-atrasados', cat:'fiado', atualizado:'06/12/2026', titulo:'Como cobrar de uma vez quem deve há mais de 7 dias?',

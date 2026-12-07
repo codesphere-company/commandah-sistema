@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-cobranca-pix-mp', data:'07/12/2026', itens:[
+    { titulo:'Cobrança do fiado com o Pix do Mercado Pago', texto:'A cobrança do fiado pelo WhatsApp leva a comanda (consumo, conta anterior e total) e o Pix do Mercado Pago, com QR e copia e cola. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha. A chave Pix fixa só vai quando não há Mercado Pago.', onde:'Financeiro › Conta Corrente › Cobrar por Pix / Mandar cobrança', perms:['contas','whatsapp'] }
+  ]},
   { id:'2026-12-06-pix-automatico', data:'06/12/2026', itens:[
     { titulo:'Cobrar por Pix aparece sozinho', texto:'Com o Mercado Pago cadastrado, o Cobrar por Pix e o Cobrar todos já aparecem na Conta Corrente, sem precisar escolher nada em Qual atende cada uso. Com mais de um fornecedor de Pix, a escolha continua lá.', onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] }
     ,{ titulo:'Um Delivery só', texto:'Em Apps fica um Delivery só: os pedidos do iFood, 99Food e outros parceiros (em breve). Meu Delivery saiu; Mapas e Bina foram para Ferramentas.', onde:'Apps › Delivery' }

@@ -89,16 +89,18 @@ const cobFiadoGerar = singleFlight('cob-fiado-gerar', async function(memberId){
     return;
   }
   const m = (state.members||[]).find(x=>x.id===memberId) || { id:memberId, name:'' };
-  cobFiado.atual = { memberId, link:r.link, mensagem:r.mensagem, telefone:r.telefone||m.phone||'' };
+  cobFiado.atual = { memberId, link:r.link, copia:String(r.copiaECola||''), mensagem:r.mensagem, telefone:r.telefone||m.phone||'' };
   cobFiado.abertas[memberId] = { origem_id:memberId, situacao:r.cobranca.situacao, expira_em:r.cobranca.expira_em };
   if(typeof logAction==='function') logAction('Link de Pix do fiado gerado para '+m.name+' ('+fmt((Number(r.cobranca.valor_centavos)||0)/100)+')');
   box.innerHTML = `<p class="cobf-quem"><b>${h(m.name)}</b></p>
     <p class="cobf-valor">${h(fmt((Number(r.cobranca.valor_centavos)||0)/100))}</p>
     <p>Vale até ${h(recebimentosDataBR(r.cobranca.expira_em))}</p>
     <label class="sub" for="cobFiadoLink">Link de pagamento</label>
-    <input id="cobFiadoLink" class="cobf-link" readonly value="${h(r.link)}" onfocus="this.select()">
+    <input id="cobFiadoLink" class="cobf-link" readonly value="${h(r.link)}" onfocus="this.select()">${r.copiaECola ? `
+    <label class="sub" for="cobFiadoCopia">Pix copia e cola (Mercado Pago)</label>
+    <input id="cobFiadoCopia" class="cobf-link" readonly value="${h(r.copiaECola)}" onfocus="this.select()">` : ''}
     <p class="wa-erro" id="cobFiadoErro" role="alert"></p>
-    <div class="cobf-acoes"><button type="button" class="op-btn" onclick="closeModal()">Fechar</button><button type="button" class="op-btn" id="cobFiadoCopiar" onclick="cobFiadoCopiar(document.getElementById('cobFiadoLink').value)">Copiar link</button><button type="button" class="op-btn primary" id="cobFiadoWa" onclick="cobFiadoMandar()">Mandar pelo WhatsApp</button></div>`;
+    <div class="cobf-acoes"><button type="button" class="op-btn" onclick="closeModal()">Fechar</button><button type="button" class="op-btn" id="cobFiadoCopiar" onclick="cobFiadoCopiar(document.getElementById('cobFiadoLink').value)">Copiar link</button>${r.copiaECola ? `<button type="button" class="op-btn" onclick="cobFiadoCopiar(document.getElementById('cobFiadoCopia').value)">Copiar Pix</button>` : ''}<button type="button" class="op-btn primary" id="cobFiadoWa" onclick="cobFiadoMandar()">Mandar pelo WhatsApp</button></div>`;
   if(cobFiadoNaTela()) renderContas();
 });
 async function cobFiadoCopiar(texto){
@@ -131,13 +133,19 @@ const cobFiadoMandar = singleFlight('cob-fiado-mandar', async function(){
   const a = cobFiado.atual; if(!a) return;
   const m = (state.members||[]).find(x=>x.id===a.memberId) || { id:a.memberId, name:'', phone:a.telefone };
   const err = document.getElementById('cobFiadoErro'); if(err) err.textContent = '';
+  // 07/12 (dono): a mensagem leva a comanda (itens, conta anterior, total) e o Pix do Mercado Pago desta cobrança.
   if(await cobFiadoWhatsappDoCommandah()){
-    const r = await cobFiadoEnviarPeloCommandah(m, a.mensagem);
-    if(r.ok){ toast('Link enviado pelo WhatsApp.'); if(typeof logAction==='function') logAction('Link de Pix do fiado enviado pelo WhatsApp para '+m.name); return; }
-    if(err) err.textContent = r.erro;
+    const destino = typeof contaWhatsappDestino==='function' ? await contaWhatsappDestino(m) : null;
+    if(!destino){ if(err) err.textContent = 'O cadastro do cliente não tem um telefone que dê para usar.'; return; }
+    const valor = Math.max(0, arredondaCentavos(Number(m.debt)||0));
+    const c = await cobrancaConteudo(m, a.copia ? { brcode:a.copia, mp:true } : { link:a.link });
+    const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto:c.texto, brcode:c.brcode, qr_png:c.qr, rodape:c.rodape, valor, imagem_png:c.imagem, legenda:c.legenda, member_id:m.id });
+    if(r && r.ok){ toast(r.na_fila && typeof waFilaTexto==='function' ? waFilaTexto(r.espera_s) : 'Cobrança enviada pelo WhatsApp.'); if(typeof logAction==='function') logAction('Cobrança do fiado com Pix do Mercado Pago enviada pelo WhatsApp para '+m.name); return; }
+    if(err) err.textContent = (r && r.erro) || 'Não foi possível enviar pelo WhatsApp.';
     return;
   }
-  if(!cobFiadoWaMe(a.telefone || m.phone, a.mensagem) && err) err.textContent = 'Este cliente não tem telefone cadastrado. Copie o link e mande por outro meio.';
+  const texto = cobrancaWhatsappTexto(m, false, false, '', 'texto') + '\n' + (a.copia ? a.copia + '\nOu pague pelo link: ' + a.link : a.link);
+  if(!cobFiadoWaMe(a.telefone || m.phone, texto) && err) err.textContent = 'Este cliente não tem telefone cadastrado. Copie o link e mande por outro meio.';
 });
 
 /* ---------- Todos com saldo ---------- */
@@ -193,7 +201,7 @@ const cobFiadoTodosConfirmar = singleFlight('cob-fiado-todos', async function(){
   let naFila = 0, falhas = 0;
   for(let i=0; i<n; i++){
     const m = lista[i];
-    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id, fila:!!wa });
+    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id, fila:!!wa, texto:wa ? cobrancaWhatsappTexto(m, false, false, '', 'texto') : undefined }); // 07/12: comanda + Pix do Mercado Pago
     const alvo = document.getElementById('cobTodosLinks'); if(!alvo) return; // fecharam a janela: para
     const linha = document.createElement('div'); linha.className = 'cobf-linha';
     if(r.falha || !r.link){ falhas++; linha.innerHTML = `<span>${h(m.name)}</span><span class="wa-erro">${h(r.falha || REC_FORA_DO_AR)}</span>`; }
@@ -215,15 +223,19 @@ const cobFiadoTodosConfirmar = singleFlight('cob-fiado-todos', async function(){
 // 05/12 (dono): a cobrança do fiado que vai pelo WhatsApp (manual ou automática ao fechar no fiado) leva junto o
 // link do Mercado Pago, quando há recebimento de Pix ativo. Gera o link do mesmo jeito do "Cobrar por Pix" (vale
 // 3 dias, cancela o anterior; pago, a baixa entra sozinha). Sem Pix ativo ou se falhar, a mensagem sai sem o link.
-async function cobFiadoLinkParaMensagem(m){
-  if(!m || !(typeof isCloudMode==='function' && isCloudMode() && supabaseClient) || typeof recebimentosAtivo!=='function') return '';
-  if(!(Number(m.debt) > TOLERANCIA_CENTAVO)) return '';
+// 07/12 (dono: "pix do mercado pago, para identificação automática"): devolve o link e o Pix copia e cola da cobrança
+// nova ({ link, copia, erro }). Vazio quando não há Pix ativo ou falhou.
+async function cobFiadoPixMp(m, texto){
+  const nada = { link:'', copia:'', erro:'' };
+  if(!m || !(typeof isCloudMode==='function' && isCloudMode() && supabaseClient) || typeof recebimentosAtivo!=='function') return nada;
+  if(!(Number(m.debt) > TOLERANCIA_CENTAVO)) return nada;
   try{
     if(!recebimentosAtivo('pix') && typeof recebimentosCarregar==='function') await recebimentosCarregar();
-    if(!recebimentosAtivo('pix')) return '';
-    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id });
-    if(!r || r.falha || !r.link) return '';
+    if(!recebimentosAtivo('pix')) return nada;
+    const r = await recebimentosChamar({ acao:'cobrar_fiado', memberId:m.id, texto });
+    if(!r || r.falha || !r.link) return { ...nada, erro:(r && r.falha) || '' };
     if(r.cobranca) cobFiado.abertas[m.id] = { origem_id:m.id, situacao:r.cobranca.situacao, expira_em:r.cobranca.expira_em };
-    return String(r.link);
-  }catch(e){ return ''; }
+    return { link:String(r.link), copia:String(r.copiaECola || ''), erro:'' };
+  }catch(e){ return nada; }
 }
+async function cobFiadoLinkParaMensagem(m){ return (await cobFiadoPixMp(m)).link; }
