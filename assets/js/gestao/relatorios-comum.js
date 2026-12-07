@@ -47,7 +47,9 @@ function saleCardHtml(sale, opts){
 function detStatsHtml(lista){ return `<div class="det-stats">${lista.map(([l,v])=>`<div class="stat"><div class="lbl">${h(l)}</div><div class="val">${h(String(v))}</div></div>`).join('')}</div>`; }
 // exportCall é código fixo escrito aqui nos relatórios, nunca dado do usuário.
 function detReportHtml(title, exportCall, filtros, corpo){
-  return `<section class="det-report"><div class="det-report-head"><h2>${h(title)}</h2><div class="det-report-actions"><button class="op-btn" onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button>${exportCall?`<button class="op-btn" onclick="${exportCall}"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar Excel</button>`:''}</div></div>${filtros?`<div class="det-filtros">${filtros}</div>`:''}${corpo}</section>`;
+  // 06/12 (lote 1): vira o molde único. Filtros saem da linha do alto para a coluna; com De/Até ganham os atalhos.
+  const comData=/type="date"/.test(filtros||'');
+  return relMolde({ id:exportCall||title, acoes:rmImprimir()+(exportCall?rmExcel(exportCall):''), coluna:filtros?`${comData?`<div class="rm-bloco"><b>Período</b>${rmAtalhosHtml()}</div>`:''}<div class="det-filtros rm-det">${filtros}</div>`:'', resultado:`<div class="det-report">${corpo}</div>` });
 }
 // sheets: [[nome, linhas, larguras], ...]. Traz sempre todas as linhas filtradas.
 async function exportAoaXlsx(fileName, sheets){
@@ -57,3 +59,70 @@ async function exportAoaXlsx(fileName, sheets){
     XLSX.writeFile(wb,fileName); toast('Planilha gerada.');
   }catch(e){ console.error(e); toast('Não foi possível gerar: '+(e.message||e),'error'); }
 }
+
+/* ============ MOLDE ÚNICO DOS RELATÓRIOS ============ */
+// 06/12/2026 (dono escolheu o visual 4 entre 4 maquetes, lote 1 da padronização "A agora, C aos poucos"):
+// todo relatório usa a mesma casca. Coluna de filtros à esquerda (recolhe pelo botão "Filtros" e fica
+// lembrada por relatório), números do período no topo do resultado, Imprimir/Excel à direita. Os atalhos
+// de período são os mesmos em todos e já pesquisam: preenchem o primeiro par De/Até da coluna e clicam no
+// botão de pesquisar (.rm-aplicar). No celular a coluna começa fechada e a tabela vira lista (rmRotular).
+// o = { id, acoes, coluna, resultado }. acoes/coluna/resultado são HTML montado pelos relatórios (já escapado).
+const RM_ATALHOS=[['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Mês'],['mesant','Mês ant.']];
+function rmPeriodoDe(k){
+  const d=new Date(), dia=x=>localDay(x);
+  if(k==='hoje') return [dia(d),dia(d)];
+  if(k==='ontem'){ d.setDate(d.getDate()-1); return [dia(d),dia(d)]; }
+  if(k==='7'||k==='30'){ const a=new Date(); a.setDate(a.getDate()-(Number(k)-1)); return [dia(a),dia(d)]; }
+  if(k==='mes'){ const a=new Date(d.getFullYear(),d.getMonth(),1); return [dia(a),dia(d)]; }
+  const a=new Date(d.getFullYear(),d.getMonth()-1,1), b=new Date(d.getFullYear(),d.getMonth(),0); return [dia(a),dia(b)];
+}
+function rmAtalhosHtml(){ return `<div class="rm-atalhos" role="group" aria-label="Atalhos de período">${RM_ATALHOS.map(([k,l])=>`<button type="button" class="rm-atalho" data-k="${k}" onclick="rmAtalho(this)">${l}</button>`).join('')}</div>`; }
+function rmAtalho(btn){
+  const col=btn.closest('.rm-col'); if(!col) return;
+  const datas=[...col.querySelectorAll('input[type="date"]')], [de,ate]=rmPeriodoDe(btn.dataset.k);
+  if(datas[0]) datas[0].value=de; if(datas[1]) datas[1].value=ate;
+  [de,ate].forEach((v,i)=>{ if(datas[i]) datas[i].dispatchEvent(new Event('change',{bubbles:true})); });
+  const ir=col.querySelector('.rm-aplicar')||col.querySelector('.op-btn.primary'); if(ir) ir.click();
+}
+// Marca o atalho que corresponde ao De/Até atual (depois de cada desenho).
+function rmMarcarAtalho(root){
+  (root||document).querySelectorAll('.rm-col').forEach(col=>{
+    const datas=[...col.querySelectorAll('input[type="date"]')], de=datas[0]&&datas[0].value, ate=datas[1]&&datas[1].value;
+    col.querySelectorAll('.rm-atalho').forEach(b=>{ const [a,z]=rmPeriodoDe(b.dataset.k); b.classList.toggle('on',!!de&&a===de&&z===(ate||de)); });
+  });
+}
+// padrao: relatório de tabela muito larga começa recolhido (o dono pediu que a coluna recolha nesses).
+function rmFechada(id, padrao){ try{ const v=localStorage.getItem('rm-col:'+id); if(v!=null) return v==='1'; }catch(e){} return !!padrao||!!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches); }
+function rmAlternar(id){
+  const el=document.querySelector(`.rm[data-rm="${CSS.escape(id)}"]`); if(!el) return;
+  const fechada=!el.classList.contains('rm-fechada'); el.classList.toggle('rm-fechada',fechada);
+  const b=el.querySelector('.rm-filtros-btn'); if(b) b.setAttribute('aria-expanded',String(!fechada));
+  try{ localStorage.setItem('rm-col:'+id,fechada?'1':'0'); }catch(e){}
+}
+function rmBotao(rot, call, icone){ return `<button type="button" class="op-btn" onclick="${call}"><span class="b-ic" aria-hidden="true">${ICN[icone]}</span> ${rot}</button>`; }
+function rmImprimir(){ return rmBotao('Imprimir','window.print()','printer'); }
+function rmExcel(call){ return rmBotao('Exportar Excel',call||'exportCurrentReport()','download'); }
+function relMolde(o){
+  const id=o.id||'rel', fechada=o.coluna?rmFechada(id,o.recolhida):false;
+  return `<section class="rm${fechada?' rm-fechada':''}${o.coluna?'':' rm-sem-coluna'}" data-rm="${h(id)}"><div class="rm-head">${o.coluna?`<button type="button" class="op-btn rm-filtros-btn" aria-expanded="${!fechada}" onclick="rmAlternar(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Filtros</button>`:''}<span class="rm-resumo">${o.resumo||''}</span><div class="rm-acoes">${o.acoes||''}</div></div><div class="rm-corpo">${o.coluna?`<aside class="rm-col">${o.coluna}</aside>`:''}<div class="rm-res">${o.resultado||''}</div></div></section>`;
+}
+// Bloco de período padrão: atalhos + De/Até (ids opcionais para o relatório ler na pesquisa).
+function rmPeriodoHtml(titulo, deId, ateId, de, ate){
+  return `<div class="rm-bloco"><b>${h(titulo||'Período')}</b>${rmAtalhosHtml()}<div class="rm-datas"><label class="field"><span>De</span><input type="date" ${deId?`id="${deId}"`:''} value="${h(de||'')}"></label><label class="field"><span>Até</span><input type="date" ${ateId?`id="${ateId}"`:''} value="${h(ate||'')}"></label></div></div>`;
+}
+function rmPesquisar(call){ return `<button type="button" class="op-btn primary rm-aplicar" onclick="${call}"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button>`; }
+// Celular: cada célula leva o nome da coluna, para a tabela virar lista (CSS em ajustes.css, .rm).
+function rmRotular(root){
+  (root||document).querySelectorAll('.rm-res table').forEach(t=>{
+    const nomes=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{ if(nomes[i]&&!td.hasAttribute('data-rot')) td.setAttribute('data-rot',nomes[i]); }));
+  });
+}
+// Depois de cada desenho de uma tela no molde (relatórios e Logs): marca o atalho certo e rotula as tabelas.
+(function(){
+  if(typeof MutationObserver==='undefined'||typeof document==='undefined') return;
+  let fila=false;
+  const ligar=()=>{ if(!document.body) return false;
+    new MutationObserver(()=>{ if(fila) return; fila=true; requestAnimationFrame(()=>{ fila=false; if(document.querySelector('.rm')){ rmMarcarAtalho(document); rmRotular(document); } }); }).observe(document.body,{childList:true,subtree:true}); return true; };
+  if(!ligar()) document.addEventListener('DOMContentLoaded',ligar,{once:true});
+})();

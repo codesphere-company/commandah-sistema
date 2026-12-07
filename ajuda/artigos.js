@@ -851,9 +851,9 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Fornecedores]]' },
 
 /* ---------- 19 RELATÓRIOS ---------- */
-{ id:'relatorios-lista', cat:'relatorios', popular:true, titulo:'Quais relatórios o Commandah tem?',
+{ id:'relatorios-lista', cat:'relatorios', atualizado:'06/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
   perfis:['Administrador'],
-  intro:'Os relatórios ficam numa página com grupos e busca. Dentro de um relatório, as Opções de Pesquisa (período e filtros) ficam à esquerda.',
+  intro:'Os relatórios ficam numa página com grupos e busca. Todos têm o mesmo jeito: filtros na coluna da esquerda, os números do período no topo e a tabela embaixo.',
   onde:'[[Relatórios]]',
   secoes:[
     { h:'Vendas', lista:['Relatório de Vendas (por forma de pagamento e itens)','Vendas dos Garçons','Mais Vendidos','Histórico de Pedidos (busca por nome ou cota)','Vendas com divergência','Histórico de Itens Vendidos','Ranking de Atendimentos','Meu Negócio','Resumo do Dia'] },
@@ -865,6 +865,13 @@ window.AJUDA_ARTIGOS = [
     { h:'Em outras áreas', p:'Meu Negócio e Resumo do Dia ficam em Vendas. Cupons Fiscais e Exportar para o Contador ficam em [[Financeiro › Fiscal]]; Meu Delivery em [[Apps › Delivery]].' }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'relatorio-filtros', cat:'relatorios', atualizado:'06/12/2026', titulo:'Como filtrar um relatório pelo período?',
+  perfis:['Administrador'],
+  intro:'Todo relatório tem os mesmos atalhos de período e a mesma coluna de filtros.',
+  onde:'[[Relatórios]]',
+  passos:['Abra o relatório. Os filtros ficam na coluna da esquerda.','Toque num atalho: Hoje, Ontem, 7 dias, 30 dias, Mês ou Mês ant. O relatório já pesquisa sozinho.','Para outras datas, mude De e Até e toque em Pesquisar.','Os números no topo (faturamento, quantidade, total) mudam junto com o período.'],
+  dicas:['O botão Filtros, no alto, esconde e mostra a coluna. Nos relatórios com muitas colunas ela começa escondida, para a tabela usar a tela toda. O sistema lembra a sua escolha em cada relatório.','No celular a coluna começa fechada e a tabela vira uma lista: cada linha mostra o nome da coluna ao lado do valor.','Imprimir e Exportar Excel ficam sempre no canto direito.'] },
 
 { id:'ordenar-colunas', cat:'relatorios', atualizado:'05/12/2026', popular:true, titulo:'Como ordenar uma lista pela coluna?',
   perfis:['Todos'],

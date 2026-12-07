@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-relatorios-molde', data:'07/12/2026', itens:[
+    { titulo:'Relatórios todos do mesmo jeito', texto:'Os relatórios agora têm a mesma arrumação: filtros na coluna da esquerda, com os atalhos Hoje, Ontem, 7 dias, 30 dias, Mês e Mês anterior (tocar já pesquisa), os números do período no topo e a tabela embaixo. O botão Filtros esconde a coluna; no celular a tabela vira lista.', onde:'Relatórios', perms:['relatorios','relatorios-gerencia','logs'] }
+  ]},
   { id:'2026-12-06-pix-automatico', data:'06/12/2026', itens:[
     { titulo:'Cobrar por Pix aparece sozinho', texto:'Com o Mercado Pago cadastrado, o Cobrar por Pix e o Cobrar todos já aparecem na Conta Corrente, sem precisar escolher nada em Qual atende cada uso. Com mais de um fornecedor de Pix, a escolha continua lá.', onde:'Financeiro › Conta Corrente', perms:['receber-fiado'] }
     ,{ titulo:'Um Delivery só', texto:'Em Apps fica um Delivery só: os pedidos do iFood, 99Food e outros parceiros (em breve). Meu Delivery saiu; Mapas e Bina foram para Ferramentas.', onde:'Apps › Delivery' }
