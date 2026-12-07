@@ -211,7 +211,15 @@ Deno.serve(comCors(async (req) => {
       case "testar": return json(await regras.testarConector(q, String(body.id || "")));
       case "ativar": return json(await regras.ativarMaquininha(q, { conectorId: String(body.conectorId || ""), maquininhaId: String(body.maquininhaId || "") }));
       case "ativacao": return json(await regras.ativacao(q, String(body.referencia || "")));
-      case "cobrar": return json(await regras.cobrar(q, body as never));
+      case "cobrar": {
+        // 06/12 (trava por plano, migration 20261228000000): maquininha integrada (TEF) é adicional. Erro no banco não trava.
+        if (body.capacidade === "maquininha") {
+          const { data: libera, error: ePlano } = await admin.rpc("plano_libera", { p_tenant: q.tenantId, p_recurso: "tef" });
+          if (ePlano) console.error("[cobranca] plano_libera:", ePlano.message);
+          else if (libera === false) return json({ error: "A maquininha integrada (TEF) é um adicional. Fale com o Commandah para liberar." }, 402);
+        }
+        return json(await regras.cobrar(q, body as never));
+      }
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
       case "vincular": return json(await regras.vincular(q, { ids: body.ids, vinculo: String(body.vinculo ?? "") }));

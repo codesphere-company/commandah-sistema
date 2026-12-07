@@ -49,7 +49,7 @@ function listaCentralConfig(){
   if(!grupos.length){ box.innerHTML = `<p class="cc-vazio">${h(area.vazio||'Nada')} com "${h(centralConfigBusca.trim())}".</p>`; return; }
   box.innerHTML = grupos.map(g=>`<section class="cc-grupo"><h2>${h(g.label)}</h2><div class="cc-lista">${g.items.map(it=>{
     const a = ribbonItemAction(it, allowed);
-    return `<button type="button" class="cc-item ${a.enabled?'':'disabled'}" title="${a.reason}" ${a.enabled?'':'aria-disabled="true"'} onclick="${a.onclick}"><span class="ic">${it.icon||''}</span><span class="tx"><span class="t">${h(it.label)}</span>${it.desc?`<span class="d">${h(it.desc)}</span>`:''}</span>${a.emConstrucao?`<span class="selo-obra">${seloEmBreve(it.label)}</span>`:a.enabled?`<span class="go">${ICN.chevRight}</span>`:'<span class="trava">Sem permissão</span>'}</button>`; // lote 3: módulo em construção (Meu Delivery) com o selo, como na faixa
+    return `<button type="button" class="cc-item ${a.enabled?'':'disabled'}" title="${a.reason}" ${a.enabled?'':'aria-disabled="true"'} onclick="${a.onclick}"><span class="ic">${it.icon||''}</span><span class="tx"><span class="t">${h(it.label)}</span>${it.desc?`<span class="d">${h(it.desc)}</span>`:''}</span>${a.emConstrucao?`<span class="selo-obra">${a.selo||seloEmBreve(it.label)}</span>`:a.enabled?`<span class="go">${ICN.chevRight}</span>`:'<span class="trava">Sem permissão</span>'}</button>`; // lote 3: módulo em construção (Meu Delivery) com o selo, como na faixa
   }).join('')}</div></section>`).join('');
 }
 // Faixa da área Configurações quando um item está aberto: Voltar para a central e os itens do mesmo grupo.

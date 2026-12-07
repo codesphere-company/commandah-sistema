@@ -899,6 +899,20 @@ window.AJUDA_ARTIGOS = [
   onde:'[[WhatsApp › Configurar WhatsApp]]',
   atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número. O sistema já segura esse ritmo sozinho.'] },
 
+{ id:'minha-assinatura', cat:'configuracoes', titulo:'Como pagar a mensalidade do Commandah',
+  perfis:['Administrador'],
+  intro:'A mensalidade fica em <b>Configurações › Minha Assinatura</b>: plano, valor, vencimento e situação.',
+  passos:['Para pagar com Pix, toque em <b>Pagar com Pix</b>: aparece o QR e o código copia e cola. O sistema confirma sozinho em alguns minutos.','Para não precisar lembrar todo mês, toque em <b>Cobrar todo mês no cartão</b>: abre o Mercado Pago para você cadastrar o cartão. Depois disso a cobrança é automática.','A mensalidade aparece para pagar 5 dias antes do vencimento.'],
+  atencao:['Depois do vencimento, aparece uma faixa avisando para quem é administrador.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
+  ver:['planos'] },
+
+{ id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
+  perfis:['Administrador'],
+  intro:'O Commandah tem 3 planos. O que não faz parte do seu plano continua no menu, com o selo <b>Plano Salão</b>, <b>Plano Clube</b> ou <b>Adicional</b>; tocar nele mostra como liberar.',
+  passos:['<b>Balcão</b>: caixa, ficha, cozinha, produtos, estoque e compras, relatórios de venda, cardápio digital, painel de senhas e monitor de pedidos.','<b>Salão</b>: tudo do Balcão, mais mesas e comandas, app do garçom, financeiro (contas a pagar e a receber), fiado (conta corrente), delivery e agendados, e a nota fiscal (NFC-e).','<b>Clube</b>: tudo do Salão, mais cobrança automática do fiado (Pix e Cobranças) e o WhatsApp incluso.','<b>Adicionais</b>, em qualquer plano: NFC-e no Balcão, WhatsApp, maquininha integrada (TEF) e caixa extra.'],
+  atencao:['Mudar de plano não apaga nada: o que já está cadastrado continua lá e volta a aparecer quando o recurso é liberado.','Nota fiscal, WhatsApp e maquininha integrada também são conferidos no servidor: sem o plano ou o adicional, o sistema avisa e não emite nem cobra.'],
+  ver:[] },
+
 { id:'whatsapp-ritmo', cat:'whatsapp', titulo:'Por que a conta foi para a fila do WhatsApp?',
   perfis:['Administrador','Caixa'],
   intro:'Para o número não ser bloqueado, mensagem para quem <b>não escreveu ao estabelecimento nas últimas 24 horas</b> sai no máximo 1 a cada 2 minutos e 15 por hora. Para quem escreveu, não há limite.',

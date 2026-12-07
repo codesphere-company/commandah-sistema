@@ -1990,3 +1990,18 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 #modalRoot .cmd-opcao b{color:var(--c-text)}
 /* 06/12: "Imprimir conta" no app do garçom, abaixo do Novo pedido */
 #garcomApp .gc-imprimir-conta{margin-top:10px}
+
+/* 06/12 (trava por plano): janela "Disponível no plano X" */
+.plano-aviso{margin:0 0 8px}.plano-aviso-sub{color:var(--c-text-muted,#5D5867);margin:0}.plano-acoes a.btn{text-decoration:none}
+
+/* 06/12 (mensalidade): Minha Assinatura */
+.assin-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 12px}
+.assin-dados div{background:var(--c-surface-2,#F6F4F9);border-radius:10px;padding:10px 12px}
+.assin-dados dt{font-size:var(--fs-xs,12px);color:var(--c-text-muted,#5D5867);margin:0 0 2px}
+.assin-dados dd{margin:0;font-weight:700}
+.assin-sit.assin-ativa{color:var(--c-success,#1F7A3A)}.assin-sit.assin-atrasada,.assin-sit.assin-suspensa{color:var(--c-danger,#B42318)}
+.assin-alerta{background:#FEF3F2;color:#B42318;border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.assin-sub{color:var(--c-text-muted,#5D5867);margin:6px 0}
+.assin-pix{display:grid;gap:8px;max-width:360px;margin:0 auto}
+.assin-qr{display:flex;justify-content:center}.assin-qr img{border-radius:8px}
+#assinPixCopia{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
