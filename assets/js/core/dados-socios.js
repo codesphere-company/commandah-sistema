@@ -78,10 +78,11 @@ function montarSocios(rows, deps, entries){
    recebido do servidor (gatilho com a hora do servidor, migration 20270101000000); sem updated_at nos lançamentos
    (banco sem a migration) não guarda nada e a próxima abertura lê tudo, como antes. */
 function maiorUpdatedAt(linhas){ let max = null; (linhas||[]).forEach(r=>{ if(r && r.updated_at && (!max || r.updated_at > max)) max = r.updated_at; }); return max; }
-function guardarCopiaDosSocios(rows, entries){
-  const cursorM = maiorUpdatedAt(rows), cursorE = maiorUpdatedAt(entries);
-  if(!cursorM || !cursorE) return;
-  CopiaLocal.gravar('socios', { cursorM, cursorE, membros: rows, lancamentos: entries });
+const CURSOR_VAZIO = '1970-01-01T00:00:00Z'; // nenhum lançamento visível (garçom sem caixa): busca desde o início
+function guardarCopiaDosSocios(rows, entries, baseEm){
+  const cursorM = maiorUpdatedAt(rows), cursorE = maiorUpdatedAt(entries) || (entries.length ? null : CURSOR_VAZIO);
+  if(!cursorM || !cursorE) return; // lançamento sem updated_at = banco sem a migration
+  CopiaLocal.gravar('socios', { cursorM, cursorE, membros: rows, lancamentos: entries, baseEm: baseEm || Date.now() });
 }
 // Com cópia: só o que mudou desde ela (menos 15 s de folga) + conferência das contagens. Devolve null para a
 // leitura completa: sem cópia, contagem diferente (apagado de vez), banco sem a migration ou qualquer erro.
@@ -89,7 +90,7 @@ async function carregarSociosComCopia(tenantId){
   const c = await CopiaLocal.ler('socios');
   if(!c || !c.cursorM || !c.cursorE || !Array.isArray(c.membros) || !Array.isArray(c.lancamentos)) return null;
   try{
-    const folga = iso => new Date(new Date(iso).getTime() - 15000).toISOString();
+    const folga = iso => iso===CURSOR_VAZIO ? iso : new Date(new Date(iso).getTime() - 15000).toISOString();
     const [novosM, deps, novosE, totalM, totalE] = await Promise.all([
       fetchAllRows(()=>supabaseClient.rpc('members_list', { p_desde: folga(c.cursorM) }).order('id')),
       lerCadastroPelaFuncao('member_dependents_list', {}),
@@ -106,7 +107,7 @@ async function carregarSociosComCopia(tenantId){
     // Lançamento novo é o mais recente: mantém a ordem da leitura completa (at desc).
     const lancamentos = juntar(c.lancamentos, novosE).sort((a, b)=>a.at===b.at ? 0 : (a.at > b.at ? -1 : 1));
     if(membros.length !== totalM || lancamentos.length !== totalE) return null;
-    guardarCopiaDosSocios(membros, lancamentos);
+    guardarCopiaDosSocios(membros, lancamentos, c.baseEm);
     return montarSocios(membros, deps, lancamentos);
   }catch(e){ return null; }
 }

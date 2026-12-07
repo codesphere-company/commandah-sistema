@@ -35,11 +35,15 @@ const CopiaLocal = (()=>{
     if(!dono) return null;
     try{
       const c = await op('readonly', s=>s.get(chave(item)));
-      if(!c || c.v!==1 || !(Date.now() - (c.salvoEm||0) < VALIDADE_MS)) return null;
+      // Revisão final: a validade conta da última LEITURA COMPLETA (baseEm), não da última gravação; senão um
+      // aparelho usado todo dia nunca refazia a cópia e um erro nela nunca se corrigia. Relógio voltando = refaz.
+      const idade = Date.now() - (c.baseEm||0);
+      if(!c || c.v!==1 || !c.baseEm || idade < 0 || idade >= VALIDADE_MS) return null;
       return c;
     }catch(e){ return null; }
   }
-  // Grava 2 s depois (junta as gravações da abertura numa ida só ao IndexedDB).
+  // Grava 2 s depois (junta as gravações da abertura numa ida só ao IndexedDB). dados.baseEm = hora da leitura
+  // completa que originou a cópia (quem lê com cópia repassa o baseEm que leu).
   function gravar(item, dados){
     if(!dono) return;
     pendentes.set(chave(item), Object.assign({}, dados, { v:1, salvoEm:Date.now() }));
@@ -60,11 +64,17 @@ const CopiaLocal = (()=>{
 // app_data com a cópia: pede só as versões, baixa o valor só do que mudou (e sempre cantina2:users, que não fica
 // guardado). Devolve o mesmo formato de storageApi.getMany ({ chave: { value, version } }). Qualquer erro sobe
 // e quem chama faz a leitura completa, como antes.
+// Revisão final: tokens de integração (stripIntegrationTokens) nunca vão para o disco do aparelho.
+function semTokens(chave, valor){
+  if(chave!=='cantina2:settings' || typeof stripIntegrationTokens!=='function') return valor;
+  try{ const s = JSON.parse(valor); stripIntegrationTokens(s); return JSON.stringify(s); }catch(e){ return valor; }
+}
 async function lerAppDataComCopia(chaves){
   const USERS = 'cantina2:users';
   const copia = typeof storageApi.getVersions==='function' ? await CopiaLocal.ler('app_data') : null;
-  let out;
+  let out, baseEm = Date.now();
   if(copia && copia.chaves){
+    baseEm = copia.baseEm;
     const versoes = await storageApi.getVersions(chaves);
     // Chave fora de versoes = não existe no servidor (ou a RLS esconde). Versão nula = baixa sempre.
     const tem = k=>Object.prototype.hasOwnProperty.call(versoes, k);
@@ -76,7 +86,7 @@ async function lerAppDataComCopia(chaves){
     out = await storageApi.getMany(chaves);
   }
   const guardar = {};
-  Object.keys(out).forEach(k=>{ if(k!==USERS && out[k] && out[k].version!=null) guardar[k] = { value: out[k].value, version: out[k].version }; });
-  CopiaLocal.gravar('app_data', { chaves: guardar });
+  Object.keys(out).forEach(k=>{ if(k!==USERS && out[k] && out[k].version!=null) guardar[k] = { value: semTokens(k, out[k].value), version: out[k].version }; });
+  CopiaLocal.gravar('app_data', { chaves: guardar, baseEm });
   return out;
 }

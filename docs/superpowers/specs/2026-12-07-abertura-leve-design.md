@@ -58,7 +58,11 @@ Uma cópia por **estabelecimento + papel** (o garçom recebe menos campos do só
 - Ficam como hoje (pequenos ou já em janela).
 
 ### Segurança da cópia
-- Chave = `tenantId + papel`; trocar ou reconfigurar o aparelho apaga todas (como as vendas). **Sair do estabelecimento (logout do dono no aparelho) também apaga** — decisão do Claude, por LGPD: o cadastro dos sócios (telefone, documento, endereço, para quem tem o papel que vê isso) não fica num aparelho que deixou de ser usado.
+- Chave = `tenantId + visão` (o garçom tem duas: `garcom-inteiro` quando opera o caixa e `garcom-resumo` quando não). **Trocar/reconfigurar este aparelho apaga todas** (como as vendas). O Sair do operador não apaga: é troca de turno e anularia o ganho (decisão na execução, 07/12).
+- Validade de 3 dias contada da última **leitura completa** (`baseEm`), não da última gravação; relógio do aparelho voltando = leitura completa.
+- `updated_at` de sócios e lançamentos é sempre a hora do servidor (gatilho em insert e update); a migration corrige horas no futuro.
+- Tokens de integração das configurações não vão para a cópia.
+- Backup na nuvem busca o histórico de estoque do servidor antes de exportar.
 - Erro em qualquer passo da leitura com cópia = descarta a cópia daquele item e baixa tudo, como hoje.
 - Versão do formato da cópia (`v:1`); formato diferente = descarta.
 

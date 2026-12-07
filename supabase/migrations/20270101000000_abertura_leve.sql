@@ -1,6 +1,10 @@
 -- 07/12/2026 — abertura leve (spec docs/superpowers/specs/2026-12-07-abertura-leve-design.md).
 -- Cada aparelho guarda uma cópia dos sócios e do fiado e, na abertura, busca só o que mudou.
 -- Para isso o "quando mudou" precisa ser confiável e vir do servidor (não do relógio do celular).
+-- Revisão final: tudo numa transação (o backfill desliga as travas do fiado por instantes) e sem esperar lock
+-- atrás de consulta longa (trava os lançamentos de todos os aparelhos enquanto espera).
+begin;
+set local lock_timeout = '5s';
 
 -- 1. members.updated_at = hora do servidor em todo update ---------------------------------------------------
 create or replace function public.trg_set_updated_at_now()
@@ -15,15 +19,17 @@ end;
 $function$;
 
 drop trigger if exists trg_members_updated_at on public.members;
-create trigger trg_members_updated_at before update on public.members
+create trigger trg_members_updated_at before insert or update on public.members
   for each row execute function public.trg_set_updated_at_now();
+-- Linhas gravadas antes com a hora de um aparelho adiantado não podem virar cursor no futuro.
+update public.members set updated_at = now() where updated_at > now();
 
 -- 2. member_debt_entries.updated_at (o estorno só muda reversed/reversed_at) --------------------------------
 alter table public.member_debt_entries add column if not exists updated_at timestamptz;
 -- Preenche uma vez sem disparar as travas e o recálculo da dívida (nada muda de valor).
 alter table public.member_debt_entries disable trigger user;
 update public.member_debt_entries
-   set updated_at = greatest(created_at, coalesce(reversed_at, created_at), coalesce(at, created_at))
+   set updated_at = least(greatest(created_at, coalesce(reversed_at, created_at), coalesce(at, created_at)), now())
  where updated_at is null;
 alter table public.member_debt_entries enable trigger user;
 alter table public.member_debt_entries alter column updated_at set default now();
@@ -31,7 +37,7 @@ update public.member_debt_entries set updated_at = now() where updated_at is nul
 alter table public.member_debt_entries alter column updated_at set not null;
 
 drop trigger if exists trg_member_debt_entries_updated_at on public.member_debt_entries;
-create trigger trg_member_debt_entries_updated_at before update on public.member_debt_entries
+create trigger trg_member_debt_entries_updated_at before insert or update on public.member_debt_entries
   for each row execute function public.trg_set_updated_at_now();
 
 create index if not exists idx_member_debt_entries_tenant_updated on public.member_debt_entries (tenant_id, updated_at);
@@ -117,3 +123,5 @@ as $function$
 $function$;
 revoke all on function public.member_debt_entries_total() from public, anon;
 grant execute on function public.member_debt_entries_total() to authenticated;
+
+commit;

@@ -35,7 +35,14 @@ async function carregarDados(){
   // histórico chama atualizarMovimentosDoServidor() antes, e a gravação já sobe só as linhas novas.
   const keys = Object.keys(STORE).filter(key=>!(key==='members'||key==='orders'||(key==='sales' && isCloudMode())||(key==='stockMovements' && isCloudMode()))); // EST-01: sales vem da tabela
   // Abertura leve (07/12): as cópias locais são por estabelecimento + visão; define o dono antes de qualquer leitura.
-  const donoP = isCloudMode() ? visaoP.then(v=>CopiaLocal.definirDono(storageApi.tenantId, v)).catch(()=>CopiaLocal.definirDono(null, null)) : Promise.resolve();
+  // Revisão final (LGPD): a visão 'garcom' tem dois conteúdos (cadastro inteiro só quando opera o caixa); cada um
+  // tem a sua cópia, senão um garçom veria o CPF guardado por outro, ou gravaria campos vazios por cima dos reais.
+  const visaoDaCopia = async v=>{
+    if(v!=='garcom') return v;
+    const { data, error } = await supabaseClient.rpc('lgpd_le_cadastro_inteiro');
+    return error ? null : (data ? 'garcom-inteiro' : 'garcom-resumo');
+  };
+  const donoP = isCloudMode() ? visaoP.then(visaoDaCopia).then(v=>CopiaLocal.definirDono(storageApi.tenantId, v)).catch(()=>CopiaLocal.definirDono(null, null)) : Promise.resolve();
   const membersP = donoP.then(()=>MembersStore.load()).catch(()=>{ readFailed.members = true; return []; });
   const ordersP = OrdersStore.load().catch(()=>{ readFailed.orders = true; return []; });
   // 05/12/2026 (assistente de implantação): plano do estabelecimento; falha = sem restrição (não aborta o login).
