@@ -457,7 +457,9 @@ export function servico(deps: Deps) {
       catch (e) { traduzir(e); }
     },
 
-    async cobrarFiado(q: Quem, b: { memberId: string }): Promise<{ cobranca: Linha; link: string; mensagem: string; telefone: string | null }> {
+    // 06/12 (Cobrar todos, mais de X dias): fila=true grava a mensagem em cobranca_mensagens (tipo 'lote') e o
+    // agendamento cobranca-mensagens entrega no ritmo do WhatsApp, das 8h às 21h. na_fila=false: sem telefone válido.
+    async cobrarFiado(q: Quem, b: { memberId: string; fila?: boolean }): Promise<{ cobranca: Linha; link: string; mensagem: string; telefone: string | null; na_fila?: boolean }> {
       podeReceber(q);
       const memberId = String(b?.memberId || "").slice(0, 120);
       if (!memberId) throw new ErroPublico(400, "Pedido inválido.");
@@ -488,7 +490,14 @@ export function servico(deps: Deps) {
       const link = `${site}/pagar.html?c=${token}`;
       const nome = String(saldo.nome || "").trim().split(/\s+/)[0] || "cliente";
       const mensagem = `Olá, ${nome}. Seu saldo no ${String(pub?.clube || "").trim()} é ${reais(valor)}. Pague aqui: ${link}. Vale até ${diaMes(expira)}.`;
-      return { cobranca: r.cobranca, link, mensagem, telefone: saldo.telefone ? String(saldo.telefone) : null };
+      const telefone = saldo.telefone ? String(saldo.telefone) : null;
+      if (b?.fila === true) {
+        let id = null;
+        try { id = await banco.rpc("cobranca_mensagem_enfileirar", { p_tenant: q.tenantId, p_cobranca: r.cobranca.id, p_destino: telefone || "", p_texto: mensagem }); }
+        catch (e) { console.error("[cobranca] enfileirar:", e); }
+        return { cobranca: r.cobranca, link, mensagem, telefone, na_fila: id != null };
+      }
+      return { cobranca: r.cobranca, link, mensagem, telefone };
     },
 
     // Página pública (sem login): só primeiro nome, valor, vencimento, situação e o QR enquanto aberta.
