@@ -85,3 +85,23 @@ tbody tr:hover{background:var(--roxo-suave)}
 .link-centro{text-align:center;margin:12px 0 0}
 .link{background:none;border:0;color:var(--roxo);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .ts-box{margin:4px 0 12px;min-height:65px}
+/* Assinatura na ficha (07/12/2026) */
+.grupo{border:0;margin:0 0 12px;padding:0}
+.grupo legend{font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+.planos-3{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:0}
+.plano-curto{padding:10px 12px}
+.plano-curto b{font-size:15px}
+.marcas{display:flex;flex-wrap:wrap;gap:8px 18px}
+.marca{display:flex;align-items:center;gap:6px;cursor:pointer}
+.marca small{color:var(--tinta-2)}
+.marca input{width:18px;height:18px;accent-color:var(--roxo)}
+.linha2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.campo select{font:inherit;padding:10px 12px;border:1px solid #8B94A3;border-radius:10px;width:100%;background:#fff}
+.valor-mensal{margin:4px 0 10px;font-size:16px}
+.valor-mensal b{color:var(--roxo-escuro)}
+.valor-mensal small{color:var(--tinta-2)}
+.aberta{margin:0 0 10px;align-items:flex-start}
+.aviso-msg{color:var(--aviso);margin:0 0 10px}
+.aviso-msg:empty{display:none}
+.confirma{background:var(--roxo-suave);border-radius:10px;padding:12px 14px}
+.confirma p{margin:0 0 10px}

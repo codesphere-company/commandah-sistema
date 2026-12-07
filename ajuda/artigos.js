@@ -110,16 +110,18 @@ window.AJUDA_ARTIGOS = [
   tags:['assistente','implantação','plano','convite','começar'],
   ver:['conta-do-dono-2fa','cadastrar-colaborador'] },
 
-{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
+{ id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'07/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',
   perfis:['Equipe Commandah'],
   intro:'Página separada do sistema, em commandah.com.br/painel, com todos os estabelecimentos, a ficha de cada cliente e os convites. Tem entrada própria: só a conta da equipe Commandah entra, com senha e verificação em duas etapas. Entrar no painel não muda quem está logado no sistema.',
   passos:[
     'Abra <b>commandah.com.br/painel</b>. Na primeira vez, toque em <b>Primeiro acesso ou esqueci a senha</b>, digite o e-mail da equipe e abra o link que chegar para definir a senha.',
     'Entre com e-mail e senha. Na primeira entrada, o painel pede para ativar a verificação em duas etapas: leia o QR com um aplicativo autenticador e digite o código. Nas próximas, só o código.',
     '<b>Clientes:</b> plano, situação da assinatura, vencimento, último uso, vendas dos últimos 30 dias e andamento da implantação. Clique na linha para abrir a ficha e anotar responsável, telefone e observações.',
-    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.'
+    '<b>Convites:</b> escolha o plano (Balcão, Salão ou Clube), escreva o nome do cliente e toque em <b>Gerar convite</b>. Depois toque em <b>Copiar mensagem</b> e cole no WhatsApp do cliente.',
+    '<b>Mudar o plano:</b> na ficha do cliente, no quadro <b>Assinatura</b>, escolha o plano, marque os adicionais (NFC-e, WhatsApp, TEF, caixa extra), a situação e o vencimento. O valor da mensalidade aparece embaixo; para um preço combinado (fundador), escreva em <b>Valor combinado</b>. Toque em <b>Salvar assinatura</b>, confira o resumo e toque em <b>Confirmar</b>.',
+    'Se o cliente já tem uma mensalidade aberta, marque <b>Atualizar também a mensalidade já aberta</b> para ela passar ao valor novo; sem a marca, o valor novo vale a partir da próxima. Toda mudança fica no quadro <b>Mudanças na assinatura</b>, com data e quem fez.'
   ],
-  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','A assinatura só aparece para ver nesta versão; mudanças ainda são feitas pela equipe no banco.'],
+  atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','O estabelecimento vê o plano novo ao recarregar o sistema.','Isento ou Cancelada cancelam a mensalidade aberta. Suspensa trava os recursos pagos; caixa e ficha seguem.','Mudar o valor da mensalidade aberta descarta o Pix já gerado: o cliente gera outro em Configurações › Minha Assinatura.'],
   tags:['convite','clientes','plano','assinatura','equipe'] },
 
 { id:'caiu-internet', cat:'primeiros-passos', popular:true, titulo:'O que fazer quando cai a internet ou a impressora?',
