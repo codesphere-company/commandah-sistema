@@ -1858,7 +1858,7 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cob-pil{min-height:var(--hit);padding:0 var(--sp-3);border:1px solid var(--c-border-control);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-text);font-weight:600;cursor:pointer}
 .cob-pil.is-on{background:var(--c-strong);border-color:var(--c-strong);color:var(--c-on-strong)}
 .cob-pil:disabled{cursor:default;opacity:.6}
-.cob-st{display:inline-block;margin-right:var(--sp-2);padding:1px var(--sp-2);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;white-space:nowrap;vertical-align:middle}
+.cob-st{display:inline-block;padding:1px var(--sp-2);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;white-space:nowrap;vertical-align:middle}
 .cob-st.is-ok{background:var(--c-success-soft);color:var(--c-success)}
 .cob-st.is-info{background:var(--c-info-soft);color:var(--c-info)}
 .cob-st.is-aviso{background:var(--c-warning-soft);color:var(--c-warning)}
@@ -1866,6 +1866,19 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .cobf-lista li{align-items:center;min-height:var(--hit)}
 .cobf-lista .cobf-nome{flex:1;min-width:0}
 .cobf-lista .mono{white-space:nowrap}
+.cobf-lista li{flex-wrap:wrap}
+.cobf-dir{display:flex;align-items:center;gap:var(--sp-2);flex:none;margin-left:auto}
+.cob-st.is-neutro{background:var(--c-surface-3);color:var(--c-text-2)}
+.cobf-corpo{display:flex;flex-direction:column;gap:10px}
+/* 07/12 (dono: igual à maquete B): título na faixa roxa e rodapé de ponta a ponta, Cancelar à esquerda. */
+#modalRoot .modal.cob-modal{padding:0}
+.cob-modal>.modal-title{margin:0;min-height:52px;padding:14px 60px 14px var(--sp-4);background:var(--c-frame);color:var(--c-frame-text);font-size:var(--fs-lg);font-weight:700}
+.cob-modal>.modal-close{position:absolute;top:4px;right:6px;float:none;margin:0;z-index:2;color:var(--c-frame-text)}
+.cob-modal>.modal-close:hover{background:var(--c-frame-3);color:var(--c-frame-text)}
+.cob-modal .cobf,.cob-modal .conta-wa{max-width:none;padding:var(--sp-4) var(--sp-4) 0}
+.cob-modal .consumer-modal-actions{max-width:none;margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:var(--sp-3) var(--sp-4);justify-content:flex-end;flex-wrap:wrap}
+.cob-modal .consumer-modal-actions .consumer-back{margin-right:auto}
+@media(max-width:420px){.cob-modal .consumer-modal-actions button{flex:1 1 auto}.cob-modal .consumer-modal-actions .consumer-back{margin-right:0}}
 /* 03/12: Desfazer a última ação no monitor da cozinha */
 .kdesfazer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:var(--r-md);background:var(--c-text);color:var(--c-surface);box-shadow:var(--sh-3,0 8px 24px rgba(0,0,0,.25));font-size:var(--fs-lg)}
 .kdesfazer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -77,6 +77,7 @@ function cobFiadoAbrir(memberId){
     <p class="wa-erro" id="cobFiadoErro" role="alert"></p>
     <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="cobFiadoGerar" onclick="cobFiadoGerar(${jsArg(m.id)})">Gerar link</button></div>
   </div>`);
+  cobModal();
 }
 const cobFiadoGerar = singleFlight('cob-fiado-gerar', async function(memberId){
   const b = document.getElementById('cobFiadoGerar'), err = document.getElementById('cobFiadoErro');
@@ -183,7 +184,8 @@ function cobFiadoTempoCurto(n){
 const COB_TODOS_DIAS = [0, 3, 7, 15, 30];
 function cobFiadoTodos(){
   if(!cobFiadoDevedores().length){ toast('Nenhum cliente com saldo para cobrar.'); return; }
-  openModal('Cobrar todos por Pix', `<div class="cobf" id="cobTodosBox" aria-live="polite"><div id="cobTodosLista"></div></div>`);
+  openModal('Cobrar todos por Pix', `<div class="cobf" id="cobTodosBox" aria-live="polite"><div id="cobTodosLista" class="cobf-corpo"></div></div>`);
+  cobModal();
   cobFiadoTodosLista();
 }
 function cobFiadoTodosLista(){
@@ -195,11 +197,19 @@ function cobFiadoTodosLista(){
   if(!n){ alvo.innerHTML = `${resumo}${dias}<p class="sub">Ninguém deve há mais de ${h(String(d))} dias.</p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Fechar</button></div>`; return; }
   alvo.innerHTML = `${resumo}${dias}
     <p id="cobTodosProg" class="sub" role="status"></p>
-    <ul class="cobf-lista">${lista.map(m=>`<li data-cob-membro="${h(m.id)}"><span class="cobf-nome"><span class="cob-st-lugar"></span>${h(m.name)} <small class="sub">${cobFiadoDiasEmAberto(m)} dias</small></span><span class="mono">${h(fmt(Number(m.debt)||0))}</span></li>`).join('')}</ul>
-    <p class="sub">Link de 3 dias para cada. Sai das 8h às 21h, ${COB_LOTE_POR_HORA} por hora: pode fechar esta tela. Sem o WhatsApp do Commandah, cada linha mostra o link para copiar. Colaboradores ficam de fora.</p>
+    <ul class="cobf-lista">${lista.map(m=>`<li data-cob-membro="${h(m.id)}"><span class="cobf-nome">${h(m.name)} <small class="sub">${cobFiadoDiasEmAberto(m)} dias</small></span><span class="cobf-dir"><span class="cob-st-lugar">${cobTodosSituacaoInicial(m)}</span><span class="mono">${h(fmt(Number(m.debt)||0))}</span></span></li>`).join('')}</ul>
+    <p class="sub">Sai das 8h às 21h, ${COB_LOTE_POR_HORA} por hora. Pode fechar esta tela. Colaboradores ficam de fora.</p>
     <div class="consumer-modal-actions" id="cobTodosAcoes"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="cobTodosConfirmar" onclick="cobFiadoTodosConfirmar()"><span class="b-ic" aria-hidden="true">${ICN.send}</span> Cobrar ${n} cliente${n>1?'s':''}</button></div>`;
 }
-// Situação na frente do nome: ok (na fila / link pronto), info (gerando), aviso (aguardando / sem telefone), erro.
+// 07/12 (dono): a situação aparece desde o início, no canto direito da linha (como na maquete C).
+function cobTodosSituacaoInicial(m){
+  const c = cobFiadoAberta(m.id);
+  const chip = (tipo, texto, titulo) => `<span class="cob-st is-${tipo}"${titulo ? ` title="${h(titulo)}"` : ''}>${h(texto)}</span>`;
+  if(c) return c.situacao==='desconhecida' ? chip('aviso', 'Conferir', 'Cobrança anterior sem resposta do fornecedor: confira em Financeiro › Cobranças.') : chip('info', 'Link aberto', 'Vence ' + recebimentosDataBR(c.expira_em) + '. Cobrar de novo cancela o anterior.');
+  if(String(m.phone||'').replace(/\D/g,'').length < 10) return chip('aviso', 'Sem telefone', 'Sem celular com DDD no cadastro: o link aparece para copiar.');
+  return chip('neutro', 'A cobrar');
+}
+// Situação no canto direito da linha: ok (na fila / link pronto), info (gerando), aviso (aguardando / sem telefone), erro.
 function cobTodosSituacao(memberId, tipo, texto, titulo){
   const li = [...document.querySelectorAll('#cobTodosLista li[data-cob-membro]')].find(x=>x.dataset.cobMembro===String(memberId));
   const lugar = li && li.querySelector('.cob-st-lugar'); if(!lugar) return null;

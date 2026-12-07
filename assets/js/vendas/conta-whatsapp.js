@@ -127,11 +127,14 @@ function contaWhatsappQrPng(brcode){
 function cobFaixa(nome, sub, valorTxt){
   return `<div class="cob-faixa"><div class="cob-faixa-quem"><b>${h(nome)}</b>${sub ? `<span>${h(sub)}</span>` : ''}</div><div class="cob-faixa-valor">${h(valorTxt)}</div></div>`;
 }
+// 07/12 (dono: "não ficou igual à tela que você me mostrou"): título na faixa roxa e rodapé de ponta a ponta, como na maquete B.
+function cobModal(){ const md = document.querySelector('#modalRoot .modal'); if(md) md.classList.add('cob-modal'); }
 // Janela comum (25/11): a conta da comanda (abrirMandarConta) e a cobrança do fiado (abrirMandarCobranca) usam a
 // mesma janela e o mesmo envio (enviar_conta). envio = { tipo, m, valorFn, textoFn(comPix), dadosFn, legendaFn(comPix), nota, botao, podeEnviar, aoEnviar(jid, valor), semPro }.
 async function contaWaAbrirJanela(titulo, envio){
   if(typeof toggleComandaOrderOptions==='function') toggleComandaOrderOptions(false);
   openModal(titulo, `<div id="contaWaBox" class="conta-wa" aria-live="polite"><p class="sub">Procurando o WhatsApp do cliente…</p></div>`);
+  cobModal();
   const m = envio.m;
   const plano = typeof waPlano==='function' ? await waPlano() : { pro:false };
   const box = document.getElementById('contaWaBox'); if(!box) return false;
