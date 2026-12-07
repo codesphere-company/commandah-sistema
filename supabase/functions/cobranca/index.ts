@@ -59,7 +59,12 @@ const banco: Banco = {
   terminal: (id) => UUID.test(id) ? uma("pagamento_terminais", "id", id) : Promise.resolve(null),
   async uso(tenantId, uso) {
     const { data } = await admin.from("pagamento_usos").select("conector_id").eq("tenant_id", tenantId).eq("uso", uso).maybeSingle();
-    return data?.conector_id || null;
+    if (data?.conector_id) return data.conector_id;
+    // 06/12 (dono não achou o Cobrar todos): sem escolha em "Qual atende cada uso", vale o primeiro fornecedor ativo
+    // que atende o uso (igual à maquininha na tela). Escolher continua valendo quando há mais de um.
+    const { data: k } = await admin.from("pagamento_conectores").select("id").eq("tenant_id", tenantId).eq("situacao", "ativo")
+      .contains("capacidades", [uso]).order("criado_em", { ascending: true }).limit(1).maybeSingle();
+    return k?.id || null;
   },
   async cobrancaPorReferencia(conectorId, referencia) {
     const { data } = await admin.from("cobrancas").select("*").eq("conector_id", conectorId).eq("referencia", referencia).maybeSingle();
