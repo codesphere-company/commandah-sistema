@@ -77,6 +77,7 @@ function filterStockCountRows(q){ q = String(q||'').toLowerCase().normalize('NFD
 async function openStockCountModal(){
   if(isCloudMode()){
     try{ await (saveQueues.insumos||Promise.resolve()); const r = await storageApi.get(STORE.insumos); if(r){ state.insumos = JSON.parse(r.value); setInsumosBase(state.insumos); } }catch(e){}
+    await atualizarMovimentosDoServidor(); // abertura leve (07/12): o histórico não vem mais na abertura
   }
   stockCountDraft = {};
   const list = stockCountInsumos();

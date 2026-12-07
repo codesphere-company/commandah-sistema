@@ -631,6 +631,14 @@ function buildSupabaseStorageApi(client, tenantId){
       (data||[]).forEach(row=>{ out[row.key] = (row.value && row.value[APP_DATA_NULL] === true) ? { value: 'null', version: row.version } : { value: JSON.stringify(row.value), version: row.version }; });
       return out;
     },
+    // Abertura leve (07/12): só a versão de cada chave (poucos bytes), para saber o que mudou desde a cópia local.
+    async getVersions(keys){
+      const { data, error } = await client.from('app_data').select('key, version').eq('tenant_id', tenantId).in('key', keys);
+      if(error) throw error;
+      const out = {};
+      (data||[]).forEach(row=>{ out[row.key] = row.version; });
+      return out;
+    },
     async set(key, value){
       // app_data.value é NOT NULL e o PostgREST transforma JSON null em NULL do SQL.
       // Sem o marcador, fechar o caixa (cashSession = null) era recusado pelo banco:

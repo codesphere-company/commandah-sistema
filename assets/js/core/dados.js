@@ -31,7 +31,9 @@ async function carregarDados(){
   const readFailed = {};
   // Tudo em paralelo (10/10): antes eram ~30 leituras uma depois da outra e, com sócios, vendas e
   // pedidos atrás, o login passava de 6 s e o vigia de boot mostrava "Não foi possível carregar".
-  const keys = Object.keys(STORE).filter(key=>!(key==='members'||key==='orders'||(key==='sales' && isCloudMode()))); // EST-01: sales vem da tabela
+  // Abertura leve (07/12): na nuvem o histórico de estoque não vem na abertura (crescia todo dia); quem mostra o
+  // histórico chama atualizarMovimentosDoServidor() antes, e a gravação já sobe só as linhas novas.
+  const keys = Object.keys(STORE).filter(key=>!(key==='members'||key==='orders'||(key==='sales' && isCloudMode())||(key==='stockMovements' && isCloudMode()))); // EST-01: sales vem da tabela
   const membersP = MembersStore.load().catch(()=>{ readFailed.members = true; return []; });
   const ordersP = OrdersStore.load().catch(()=>{ readFailed.orders = true; return []; });
   // 05/12/2026 (assistente de implantação): plano do estabelecimento; falha = sem restrição (não aborta o login).
@@ -41,7 +43,14 @@ async function carregarDados(){
   const salesP = isCloudMode() ? SalesStore.load().catch(()=>{ readFailed.sales = true; setSalesBase([]); return []; }) : null;
   // t404: na nuvem, as chaves vêm numa leitura só; se ela falhar, lê uma por uma como antes.
   let many = null;
-  if(typeof storageApi.getMany === 'function'){ try{ many = await storageApi.getMany(keys.map(k=>STORE[k])); }catch(e){ many = null; } }
+  if(typeof storageApi.getMany === 'function'){
+    // Abertura leve (07/12): com cópia local, baixa só as chaves cuja versão mudou; erro = leitura completa como antes.
+    const chavesStore = keys.map(k=>STORE[k]);
+    try{
+      if(isCloudMode()){ CopiaLocal.definirDono(storageApi.tenantId, await visaoP); many = await lerAppDataComCopia(chavesStore); }
+      else many = await storageApi.getMany(chavesStore);
+    }catch(e){ try{ many = await storageApi.getMany(chavesStore); }catch(e2){ many = null; } }
+  }
   const blobsP = Promise.all(keys.map(async key=>{
     try{
       const r = many ? (many[STORE[key]] || null) : await storageApi.get(STORE[key]);
@@ -60,7 +69,12 @@ async function carregarDados(){
   }
   stripIntegrationTokens(state.settings);
   setCashMovementsBase(state.cashMovements);
-  definirBaseDosMovimentos(state.stockMovements); // 01/12: só as linhas novas sobem (pushStockMovements)
+  if(isCloudMode()){
+    // Abertura leve (07/12): fica só o que este aparelho lançou e ainda não subiu; a base volta vazia
+    // (atualizarMovimentosDoServidor a refaz com o histórico do servidor quando uma tela pedir).
+    state.stockMovements = (state.stockMovements||[]).filter(m=>m && m.id && !movimentosBase.has(m.id));
+    definirBaseDosMovimentos([]);
+  } else definirBaseDosMovimentos(state.stockMovements); // 01/12: só as linhas novas sobem (pushStockMovements)
   setInsumosBase(state.insumos);
   setProdutosAtivoBase(state.products); // 08/11: mescla do "active" no save('products') (caixa-multiaparelho.js)
   // Egress (26/11): a versão do catálogo que acabou de chegar; sem ela o poll de 30 s baixava tudo de novo.
