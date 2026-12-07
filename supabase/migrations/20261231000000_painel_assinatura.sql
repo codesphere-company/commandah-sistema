@@ -5,9 +5,16 @@
 -- vencimento e valor combinado de cada cliente pela ficha do painel, sem mexer no banco à mão.
 --   * painel_salvar_assinatura(): só a equipe com verificação em duas etapas (exigir_equipe, como as outras do painel).
 --     Cria a linha se o cliente não tiver assinatura. Cada mudança fica em assinaturas_historico (quem, quando, antes, depois).
---   * Mensalidade já aberta (pendente): o valor dela só muda se a equipe marcar "atualizar a mensalidade aberta";
---     aí o Pix já gerado é descartado (o cliente gera outro com o valor novo em Minha Assinatura).
---     Situação isento ou cancelada: a mensalidade aberta é cancelada (não há o que cobrar).
+--   * Mensalidade já aberta (pendente, a mais antiga, a que a ficha mostra): o valor só muda se a equipe marcar
+--     "atualizar a mensalidade aberta". Situação isento ou cancelada: as abertas são canceladas.
+--     Revisão (Sourcery, #555): o Pix do Mercado Pago continua pagável depois de apagado aqui, e o aviso recusa
+--     valor menor ou mensalidade não pendente (dinheiro recebido sem baixa). Por isso mensalidade com Pix ainda
+--     válido (24 h) NÃO é alterada nem cancelada: a resposta avisa e a equipe repete depois que o Pix vencer.
+--   * Reativar (ativa/atrasada/suspensa) com uma mensalidade cancelada no mesmo vencimento reabre essa mensalidade
+--     (a chave única tenant+vencimento impediria a rotina de abrir outra).
+--   * Cliente com cartão recorrente (mp_assinatura_id): o painel ainda não muda o valor nem cancela no Mercado Pago,
+--     então recusa mudar o valor ou isentar/cancelar (0 clientes no cartão em 07/12).
+--   * Travas na mesma ordem de mensalidade_paga (mensalidades e depois assinaturas), para não dar deadlock.
 --   * painel_clientes() ganha adicionais, valor combinado, valor da mensalidade, tolerância, forma, obs e a mensalidade aberta.
 --   * painel_historico_assinatura(): as 20 últimas mudanças de um cliente.
 -- =====================================================================
@@ -39,11 +46,15 @@ create or replace function public.painel_salvar_assinatura(
   p_valor_centavos int, p_tolerancia_dias int, p_obs text, p_atualizar_aberta boolean default false)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  v_antes jsonb; v_depois jsonb; v_plano_atual text; v_adic text[]; v_valor int; v_abertas int := 0; v_canceladas int := 0;
+  v_antes jsonb; v_depois jsonb; v_plano_atual text; v_adic text[]; v_valor int; v_valor_antes int; v_cartao text;
+  v_abertas int := 0; v_canceladas int := 0; v_com_pix int := 0; v_reabertas int := 0;
 begin
   perform public.exigir_equipe();
-  if not exists (select 1 from public.tenant_owners where tenant_id = p_tenant) then raise exception 'estabelecimento não encontrado'; end if;
-  select a.plano into v_plano_atual from public.assinaturas a where a.tenant_id = p_tenant for update;
+  -- Trava o estabelecimento (serializa a primeira gravação, quando ainda não há linha em assinaturas).
+  perform 1 from public.tenant_owners where tenant_id = p_tenant for update;
+  if not found then raise exception 'estabelecimento não encontrado'; end if;
+  perform 1 from public.mensalidades where tenant_id = p_tenant and situacao in ('pendente', 'cancelada') order by id for update;
+  select a.plano, a.mp_assinatura_id into v_plano_atual, v_cartao from public.assinaturas a where a.tenant_id = p_tenant for update;
   -- Plano: os três da tabela; um plano antigo (isento, teste, pro, padrao) só pode ficar como está.
   if p_plano is null or (p_plano not in ('balcao', 'salao', 'clube') and p_plano is distinct from v_plano_atual) then
     raise exception 'plano inválido';
@@ -64,6 +75,7 @@ begin
   end if;
 
   v_antes := public.assinatura_retrato(p_tenant);
+  v_valor_antes := public.assinatura_valor(p_tenant);
   insert into public.assinaturas (tenant_id, plano, situacao, adicionais, vence_em, valor_centavos, tolerancia_dias, obs, atualizado_em)
   values (p_tenant, p_plano, p_situacao, v_adic, p_vence_em, p_valor_centavos, p_tolerancia_dias, nullif(trim(coalesce(p_obs, '')), ''), now())
   on conflict (tenant_id) do update set
@@ -71,24 +83,43 @@ begin
     valor_centavos = excluded.valor_centavos, tolerancia_dias = excluded.tolerancia_dias, obs = excluded.obs, atualizado_em = now();
   v_depois := public.assinatura_retrato(p_tenant);
   v_valor := public.assinatura_valor(p_tenant);
+  if v_cartao is not null and (v_valor is distinct from v_valor_antes or p_situacao in ('isento', 'cancelada')) then
+    raise exception 'cliente paga no cartão recorrente: mudar o valor ou isentar/cancelar ainda é feito no Mercado Pago (o painel não faz)';
+  end if;
 
   if p_situacao in ('isento', 'cancelada') then
     with c as (update public.mensalidades set situacao = 'cancelada'
-                where tenant_id = p_tenant and situacao = 'pendente' returning 1)
+                where tenant_id = p_tenant and situacao = 'pendente'
+                  and (pix_copia is null or pix_expira_em is null or pix_expira_em <= now()) returning 1)
     select count(*) into v_canceladas from c;
-  elsif p_atualizar_aberta and coalesce(v_valor, 0) > 0 then
-    with u as (update public.mensalidades
-                  set valor_centavos = v_valor, pix_copia = null, pix_qr = null, pix_expira_em = null, mp_pagamento_id = null
-                where tenant_id = p_tenant and situacao = 'pendente' and valor_centavos <> v_valor returning 1)
-    select count(*) into v_abertas from u;
+    select count(*) into v_com_pix from public.mensalidades where tenant_id = p_tenant and situacao = 'pendente';
+  else
+    if p_situacao in ('ativa', 'atrasada', 'suspensa') and p_vence_em is not null and coalesce(v_valor, 0) > 0 then
+      with r as (update public.mensalidades
+                    set situacao = 'pendente', valor_centavos = v_valor, pix_copia = null, pix_qr = null, pix_expira_em = null, mp_pagamento_id = null
+                  where tenant_id = p_tenant and vence_em = p_vence_em and situacao = 'cancelada'
+                    and not exists (select 1 from public.mensalidades x where x.tenant_id = p_tenant and x.situacao = 'pendente') returning 1)
+      select count(*) into v_reabertas from r;
+    end if;
+    if p_atualizar_aberta and coalesce(v_valor, 0) > 0 then
+      with alvo as (select m.id, coalesce(m.pix_copia is not null and m.pix_expira_em > now(), false) pix_vivo from public.mensalidades m
+                     where m.tenant_id = p_tenant and m.situacao = 'pendente' order by m.vence_em limit 1),
+           u as (update public.mensalidades m
+                    set valor_centavos = v_valor, pix_copia = null, pix_qr = null, pix_expira_em = null, mp_pagamento_id = null
+                   from alvo where m.id = alvo.id and not alvo.pix_vivo and m.valor_centavos <> v_valor returning 1)
+      select (select count(*) from u), (select count(*) from alvo where pix_vivo and (select valor_centavos from public.mensalidades where id = alvo.id) <> v_valor)
+        into v_abertas, v_com_pix;
+    end if;
   end if;
 
-  if v_antes is distinct from v_depois or v_abertas > 0 or v_canceladas > 0 then
+  if v_antes is distinct from v_depois or v_abertas > 0 or v_canceladas > 0 or v_reabertas > 0 then
     insert into public.assinaturas_historico (tenant_id, por, antes, depois)
     values (p_tenant, auth.uid(), v_antes,
-            v_depois || jsonb_build_object('mensalidade_atualizada', v_abertas > 0, 'mensalidade_cancelada', v_canceladas > 0));
+            v_depois || jsonb_build_object('mensalidade_atualizada', v_abertas > 0, 'mensalidade_cancelada', v_canceladas > 0,
+                                           'mensalidade_reaberta', v_reabertas > 0));
   end if;
-  return v_depois || jsonb_build_object('valor_mensal', v_valor, 'abertas_atualizadas', v_abertas, 'abertas_canceladas', v_canceladas);
+  return v_depois || jsonb_build_object('valor_mensal', v_valor, 'abertas_atualizadas', v_abertas, 'abertas_canceladas', v_canceladas,
+                                        'abertas_com_pix', v_com_pix, 'reabertas', v_reabertas);
 end;
 $$;
 
@@ -125,7 +156,8 @@ begin
            k.responsavel, k.telefone, k.obs,
            a.adicionais, a.valor_centavos, public.assinatura_valor(t.tenant_id), a.tolerancia_dias, a.forma, a.obs,
            (select jsonb_build_object('id', m.id, 'vence_em', m.vence_em, 'valor_centavos', m.valor_centavos,
-                                      'tem_pix', m.pix_copia is not null)
+                                      'tem_pix', m.pix_copia is not null,
+                                      'pix_ate', case when m.pix_copia is not null and m.pix_expira_em > now() then m.pix_expira_em end)
               from public.mensalidades m where m.tenant_id = t.tenant_id and m.situacao = 'pendente'
              order by m.vence_em limit 1)
       from public.tenant_owners t

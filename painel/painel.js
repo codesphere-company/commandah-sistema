@@ -175,7 +175,9 @@
         </div>
         <div class="campo"><label for="asObs">Observação da assinatura</label><input id="asObs" maxlength="500" placeholder="Ex.: fundador, preço travado até 12/2027" value="${esc(c.assinatura_obs||'')}"></div>
         <p class="valor-mensal">Mensalidade: <b id="asValorMensal">—</b> <small id="asValorOrigem"></small></p>
-        ${ab ? `<label class="marca aberta"><input type="checkbox" id="asAberta"> Atualizar também a mensalidade já aberta (${esc(reais(ab.valor_centavos))}, vence ${data(ab.vence_em)})${ab.tem_pix ? ' — o Pix já gerado deixa de valer' : ''}</label>` : ''}
+        ${ab ? (ab.pix_ate
+          ? `<p class="vazio aberta">Mensalidade aberta: ${esc(reais(ab.valor_centavos))}, vence ${data(ab.vence_em)}. O cliente já gerou um Pix que vale até ${dataHora(ab.pix_ate)}: o valor dela só pode mudar depois disso (o Pix antigo ainda pode ser pago).</p>`
+          : `<label class="marca aberta"><input type="checkbox" id="asAberta"> Atualizar também a mensalidade já aberta (${esc(reais(ab.valor_centavos))}, vence ${data(ab.vence_em)})${ab.tem_pix ? ' — o Pix vencido sai' : ''}</label>`) : ''}
         <p class="msg aviso-msg" id="asAviso" role="status"></p>
         <button type="submit" class="bt bt-pri" id="asSalvar">Salvar assinatura</button>
         <div id="asConfirma" hidden class="confirma"><p id="asResumo"></p><button type="button" class="bt bt-pri" id="asSim">Confirmar</button> <button type="button" class="bt" id="asNao">Voltar</button></div>
@@ -228,8 +230,10 @@
       if(a.situacao!==c.situacao) muda.push(`situação ${c.situacao||'—'} → ${a.situacao}`);
       if((a.vence||'')!==(c.vence_em||'')) muda.push('vencimento ' + (a.vence ? data(a.vence) : 'sem data'));
       if(a.valor!==(c.valor_centavos==null?null:c.valor_centavos)) muda.push('valor ' + (a.valor==null ? 'pela tabela' : reais(a.valor)));
+      if(a.tol!==(c.tolerancia_dias!=null ? c.tolerancia_dias : 7)) muda.push(`suspende após ${a.tol} dias`);
+      if((a.obs||'').trim()!==(c.assinatura_obs||'')) muda.push('observação: ' + ((a.obs||'').trim()||'apagada'));
       if(a.aberta) muda.push('atualiza a mensalidade aberta');
-      document.getElementById('asResumo').textContent = muda.length ? `Confirmar para ${c.nome}: ${muda.join('; ')}.` : 'Salvar (só observação, tolerância ou nada mudou)?';
+      document.getElementById('asResumo').textContent = muda.length ? `Confirmar para ${c.nome}: ${muda.join('; ')}.` : 'Nada mudou. Salvar assim mesmo?';
       document.getElementById('asSalvar').hidden = true; document.getElementById('asConfirma').hidden = false; msg.textContent = '';
     });
     document.getElementById('asNao').addEventListener('click', ()=>{ document.getElementById('asConfirma').hidden = true; document.getElementById('asSalvar').hidden = false; });
@@ -247,14 +251,21 @@
       const m2 = document.getElementById('asMsg');
       if(m2) m2.textContent = 'Assinatura salva. Mensalidade: ' + reais(r && r.valor_mensal) + '.'
         + (r && r.abertas_atualizadas ? ' A mensalidade aberta foi atualizada.' : '') + (r && r.abertas_canceladas ? ' A mensalidade aberta foi cancelada.' : '')
+        + (r && r.reabertas ? ' A mensalidade desse vencimento foi reaberta.' : '')
+        + (r && r.abertas_com_pix ? ' A mensalidade aberta tem um Pix ainda válido e não mudou: repita depois que ele vencer.' : '')
         + ' O estabelecimento vê a mudança ao recarregar o sistema.';
     });
   }
 
   function descreverMudanca(h){
     const a = h.antes || {}, d = h.depois || {}, partes = [];
-    if(!h.antes) partes.push('assinatura criada: ' + nomePlano(d.plano));
-    else {
+    if(!h.antes){
+      partes.push('assinatura criada: ' + nomePlano(d.plano) + ((d.adicionais||[]).length ? ' + ' + d.adicionais.map(k=>(ADICIONAIS[k]||{nome:k}).nome).join(', ') : ''));
+      partes.push('situação ' + d.situacao);
+      if(d.vence_em) partes.push('vencimento ' + data(d.vence_em));
+      if(d.valor_centavos!=null) partes.push('valor ' + reais(d.valor_centavos));
+      if(d.obs) partes.push('observação: ' + d.obs);
+    } else {
       if(a.plano!==d.plano) partes.push(`plano ${nomePlano(a.plano)} → ${nomePlano(d.plano)}`);
       if(JSON.stringify(a.adicionais||[])!==JSON.stringify(d.adicionais||[])) partes.push('adicionais: ' + ((d.adicionais||[]).map(k=>(ADICIONAIS[k]||{nome:k}).nome).join(', ')||'nenhum'));
       if(a.situacao!==d.situacao) partes.push(`situação ${a.situacao} → ${d.situacao}`);
@@ -265,6 +276,7 @@
     }
     if(d.mensalidade_atualizada) partes.push('mensalidade aberta atualizada');
     if(d.mensalidade_cancelada) partes.push('mensalidade aberta cancelada');
+    if(d.mensalidade_reaberta) partes.push('mensalidade reaberta');
     return partes.join('; ') || 'sem mudança';
   }
   async function carregarHistorico(tenant){
