@@ -34,7 +34,9 @@ async function carregarDados(){
   // Abertura leve (07/12): na nuvem o histórico de estoque não vem na abertura (crescia todo dia); quem mostra o
   // histórico chama atualizarMovimentosDoServidor() antes, e a gravação já sobe só as linhas novas.
   const keys = Object.keys(STORE).filter(key=>!(key==='members'||key==='orders'||(key==='sales' && isCloudMode())||(key==='stockMovements' && isCloudMode()))); // EST-01: sales vem da tabela
-  const membersP = MembersStore.load().catch(()=>{ readFailed.members = true; return []; });
+  // Abertura leve (07/12): as cópias locais são por estabelecimento + visão; define o dono antes de qualquer leitura.
+  const donoP = isCloudMode() ? visaoP.then(v=>CopiaLocal.definirDono(storageApi.tenantId, v)).catch(()=>CopiaLocal.definirDono(null, null)) : Promise.resolve();
+  const membersP = donoP.then(()=>MembersStore.load()).catch(()=>{ readFailed.members = true; return []; });
   const ordersP = OrdersStore.load().catch(()=>{ readFailed.orders = true; return []; });
   // 05/12/2026 (assistente de implantação): plano do estabelecimento; falha = sem restrição (não aborta o login).
   const planoP = isCloudMode() ? Promise.resolve(supabaseClient.rpc('meu_plano')).then(r=>r && !r.error ? r.data : null).catch(()=>null) : Promise.resolve(null);
@@ -47,7 +49,7 @@ async function carregarDados(){
     // Abertura leve (07/12): com cópia local, baixa só as chaves cuja versão mudou; erro = leitura completa como antes.
     const chavesStore = keys.map(k=>STORE[k]);
     try{
-      if(isCloudMode()){ CopiaLocal.definirDono(storageApi.tenantId, await visaoP); many = await lerAppDataComCopia(chavesStore); }
+      if(isCloudMode()){ await donoP; many = await lerAppDataComCopia(chavesStore); }
       else many = await storageApi.getMany(chavesStore);
     }catch(e){ try{ many = await storageApi.getMany(chavesStore); }catch(e2){ many = null; } }
   }

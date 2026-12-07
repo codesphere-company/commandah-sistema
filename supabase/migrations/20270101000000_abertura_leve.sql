@@ -105,3 +105,15 @@ end;
 $function$;
 revoke all on function public.members_total() from public, anon;
 grant execute on function public.members_total() to authenticated;
+
+-- 5. member_debt_entries_total: contagem dos lançamentos visíveis (RLS de quem chama, security invoker) -----
+create or replace function public.member_debt_entries_total()
+returns bigint
+language sql
+stable
+set search_path to ''
+as $function$
+  select count(*) from public.member_debt_entries e where e.tenant_id = public.current_tenant_id();
+$function$;
+revoke all on function public.member_debt_entries_total() from public, anon;
+grant execute on function public.member_debt_entries_total() to authenticated;
