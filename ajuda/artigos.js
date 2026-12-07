@@ -36,13 +36,14 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
-{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'05/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'07/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
   perfis:['Todos'],
   intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
   secoes:[
-    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar e <b>Ajustes do Caixa</b> (administrador, caixa por operador).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha, Produtos em falta.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
-    { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Alterar com NFe, Notas de compra e Fornecedores.'] },
+    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar e <b>Ajustes do Caixa</b> (administrador): abre as Configurações do Sistema na seção <b>Caixa</b> (caixa por operador, nomes, troco e impressora de cada caixa).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha, Produtos em falta.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
+    { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Notas de compra (o XML da nota entra pelo botão <b>Importar XML</b>) e Fornecedores.'] },
     { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
+    { h:'Marketing', lista:['<b>Promoções e cupons</b>: um item só, com as abas Promoções, Fidelidade e Cupons.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
     { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e outros parceiros (em breve).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
@@ -963,10 +964,10 @@ window.AJUDA_ARTIGOS = [
   atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
 
 /* ---------- 22 MARKETING ---------- */
-{ id:'cupons', cat:'marketing', titulo:'Como criar um cupom de desconto?',
+{ id:'cupons', cat:'marketing', atualizado:'07/12/2026', titulo:'Como criar um cupom de desconto?',
   perfis:['Administrador'],
   intro:'Cupons dão desconto na conta toda ou só em categorias e produtos marcados.',
-  onde:'[[Marketing › Cupons]]',
+  onde:'[[Marketing › Promoções e cupons]], aba Cupons',
   passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
 
 /* ---------- 23 EQUIPE ---------- */

@@ -1,4 +1,5 @@
 /* ============ MODAL HELPER ============ */
+const JANELAS_PADRAO = new Set(['Alterar Senha','NFC-e (nota fiscal)','Privacidade (LGPD)','Minha Assinatura','Novidades']);
 function openModal(title, bodyHtml, wide, locked=false){
   const root = document.getElementById('modalRoot');
   root.dataset.locked=locked?'true':'false';
@@ -10,6 +11,8 @@ function openModal(title, bodyHtml, wide, locked=false){
   delete root.dataset.avulsoPendente;
   root.innerHTML = `<div class="modal-overlay" id="modalOverlay"><div class="modal${wide?' wide':''}"><button class="modal-close" id="modalCloseBtn" aria-label="Fechar" title="Fechar" ${locked?'style="display:none"':''}>${ICN.x}</button><h3 class="modal-title">${h(title)}</h3>${bodyHtml}</div></div>`;
   if(/Pergunta/i.test(title))root.querySelector('.modal').classList.add('question-record-modal');
+  // 07/12 (lote 4, visual A): janelinhas abertas pelo menu no molde padrão (faixa no topo, rodapé de ponta a ponta).
+  if(JANELAS_PADRAO.has(title))root.querySelector('.modal').classList.add('janela-padrao');
   document.getElementById('modalCloseBtn').onclick = closeModal;
   // 04/12 (pedido do dono): selecionar texto num campo e soltar o mouse fora da janela não fecha mais (o clique
   // só conta se começou no fundo). Janelas de cadastro (data-fechar-fora="nao") só fecham pelo X ou por Cancelar.
