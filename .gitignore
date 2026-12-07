@@ -2,6 +2,8 @@
 !.claude/settings.json
 # OPS-06: as travas locais (hooks) são versionadas
 !.claude/scripts/
+# 06/12: skills do projeto (padrão das telas) são versionadas
+!.claude/skills/
 supabase/.temp/
 .local-backups/
 
