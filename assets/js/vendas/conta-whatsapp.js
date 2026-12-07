@@ -141,12 +141,15 @@ async function contaWaAbrirJanela(titulo, envio){
     box.innerHTML = `<p class="wa-erro" role="alert">O cadastro de ${h(m.name)} não tem um telefone que dê para usar.</p><p class="sub">Coloque o celular com DDD no cadastro do cliente, ou ligue uma conversa a ele na tela WhatsApp.</p><div class="conta-wa-acoes"><button type="button" class="op-btn" onclick="closeModal()">Fechar</button></div>`;
     return false;
   }
-  const valor = envio.valorFn(), falta = contaWhatsappPixFalta(valor);
-  contaWaAtual = { ...envio, jid:destino.jid, tel:destino.tel, comPix:!falta };
+  // 07/12 (dono): na cobrança do fiado, com Pix do Mercado Pago ativo, o Pix que vai é o dele (baixa automática);
+  // a chave fixa de Ajustes do Cupom só entra quando não há Mercado Pago.
+  const mp = !!envio.linkMp && typeof recebimentosAtivo==='function' && !!recebimentosAtivo('pix');
+  const valor = envio.valorFn(), falta = mp ? (valor > TOLERANCIA_CENTAVO ? '' : 'Sem valor a pagar.') : contaWhatsappPixFalta(valor);
+  contaWaAtual = { ...envio, jid:destino.jid, tel:destino.tel, comPix:!falta, mp };
   const para = destino.jid.endsWith('@lid') ? 'a conversa do cliente no WhatsApp' : waFormatarNumero(destino.tel || destino.jid.split('@')[0]);
   box.innerHTML = `<p class="conta-wa-quem"><b>${h(m.name)}</b>${m.code ? ` · cota ${h(m.code)}` : ''}</p>
     <p>Mandar para <b>${h(para)}</b></p>
-    <label class="conta-wa-pix"><input type="checkbox" id="contaWaPix" ${falta ? 'disabled' : 'checked'} onchange="if(contaWaAtual){contaWaAtual.comPix=this.checked;contaWaPrevia()}"> <span>Junto: Pix copia e cola e QR de <b>${h(fmt(valor))}</b></span></label>
+    <label class="conta-wa-pix"><input type="checkbox" id="contaWaPix" ${falta ? 'disabled' : 'checked'} onchange="if(contaWaAtual){contaWaAtual.comPix=this.checked;contaWaPrevia()}"> <span>Junto: Pix ${mp ? 'do Mercado Pago (baixa automática), ' : ''}copia e cola e QR de <b>${h(fmt(valor))}</b></span></label>
     ${falta ? `<p class="sub conta-wa-falta">${h(falta)}</p>` : ''}
     <div class="conta-wa-previa" id="contaWaPrevia"></div>
     <p class="sub">${h(envio.nota)}</p>
@@ -180,7 +183,10 @@ async function abrirMandarConta(saleId){
 // Texto com a hora do fechamento, o consumo de hoje e o total em aberto (a pendência inteira vai no Pix,
 // decisão do desenho de 25/11).
 // semItens (02/12): legenda da imagem, que já traz os itens.
-function cobrancaWhatsappTexto(m, comPix, semItens, linkMp){
+// mp (07/12): true = Pix do Mercado Pago no QR/copia e cola (baixa automática; sem chave fixa nem link);
+// 'texto' = mensagem só de texto (Cobrar por Pix pelo wa.me e Cobrar todos pela fila): o copia e cola vem logo abaixo.
+function cobrancaWhatsappTexto(m, comPix, semItens, linkMp, mp){
+  const max = mp==='texto' ? 300 : 1500; // a fila do Cobrar todos leva até 1000 letras com o copia e cola
   const clube = (state.settings && state.settings.clubName) || 'a lanchonete';
   const nome = contaWhatsappPrimeiroNome(m.name);
   const hoje = typeof todaysSalesForMember==='function' ? todaysSalesForMember(m.id) : [];
@@ -190,16 +196,35 @@ function cobrancaWhatsappTexto(m, comPix, semItens, linkMp){
   linhas.push(quando ? `Sua comanda foi fechada no fiado em ${quando}.` : 'Você tem uma conta em aberto conosco.');
   if(!semItens){
     const itens = contaWhatsappLinhasDe(contaWhatsappGrupos(hoje.filter(s=>!s.canceled)));
-    if(itens.length) linhas.push('Consumo de hoje:', ...contaWhatsappCortar(itens, 1500));
-    const ant = contaWhatsappAnteriorLinhas(contaFiadoAnterior(m).ant, 1500);
+    if(itens.length) linhas.push('Consumo de hoje:', ...contaWhatsappCortar(itens, max));
+    const ant = contaWhatsappAnteriorLinhas(contaFiadoAnterior(m).ant, max);
     if(ant.length) linhas.push('Conta anterior:', ...ant);
   }
   linhas.push(`*Total em aberto: ${fmt(Math.max(0, Number(m.debt)||0))}*`);
+  if(mp==='texto'){ linhas.push('Pix copia e cola do Mercado Pago (a baixa é automática):'); return linhas.join('\n'); }
+  if(mp){ linhas.push(semItens ? 'Para pagar pelo Pix do Mercado Pago, leia o QR da imagem ou copie o código da próxima mensagem. A baixa é automática.' : 'Para pagar pelo Pix do Mercado Pago, copie o código da próxima mensagem ou leia o QR. A baixa é automática.', 'Assim que o pagamento for feito, o consumo é liberado normalmente.'); return linhas.join('\n'); }
   if(linkMp) linhas.push('Pague pelo Mercado Pago (Pix), a baixa é automática:', linkMp); // 05/12 (dono)
   if(comPix) linhas.push(semItens ? CONTA_IMG_PIX_FRASE : 'Para pagar pelo Pix, copie o código da próxima mensagem ou leia o QR.', 'Chave Pix: ' + contaWhatsappChavePix());
   else if(String((state.settings||{}).pixKey||'').trim()) linhas.push('Chave Pix para pagamento: ' + String(state.settings.pixKey).trim());
   linhas.push('Assim que o pagamento for feito, o consumo é liberado normalmente.');
   return linhas.join('\n');
+}
+// 07/12: texto, legenda e imagem da cobrança com o Pix já escolhido (px = { brcode, qr, mp, link }).
+async function cobrancaConteudo(m, px){
+  const brcode = px.brcode || '', mp = !!(px.mp && brcode), link = mp ? '' : (px.link || '');
+  let legenda = cobrancaWhatsappTexto(m, !!brcode, true, link, mp);
+  const texto = cobrancaWhatsappTexto(m, !!brcode, false, link, mp);
+  const imagem = await contaImagemPng(contaImagemDadosFiado(m), brcode);
+  if(!imagem) legenda = '';
+  return { texto, legenda, imagem, brcode, qr:brcode ? (px.qr || contaWhatsappQrPng(brcode)) : '', rodape:CONTA_WA_RODAPE };
+}
+// Pix da cobrança do fiado: o do Mercado Pago quando ativo (baixa automática); senão a chave fixa de Ajustes do Cupom.
+async function cobrancaPixDoFiado(m, valor){
+  const px = typeof cobFiadoPixMp==='function' ? await cobFiadoPixMp(m) : { copia:'', link:'' };
+  if(px.copia){ try { return { brcode:px.copia, qr:contaWhatsappQrPng(px.copia), mp:true, link:'' }; } catch(e){ /* sem QR: segue com a chave fixa */ } }
+  let brcode = '', qr = '';
+  if(!contaWhatsappPixFalta(valor)){ try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ brcode = ''; qr = ''; } }
+  return { brcode, qr, mp:false, link:px.link || '' };
 }
 function cobrancaWhatsappPode(m){ return !!m && hasPerm('whatsapp') && !memberIsColaborador(m) && Number(m.debt) > TOLERANCIA_CENTAVO; }
 async function abrirMandarCobranca(memberId, semPro){
@@ -210,9 +235,9 @@ async function abrirMandarCobranca(memberId, semPro){
     nota:'Quando o comprovante chegar, confira e dê baixa no fiado como sempre. O pagamento libera o consumo.',
     valorFn:()=>Math.max(0, Number(membro().debt)||0),
     linkMp:true, // 05/12: mandarConta gera o link do Mercado Pago na hora de enviar
-    textoFn:(comPix, link)=>cobrancaWhatsappTexto(membro(), comPix, false, link),
+    textoFn:(comPix, link, mp)=>cobrancaWhatsappTexto(membro(), comPix, false, link, mp),
     dadosFn:()=>contaImagemDadosFiado(membro()),
-    legendaFn:(comPix, link)=>cobrancaWhatsappTexto(membro(), comPix, true, link),
+    legendaFn:(comPix, link, mp)=>cobrancaWhatsappTexto(membro(), comPix, true, link, mp),
     podeEnviar:()=>Number(membro().debt) > TOLERANCIA_CENTAVO ? '' : 'Este cliente não tem mais conta em aberto.',
     aoEnviar:(jid, valor)=>{ logAction('Cobrança do fiado mandada pelo WhatsApp do Commandah para ' + membro().name + ' (' + fmt(valor) + ')'); toast('Cobrança enviada pelo WhatsApp.'); }
   });
@@ -221,12 +246,12 @@ async function contaWaPrevia(){
   const el = document.getElementById('contaWaPrevia'); if(!el || !contaWaAtual) return;
   const atual = contaWaAtual, comPix = atual.comPix;
   let brcode = '';
-  if(atual.comPix){ try { brcode = contaWhatsappBrCode(atual.valorFn()); } catch(e){ /* o erro aparece ao mandar */ } }
+  if(atual.comPix && !atual.mp){ try { brcode = contaWhatsappBrCode(atual.valorFn()); } catch(e){ /* o erro aparece ao mandar */ } }
   const dados = atual.dadosFn(), img = dados ? await contaImagemPng(dados, brcode) : '';
   if(contaWaAtual !== atual || !el.isConnected || atual.comPix !== comPix) return; // a janela fechou ou o Pix foi desmarcado no meio
   // *texto* é negrito no WhatsApp: a prévia mostra como o cliente vê.
   const linkPrevia = atual.linkMp && typeof recebimentosAtivo==='function' && recebimentosAtivo('pix') ? '[link do Mercado Pago, gerado ao mandar]' : ''; // 05/12
-  const corpo = img ? atual.legendaFn(!!brcode, linkPrevia) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix, linkPrevia) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
+  const corpo = atual.mp && atual.comPix ? (img ? atual.legendaFn(true, '', true) : atual.textoFn(true, '', true)) + '\n\n[Pix copia e cola do Mercado Pago, gerado ao mandar]' + (img ? '' : '\n[QR do Pix]') : img ? atual.legendaFn(!!brcode, linkPrevia) + (brcode ? '\n\n' + brcode : '') : atual.textoFn(atual.comPix, linkPrevia) + (atual.comPix ? '\n\n[Pix copia e cola]\n[QR do Pix]' : '');
   const txt = corpo + '\n\n' + CONTA_WA_RODAPE;
   el.innerHTML = (img ? `<img class="conta-wa-img" alt="${h('Comanda que o cliente recebe: ' + dados.titulo + ', total ' + dados.total)}" src="data:image/png;base64,${img}">` : '') + h(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
 }
@@ -238,7 +263,7 @@ async function mandarConta(){
   if(motivo){ if(err) err.textContent = motivo; return; }
   const valor = atual.valorFn();
   let brcode = '', qr = '';
-  if(atual.comPix){
+  if(atual.comPix && !atual.mp){
     try { brcode = contaWhatsappBrCode(valor); } catch(e){ if(err) err.textContent = e.message; return; }
     qr = contaWhatsappQrPng(brcode);
   }
@@ -248,8 +273,16 @@ async function mandarConta(){
   let r;
   try {
     // Textos e dados tirados junto com o valor, antes de esperar a imagem.
-    const link = atual.linkMp && typeof cobFiadoLinkParaMensagem==='function' ? await cobFiadoLinkParaMensagem(atual.m && ((state.members||[]).find(x=>x.id===atual.m.id) || atual.m)) : '';
-    const texto = atual.textoFn(!!brcode, link), legenda = atual.legendaFn(!!brcode, link), dados = atual.dadosFn();
+    const membroAtual = atual.m && ((state.members||[]).find(x=>x.id===atual.m.id) || atual.m);
+    let link = '', mp = false;
+    if(atual.linkMp && typeof cobFiadoPixMp==='function'){
+      // 07/12: com Pix do Mercado Pago, o QR e o copia e cola são dele (cada cobrança tem o seu; pago, a baixa é sozinha).
+      const px = await cobFiadoPixMp(membroAtual);
+      if(atual.comPix && px.copia){ brcode = px.copia; qr = contaWhatsappQrPng(brcode); mp = true; }
+      else if(atual.mp && atual.comPix){ if(err) err.textContent = px.erro || 'O Mercado Pago não gerou o Pix agora. Tente de novo em instantes.'; if(btn){ btn.disabled = false; btn.textContent = atual.botao; } return; }
+      else link = px.link || '';
+    }
+    const texto = atual.textoFn(!!brcode, link, mp), legenda = atual.legendaFn(!!brcode, link, mp), dados = atual.dadosFn();
     const imagem = dados ? await contaImagemPng(dados, brcode) : '';
     r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '', member_id:atual.m ? atual.m.id : undefined });
   } finally { contaWaEnviando = false; }

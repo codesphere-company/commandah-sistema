@@ -37,15 +37,9 @@ async function fiadoWaMandar(m, tipo){
   if(tipo==='cobranca'){
     valor = Math.max(0, arredondaCentavos(Number(m.debt)||0));
     if(!(valor > TOLERANCIA_CENTAVO)) return { ok:true, nada:true };
-    if(!contaWhatsappPixFalta(valor)){
-      try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ brcode = ''; qr = ''; }
-    }
-    const link = typeof cobFiadoLinkParaMensagem==='function' ? await cobFiadoLinkParaMensagem(m) : ''; // 05/12: link do Mercado Pago
-    texto = cobrancaWhatsappTexto(m, !!brcode, false, link);
-    legenda = cobrancaWhatsappTexto(m, !!brcode, true, link);
-    imagem = await contaImagemPng(contaImagemDadosFiado(m), brcode); // 02/12: a conta vai em imagem; '' = texto
-    if(!imagem) legenda = '';
-    rodape = CONTA_WA_RODAPE;
+    // 07/12 (dono): Pix do Mercado Pago quando ativo (baixa automática); senão a chave fixa. A comanda vai em imagem.
+    const c = await cobrancaConteudo(m, await cobrancaPixDoFiado(m, valor));
+    ({ texto, legenda, imagem, brcode, qr, rodape } = c);
   } else texto = liberacaoWhatsappTexto(m);
   const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda, member_id:m.id, envio_tipo:tipo });
   if(!r || !r.ok){

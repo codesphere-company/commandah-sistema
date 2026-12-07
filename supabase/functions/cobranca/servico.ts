@@ -459,7 +459,11 @@ export function servico(deps: Deps) {
 
     // 06/12 (Cobrar todos, mais de X dias): fila=true grava a mensagem em cobranca_mensagens (tipo 'lote') e o
     // agendamento cobranca-mensagens entrega no ritmo do WhatsApp, das 8h às 21h. na_fila=false: sem telefone válido.
-    async cobrarFiado(q: Quem, b: { memberId: string; fila?: boolean }): Promise<{ cobranca: Linha; link: string; mensagem: string; telefone: string | null; na_fila?: boolean }> {
+    // 07/12 (dono: "a comanda igual o modelo e o pix do mercado pago, para identificação automática"): devolve também o
+    // Pix copia e cola do Mercado Pago (cada cobrança tem o seu; pago, a baixa entra sozinha). texto = a comanda montada
+    // pelo aparelho (itens, conta anterior, total); com fila, a mensagem vira comanda + copia e cola (até 1000 letras,
+    // o limite da fila; passou disso, volta a mensagem curta com o link).
+    async cobrarFiado(q: Quem, b: { memberId: string; fila?: boolean; texto?: string }): Promise<{ cobranca: Linha; link: string; mensagem: string; telefone: string | null; copiaECola: string; na_fila?: boolean }> {
       podeReceber(q);
       const memberId = String(b?.memberId || "").slice(0, 120);
       if (!memberId) throw new ErroPublico(400, "Pedido inválido.");
@@ -489,15 +493,19 @@ export function servico(deps: Deps) {
       const pub = await banco.rpc("cobranca_publica", { p_token: token });
       const link = `${site}/pagar.html?c=${token}`;
       const nome = String(saldo.nome || "").trim().split(/\s+/)[0] || "cliente";
-      const mensagem = `Olá, ${nome}. Seu saldo no ${String(pub?.clube || "").trim()} é ${reais(valor)}. Pague aqui: ${link}. Vale até ${diaMes(expira)}.`;
+      const copiaECola = r.exibir.tipo === "qr" ? String(r.exibir.copiaECola || "") : "";
+      const curta = `Olá, ${nome}. Seu saldo no ${String(pub?.clube || "").trim()} é ${reais(valor)}. Pague aqui: ${link}. Vale até ${diaMes(expira)}.`;
+      const comanda = typeof b?.texto === "string" ? b.texto.trim() : "";
+      const longa = comanda ? `${comanda}\n${copiaECola || link}` : "";
+      const mensagem = longa && longa.length <= 1000 ? longa : curta;
       const telefone = saldo.telefone ? String(saldo.telefone) : null;
       if (b?.fila === true) {
         let id = null;
         try { id = await banco.rpc("cobranca_mensagem_enfileirar", { p_tenant: q.tenantId, p_cobranca: r.cobranca.id, p_destino: telefone || "", p_texto: mensagem }); }
         catch (e) { console.error("[cobranca] enfileirar:", e); }
-        return { cobranca: r.cobranca, link, mensagem, telefone, na_fila: id != null };
+        return { cobranca: r.cobranca, link, mensagem, telefone, copiaECola, na_fila: id != null };
       }
-      return { cobranca: r.cobranca, link, mensagem, telefone };
+      return { cobranca: r.cobranca, link, mensagem, telefone, copiaECola };
     },
 
     // Página pública (sem login): só primeiro nome, valor, vencimento, situação e o QR enquanto aberta.
