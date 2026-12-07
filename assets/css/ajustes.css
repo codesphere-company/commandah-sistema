@@ -2086,3 +2086,36 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .rm-col .det-filtros.rm-det .field,.rm-col .det-filtros.rm-det .det-campo-curto{min-width:0;width:100%}
 .rm-col .det-filtros.rm-det .op-btn.primary{width:100%;justify-content:center;min-height:var(--hit)}
 .rm-res .det-report{padding:0}
+/* 07/12 (lote 2, visual A): molde das listas (listaPadraoHtml em core/crud.js) e formulário da Numeração. */
+.lista-ajuda{margin:0;padding:var(--sp-3) var(--sp-4) 0;color:var(--c-text-3);font-size:var(--fs-sm)}
+.lista-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lista-padrao th.lista-acoes,.lista-padrao td.lista-acoes{text-align:right;white-space:nowrap;width:1%}
+/* botões da linha com classe própria: o .op-btn antigo tem cor com !important */
+.lista-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--hit);padding:0 var(--sp-4);margin-left:var(--sp-1);border:1px solid var(--c-border-control);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-text);font-weight:600;font-size:var(--fs-md);cursor:pointer}
+.lista-btn:hover{background:var(--c-surface-3)}
+.lista-btn.lista-excluir{color:var(--c-danger)}
+.lista-btn:disabled{color:var(--c-text-3);cursor:not-allowed;background:var(--c-surface-2)}
+.lista-menu{top:48px;right:0;left:auto;min-width:230px}
+.lista-rodape{justify-content:space-between}
+.lista-rodape b{color:var(--c-text)}
+@media(max-width:600px){
+  .lista-padrao .op-grid table,.lista-padrao .op-grid tbody{display:block}
+  .lista-padrao .op-grid thead{display:none}
+  .lista-padrao .op-grid tr{display:grid;gap:var(--sp-1);margin:0 var(--sp-3) var(--sp-2);padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface)}
+  .lista-padrao .op-grid td{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:var(--sp-2);height:auto;padding:0;border:0;font-size:var(--fs-sm)}
+  .lista-padrao .op-grid td::before{content:attr(data-l);margin-right:auto;color:var(--c-text-3);font-size:var(--fs-xs)}
+  .lista-padrao .op-grid td:first-child{justify-content:flex-start;font-size:var(--fs-lg)}
+  .lista-padrao .op-grid td:first-child::before{content:none}
+  .lista-padrao .op-grid td.lista-acoes{width:auto;gap:var(--sp-2);padding-top:var(--sp-2)}
+  .lista-padrao .op-grid td.lista-acoes:empty{display:none}
+  .lista-padrao .lista-btn{flex:1;justify-content:center;margin:0}
+  .lista-padrao .op-grid td.empty{display:block;text-align:center}
+}
+.lista-form-corpo{display:flex;flex-direction:column;gap:var(--sp-4);max-width:640px;width:100%;padding:var(--sp-4)}
+.lista-form-corpo .lista-ajuda{padding:0}
+.lista-form-corpo .field input{max-width:220px;min-height:var(--hit);font-size:var(--fs-lg)}
+.num-cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+.num-cartoes div{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface-2)}
+.num-cartoes span{font-size:var(--fs-sm);color:var(--c-text-3)}
+.num-cartoes b{font-size:var(--fs-3xl);color:var(--c-text)}
+.lista-form-rodape{display:flex;justify-content:space-between;gap:var(--sp-2);margin-top:auto;padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-border);background:var(--c-surface-2)}

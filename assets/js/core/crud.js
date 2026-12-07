@@ -13,6 +13,34 @@ const CRUD_CONFIGS = {
 };
 const crudSelected={};
 const crudOptions={};
+/* ---------- Molde das listas (07/12, lote 2 da padronização, visual A escolhido pelo dono) ----------
+   Título com X, linha de ajuda curta quando precisa, barra com busca + Opções + Novo à direita, tabela com
+   Editar e Excluir na linha (sem Editar repetido na barra) e rodapé com o total. No celular cada linha vira
+   cartão (rótulo de cada célula em data-l). Usado em Estações, Origens, Colaboradores, Locais, Quem Levou e
+   Contas Bancárias. o = { titulo, ajuda, buscaId, opcoes, novo, cab:[rótulos], linhasId, linhas, vazio, total, rotuloTotal, aviso } */
+function listaPadraoHtml(o){
+  const n = o.cab.length + 1;
+  return `<div class="workspace-gray"><section class="op-window lista-padrao"><header class="op-titlebar"><span>${h(o.titulo)}</span><span class="op-controls"><button type="button" onclick="closeOperationalWindow()" aria-label="Fechar" title="Fechar">${ICN.x}</button></span></header>${o.ajuda ? `<p class="lista-ajuda">${h(o.ajuda)}</p>` : ''}<div class="op-toolbar"><div class="op-search"><input id="${o.buscaId}" placeholder="Pesquisar aqui..." aria-label="Pesquisar"></div><div class="op-toolbar-spacer"></div>${o.opcoes || ''}${o.novo || ''}</div><div class="op-grid"><table><thead><tr>${o.cab.map(c=>`<th>${h(c)}</th>`).join('')}<th class="lista-acoes"><span class="lista-sr">Ações</span></th></tr></thead><tbody id="${o.linhasId}">${o.linhas || `<tr><td colspan="${n}" class="empty">${h(o.vazio || 'Não há registros para mostrar')}</td></tr>`}</tbody></table></div><footer class="op-footer lista-rodape"><span><b>${o.total}</b> ${h(o.rotuloTotal)}</span>${o.aviso ? `<span>${h(o.aviso)}</span>` : ''}</footer></section></div>`;
+}
+// Célula com o rótulo que aparece no cartão do celular (o conteúdo já vem escapado).
+function listaCel(rotulo, html){ return `<td data-l="${h(rotulo)}">${html}</td>`; }
+// Editar e Excluir da linha; ro (só consulta) não mostra botões. excluirAttrs: ex. disabled + title.
+function listaAcoes(ro, editar, excluir, excluirAttrs){
+  if(ro) return '<td class="lista-acoes"></td>';
+  return `<td class="lista-acoes"><button type="button" class="lista-btn" onclick="event.stopPropagation();${editar}">Editar</button><button type="button" class="lista-btn lista-excluir" onclick="event.stopPropagation();${excluir}" ${excluirAttrs || ''}>Excluir</button></td>`;
+}
+function listaNovo(acao, rotulo){ return `<button class="op-btn primary" onclick="${acao}"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> ${h(rotulo || 'Novo')}</button>`; }
+// Opções simples (Imprimir e Atualizar) para listas sem menu próprio; chave guarda aberto/fechado em crudOptions.
+function listaOpcoes(chave, render, extra){
+  return `<div class="pdv-menu-wrap"><button class="op-btn" onclick="crudOptions[${jsArg(chave)}]=!crudOptions[${jsArg(chave)}];${render}"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${crudOptions[chave] ? `<div class="pdv-menu lista-menu"><button onclick="crudOptions[${jsArg(chave)}]=false;window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button onclick="crudOptions[${jsArg(chave)}]=false;renderAll();toast('Lista atualizada.')"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button>${extra || ''}</div>` : ''}</div>`;
+}
+// Busca: compara sem acento com data-search (quando houver) ou com o texto da linha.
+function listaBusca(buscaId, linhasId){
+  const inp = document.getElementById(buscaId); if(!inp) return;
+  const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  inp.oninput = e => { const q = norm(e.target.value); document.querySelectorAll('#'+linhasId+' tr').forEach(r=>{ if(r.querySelector('td.empty')) return; r.style.display = norm(r.dataset.search || r.textContent).includes(q) ? '' : 'none'; }); };
+}
+function listaPlural(n, um, varios){ return n===1 ? um : varios; }
 let typesSizesMode=false;
 let selectedTypeSizeId=null;
 // Atalhos antigos abrem as telas novas (cadastros/grades-opcoes.js).
@@ -132,11 +160,20 @@ function renderCrudView(elId, entityKey){
   if(entityKey==='perguntas'){renderQuestions(el);return;}
   const ro = !podeEditarCatalogo(); // M5: só consulta para quem não é administrador
   const list = (state[entityKey]||[]).slice().sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
-  const rows = list.length ? list.map((item,idx)=>`<tr data-search="${h(cfg.fields.map(f=>item[f.key]||'').join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" class="${crudSelected[entityKey]===item.id?'selected':''}" onclick="selectCrudRow(${jsArg(entityKey)},${jsArg(item.id)})" ${ro?'':`ondblclick="openCrudModal(${jsArg(entityKey)},${jsArg(item.id)})"`}><td class="mono">${h(item.code||String(idx+1).padStart(3,'0'))}</td>${cfg.fields.map(f=>`<td>${f.type==='number'?fmt(item[f.key]):h(item[f.key]||'—')}</td>`).join('')}${entityKey==='complementos'?`<td class="mono">${state.products.filter(p=>(p.complementIds||[]).includes(item.id)).length}</td><td>${item.active===false?'<span class="tag tag-gray">Pausado</span>':'<span class="tag tag-green">À venda</span>'}</td>`:''}<td>${ro?'—':`<button class="op-mini" onclick="event.stopPropagation();openCrudModal(${jsArg(entityKey)},${jsArg(item.id)})">Editar</button><button class="op-mini" onclick="event.stopPropagation();deleteCrudItem(${jsArg(entityKey)},${jsArg(item.id)})">Excluir</button>`}</td></tr>`).join('') : `<tr><td colspan="${cfg.fields.length+(entityKey==='complementos'?4:2)}" class="empty">Não há registros para mostrar</td></tr>`;
-  const simple=entityKey==='observacoes'||entityKey==='categorias'||entityKey==='perguntas';
-  el.innerHTML = `<div class="workspace-gray"><section class="op-window"><header class="op-titlebar"><span>${cfg.title}</span><span class="op-controls"><button type="button" onclick="closeOperationalWindow()" aria-label="Fechar" title="Fechar">${ICN.x}</button></span></header>${simple?`<div style="padding:14px 18px 0;color:var(--c-text-3);font-size:13px">${h(cfg.sub)}</div>`:''}<div class="op-toolbar"><div class="op-search"><input id="crudSearch_${entityKey}" placeholder="Pesquisar aqui..."></div><div class="op-toolbar-spacer"></div><div class="pdv-menu-wrap"><button class="op-btn" onclick="toggleCrudOptions(${jsArg(entityKey)})"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${crudOptions[entityKey]?`<div class="pdv-menu" style="top:48px"><button onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button onclick="toast('A ordenação manual usa a sequência atual da lista.')">↕ &nbsp; Ordenação manual</button><button onclick="renderAll();toast('Lista atualizada.')"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button></div>`:''}</div>${ro?'':`<button class="op-btn" onclick="editSelectedCrud(${jsArg(entityKey)})" ${crudSelected[entityKey]?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button class="op-btn primary" onclick="openCrudModal(${jsArg(entityKey)})"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button>`}</div><div class="op-grid"><table><thead><tr><th>Cód. Sistema</th>${cfg.fields.map(f=>`<th>${f.label}</th>`).join('')}${entityKey==='complementos'?'<th>Produtos Vinculados</th><th>Status Venda</th>':''}<th>Ações</th></tr></thead><tbody id="crudRows_${entityKey}">${rows}</tbody></table></div><footer class="op-footer"><span>Registros: ${list.length}</span>${ro?`<span>${AVISO_SO_CONSULTA}</span>`:''}<span>Ordenação: Manual</span></footer></section></div>`;
-  document.getElementById('crudSearch_'+entityKey).oninput=e=>{const q=e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');document.querySelectorAll('#crudRows_'+entityKey+' tr[data-search]').forEach(r=>r.style.display=r.dataset.search.includes(q)?'':'none');};
+  // 07/12 (lote 2, visual A): molde das listas; sai o Editar repetido da barra (fica Editar/Excluir na linha e o duplo clique).
+  const rows = list.map((item,idx)=>`<tr data-search="${h(cfg.fields.map(f=>item[f.key]||'').join(' '))}" class="${crudSelected[entityKey]===item.id?'selected':''}" onclick="selectCrudRow(${jsArg(entityKey)},${jsArg(item.id)})" ${ro?'':`ondblclick="openCrudModal(${jsArg(entityKey)},${jsArg(item.id)})"`}>${listaCel('Código', `<span class="mono">${h(item.code||String(idx+1).padStart(3,'0'))}</span>`)}${cfg.fields.map(f=>listaCel(f.label, f.type==='number'?fmt(item[f.key]):h(item[f.key]||'—'))).join('')}${listaAcoes(ro, `openCrudModal(${jsArg(entityKey)},${jsArg(item.id)})`, `deleteCrudItem(${jsArg(entityKey)},${jsArg(item.id)})`)}</tr>`).join('');
+  const r = CRUD_LISTA[entityKey] || {};
+  el.innerHTML = listaPadraoHtml({ titulo:cfg.title, ajuda:r.ajuda, buscaId:'crudSearch_'+entityKey, linhasId:'crudRows_'+entityKey,
+    opcoes:listaOpcoes(entityKey, `renderCrudView(${jsArg(elId)},${jsArg(entityKey)})`), novo:ro?'':listaNovo(`openCrudModal(${jsArg(entityKey)})`),
+    cab:['Código', ...cfg.fields.map(f=>f.label)], linhas:rows, total:list.length, rotuloTotal:listaPlural(list.length, r.um||'registro', r.varios||'registros'), aviso:ro?AVISO_SO_CONSULTA:'' });
+  listaBusca('crudSearch_'+entityKey, 'crudRows_'+entityKey);
 }
+// 07/12: ajuda curta e nome do total de cada lista genérica.
+const CRUD_LISTA = {
+  locais:{ ajuda:'Churrasqueiras, mesas e áreas do clube, para indicar onde entregar cada pedido.', um:'local', varios:'locais' },
+  quemLevou:{ ajuda:'Quem costuma levar o pedido até o cliente. Aparece na lista "Quem levou" da comanda (opcional).', um:'pessoa', varios:'pessoas' },
+  contasBancarias:{ ajuda:'Contas de onde sai o pagamento. Aparecem em "Pago com a conta" nas notas e contas a pagar.', um:'conta', varios:'contas' }
+};
 function openCrudModal(entityKey, id){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; } // M5: cadastros só o administrador grava
   if(entityKey==='paymentMethods'){abrirEdicaoForma(id||null);return;}
