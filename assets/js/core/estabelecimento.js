@@ -59,6 +59,7 @@ async function changeTenantSetup(){
   try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}
   try{ localStorage.removeItem(TENANT_KEY); }catch(e){}
   try{ await VendasCache.apagarTudo(); }catch(e){} // 05/12: cópia local das vendas sai junto
+  try{ await CopiaLocal.apagarTudo(); }catch(e){} // abertura leve (07/12): cadastros, sócios e fiado também (LGPD)
   location.reload();
 }
 async function tenantSignIn(){

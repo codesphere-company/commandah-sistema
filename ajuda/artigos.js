@@ -1004,11 +1004,12 @@ window.AJUDA_ARTIGOS = [
   intro:'O horário da cozinha é usado pelo Monitor de Pedidos e pelas respostas prontas do WhatsApp.',
   onde:'[[Configurações › Áreas e impressão › Horário da Cozinha]]' },
 
-{ id:'abertura-copia-local', cat:'configuracoes', atualizado:'05/12/2026', titulo:'Por que o sistema abre mais rápido depois da primeira vez?',
+{ id:'abertura-copia-local', cat:'configuracoes', atualizado:'07/12/2026', titulo:'Por que o sistema abre mais rápido depois da primeira vez?',
   perfis:['Administrador','Caixa','Garçom'],
-  intro:'Cada aparelho guarda uma cópia das vendas do estabelecimento. Ao abrir, o sistema busca no servidor só o que mudou desde a última vez e confere a quantidade de vendas; se não bater, baixa tudo de novo sozinho. A primeira abertura em um aparelho (ou depois de 3 dias sem abrir) baixa o histórico inteiro e é mais demorada.',
-  atencao:['A cópia fica no navegador do aparelho. Em aparelho que não é do estabelecimento, use [[Configurações › Sobre › Trocar/reconfigurar este aparelho]] ao terminar: isso apaga a cópia.'],
-  tags:['lento','demora','abrir','carregar','cache','internet'] },
+  intro:'Cada aparelho guarda uma cópia das vendas, dos produtos, das configurações, dos clientes e do fiado. Ao abrir, o sistema pergunta ao servidor o que mudou desde a última vez e baixa só isso; depois confere as quantidades e, se algo não bater, baixa tudo de novo sozinho. A primeira abertura em um aparelho (ou depois de 3 dias sem abrir) baixa tudo, como antes.',
+  passos:['Abra o sistema normalmente: não há nada para ligar.','O bloqueio de cliente por fiado continua sendo conferido no servidor na hora de vender.','O histórico de estoque é buscado quando você abre [[Produtos › Estoque e Compras]] (Histórico ou Contagem) ou o relatório de Entradas e Saídas.'],
+  atencao:['A cópia fica no navegador do aparelho e é separada por perfil (o garçom não guarda o cadastro completo dos clientes).','Em aparelho que não é do estabelecimento, use [[Configurações › Sobre › Trocar/reconfigurar este aparelho]] ao terminar: isso apaga todas as cópias. Sair e entrar com outro PIN não apaga.'],
+  tags:['lento','demora','abrir','carregar','cache','internet','wi-fi'] },
 
 { id:'logo-cores', cat:'configuracoes', atualizado:'05/12/2026', titulo:'Como trocar o logotipo?',
   perfis:['Administrador'],

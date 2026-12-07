@@ -146,6 +146,8 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+**07/12/2026 — Abertura leve (PR deste branch `feat/abertura-leve`, NÃO publicado):** cada aparelho guarda cópia (IndexedDB `commandah-copias`, `core/copia-local.js`) de `app_data` (por `version`; `cantina2:users` fica fora), sócios e lançamentos do fiado (por `updated_at` do servidor, folga 15 s, conferência por `members_total()`/`member_debt_entries_total()`); histórico de estoque saiu da abertura (telas chamam `atualizarMovimentosDoServidor`). Cópia por estabelecimento + visão; validade 3 dias; apagada em Trocar/reconfigurar este aparelho (o Sair do operador não apaga). Medido na bancada com volume do clube: 2ª abertura **3 KB** (main: 1.563 KB). Bancada t189–t192 + `e2e/medir-abertura.js` (`VOLUME=1`). **Publicar:** migration `20270101000000_abertura_leve` com o "sim" do dono (gatilho `updated_at` em `members`, coluna `updated_at` em `member_debt_entries` com backfill, `members_list` com `p_desde`, `members_total`, `member_debt_entries_total`), depois merge (o robô das 07:00 recusa PR com `supabase/`). Código sem a migration = leitura completa, como antes.
+
 **07/12/2026 — continuar daqui (padronização de telas, opção "A agora e C aos poucos"):**
 - Regra do dono: antes de criar ou mudar tela, **4 visuais diferentes** num artifact; ele escolhe, depois código. Skill do padrão: `.claude/skills/padrao-commandah/SKILL.md`.
 - **Próximo: 4 visuais** das janelas **Cobrar por Pix**, **Mandar cobrança pelo WhatsApp** e **Cobrar todos** (dono: "a de cobrar todos tb está estranha"). Hoje usam rodapé próprio (`.cobf-acoes`, `.conta-wa-acoes`) em vez do `consumer-modal-actions`.
