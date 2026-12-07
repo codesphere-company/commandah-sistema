@@ -84,7 +84,7 @@ window.AJUDA_ARTIGOS = [
   dicas:['A conta da Cozinha fica de fora dessa regra: ela pode abrir o monitor em mais de uma tela.'],
   atencao:['Se você foi desconectado sem ter entrado em outro lugar, avise o administrador: alguém pode estar usando o seu PIN.'] },
 
-{ id:'navegar-menus', cat:'primeiros-passos', titulo:'Como encontrar as telas do sistema?',
+{ id:'navegar-menus', cat:'primeiros-passos', atualizado:'07/12/2026', titulo:'Como encontrar as telas do sistema?',
   perfis:['Todos'],
   intro:'O menu da esquerda leva às áreas do sistema. Relatórios, Configurações, Financeiro, Marketing, Produtos e Apps abrem uma página com os itens em grupos, uma linha explicando cada um e uma busca.',
   passos:[
@@ -92,7 +92,7 @@ window.AJUDA_ARTIGOS = [
     'Digite parte do nome na busca do alto ou toque no item.',
     'Dentro de um item, a barra de cima mostra o botão de voltar (ex.: <b>‹ Relatórios</b>) e os outros itens do mesmo grupo.'
   ],
-  dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.'] },
+  dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.','No celular, as listas com muitas colunas (por exemplo <b>[[Configurações › Fila de Eventos]]</b>, <b>Erros do Sistema</b>, <b>Diagnóstico de Serviços</b> e <b>[[Apps › Agendados]]</b>) mostram cada linha como um cartão, com os botões dentro dele. Backup e Ajuda ficam em blocos, um embaixo do outro.'] },
 
 { id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Primeiros passos de um estabelecimento novo',
   perfis:['Dono','Administrador'],

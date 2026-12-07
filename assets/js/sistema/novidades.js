@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-07-celular-cartoes', data:'07/12/2026', itens:[
+    { titulo:'Telas que apertavam no celular, arrumadas', texto:'No celular, Agendados, Fila de Eventos, Erros do Sistema e Diagnóstico de Serviços mostram cada item como um cartão, sem precisar arrastar a tela para o lado. Agendados mostra os pedidos por dia. Backup e Ajuda ficam em blocos, um embaixo do outro. No computador nada mudou.', onde:'No celular' }
+  ]},
   { id:'2026-12-07-abertura-leve', data:'07/12/2026', itens:[
     { titulo:'Sistema abre ainda mais rápido', texto:'Além das vendas, cada aparelho agora guarda os produtos, as configurações, os clientes e o fiado, e ao abrir busca só o que mudou. Em Wi-Fi fraco a diferença aparece mais. O histórico de estoque é buscado quando você abre a tela dele. Trocar/reconfigurar este aparelho apaga a cópia.', onde:'Ao abrir o sistema' }
   ]},
