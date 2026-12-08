@@ -8,10 +8,12 @@ const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comand
   'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
 function buildNav(){
   const allowed = userPermissions(currentUser);
-  const tabs = currentUser.role==='cozinha' ? SIMPLE_RIBBON_COZINHA : RIBBON_TABS;
+  // t-monitor-fixo (08/12): colaborador "Só Monitor de Pedidos" vê só o Monitor no menu.
+  const soMonitor = currentUser.role==='cozinha' && currentUser.soMonitor===true;
+  const tabs = soMonitor ? SIMPLE_RIBBON_MONITOR : currentUser.role==='cozinha' ? SIMPLE_RIBBON_COZINHA : RIBBON_TABS;
   visibleTabs = tabs;
   activeRibbonTab = tabs[0].id;
-  activeView = currentUser.role==='cozinha' ? 'cozinha' : 'comandas';
+  activeView = soMonitor ? 'monitor-pedidos' : currentUser.role==='cozinha' ? 'cozinha' : 'comandas';
   activeViewRibbonTab=activeRibbonTab;viewHistory=[];
   renderRibbonTabs(); renderRibbonToolbar();
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
