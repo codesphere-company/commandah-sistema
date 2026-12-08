@@ -981,11 +981,21 @@ window.AJUDA_ARTIGOS = [
   passos:['Toque em <b>Abrir WhatsApp</b> na faixa.','Em <b>Configurar WhatsApp</b>, toque em <b>Conectar</b> e leia o QR com o celular do estabelecimento.','Se o número foi bloqueado, leia o QR com o <b>chip reserva</b> (outro número só do estabelecimento, já com WhatsApp instalado). As conversas antigas ficam no sistema.'],
   dicas:['Deixe um chip reserva pronto, com o WhatsApp ativado e usado de vez em quando (número parado há muito tempo bloqueia mais fácil).','Depois de reconectar, reenvie o que ficou em <b>WhatsApp › Não enviadas</b>.'] },
 
-{ id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
+{ id:'whatsapp-conversas', cat:'whatsapp', atualizado:'08/12/2026', titulo:'Como responder clientes pela tela WhatsApp?',
   perfis:['Caixa','Administrador'],
   intro:'A tela WhatsApp mostra as conversas do número do estabelecimento. Mensagem nova aparece com aviso e som em qualquer tela.',
   onde:'[[Clientes › WhatsApp]]',
-  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'] },
+  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'],
+  ver:['whatsapp-enviar-cliente'] },
+
+{ id:'whatsapp-enviar-cliente', cat:'whatsapp', atualizado:'08/12/2026', titulo:'Como mandar conta, nota, extrato ou Pix pela tela WhatsApp?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na conversa de um cliente, o painel da direita, “Enviar para o cliente”, junta tudo o que dá para mandar com um toque.',
+  onde:'[[Clientes › WhatsApp]]',
+  passos:['Abra a conversa do cliente. Se ela ainda não estiver ligada ao cadastro, ligue primeiro.','No painel da direita, escolha o que mandar: <b>Conta da comanda</b>, <b>Fiado</b> (Cobrar), <b>Nota fiscal</b> (a última nota autorizada), <b>Extrato do mês</b>, <b>Cardápio</b>, <b>Pix de outro valor</b> ou <b>Foto ou arquivo</b>.','Confira a prévia na janela e toque em Mandar.'],
+  dicas:['Foto ou arquivo aceita PNG, JPG, WebP ou PDF de até 5 MB.','No alto do painel aparece se o WhatsApp está Conectado ou Desconectado.'],
+  atencao:'Se o WhatsApp estiver desconectado, nada sai: conecte de novo antes de mandar.',
+  ver:['whatsapp-conectar','mandar-conta-whatsapp'] },
 
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],
