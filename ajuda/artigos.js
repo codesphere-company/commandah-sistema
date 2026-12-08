@@ -126,16 +126,43 @@ window.AJUDA_ARTIGOS = [
   atencao:['O código do convite aparece só uma vez, logo depois de gerar. Vale 30 dias e só pode ser usado uma vez.','O estabelecimento vê o plano novo ao recarregar o sistema.','Isento ou Cancelada cancelam a mensalidade aberta. Suspensa trava os recursos pagos; caixa e ficha seguem.','Mudar o valor da mensalidade aberta descarta o Pix já gerado: o cliente gera outro em Configurações › Minha Assinatura.'],
   tags:['convite','clientes','plano','assinatura','equipe'] },
 
-{ id:'caiu-internet', cat:'primeiros-passos', popular:true, titulo:'O que fazer quando cai a internet ou a impressora?',
+{ id:'sem-internet', cat:'primeiros-passos', atualizado:'08/12/2026', popular:true, titulo:'O que fazer quando a internet cai?',
+  perfis:['Caixa','Administrador'],
+  intro:'O computador do caixa continua vendendo sem internet. As vendas ficam guardadas nele e sobem sozinhas quando a internet voltar, sem repetir.',
+  onde:'Faixa amarela no alto da tela › [[Ver]]',
+  secoes:[
+    { h:'Enquanto a internet está fora', numerada:true, lista:[
+      'Aparece a faixa amarela <b>Sem internet · pode continuar vendendo neste computador</b>, e o rodapé mostra <b>● Sem internet</b>.',
+      'Continue usando Ficha, Comandas e Caixa como sempre. A ficha sai com o número normal.',
+      'Receba em dinheiro ou na maquininha. Na maquininha integrada, passe o cartão digitando o valor nela: a cobrança integrada volta com a internet.',
+      'A ficha da impressora deste computador sai na hora. A de impressora ligada em outro computador sai sozinha quando a internet voltar (ou toque em <b>Imprimir aqui</b> no aviso).',
+      'A nota fiscal (NFC-e) da venda fica pendente e é emitida sozinha quando a internet voltar.',
+      'Não feche o navegador nem limpe os dados dele: as vendas guardadas estão ali.'
+    ]},
+    { h:'Trocar de operador sem internet', lista:[
+      'Entra com o PIN quem já entrou <b>neste computador</b> com internet nos últimos 3 dias. Quem nunca entrou aqui precisa esperar a internet.',
+      'O <b>administrador</b> não entra sem internet, por segurança: o PIN dele nunca fica guardado no computador. Deixe um caixa entrar com internet antes do movimento.',
+      'Cinco PINs errados bloqueiam aquele nome por 15 minutos neste computador.',
+      'Se o computador for desligado ou a página recarregada sem internet, ele abre de novo e mostra só quem pode entrar.'
+    ]},
+    { h:'Quando a internet volta', numerada:true, lista:[
+      'A faixa fica verde: <b>Internet de volta · enviando…</b>, e some sozinha quando tudo subir.',
+      'Toque em <b>Ver</b> na faixa para abrir <b>Vendas guardadas</b>: o que está esperando, o que foi enviado hoje e o que precisa de conferência.',
+      'Em <b>Precisam de conferência</b> aparece a venda que o servidor não aceitou ou a nota que não saiu, com o que fazer. Depois de conferir, toque em <b>Já conferi</b>.'
+    ]}
+  ],
+  atencao:['Funciona só no computador do caixa. Celular do garçom, cardápio do QR, totem e delivery esperam a internet voltar: use o Wi-Fi do estabelecimento ou leve o pedido ao caixa.',
+    'Para funcionar sem internet, o computador precisa ter aberto o Commandah com internet nos últimos 3 dias.'],
+  ver:['caiu-internet'] },
+
+{ id:'caiu-internet', cat:'primeiros-passos', atualizado:'08/12/2026', titulo:'O que fazer quando cai a internet ou a impressora?',
   perfis:['Todos'],
-  intro:'O Commandah trabalha pela internet. Sem ela, o sistema não grava vendas. Siga estes passos para não perder nenhum pedido.',
+  intro:'Sem internet, o computador do caixa continua vendendo (veja o artigo ao lado). Aqui: o celular do garçom e a impressora.',
   secoes:[
     { h:'Caiu a internet', numerada:true, lista:[
-      'O rodapé mostra a <b>Conexão</b>. Sem internet, não feche contas.',
-      'Anote em papel: comanda, itens, valor e forma de pagamento. Lance tudo quando a internet voltar.',
-      'Apareceu a faixa vermelha <b>“Não foi possível salvar”</b>? Não feche a página. Quando a internet voltar, toque em <b>Tentar de novo</b>.',
-      'Sem internet a NFC-e não sai. Quando voltar, o administrador emite as notas que faltaram pelo detalhe de cada pedido.',
-      'Celular do garçom sem sinal: use o Wi-Fi do estabelecimento ou leve o pedido ao caixa, que lança em <b>Novo pedido</b>.'
+      'No computador do caixa, siga o artigo <b>O que fazer quando a internet cai?</b>: dá para continuar vendendo.',
+      'Celular do garçom sem sinal: use o Wi-Fi do estabelecimento ou leve o pedido ao caixa, que lança em <b>Novo pedido</b>.',
+      'Apareceu a faixa vermelha <b>“Não foi possível salvar”</b> num cadastro? Não feche a página. Quando a internet voltar, toque em <b>Tentar de novo</b>.'
     ]},
     { h:'Parou a impressora', numerada:true, lista:[
       'Confira papel, tampa fechada e se está ligada. O computador da impressão precisa estar ligado e com internet.',
@@ -144,7 +171,7 @@ window.AJUDA_ARTIGOS = [
     ]}
   ],
   atencao:['Se aparecer erro ao enviar um pedido, ele <b>não</b> foi para a cozinha. Confira a comanda antes de mandar de novo, para não sair dobrado.'],
-  ver:['programa-impressao'] },
+  ver:['sem-internet','programa-impressao'] },
 
 /* ---------- 02 CAIXA ---------- */
 { id:'abrir-caixa', cat:'caixa', popular:true, titulo:'Como abrir o caixa?',

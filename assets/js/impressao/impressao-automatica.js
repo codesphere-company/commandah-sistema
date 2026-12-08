@@ -514,6 +514,7 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
   // não para a do caixa; o resto (bebida, lanche pronto, sem preparo) sai no caixa para o cliente retirar.
   const devicePrinter = deviceCaixaPrinter();
   if(devicePrinter && !(caixaKeepsStation(devicePrinter, estacao) && printer)) printer = devicePrinter.nome;
+  let erroNuvem = null; // venda sem internet (passo 4): a fila da nuvem falhou por rede = a ficha sai sozinha quando ela voltar
   if(printer){
     const imp = state.impressoras.find(p=>p.nome===printer);
     const targetName = imp&&imp.osName ? imp.osName : printer;
@@ -528,7 +529,8 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
         // Computador removido (ou banco sem a coluna): manda sem computador definido, como antes.
         if(error && job.agent_id){ delete job.agent_id; ({ error } = await supabaseClient.from('print_jobs').insert(job)); }
         if(!error){ toast('Ficha enviada para a impressora: '+printer); return; }
-      }catch(e){ /* cai pro modo antigo abaixo */ }
+        erroNuvem = error;
+      }catch(e){ erroNuvem = e; /* cai pro modo antigo abaixo */ }
     }
     const base = printerAgentBase(imp);
     try{
@@ -545,7 +547,7 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
   }
   // OP-19: nada de janela automática (no celular do garçom ela é bloqueada e a ficha
   // sumia). O pedido fica num aviso vermelho fixo até alguém imprimir aqui ou resolver.
-  notePrintFailure({ who, cota, local, estacao, printer, items, orderNumber, at:new Date().toISOString() });
+  notePrintFailure({ who, cota, local, estacao, printer, items, orderNumber, at:new Date().toISOString(), esperaInternet: !!(printer && erroNuvem && falhaDeRede(erroNuvem)) });
 }
 /* OP-19 (decisão do dono): ficha que não foi para a impressora vira um aviso vermelho e
    fixo, em vez da janela de impressão do navegador. "Imprimir aqui" abre todas as fichas
@@ -580,6 +582,8 @@ function renderPrintFailBanner(){
   const resumo = failedPrintTickets.slice(-3).map(t=>(t.orderNumber?'#'+t.orderNumber+' ':'')+(t.who||'')+' ('+(estacaoLabel(t.estacao)||t.estacao)+')').join(' · ');
   // UX lote 3 (06/11): texto mais curto — o aviso tinha 4 linhas, empurrava a tela ~140 px e
   // cobria o cabeçalho das janelas. O caminho para cadastrar a impressora só aparece para o administrador (o caixa não cadastra).
+  // Venda sem internet (passo 4): todas esperando a internet = saem sozinhas quando ela voltar.
+  if(failedPrintTickets.every(t=>t.esperaInternet)){ el.querySelector('.local-mode-sub').textContent = resumo + '. Sem internet: sai sozinha na impressora quando a internet voltar, ou imprima aqui.'; applyTopBannerOffset(); return; }
   el.querySelector('.local-mode-sub').textContent = resumo + '. Imprima aqui ou leve o pedido até a estação.'
     + (last.printer ? ' Confira se o agente de impressão está aberto.' : (typeof hasPerm==='function' && hasPerm('config-sistema') ? ' Cadastre em Configurações › Impressoras.' : ''));
   applyTopBannerOffset();

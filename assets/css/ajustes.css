@@ -2277,3 +2277,18 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .cli-chamar-janela{display:flex;flex-direction:column;gap:12px}
 .cli-chamar-janela textarea{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-md);padding:10px 12px;border:1px solid var(--c-border-input);border-radius:var(--r-md)}
 .cli-chamar-janela>.ag-card{max-height:50vh;overflow:auto}
+
+/* Venda sem internet, passo 5 (08/12/2026, visual A): faixa de ponta a ponta no topo e "Vendas guardadas". */
+#localModeRoot .si-faixa{pointer-events:auto;align-self:stretch;box-sizing:border-box;width:calc(100% + 24px);margin:-10px -12px 0;display:flex;align-items:center;gap:var(--sp-3);min-height:var(--hit);padding:var(--sp-2) var(--sp-6);background:var(--c-warning-soft);color:var(--c-warning);border-bottom:1px solid var(--c-warning);font-size:var(--fs-sm);font-weight:600}
+#localModeRoot .si-faixa b{font-weight:800}
+#localModeRoot .si-faixa .si-texto{flex:1 1 auto;min-width:0}
+#localModeRoot .si-dot{flex:0 0 auto;width:10px;height:10px;border-radius:var(--r-pill);background:var(--c-warning-solid)}
+#localModeRoot .si-faixa-btn{flex:0 0 auto;min-height:36px;padding:0 var(--sp-4);border:1px solid var(--c-warning);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-warning);font:inherit;font-weight:700;cursor:pointer}
+#localModeRoot .si-faixa.si-ok{background:var(--c-success-soft);color:var(--c-success);border-bottom-color:var(--c-success)}
+#localModeRoot .si-faixa.si-ok .si-dot{background:var(--c-success)}
+#localModeRoot .si-faixa.si-ok .si-faixa-btn{border-color:var(--c-success);color:var(--c-success)}
+@media (max-width:560px){#localModeRoot .si-faixa{flex-wrap:wrap;padding:var(--sp-2) var(--sp-3)}#localModeRoot .si-faixa .si-texto{flex:1 1 calc(100% - 22px)}#localModeRoot .si-faixa-btn{width:100%;min-height:var(--hit)}}
+#sbStorageMode.sem-internet{color:var(--c-warning);font-weight:700}
+.si-guardadas{display:flex;flex-direction:column;gap:var(--sp-4)}
+.si-guardadas > .sub{margin:0}
+.si-guardadas .ag-row .lista-btn{flex:0 0 auto}

@@ -159,8 +159,10 @@ function startApp(){
       if(isCloudMode()){ orderRows = await OrdersStore.changes(); salesRows = await SalesStore.changes(); } // BD-06 / EST-01: só o que mudou
       else freshOrders = await OrdersStore.load();
       if(!isCloudMode()) rSales = await storageApi.get(STORE.sales);
-    }catch(e){ noteSyncResult(false); return; }
+    }catch(e){ noteSyncResult(false, e); return; }
     noteSyncResult(true);
+    if(FilaEnvio.haPendencia()) FilaEnvio.enviar(); // venda sem internet (PR 1): a rede voltou, sobe a fila do disco
+    else semInternetDepoisDoEnvio(); // passo 4: fichas de outros computadores e NFC-e que esperavam a internet
     try{
       const changedOrders = orderRows ? mergeOrderChanges(orderRows) : JSON.stringify(freshOrders) !== JSON.stringify(state.orders);
       let changedSales;

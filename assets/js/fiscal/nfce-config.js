@@ -105,7 +105,11 @@ async function autoEmitNfce(saleId){
   await refreshNfceSettings();
   const c = nfceSettings(); if(!c.autoEmitir) return;
   const sale = state.sales.find(x=>x.id===saleId); if(!nfceCanUse(sale)) return;
+  // Venda sem internet (passo 4, D3): a nota fica pendente neste computador e sai quando a internet voltar.
+  const avisoPendente = ()=>toast('Sem internet: a nota fiscal deste pedido sai sozinha quando a internet voltar.');
+  if(semInternetAgora()){ guardarNfcePendente(saleId); avisoPendente(); return; }
   const r = await nfceCall('emitir', saleId);
+  if(r.error && /Sem conexão/.test(r.error)){ guardarNfcePendente(saleId); avisoPendente(); return; }
   if(r.error){
     toast('NFC-e não emitida: '+r.error+((r.problemas||[]).length?' '+r.problemas[0]:'')+' Veja no detalhe da comanda.', 'erro');
     logAction('NFC-e não emitida (pedido '+(sale.orderNumber||saleId)+'): '+r.error);

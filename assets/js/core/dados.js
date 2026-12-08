@@ -12,6 +12,8 @@ let dadosCarregadosComo = null;
 // Auditoria 11/11, item 1: chaves cuja última leitura falhou. A tela de primeiro acesso não abre com falha
 // (lista vazia por erro imitaria conta nova). Atualizada a cada carregarDados().
 let falhasDeLeitura = [];
+// Venda sem internet (PR 2, 08/12): visão da cópia local lida por último (sem-internet.js guarda com o PIN local).
+let visaoDaCopiaAtual = null;
 // Revisão final, item 2: o garçom tem visão própria (lê quase o mesmo que o caixa, mas não o fiado);
 // antes caía em null e todo login de garçom forçava carregarDados() completo, e caixa ↔ garçom no mesmo
 // aparelho ficariam com os dados da visão errada se fossem tratados como iguais.
@@ -24,6 +26,8 @@ async function visaoDaSessao(){
 }
 // Lê tudo do servidor para a memória. Devolve as chaves cuja leitura falhou (vazio = tudo certo).
 async function carregarDados(){
+  // Venda sem internet (PR 2, 08/12): aberto sem internet, tudo vem da cópia local (core/sem-internet.js).
+  if(semInternet.aberto) return carregarDadosSemInternet((semInternetAparelho()||{}).visaoCopia);
   const visaoP = visaoDaSessao();
   const scalarDefaults = { cashSession:null, settings:{clubName:'', pixKey:'', receiptFooter:'Obrigado pela preferência!'}, orderCounter:0 };
   /* readFailed[key] = a leitura ESTOUROU (rede/erro do servidor). Diferente de
@@ -42,7 +46,7 @@ async function carregarDados(){
     const { data, error } = await supabaseClient.rpc('lgpd_le_cadastro_inteiro');
     return error ? null : (data ? 'garcom-inteiro' : 'garcom-resumo');
   };
-  const donoP = isCloudMode() ? visaoP.then(visaoDaCopia).then(v=>CopiaLocal.definirDono(storageApi.tenantId, v)).catch(()=>CopiaLocal.definirDono(null, null)) : Promise.resolve();
+  const donoP = isCloudMode() ? visaoP.then(visaoDaCopia).then(v=>{ visaoDaCopiaAtual = v; CopiaLocal.definirDono(storageApi.tenantId, v); }).catch(()=>CopiaLocal.definirDono(null, null)) : Promise.resolve();
   const membersP = donoP.then(()=>MembersStore.load()).catch(()=>{ readFailed.members = true; return []; });
   const ordersP = OrdersStore.load().catch(()=>{ readFailed.orders = true; return []; });
   // 05/12/2026 (assistente de implantação): plano do estabelecimento; falha = sem restrição (não aborta o login).
@@ -69,7 +73,7 @@ async function carregarDados(){
   await blobsP;
   // Caixa por operador (13/11): com o ajuste ligado o turno vem de cash_turnos (RPC redigida), não de cantina2:cashSession.
   if(isCloudMode() && modoCaixaPorOperador()){
-    try{ aplicarTurnosNoEstado(await lerTurnosDoServidor()); }
+    try{ const lidos = await lerTurnosDoServidor(); aplicarTurnosNoEstado(lidos); CopiaLocal.gravar('cash_turnos', { lidos, baseEm:Date.now() }); } // PR 2: cópia para abrir sem internet
     catch(e){
       // Leitura que falhou NÃO é caixa fechado: com o flag true a tela (Task 4) não oferece "Abrir"; o próximo polling certo limpa.
       // Não entra em readFailed (abortaria o login por PIN): a tela do Caixa mostra o aviso via cashTurnosFalhou (caixa por operador, 13/11).
@@ -93,6 +97,9 @@ async function carregarDados(){
   if(salesP) state.sales = await salesP;
   state.plano = await planoP;
   state.planoInfo = await planoInfoP;
+  // Venda sem internet (PR 1, 08/12): o que ficou na fila do disco (save que falhou por rede) vale sobre o que veio do
+  // servidor, com a base antiga de volta; o envio sai sozinho (FilaEnvio: online, 15 s, poll certo).
+  await FilaEnvio.aplicarNoEstado();
 
   /* ---- SEMEADURA DE PADRÕES: quando é seguro gravar ----------------------
      storageApi.get() usa .maybeSingle(): linha filtrada pela RLS volta como
@@ -141,6 +148,9 @@ async function carregarDados(){
   applyBranding();
   dadosCarregadosComo = await visaoP;
   falhasDeLeitura = Object.keys(readFailed);
+  // Venda sem internet (PR 2): este computador pode abrir sem internet com esta visão; quem saiu perde o PIN local.
+  if(isCloudMode() && !falhasDeLeitura.length && visaoDaCopiaAtual) semInternetLembrarAparelho(storageApi.tenantId, visaoDaCopiaAtual);
+  if(isCloudMode() && !readFailed.users) semInternetPodar(state.users);
   return falhasDeLeitura;
 }
 /* Estabelecimento recém-criado: os usuários semeados acima (Administrador /
@@ -193,11 +203,21 @@ async function atualizarMovimentosDoServidor(){
 }
 async function save(key){
   if(!STORE[key]){ toast('Erro interno: conjunto de dados desconhecido.'); return false; }
+  // Venda sem internet (revisão final, 08/12): entrada provisória (PIN local) = a sessão que ficou no navegador pode ser
+  // de OUTRO operador. Nada sobe com ela: vai para a fila do disco e sobe depois que o login for refeito (FilaEnvio.enviar).
+  if(semInternet.provisorio && isCloudMode()){
+    if(FilaEnvio.vale(key)){ semInternet.caiu = true; await FilaEnvio.guardar(key); renderFaixaSemInternet(); FilaEnvio.enviar(); return false; }
+    saveFailBanner(key); return false;
+  }
   const payload = JSON.stringify(state[key]);
   const previous = saveQueues[key] || Promise.resolve(true);
   const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
-  try{ await operation; clearSaveFailBanner(key); return true; }
-  catch(e){ if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
+  // Venda sem internet (PR 1, 08/12): deu certo = a chave sai da fila do disco; falhou por rede = a diferença vai para ela.
+  try{ await operation; clearSaveFailBanner(key); FilaEnvio.apagar(key); semInternet.caiu = false; return true; }
+  catch(e){
+    // Passo 5: sem internet, o que vai para a fila não ganha o aviso "pode não ter sido registrada": a faixa no topo diz.
+    if(falhaDeRede(e)){ semInternet.caiu = true; FilaEnvio.guardar(key).then(renderFaixaSemInternet); if(FilaEnvio.vale(key)) return false; }
+    if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
 }
 

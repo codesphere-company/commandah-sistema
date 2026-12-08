@@ -128,6 +128,9 @@ const SalesStore = {
       noteSalesCursor(data); out.push(...(data||[]).map(r=>r.data)); rows.push(...(data||[]));
       if(!data || data.length < 1000) break;
     }
+    // Venda sem internet (PR 2, 08/12): estabelecimento sem nenhuma venda também começa a cópia (vazia, desde o início);
+    // antes ela só nascia na abertura seguinte e o computador não abria sem internet com as vendas do dia.
+    if(!salesCursor && !rows.length) salesCursor = '1970-01-01T00:00:00Z';
     if(salesCursor) VendasCache.iniciar(tenant, rows, salesCursor);
     setSalesBase(out);
     return out;
@@ -218,6 +221,7 @@ async function pushSales(){
       // O aviso sai uma vez por rodada (abaixo), nunca em silêncio.
       if(c.reason==='sem_permissao_cancelar' || c.reason==='venda_divergente'){
         if(c.reason==='venda_divergente' || !recusadas) recusadas = c.reason;
+        semInternetRecusa(c.id, c.reason); // passo 5: aparece em "Vendas guardadas › Precisam de conferência"
         if(c.data){ if(idx>-1) state.sales[idx] = c.data; else state.sales.push(c.data); }
         else if(idx>-1) salesBase.set(c.id, JSON.stringify(state.sales[idx]));
         return;
