@@ -38,7 +38,9 @@ name: Backup Supabase DB
 
 on:
   schedule:
-    - cron: '0 6 * * *' # 03:00 America/Sao_Paulo (UTC-3, Brasil nao tem mais horario de verao)
+    # 08/12/2026: o cron das 06:00 UTC em ponto atrasava 8 a 12 h na fila do GitHub e o backup saia no meio do
+    # movimento (12h-15h). Minuto quebrado sai da hora cheia, que e o horario mais disputado.
+    - cron: '37 5 * * *' # 02:37 America/Sao_Paulo (UTC-3, Brasil nao tem mais horario de verao)
   workflow_dispatch: {} # permite rodar manualmente em Actions -> Backup Supabase DB -> Run workflow
 
 # GITHUB_TOKEN so-leitura: o job nao faz checkout nem escreve no repo
