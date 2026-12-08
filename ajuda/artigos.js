@@ -36,12 +36,12 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
-{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'07/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'08/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
   perfis:['Todos'],
   intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
   secoes:[
-    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar e <b>Ajustes do Caixa</b> (administrador): abre as Configurações do Sistema na seção <b>Caixa</b> (caixa por operador, nomes, troco e impressora de cada caixa).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha, Produtos em falta.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
-    { h:'Produtos', lista:['Produtos: cadastro e Alterar em Lote.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Notas de compra (o XML da nota entra pelo botão <b>Importar XML</b>) e Fornecedores.'] },
+    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar. Os ajustes do caixa (caixa por operador, nomes, troco e impressora de cada caixa) ficam em <b>Configurações › Configurações do Sistema › Caixa</b> (administrador).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
+    { h:'Produtos', lista:['Produtos: cadastro, Alterar em Lote e <b>Produtos em falta</b>.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Notas de compra (o XML da nota entra pelo botão <b>Importar XML</b>) e Fornecedores.'] },
     { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Maquininhas, TEF, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Marketing', lista:['<b>Promoções e cupons</b>: um item só, com as abas Promoções, Fidelidade e Cupons.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
@@ -183,7 +183,7 @@ window.AJUDA_ARTIGOS = [
     'Se a contagem na passagem estiver ligada, conta a gaveta e confirma.',
     'Quem entra faz login com o próprio PIN e toca em <b>Abrir caixa</b>.'
   ],
-  dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Caixa › Ajustes do Caixa]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
+  dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Configurações › Configurações do Sistema › Caixa]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
 
 { id:'novo-lancamento-caixa', cat:'caixa', titulo:'Como lançar sangria, reforço de troco ou pagamento pelo caixa?',
   perfis:['Caixa','Administrador'],
@@ -202,9 +202,9 @@ window.AJUDA_ARTIGOS = [
 { id:'caixa-por-operador', cat:'caixa', titulo:'Como funciona o caixa por operador (vários caixas)?',
   perfis:['Administrador','Dono'],
   intro:'Com o caixa por operador, cada computador tem o seu caixa (Caixa 1, Caixa 2...), com contagem na abertura e no fechamento. Diferença trava até um administrador ou o dono liberar.',
-  onde:'[[Caixa › Ajustes do Caixa]]',
+  onde:'[[Configurações › Configurações do Sistema › Caixa]]',
   passos:[
-    'Ligue o caixa por operador em <b>Caixa › Ajustes do Caixa</b> (administrador).',
+    'Ligue o caixa por operador em <b>Configurações › Configurações do Sistema › Caixa</b> (administrador).',
     'Em cada computador, escolha uma vez <b>Este computador é o…</b> (Caixa 1, Caixa 2...).',
     'Em cada caixa, escolha a <b>Impressora deste caixa</b> e o <b>Troco (R$)</b> que fica de uma noite para a outra.'
   ],
@@ -217,7 +217,7 @@ window.AJUDA_ARTIGOS = [
 { id:'troco-por-caixa', cat:'caixa', titulo:'Como definir o troco que fica em cada caixa?',
   perfis:['Administrador'],
   intro:'Cada caixa tem o campo <b>Troco (R$)</b>: o dinheiro que fica na gaveta de uma noite para a outra. O que passar do troco vai para o cofre.',
-  onde:'[[Caixa › Ajustes do Caixa]]',
+  onde:'[[Configurações › Configurações do Sistema › Caixa]]',
   passos:['Abra <b>Caixa por operador</b>.','No caixa desejado, preencha <b>Troco (R$)</b>.','Salve. No fechamento, o sistema avisa: “Deixe R$ X de troco na gaveta e separe R$ Y para o cofre.”'] },
 
 { id:'fechamentos-anteriores', cat:'caixa', titulo:'Como ver os meus fechamentos anteriores?',
@@ -556,10 +556,10 @@ window.AJUDA_ARTIGOS = [
   passos:['Abra o produto.','Clique no campo Código de barras e bipe a embalagem.','Salve.'],
   ver:['bipar-produto'] },
 
-{ id:'produtos-em-falta', cat:'produtos', popular:true, titulo:'Como tirar um produto da venda quando acaba?',
+{ id:'produtos-em-falta', cat:'produtos', atualizado:'08/12/2026', popular:true, titulo:'Como tirar um produto da venda quando acaba?',
   perfis:['Caixa','Administrador'],
   intro:'Acabou um item? Pause o produto e ele sai da venda em todos os aparelhos (caixa, garçom e cardápio) em poucos segundos.',
-  onde:'[[Pedidos › Produtos em falta]]',
+  onde:'[[Produtos › Produtos em falta]]',
   passos:['Abra <b>Produtos em falta</b>.','Pause o produto.','Quando voltar, ative de novo na mesma tela.'],
   ver:['esgotar-sem-estoque'] },
 
