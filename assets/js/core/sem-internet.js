@@ -199,6 +199,42 @@ async function semInternetReautenticar(){
   finally{ semInternet.reautenticando = false; }
 }
 function semInternetSair(){ semInternet.provisorio = null; }
+
+// ---- Número da ficha sem internet (passo 3, decisão D1) ----
+// Com internet, o computador do caixa mantém uma faixa de 20 números reservada no servidor (reservar_numeros_pedido);
+// sem internet, nextOrderNumber() usa a faixa e a ficha sai com o número normal. Só o computador do caixa reserva
+// (caixa marcado neste aparelho ou agente de impressão local): celular de garçom reservando abriria buracos na
+// numeração. Numeração zerada pelo administrador (contador menor que o da reserva) = faixa descartada.
+// Faixa acabou (ou nunca houve) = reserva de emergência "S-1", "S-2"... por estabelecimento neste aparelho.
+const FAIXA_QTD = 20, FAIXA_MINIMO = 5;
+let reservandoFaixa = false;
+function faixaKey(){ return 'commandah:sem-internet:faixa:' + semInternetTenant(); }
+function lerFaixa(){ const f = semInternetLerJson(faixaKey()); return f && Number.isInteger(f.proximo) && Number.isInteger(f.ultimo) && Number.isInteger(f.contador) ? f : null; }
+function computadorDoCaixa(){
+  if(currentUser && (currentUser.origem==='app' || currentUser.role==='garcom' || currentUser.role==='cozinha')) return false;
+  return !!((typeof caixaDoAparelho==='function' && caixaDoAparelho()) || (typeof localPrintAgent!=='undefined' && localPrintAgent));
+}
+// Chamada depois de cada número que veio do servidor (contador = o número que acabou de sair).
+async function manterFaixaDeNumeros(contador, start){
+  if(reservandoFaixa || !semInternetTenant() || !isCloudMode() || !computadorDoCaixa()) return;
+  const f = lerFaixa();
+  if(f && contador >= f.contador && f.ultimo - f.proximo + 1 >= FAIXA_MINIMO) return;
+  reservandoFaixa = true;
+  try{
+    const { data, error } = await supabaseClient.rpc('reservar_numeros_pedido', { p_qtd:FAIXA_QTD, p_start:start });
+    if(error || !Number.isInteger(data)) return; // banco sem a função ou sem rede: tenta no próximo número
+    semInternetGravarJson(faixaKey(), { proximo:data, ultimo:data + FAIXA_QTD - 1, contador:data + FAIXA_QTD - 1, em:Date.now() });
+  }catch(e){}
+  finally{ reservandoFaixa = false; }
+}
+// Sem internet: próximo número da faixa, ou a reserva de emergência.
+function numeroSemInternet(){
+  const f = lerFaixa();
+  if(f && f.proximo <= f.ultimo){ const n = f.proximo; f.proximo++; semInternetGravarJson(faixaKey(), f); return n; }
+  const k = 'commandah:sem-internet:emergencia:' + semInternetTenant();
+  let n = 0; try{ n = (parseInt(localStorage.getItem(k), 10) || 0) + 1; localStorage.setItem(k, String(n)); }catch(e){ n = Date.now() % 1000; }
+  return 'S-' + n;
+}
 if(typeof window!=='undefined'){
   window.addEventListener('online', ()=>{ if(semInternet.provisorio) semInternetReautenticar().then(ok=>{ if(ok) FilaEnvio.enviar(); }); });
   setInterval(()=>{ if(semInternet.provisorio && navigator.onLine!==false) semInternetReautenticar().then(ok=>{ if(ok) FilaEnvio.enviar(); }); }, 15000);

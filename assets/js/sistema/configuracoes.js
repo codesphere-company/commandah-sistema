@@ -187,9 +187,13 @@ async function nextOrderNumber(){
     // Incremento atomico no servidor (RPC next_order_number): INSERT...ON CONFLICT DO UPDATE
     // trava a linha de cantina2:orderCounter, sem o risco de dois dispositivos lerem o mesmo
     // valor e gravarem o mesmo numero de pedido.
-    const { data, error } = await supabaseClient.rpc('next_order_number', { p_start: start });
+    let data, error;
+    try{ ({ data, error } = await supabaseClient.rpc('next_order_number', { p_start: start })); }catch(e){ error = e; }
+    // Venda sem internet (passo 3, D1): sem rede, o número vem da faixa reservada neste computador (sem-internet.js).
+    if(error && falhaDeRede(error)) return numeroSemInternet();
     if(error){ toast('Não foi possível gerar o número do pedido agora. Tente de novo.'); throw error; }
     state.orderCounter = data;
+    manterFaixaDeNumeros(data, start); // não espera: reserva a faixa só quando falta
     return data;
   }
   state.orderCounter=Math.max(Number(state.orderCounter)||0,start-1)+1;save('orderCounter');return state.orderCounter;
