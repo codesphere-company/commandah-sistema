@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-entrada-limpa', data:'08/12/2026', itens:[
+    { titulo:'Tela de entrada mais limpa', texto:'A tela onde o dono entra com e-mail e senha ficou mais curta: o nome aparece só no logo, o título é Entrar e o Começar teste grátis fica logo abaixo, separado por uma linha.', onde:'Tela de entrada', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-08-menu-lateral', data:'08/12/2026', itens:[
     { titulo:'Menu da esquerda mais curto', texto:'Produtos em falta saiu do menu da esquerda e agora fica em Produtos (continua também no Monitor de Cozinha). Os ajustes do caixa ficam só em Configurações, na seção Caixa das Configurações do Sistema.', onde:'Produtos › Produtos em falta' }
   ]},
