@@ -2229,7 +2229,7 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .ts-link{align-self:flex-start;min-height:var(--hit);padding:0;border:0;background:none;color:var(--c-primary);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
 .ts-erro{color:var(--c-danger);margin:0}
 .ts-turnstile{min-height:65px}
-.ts-captcha-erro{font-size:var(--fs-sm);text-align:left} /* 08/12: erro do anti-robô com código e Tentar de novo */
+.ts-captcha-erro{font-size:var(--fs-sm);text-align:left} /* PR #589, 08/12: erro do anti-robô com código e Tentar de novo */
 .ts-convite[hidden]{display:none}
 .ts-ir-teste{min-height:var(--hit)}
 /* 08/12 (visual 1, cartão limpo): entrada no mesmo molde do cadastro; o teste grátis fica separado por uma linha */
