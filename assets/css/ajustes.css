@@ -2241,3 +2241,6 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .assin-plano-desc{font-size:var(--fs-xs);color:var(--c-text-2)}
 .assin-plano .btn{margin-top:auto;min-height:var(--hit)}
 .assin-trocar{display:inline;min-height:0;margin-left:var(--sp-2)}
+/* 08/12 Contas a Receber (visual A): detalhe do crédito na janela */
+.cr-detalhe{padding:0 0 8px;gap:12px}
+.cr-detalhe>.ag-card:last-child{max-height:50vh;overflow:auto}

@@ -837,6 +837,13 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Financeiro › Contas a Pagar]]',
   passos:['Filtre por Em aberto, Pagas ou Tudo, pesquisa e categoria.','Na conta, toque em <b>Pagar</b> (já abre com “pago” marcado).','Informe a forma e a conta usada e confirme.'] },
 
+{ id:'contas-receber', cat:'financeiro', titulo:'Como usar as Contas a Receber?',
+  perfis:['Administrador'],
+  intro:'Mostra quando o dinheiro das vendas cai na conta. Cada venda fechada entra sozinha, junta por forma, maquininha e dia: o dia em que cai é o dia da venda mais o prazo da maquininha. No alto aparecem o que cai hoje, nos próximos 7 dias, o que já caiu no mês e as taxas do mês.',
+  onde:'[[Financeiro › Contas a Receber]]',
+  passos:['Filtre por Para cair, Já caiu ou Tudo, pesquisa, forma e maquininha.','Toque em <b>Conferir</b> para ver os pedidos do crédito, com bruto, taxa e líquido. O administrador abre dali a Conferência de pagamentos já filtrada.','Para outras entradas (aluguel, patrocínio), use <b>Lançar receita</b>. Quando o dinheiro cair, toque em <b>Recebi</b>.'],
+  dicas:['A taxa e o prazo vêm de Financeiro › Maquininhas e Formas de Pagamento, gravados na hora da venda.','Fiado não entra aqui: o que o cliente deve fica na Conta Corrente.'] },
+
 { id:'categorias-conta', cat:'financeiro', titulo:'Como organizar as categorias de conta?',
   perfis:['Administrador'],
   intro:'As categorias organizam despesas e receitas e alimentam o DRE. Sem categoria cadastrada, use <b>Criar categorias sugeridas</b>.',
