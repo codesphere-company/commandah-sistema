@@ -213,7 +213,7 @@ function renderRecipeRows(){
   el.innerHTML = tempRecipe.map((r,idx)=>`
     <div class="recipe-row">
       <select onchange="tempRecipe[${idx}].insumoId=this.value">
-        ${state.insumos.map(i=>`<option value="${i.id}" ${r.insumoId===i.id?'selected':''}>${h(i.name)} (${h(i.unit)})</option>`).join('')}
+        ${state.insumos.map(i=>`<option value="${i.id}" ${r.insumoId===i.id?'selected':''}>${h(i.name)} (${h(i.unit)})${i.produtoId?' · estoque do produto':''}</option>`).join('')}
       </select>
       <input type="number" step="0.01" value="${r.qty}" onchange="tempRecipe[${idx}].qty=parseFloat(this.value)||0">
       <button class="btn btn-sm btn-danger" onclick="removeRecipeRow(${idx})">Remover</button>

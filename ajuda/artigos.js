@@ -622,11 +622,11 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Estoque dos produtos]]',
   atencao:['Conte o estoque antes de ligar, senão produtos com estoque errado somem da venda.'] },
 
-{ id:'insumos', cat:'estoque', titulo:'O que são insumos e ficha técnica?',
+{ id:'insumos', cat:'estoque', atualizado:'08/12/2026', titulo:'O que são insumos e ficha técnica?',
   perfis:['Administrador'],
   intro:'Insumos são os ingredientes e porções usados nas fichas técnicas (ex.: carne moída em porções). A venda do produto baixa os insumos da ficha.',
   onde:'[[Produtos › Insumos]]',
-  dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em Estoque dos produtos.'] },
+  dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em [[Produtos › Estoque dos produtos]].','Na ficha técnica, o insumo marcado “estoque do produto” é o que a chave Controlar estoque deste produto criou. Ele não aparece em Insumos: o estoque dele fica em Estoque dos produtos.','Trocou o insumo ou a quantidade na ficha de um produto com Controlar estoque ligado? Ao salvar, a ficha nova vale e o controle por quantidade é desligado: o estoque passa a sair dos insumos da ficha.'] },
 
 /* ---------- 12 NOTAS DE COMPRA ---------- */
 { id:'notas-compra', cat:'notas-compra', atualizado:'08/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
