@@ -8,6 +8,9 @@ const NOVIDADES = [
   { id:'2026-12-08-entrada-limpa', data:'08/12/2026', itens:[
     { titulo:'Tela de entrada mais limpa', texto:'A tela onde o dono entra com e-mail e senha ficou mais curta: o nome aparece só no logo, o título é Entrar e o Começar teste grátis fica logo abaixo, separado por uma linha.', onde:'Tela de entrada', perms:['config-sistema'] }
   ]},
+  { id:'2026-12-08-menu-lateral', data:'08/12/2026', itens:[
+    { titulo:'Menu da esquerda mais curto', texto:'Produtos em falta saiu do menu da esquerda e agora fica em Produtos (continua também no Monitor de Cozinha). Os ajustes do caixa ficam só em Configurações, na seção Caixa das Configurações do Sistema.', onde:'Produtos › Produtos em falta' }
+  ]},
   { id:'2026-12-08-notas-fila', data:'08/12/2026', itens:[
     { titulo:'Notas de compra em fila pelo que falta fazer', texto:'As notas pendentes agora ficam em grupos: Conferir, Contabilidade, Pagar e Dar entrada no estoque, cada um com quantas notas e o total. Cada nota tem um botão para a próxima etapa. As abas ganharam Concluídas e Tratadas fora, e a situação da busca automática fica no fim da barra de botões.', onde:'Produtos › Estoque e Compras › Notas de compra', perms:['contas','insumos'] }
   ]},
