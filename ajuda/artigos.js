@@ -141,6 +141,7 @@ window.AJUDA_ARTIGOS = [
     ]},
     { h:'Trocar de operador sem internet', lista:[
       'Entra com o PIN quem já entrou <b>neste computador</b> com internet nos últimos 3 dias. Quem nunca entrou aqui precisa esperar a internet.',
+      'O <b>administrador</b> não entra sem internet, por segurança: o PIN dele nunca fica guardado no computador. Deixe um caixa entrar com internet antes do movimento.',
       'Cinco PINs errados bloqueiam aquele nome por 15 minutos neste computador.',
       'Se o computador for desligado ou a página recarregada sem internet, ele abre de novo e mostra só quem pode entrar.'
     ]},

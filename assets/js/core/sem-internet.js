@@ -45,6 +45,9 @@ function semInternetPins(tenant){ return semInternetLerJson(semInternetPinKey(te
 async function semInternetLembrarPin(user, pin){
   const tenant = semInternetTenant();
   if(!tenant || !user || !user.id || !pin || !semInternetCriptoOk() || !isCloudMode()) return;
+  // Revisão final (08/12, decisão do dono): administrador NÃO fica com PIN no computador. O PIN é curto e o embaralhado
+  // guardado aqui pode ser quebrado por quem mexe no PC; com o PIN do administrador a pessoa entraria em qualquer lugar.
+  if(user.role==='admin'){ semInternetEsquecerPin(tenant, user.id); return; }
   try{
     const sal = semInternetB64(crypto.getRandomValues(new Uint8Array(16)));
     const hash = await semInternetDerivar(pin, sal);
@@ -55,6 +58,10 @@ async function semInternetLembrarPin(user, pin){
     const trava = semInternetLerJson(semInternetTravaKey(tenant)) || {}; delete trava[user.id]; semInternetGravarJson(semInternetTravaKey(tenant), trava);
   }catch(e){ /* sem WebCrypto: sem PIN local, como antes */ }
 }
+function semInternetEsquecerPin(tenant, userId){
+  const pins = semInternetPins(tenant);
+  if(pins[userId]){ delete pins[userId]; semInternetGravarJson(semInternetPinKey(tenant), pins); }
+}
 // Lista de colaboradores com internet (sempre a do servidor): tira do aparelho quem saiu ou ficou inativo.
 function semInternetPodar(users){
   const tenant = semInternetTenant(); if(!tenant || !Array.isArray(users)) return;
@@ -62,7 +69,7 @@ function semInternetPodar(users){
   let mudou = false;
   Object.keys(pins).forEach(id=>{
     const u = ativos.get(id), r = pins[id];
-    if(!u || !(r.validoAte > Date.now())){ delete pins[id]; mudou = true; return; }
+    if(!u || u.role==='admin' || !(r.validoAte > Date.now())){ delete pins[id]; mudou = true; return; } // virou administrador: sai do aparelho
     if(r.name!==u.name || r.role!==u.role || r.origem!==u.origem){ r.name = u.name; r.role = u.role; r.origem = u.origem; mudou = true; }
   });
   if(mudou) semInternetGravarJson(semInternetPinKey(tenant), pins);
