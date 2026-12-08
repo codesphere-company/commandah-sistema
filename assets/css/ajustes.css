@@ -1396,7 +1396,11 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 /* t-notas (27/11): Notas de compra (gestao/notas-compra.js) no padrão .hub. Etapas: ✓ feito, · falta, — não se aplica.
    Até 700 px a tabela vira cartões (fornecedor em cima, número/emissão/valor e as quatro etapas embaixo): sem rolagem lateral.
    O título e o × são os do cabeçalho padrão das telas de gestão; aqui só os botões de ação, à direita. */
-.nc-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:4px}
+.nc-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px}
+/* 08/12 (visual A): situação da busca no fim da barra; o erro, se houver, numa linha inteira embaixo */
+.nc-busca-st{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--c-text-3)}
+.nc-busca-erro{flex-basis:100%;font-size:var(--fs-sm)}
+.nc-filtros-a .ag-busca{flex:1 1 240px}
 .nc-filtros{align-items:flex-end}
 .nc-filtro{flex:1 1 440px;max-width:560px;grid-template-columns:repeat(4,1fr)} /* t-semnota: + Sem nota */
 .nc-filtro button{min-height:44px;font-size:var(--fs-md)}
@@ -1422,6 +1426,7 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .nc-config .comp-switch{margin:2px 0 6px}
 @media(max-width:700px){
   .nc-acoes{width:100%}.nc-acoes .op-btn{flex:1 1 140px;justify-content:center}
+  .nc-busca-st{margin-left:0;flex-basis:100%}
   .nc-filtro{flex-basis:100%;max-width:none}
   .nc-tabela{overflow:visible}
   .nc-tabela .cash-movement-table{border:0}
@@ -2002,7 +2007,7 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .ag-bt.ag-prim{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-text-inverse)}
 .ag-bt.ag-prim:hover{background:var(--c-primary-hover)}
 .ag-vazio{margin:0;padding:44px 16px;text-align:center;color:var(--c-text-3)}
-.ag-ok{color:var(--c-success)}.ag-ruim{color:var(--c-danger)}.ag-aviso{color:var(--c-warning)}.ag-info-c{color:var(--c-info)}
+.ag-ok{color:var(--c-success)}.ag-ruim{color:var(--c-danger)}.ag-aviso{color:var(--c-warning)}.ag-info-c{color:var(--c-info)}.ag-roxo{color:var(--c-primary-text)}
 .ag-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .ag-resumo>div,.ag-resumo>button{padding:14px 18px;border:0;border-right:1px solid var(--c-border);background:var(--c-surface);text-align:left;font:inherit;color:var(--c-text)}
 .ag-resumo>button{cursor:pointer;display:flex;flex-direction:column;gap:2px}
