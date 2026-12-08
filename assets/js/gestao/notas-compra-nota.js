@@ -155,6 +155,7 @@ function ncnTipo(nItem, tipo){
   A.escolhas[nItem] = { tipo, fator:tipo==='fora' ? 1 : (Number(ant.fator)>0 ? ant.fator : 1),
     nome:ant.nome || (tipo==='produto' ? ncnNomeBonito(it.nome) : String(it.nome||'').trim()), unidade:ant.unidade || 'un', insumoId:tipo==='insumo' ? ant.insumoId||'' : '', produtoId:ant.produtoId||'', tamanhoId:ant.tamanhoId||'',
     preco:ant.preco||'', categoria:ant.categoria||'', estacao:ant.estacao||'nenhuma' };
+  (A.abertos = A.abertos || {})[nItem] = true; // segue aberto enquanto escolhe (não fecha ao completar)
   notasCompraDesenhar();
 }
 function ncnCampo(nItem, campo, valor){
@@ -163,6 +164,7 @@ function ncnCampo(nItem, campo, valor){
   else if(campo==='produtoId'){ e.produtoId = String(valor||''); e.tamanhoId = ''; e.insumoId = ''; e.novoId = ''; }
   else if(campo==='preco') e.preco = ncnNum(valor);
   else if(['insumoId','nome','unidade','tamanhoId','categoria','estacao'].includes(campo)) e[campo] = String(valor||'');
+  (A.abertos = A.abertos || {})[nItem] = true;
   notasCompraDesenhar();
 }
 // t-semnota: nome do produto novo a partir do nome da nota ("REFRIG COCA-COLA LT 350ML" → "Refrig Coca-Cola Lt 350ml").
@@ -213,7 +215,9 @@ function ncnOpcoes(lista, sel, vazio){ return `<option value="">${h(vazio)}</opt
 function ncnItemHtml(n, it, podeEscolher){
   const A = notaCompraAberta, e = A.escolhas[it.n], ok = ncnCompleta(e), N = Number(it.n);
   const lembrada = !!((notasCompraDados.vinculosDet||{})[ncChaveForn(n)+'|'+it.codigo]);
-  const tag = ok ? (lembrada ? '<span class="nc-tag ncn-ok">já ligado ✓</span>' : '<span class="nc-tag">escolhido</span>') : '<span class="nc-tag nc-tag-novo">novo</span>';
+  // 07/12 (visual B): item já ligado fica fechado (só o resultado); "Trocar" abre as opções. Item novo abre sozinho.
+  const tag = ok ? (lembrada ? '' : '<span class="nc-tag">escolhido</span>') : '<span class="nc-tag nc-tag-novo">novo</span>';
+  const aberto = !ok || !!(A.abertos && A.abertos[N]);
   let corpo = '';
   if(podeEscolher){
     const radios = ncnTiposVisiveis().map(([k,t])=>`<label class="ncn-op"><input type="radio" name="ncn-tipo-${N}" value="${k}" ${e&&e.tipo===k?'checked':''} onchange="ncnTipo(${N},this.value)"> ${t}</label>`).join('');
@@ -243,17 +247,23 @@ function ncnItemHtml(n, it, podeEscolher){
           ${tams.length ? `<div class="field ncn-un"><label for="ncnTam-${N}">Tamanho</label><select id="ncnTam-${N}" onchange="ncnCampo(${N},'tamanhoId',this.value)">${ncnOpcoes(tams.map(s=>[s.id, s.nome]), e.tamanhoId, 'Qual?')}</select></div>` : ''}${fator}`;
       }
     }
-    corpo = `<div class="ncn-ops" role="radiogroup" aria-label="O que fazer com ${h(it.nome)}">${radios}</div>${det?`<div class="ncn-det">${det}</div>`:''}`;
+    corpo = `<div class="ncn-editar" id="ncnEditar-${N}"${aberto?'':' hidden'}><div class="ncn-ops" role="radiogroup" aria-label="O que fazer com ${h(it.nome)}">${radios}</div>${det?`<div class="ncn-det">${det}</div>`:''}</div>`;
   }
   const d = ncnDestino(e);
   let res = '';
-  if(e && e.tipo==='fora' && ok) res = 'Não é estoque (só conta a pagar).';
+  if(e && e.tipo==='fora' && ok) res = '<span>Não é estoque (só conta a pagar).</span>';
   else if(d){
     const q = ncnR6(Number(it.qtd)*Number(e.fator)), u = h(d.unit);
-    res = `→ ${h(d.nome)}${e.tipo==='revenda'?' (revenda)':e.tipo==='produto'?' (produto novo, '+fmt(e.preco)+')':''} · 1 ${h(it.unidade||'')} = ${ncnQtd(e.fator)} ${u} → +${ncnQtd(q)} ${u}${q>0?`, custo ${fmt((Number(it.custoTotal)||0)/q)}/${u}`:''}`;
+    res = `<span>→ ${h(d.nome)}${e.tipo==='revenda'?' (revenda)':e.tipo==='produto'?' (produto novo, '+fmt(e.preco)+')':''} · 1 ${h(it.unidade||'')} = ${ncnQtd(e.fator)} ${u}</span><span class="ncn-res-num"><b>+${ncnQtd(q)} ${u}</b>${q>0?` · ${fmt((Number(it.custoTotal)||0)/q)}/${u}`:''}</span>`;
   }
-  return `<div class="ncn-item ${ok?'':'ncn-sem'}" data-item="${N}"><div class="ncn-item-cab"><b>${h(it.nome||'Item '+N)}</b><span class="sub">${ncnQtd(it.qtd)} ${h(it.unidade||'')} · ${fmt(it.custoTotal)}</span>${tag}</div>
-    ${corpo}${res?`<div class="ncn-res">${res}</div>`:''}</div>`;
+  const trocar = podeEscolher && ok ? `<button type="button" class="lista-btn ncn-trocar" aria-expanded="${aberto}" aria-controls="ncnEditar-${N}" onclick="ncnTrocar(${N})">${aberto?'Fechar':'Trocar'}</button>` : '';
+  return `<div class="ncn-item ${ok?'':'ncn-sem'}" data-item="${N}"><div class="ncn-item-cab"><b>${h(it.nome||'Item '+N)}</b>${tag}<span class="ncn-item-qtd">${ncnQtd(it.qtd)} ${h(it.unidade||'')} · ${fmt(it.custoTotal)}</span>${trocar}</div>
+    ${res?`<div class="ncn-res">${res}</div>`:''}${corpo}</div>`;
+}
+function ncnTrocar(nItem){
+  const A = notaCompraAberta; if(!A) return;
+  A.abertos = A.abertos || {}; A.abertos[nItem] = !A.abertos[nItem];
+  notasCompraDesenhar();
 }
 function ncnPagamentoHtml(n){
   const A = notaCompraAberta, dups = (n.dados && Array.isArray(n.dados.duplicatas)) ? n.dados.duplicatas : [];
@@ -263,13 +273,13 @@ function ncnPagamentoHtml(n){
   if(n.pagamento_em) return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<p class="sub">Contas a pagar lançadas em ${h(ncData(n.pagamento_em))}.</p>${ncnPagoComHtml(n)}</section>`;
   const cats = (state.contaCategorias||[]).map(c=>[c.id, c.nome||c.name||'']);
   return `<section class="ncn-pagamento"><h3>Pagamento</h3>${parcelas}<div class="ncn-pag-campos">
-    <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
     <div class="field ncn-japaga"><span class="ncn-japaga-tit" id="ncnJaPagaTit">Esta compra já foi paga?</span><div class="ncn-japaga-bts" role="group" aria-labelledby="ncnJaPagaTit">
       <button type="button" id="ncnJaPagaSim" class="op-btn${A.jaPaga===true?' primary':''}" aria-pressed="${A.jaPaga===true}" onclick="ncnSet('jaPaga','sim')">Já paguei</button>
       <button type="button" id="ncnJaPagaNao" class="op-btn${A.jaPaga===false?' primary':''}" aria-pressed="${A.jaPaga===false}" onclick="ncnSet('jaPaga','nao')">Pagar depois</button></div></div>
     ${A.jaPaga===true?`<div class="field"><label for="ncnPagoEm">Pago em</label><input id="ncnPagoEm" type="date" value="${h(A.pagoEm)}" onchange="ncnSet('pagoEm',this.value)"></div>`:''}
-    <div class="field"><label for="ncnForma">Forma de pagamento</label><select id="ncnForma" onchange="ncnSet('formaPagamento',this.value)">${contaPagaFormasHtml(A.formaPagamento)}</select></div>
-    <div class="field"><label for="ncnOrigem">${A.jaPaga?'Pago com a conta':'Pagar com a conta'}</label><select id="ncnOrigem" onchange="ncnSet('contaOrigem',this.value)">${contaPagaContasHtml(A.contaOrigem)}</select></div></div>${contaPagaSemContasHtml()}</section>`;
+    <div class="field"><label for="ncnCat">Categoria da conta</label><select id="ncnCat" onchange="ncnSet('categoriaId',this.value)">${ncnOpcoes(cats, A.categoriaId, cats.length?'Escolha':'Nenhuma cadastrada')}</select></div>${cats.length||!podeEditarCatalogo()?'':`<button type="button" class="op-btn" id="ncnCatNova" onclick="openCrudModal('contaCategorias')">Cadastrar categoria</button>`}
+    <div class="ncn-dupla"><div class="field"><label for="ncnForma">Forma</label><select id="ncnForma" onchange="ncnSet('formaPagamento',this.value)">${contaPagaFormasHtml(A.formaPagamento)}</select></div>
+    <div class="field"><label for="ncnOrigem">${A.jaPaga?'Pago com a conta':'Pagar com a conta'}</label><select id="ncnOrigem" onchange="ncnSet('contaOrigem',this.value)">${contaPagaContasHtml(A.contaOrigem)}</select></div></div></div>${contaPagaSemContasHtml()}</section>`;
 }
 // 02/12: compra sem nota já lançada mostra como foi paga (o que está na conta a pagar dela).
 function ncnPagoComHtml(n){
@@ -290,12 +300,21 @@ function notaCompraHtml(){
   const faltam = { conferida:!n.conferida_em && (podeIns||podeContas), pagamento:!n.pagamento_em && podeContas, estoque:!n.estoque_em && podeIns };
   const sem = podeIns && !n.estoque_em ? itens.filter(it=>!ncnCompleta(A.escolhas[it.n])).length : 0;
   const bt = (id, txt, f, cls) => `<button type="button" class="${cls||'op-btn'}" id="${id}" onclick="${f}">${txt}</button>`;
-  const acoes = acao && Object.values(faltam).some(Boolean) ? `<div class="ncn-acoes">${bt('ncnConfirmar','Confirmar',`notaCompraConfirmar(${J})`,'btn btn-primary hub-acao')}
-      ${Object.keys(faltam).filter(k=>faltam[k]).map(k=>bt('ncnEtapa-'+k, 'Só '+NCN_ETAPA_NOME[k].toLowerCase(), `notaCompraEtapa(${J},${jsArg(k)})`)).join('')}
+  // 07/12 (visual B): coluna ao lado com total, pagamento, o que o Confirmar vai fazer e os botões.
+  const SO = { conferida:'Só marcar como conferida', pagamento:'Só lançar o pagamento', estoque:'Só dar entrada no estoque' };
+  const temAcoes = acao && Object.values(faltam).some(Boolean);
+  const nEst = itens.filter(it=>{ const e = A.escolhas[it.n]; return ncnCompleta(e) && e.tipo!=='fora'; }).length;
+  const dups = (n.dados && Array.isArray(n.dados.duplicatas)) ? n.dados.duplicatas.length : 0;
+  const resumo = !temAcoes ? '' : [
+    faltam.estoque && !sem && nEst ? `Entrada no estoque de ${nEst} ${nEst===1?'item':'itens'}` : '',
+    faltam.pagamento ? (A.jaPaga===true ? `Pagamento de ${n.valor==null?'—':fmt(n.valor)} lançado como pago` : `Conta a pagar de ${n.valor==null?'—':fmt(n.valor)}${dups>1?' em '+dups+' parcelas':''}`) : '',
+    faltam.conferida ? 'Nota marcada como conferida' : ''].filter(Boolean);
+  const acoes = temAcoes ? `${resumo.length?`<ul class="ncn-resumo"><li class="ncn-resumo-tit">Ao confirmar:</li>${resumo.map(t=>`<li>✓ ${h(t)}</li>`).join('')}</ul>`:''}<div class="ncn-acoes">${bt('ncnConfirmar','Confirmar nota',`notaCompraConfirmar(${J})`,'btn btn-primary hub-acao')}
+      ${Object.keys(faltam).filter(k=>faltam[k]).map(k=>bt('ncnEtapa-'+k, SO[k], `notaCompraEtapa(${J},${jsArg(k)})`)).join('')}
       ${sem?`<p class="sub ncn-falta">Escolha o que fazer com ${sem} ${sem===1?'item novo':'itens novos'} para dar entrada no estoque.</p>`:''}</div>` : '';
   const escritorio = !podeContas || !acao && !n.contabilidade_em ? '' : n.contabilidade_em
     ? `<p class="sub ncn-escritorio">Escritório conferiu em ${h(ncData(n.contabilidade_em))}${n.contabilidade_obs?': '+h(n.contabilidade_obs):''}.</p>`
-    : `<div class="ncn-escritorio"><div class="field"><label for="ncnObs">Observação do escritório</label><input id="ncnObs" maxlength="500" autocomplete="off"></div>${bt('ncnEscritorio','Escritório conferiu',`notaCompraEscritorio(${J},document.getElementById('ncnObs').value)`)}</div>`;
+    : `<details class="ncn-esc-box"><summary>Escritório de contabilidade</summary><div class="ncn-escritorio"><div class="field"><label for="ncnObs">Observação do escritório</label><input id="ncnObs" maxlength="500" autocomplete="off"></div>${bt('ncnEscritorio','Escritório conferiu',`notaCompraEscritorio(${J},document.getElementById('ncnObs').value)`)}</div></details>`;
   const desfazer = n.estoque_em && podeIns ? `<div class="ncn-desfazer">${bt('ncnDesfazer','Desfazer entrada no estoque',`notaCompraDesfazer(${J})`,'btn btn-danger')}</div>` : '';
   // t-semnota: compra sem nota mostra a foto do recibo e, antes de qualquer etapa, Corrigir e Excluir.
   const nenhumaEtapa = !n.conferida_em && !n.pagamento_em && !n.estoque_em && !n.contabilidade_em;
@@ -305,8 +324,12 @@ function notaCompraHtml(){
     <div class="hub-corpo ncn" data-nota="${h(n.chave)}">
       <div class="ncn-cab"><div><b class="ncn-forn">${h(forn)}</b><span class="sub">${n.emitente_cnpj?'CNPJ '+h(n.emitente_cnpj)+' · ':''}Emissão ${h(ncData(n.emissao))} · Valor <b class="mono">${n.valor==null?'—':fmt(n.valor)}</b></span></div><div class="ncn-etapas">${pills}</div></div>
       ${aviso?`<p class="ncn-aviso">${h(aviso)}</p>`:''}${n.fora && isAdminUser() ? `<div class="ncn-acoes">${bt('ncnTratarSistema','Tratar no sistema',`notaCompraTratarNoSistema(${J})`)}<p class="sub">Traz só esta nota para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.</p></div>` : ''}${n.aviso?`<p class="ncn-aviso">${h(n.aviso)}</p>`:''}
-      <section><h3>Itens</h3><div class="ncn-itens">${itens.map(it=>ncnItemHtml(n, it, acao && podeIns && !n.estoque_em)).join('') || '<p class="hub-vazio">Sem itens.</p>'}</div></section>
-      ${semNota}${acao && podeContas ? ncnPagamentoHtml(n) : ''}${acoes}${escritorio}${desfazer}</div>`;
+      ${(()=>{
+        const ligados = itens.filter(it=>ncnCompleta(A.escolhas[it.n])).length;
+        const lista = `<section><div class="ncn-sec-cab"><h3>Itens da nota (${itens.length})</h3>${itens.length?`<span class="ncn-ligados${ligados===itens.length?'':' ncn-faltam'}">${ligados===itens.length?`${ligados} de ${itens.length} já ligados ✓`:`${itens.length-ligados} sem escolha`}</span>`:''}</div><div class="ncn-itens">${itens.map(it=>ncnItemHtml(n, it, acao && podeIns && !n.estoque_em)).join('') || '<p class="hub-vazio">Sem itens.</p>'}</div></section>`;
+        const lado = `${acao && podeContas ? ncnPagamentoHtml(n) : ''}${acoes}${escritorio}${desfazer}`;
+        return `<div class="ncn-grade"><div class="ncn-col">${lista}${semNota}</div>${lado.trim()?`<aside class="ncn-lado" aria-label="Pagamento e confirmação"><div class="ncn-total"><span>Total da nota</span><b class="mono">${n.valor==null?'—':fmt(n.valor)}</b></div>${lado}</aside>`:''}</div>`;
+      })()}</div>`;
 }
 
 // ---------- Etapas ----------

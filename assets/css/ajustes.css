@@ -1481,6 +1481,41 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .ncn-recibo{display:block;max-width:220px;max-height:220px;border-radius:var(--r-md);object-fit:contain}
 .ncn-recibo-bt.grande .ncn-recibo{max-width:100%;max-height:none}
 .ncn-fiscal{flex-basis:100%;margin:0}
+/* 07/12 nota de compra no visual B: itens à esquerda (cartões compactos), pagamento e confirmação ao lado */
+.ncn-grade{display:flex;flex-wrap:wrap;gap:var(--sp-6);align-items:flex-start}
+.ncn-col{flex:999 1 520px;min-width:0;display:grid;gap:18px}
+.ncn-lado{flex:1 1 340px;max-width:400px;min-width:0;display:grid;gap:var(--sp-4);padding:var(--sp-4) var(--sp-4) var(--sp-6);border:1px solid var(--c-border);border-radius:var(--r-lg);background:var(--c-surface);box-shadow:var(--sh-1)}
+.ncn-total span{display:block;color:var(--c-text-2);font-size:var(--fs-xs)}
+.ncn-total b{display:block;font-size:var(--fs-3xl);font-weight:800;line-height:1.15}
+.ncn-sec-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.ncn .ncn-sec-cab h3{margin:0}
+.ncn-ligados{color:var(--c-success);font-size:var(--fs-sm);font-weight:600}
+.ncn-ligados.ncn-faltam{color:var(--c-warning)}
+.ncn-itens{gap:8px}
+.ncn-item{gap:4px;padding:10px 14px;background:var(--c-surface)}
+.ncn-item-cab{align-items:center}
+.ncn-item-qtd{margin-left:auto;color:var(--c-text-2);font-size:var(--fs-sm);white-space:nowrap}
+.ncn-res{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+.ncn-res-num{white-space:nowrap;color:var(--c-text)}
+.ncn-res-num b{color:var(--c-success)}
+.ncn-editar{display:grid;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid var(--c-border)}
+.ncn-editar[hidden]{display:none}
+.ncn-lado .ncn-pagamento h3{margin-bottom:6px}
+.ncn-lado .ncn-parcelas{margin-bottom:12px;font-size:var(--fs-sm)}
+.ncn-lado .ncn-pag-campos{display:grid;gap:12px}
+.ncn-lado .ncn-pag-campos .field,.ncn-lado .ncn-venc{max-width:none;flex:none}
+.ncn-lado .ncn-pag-campos select,.ncn-lado .ncn-pag-campos input{width:100%}
+.ncn-dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ncn-lado .ncn-japaga-bts{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--c-border);border-radius:var(--r-md);overflow:hidden}
+.ncn-lado .ncn-japaga-bts .op-btn{border:0;border-radius:0;justify-content:center}
+.ncn-resumo{margin:0;padding:var(--sp-3) 0 0;border-top:1px solid var(--c-border);list-style:none;display:grid;gap:4px;color:var(--c-text-2);font-size:var(--fs-sm)}
+.ncn-lado .ncn-acoes{display:grid;gap:8px}
+.ncn-lado .ncn-acoes .hub-acao{width:100%;min-width:0;min-height:var(--hit-sale);font-size:var(--fs-lg)}
+.ncn-lado .ncn-acoes .op-btn{width:100%;justify-content:center;min-height:var(--hit)}
+.ncn-esc-box summary{cursor:pointer;min-height:var(--hit);display:flex;align-items:center;color:var(--c-text-2);font-size:var(--fs-sm)}
+.ncn-esc-box .ncn-escritorio{margin-top:6px}
+.ncn-lado .ncn-desfazer .btn{width:100%}
+@media(max-width:900px){.ncn-lado{max-width:none}}
 .csn{display:grid;gap:18px}
 .csn>.sub{margin:0}
 .csn h3{margin:0 0 10px;font-size:var(--fs-lg);font-weight:600}
