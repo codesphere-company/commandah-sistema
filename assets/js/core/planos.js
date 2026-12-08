@@ -42,6 +42,7 @@ function planoNivel(){
 }
 function recursoLiberado(recurso){
   const def = RECURSOS_DO_PLANO[recurso]; if(!def) return true;
+  if(planoSoConsulta()) return false; // 08/12 teste vencido (igual a plano_libera)
   const nivel = planoNivel(); if(nivel===null) return true;
   // 06/12 (mensalidade): assinatura suspensa ou cancelada trava os recursos pagos (igual a plano_libera).
   if(['suspensa','cancelada'].includes(state.planoInfo.situacao)) return false;
@@ -74,4 +75,31 @@ function avisoDoPlano(recurso){
   openModal(def.nome, `<p class="plano-aviso">${h(def.nome)} está disponível ${onde}.${atual}</p>
     <p class="plano-aviso-sub">Fale com a gente para liberar. A mudança vale na hora, sem perder nada do que já está cadastrado.</p>
     <div class="row cmd-mt12 plano-acoes"><button class="btn" onclick="closeModal()">Agora não</button>${contato}</div>`);
+}
+
+// ---------- Teste grátis (08/12/2026, visual B) ----------
+// 'teste_vencido' = só consulta: o menu deixa só Relatórios (ver e exportar) e Minha Assinatura; o resto fica no
+// menu com o selo "Escolha um plano". O servidor recusa gravar (gatilho trava_teste_vencido).
+function planoSoConsulta(){ return !!(state && state.planoInfo && state.planoInfo.situacao==='teste_vencido'); }
+// Dias que faltam (Brasília). null = não está em teste com data.
+function testeDiasRestantes(){
+  const i = state && state.planoInfo;
+  if(!i || i.situacao!=='teste' || !i.teste_ate) return null;
+  const hoje = new Date(Date.now() - 3*3600000).toISOString().slice(0,10);
+  return Math.max(0, Math.round((Date.parse(String(i.teste_ate).slice(0,10)) - Date.parse(hoje)) / 86400000));
+}
+let itensConsultaCache = null;
+function itemLiberadoNaConsulta(it){
+  if(!it) return false;
+  if(it.label==='Minha Assinatura' || it.label==='Ajuda') return true;
+  if(!itensConsultaCache){
+    const rel = (typeof RIBBON_TABS!=='undefined' ? RIBBON_TABS : []).find(t=>t.id==='relatorios');
+    itensConsultaCache = new Set(rel ? (rel.groups||[]).flatMap(g=>(g.items||[]).map(x=>x.label)) : []);
+  }
+  return itensConsultaCache.has(it.label);
+}
+function avisoTesteAcabou(){
+  openModal('Seu teste grátis acabou', `<p class="plano-aviso">Escolha um plano para continuar usando o Commandah. Seus dados estão salvos.</p>
+    <p class="plano-aviso-sub">Enquanto isso, dá para ver e exportar tudo em Relatórios.</p>
+    <div class="row cmd-mt12 plano-acoes"><button class="btn" onclick="closeModal()">Agora não</button>${isAdminUser() ? '<button class="btn btn-primary" onclick="openSubscriptionView()">Escolher plano</button>' : ''}</div>`);
 }

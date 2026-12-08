@@ -1,9 +1,30 @@
-function renderTenantSetup(){
+// 08/12 teste grátis (visual B escolhido pelo dono): a entrada tem dois modos. "entrar" (padrão) e "teste" — cartão
+// "Teste o Commandah no seu negócio" com nome, e-mail, senha e o anti-robô; o convite fica atrás de
+// "Tenho um código de convite". O endereço com ?teste abre direto no cadastro (link da página de vendas).
+let tsModo = null, tsComConvite = false;
+function renderTenantSetup(modo){
+  if(!modo) modo = tsModo || (/[?&]teste(=|&|$)/.test(location.search) ? 'teste' : 'entrar');
+  tsModo = modo;
   const overlay = document.getElementById('tenantSetupOverlay');
   overlay.style.display = 'flex';
   overlay.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--c-bg);position:fixed;inset:0;z-index:999;padding:20px;overflow:auto;';
-  overlay.innerHTML = `<div class="login-box" style="max-width:440px">
-    <div class="login-brand login-brand--commandah"><img class="login-mark" src="assets/marca/horizontal-cor.svg" alt="Commandah"><img class="login-mark-dk" src="assets/marca/horizontal-cor-escuro.svg" alt=""></div>
+  const marca = '<div class="login-brand login-brand--commandah"><img class="login-mark" src="assets/marca/horizontal-cor.svg" alt="Commandah"><img class="login-mark-dk" src="assets/marca/horizontal-cor-escuro.svg" alt=""></div>';
+  if(modo==='teste'){
+    overlay.innerHTML = `<div class="login-box ts-cadastro">${marca}
+    <span class="ts-selo">14 dias grátis · sem cartão</span>
+    <h1>Teste o Commandah no seu negócio</h1>
+    <div class="field"><label for="tsBusinessName">Nome do estabelecimento</label><input id="tsBusinessName" placeholder="Ex: Lanchonete da Rosa" maxlength="80" autocomplete="organization"></div>
+    <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
+    <div class="field"><label for="tsPassword">Senha (8 letras ou mais)</label><input id="tsPassword" type="password" autocomplete="new-password"></div>
+    <div class="field ts-convite"${tsComConvite?'':' hidden'}><label for="tsInvite">Código de convite</label><input id="tsInvite" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></div>
+    <p id="tsError" class="sub ts-erro" role="alert" hidden></p>
+    <div id="tsTurnstile" class="ts-turnstile"></div>
+    <button class="btn btn-primary btn-block ts-comecar" id="tsSignUpBtn" onclick="tenantSignUp()">${tsComConvite?'Criar estabelecimento':'Começar teste grátis'}</button>
+    ${tsComConvite?'':'<button type="button" class="ts-link" id="tsTemConvite" onclick="tsMostrarConvite()">Tenho um código de convite ›</button>'}
+    <button type="button" class="ts-link" id="tsModoEntrar" onclick="renderTenantSetup('entrar')">Já tenho conta: entrar</button>
+  </div>`;
+  } else {
+    overlay.innerHTML = `<div class="login-box" style="max-width:440px">${marca}
     <h1>Entrar no Commandah</h1>
     <p class="sub">Entrada do dono do estabelecimento. Para configurar um computador ou celular, o dono entra aqui; garçom, caixa e cozinha usam o próprio PIN. Não compartilhe esta senha.</p>
     <div class="field" style="text-align:left"><label>E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
@@ -12,13 +33,19 @@ function renderTenantSetup(){
     <div id="tsTurnstile" style="margin:10px 0"></div>
     <button class="btn btn-primary btn-block" id="tsSignInBtn" onclick="tenantSignIn()">Entrar</button>
     <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
-    <p class="sub" style="text-align:left;margin-bottom:8px"><b>Contratou o Commandah? Crie o estabelecimento:</b></p>
-    <p class="sub" style="text-align:left;margin-bottom:8px">Use o código de convite que você recebeu ao contratar, mais o e-mail e a senha acima (senha com pelo menos 8 caracteres).</p>
-    <div class="field" style="text-align:left"><label>Código de convite</label><input id="tsInvite" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></div>
-    <div class="field" style="text-align:left"><label>Nome do estabelecimento</label><input id="tsBusinessName" placeholder="Ex: Bar do Centro" maxlength="80"></div>
-    <button class="btn btn-block" id="tsSignUpBtn" onclick="tenantSignUp()">Criar novo estabelecimento</button>
+    <span class="ts-selo">14 dias grátis · sem cartão</span>
+    <button type="button" class="btn btn-block ts-ir-teste" id="tsModoTeste" onclick="renderTenantSetup('teste')">Começar teste grátis</button>
   </div>`;
+  }
+  try{ if(window.turnstile && tsTurnstileWidgetId!=null && window.turnstile.remove) window.turnstile.remove(tsTurnstileWidgetId); }catch(e){}
+  tsTurnstileWidgetId = null; tsCaptchaToken = null;
   renderTurnstileWidget();
+}
+function tsMostrarConvite(){
+  const vals = ['tsBusinessName','tsEmail','tsPassword'].map(id=>(document.getElementById(id)||{}).value||'');
+  tsComConvite = true; renderTenantSetup('teste');
+  ['tsBusinessName','tsEmail','tsPassword'].forEach((id,i)=>{ const el = document.getElementById(id); if(el) el.value = vals[i]; });
+  const c = document.getElementById('tsInvite'); if(c) c.focus();
 }
 function renderTurnstileWidget(){
   // O script da Cloudflare chega assíncrono: espera por ele (antes tentava uma vez só, 300 ms
@@ -49,7 +76,7 @@ function resetTurnstile(){
   tsCaptchaToken = null;
   try{ if(window.turnstile && tsTurnstileWidgetId!=null) window.turnstile.reset(tsTurnstileWidgetId); }catch(e){}
 }
-function showTenantError(msg){ const el=document.getElementById('tsError'); if(el){ el.style.display='block'; el.textContent=msg; } }
+function showTenantError(msg){ const el=document.getElementById('tsError'); if(el){ el.hidden=false; el.style.display='block'; el.textContent=msg; } }
 function copyTenantCode(){
   const code = getTenantId();
   navigator.clipboard?.writeText(code).then(()=>toast('Código copiado.')).catch(()=>toast('Não foi possível copiar automaticamente — selecione o texto e copie manualmente.'));
@@ -92,14 +119,14 @@ async function tenantSignUp(){
   const email = (document.getElementById('tsEmail').value||'').trim();
   const password = document.getElementById('tsPassword').value||'';
   const name = (document.getElementById('tsBusinessName').value||'').trim();
-  const codigo = (document.getElementById('tsInvite').value||'').trim();
-  if(!codigo){ showTenantError('Digite o código de convite que você recebeu ao contratar o Commandah.'); return; }
+  const codigo = ((document.getElementById('tsInvite')||{}).value||'').trim(); // 08/12: sem código = teste grátis
   if(!email || !password || !name){ showTenantError('Preencha nome do estabelecimento, e-mail e senha.'); return; }
   if(password.length<8){ showTenantError('A senha precisa ter pelo menos 8 caracteres.'); return; }
   if(!tsCaptchaToken && !tsCaptchaFailed){ showTenantError('Aguarde a verificação "não sou robô" (alguns segundos) e tente de novo.'); return; }
   const btn=document.getElementById('tsSignUpBtn'); btn.disabled=true; btn.textContent='Criando...';
   try{
-    const { data, error } = await supabaseClient.functions.invoke('cadastro', { body:{ codigo, nome:name, email, senha:password } });
+    const corpo = codigo ? { codigo, nome:name, email, senha:password } : { nome:name, email, senha:password, turnstile:tsCaptchaToken };
+    const { data, error } = await supabaseClient.functions.invoke('cadastro', { body:corpo });
     if(error || !data || data.error || !data.tenant_id){
       let msg = data && data.error;
       if(!msg && error && error.context && typeof error.context.json==='function'){ try{ const b = await error.context.json(); msg = b && b.error; }catch(e){} }
@@ -107,6 +134,8 @@ async function tenantSignUp(){
       return;
     }
     const tenantId = data.tenant_id;
+    // Sem convite o servidor já usou o token do anti-robô: pede outro antes de entrar (até ~10 s).
+    if(!codigo){ resetTurnstile(); for(let i=0; i<40 && !tsCaptchaToken; i++) await new Promise(r=>setTimeout(r,250)); }
     const { error: signErr } = await supabaseClient.auth.signInWithPassword({ email, password, options: tsCaptchaToken ? { captchaToken: tsCaptchaToken } : {} });
     if(signErr){ showTenantError('Estabelecimento criado. Agora entre com o e-mail e a senha (botão Entrar).'); return; }
     sessionIsOwner = true; // a função acabou de criar a linha em tenant_owners: é o dono
@@ -114,7 +143,7 @@ async function tenantSignUp(){
     storageApi = buildSupabaseStorageApi(supabaseClient, tenantId);
     document.getElementById('tenantSetupOverlay').style.display = 'none';
     startApp();
-  } finally { btn.disabled=false; btn.textContent='Criar novo estabelecimento'; resetTurnstile(); }
+  } finally { btn.disabled=false; btn.textContent = codigo ? 'Criar estabelecimento' : 'Começar teste grátis'; resetTurnstile(); }
 }
 function startApp(){
   loadAll().then(checkLocalModeLeftovers);

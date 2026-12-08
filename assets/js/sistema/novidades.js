@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-teste-gratis', data:'08/12/2026', itens:[
+    { titulo:'Teste grátis de 14 dias', texto:'Quem ainda não é cliente agora cria o estabelecimento sozinho, em Começar teste grátis, e usa tudo por 14 dias. Uma pílula no alto mostra quantos dias faltam; em Minha Assinatura dá para escolher o plano e pagar. Quando o teste acaba, os dados ficam salvos e dá para consultar os relatórios até pagar. Quem já é cliente não vê nada diferente.', onde:'Tela de entrada e Configurações › Minha Assinatura', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-08-nota-compra-b', data:'08/12/2026', itens:[
     { titulo:'Nota de compra mais fácil de lançar', texto:'Ao abrir uma nota de compra, os itens ficam à esquerda em cartões curtos: o que já está ligado mostra só o que entra no estoque e o custo, e o botão Trocar abre as opções. À direita ficam o total, o pagamento, o resumo do que o Confirmar vai fazer e o botão Confirmar nota. O campo do escritório fica recolhido no fim do quadro.', onde:'Produtos › Estoque e Compras › Notas de compra', perms:['insumos','contas'] }
   ]},
