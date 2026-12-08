@@ -95,20 +95,21 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.','No celular, as listas com muitas colunas (por exemplo <b>[[Configurações › Fila de Eventos]]</b>, <b>Erros do Sistema</b>, <b>Diagnóstico de Serviços</b> e <b>[[Apps › Agendados]]</b>) mostram cada linha como um cartão, com os botões dentro dele. Backup e Ajuda ficam em blocos, um embaixo do outro.'] },
 
-{ id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'05/12/2026', titulo:'Primeiros passos de um estabelecimento novo',
+{ id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'08/12/2026', titulo:'Implantação de um estabelecimento novo',
   perfis:['Dono','Administrador'],
-  intro:'Quem cria um estabelecimento novo responde um assistente de 3 passos e segue uma lista de primeiros passos feita para o plano contratado e para as respostas, até a primeira venda.',
+  intro:'Depois do cadastro, o Commandah abre a Implantação em tela cheia: uma pergunta por vez, como no pedido pelo QR da mesa, e depois os primeiros passos até a primeira venda. O Caixa só aparece quando você terminar ou sair.',
   passos:[
-    'Na tela de entrada, preencha e-mail, senha, o <b>código de convite</b> recebido na contratação e o nome do estabelecimento, e toque em <b>Criar novo estabelecimento</b>.',
-    '<b>Passo 1 — Como você atende?</b> Nome, mesas, balcão com ficha e onde os pedidos são preparados. Sócios com cota só aparece no plano Clube.',
-    '<b>Passo 2 — Como você recebe?</b> Formas de pagamento do caixa, se usa maquininha integrada (TEF) e se emite nota fiscal. Dá para pular.',
-    '<b>Passo 3 — Como você fala com o cliente?</b> WhatsApp, cardápio digital e, no plano Clube, cobrança automática do fiado. Dá para pular.',
-    'Toque em <b>Concluir</b> e siga o cartão <b>Deixe o Commandah pronto para vender</b>: cada passo abre a tela certa; os que o sistema não confere sozinho têm o botão <b>Já fiz</b>.',
-    'Por último, faça a primeira venda de teste.'
+    'Crie o estabelecimento na tela de entrada (teste grátis ou código de convite) e entre com o PIN do administrador.',
+    'Responda uma pergunta por tela e toque em <b>Próximo passo</b>: nome do negócio, como você atende (mesas, balcão com ficha e, no plano Clube, sócios), quantas mesas, onde os pedidos são preparados, como você recebe e como fala com o cliente.',
+    'Na tela das mesas, <b>digite o número</b> ou use os botões <b>− 1</b> e <b>+ 1</b>. Não tem mesas? Toque em <b>Não tenho mesas</b>.',
+    'Errou uma resposta? Toque em <b>‹ Voltar</b> no alto. Pagamento e cliente têm <b>Pular por enquanto</b>.',
+    'Em seguida vêm os primeiros passos, um por tela (dados, colaboradores, produtos, impressoras e o que você escolheu). <b>Fazer agora</b> abre a tela certa; <b>Já fiz</b> marca os que o sistema não confere sozinho; <b>Fazer depois</b> passa para o próximo.',
+    'Para voltar à implantação, toque em [[Implantação]], o primeiro item do menu. Ela também reabre ao entrar, até terminar.',
+    'No fim, toque em <b>Começar a vender</b>. O que faltar pode ser feito depois em Configurações.'
   ],
-  dicas:['Nada é gravado antes de Concluir: se fechar no meio, o assistente recomeça do passo 1.','Tudo pode ser mudado depois em Configurações e em Financeiro › Recebimentos.'],
-  atencao:['Sem o código de convite não é possível criar um estabelecimento.','No plano Balcão a nota fiscal (NFC-e) é um adicional.'],
-  tags:['assistente','implantação','plano','convite','começar'],
+  dicas:['Nada é gravado antes da última pergunta: se fechar no meio, a implantação recomeça do início.','Tudo pode ser mudado depois em Configurações e em Financeiro › Recebimentos.'],
+  atencao:['O item Implantação some do menu quando você toca em Começar a vender.','No plano Balcão a nota fiscal (NFC-e) é um adicional.'],
+  tags:['assistente','implantação','primeiro acesso','plano','mesas','começar'],
   ver:['conta-do-dono-2fa','cadastrar-colaborador'] },
 
 { id:'painel-da-equipe', cat:'primeiros-passos', atualizado:'07/12/2026', titulo:'Painel da equipe Commandah (só para a equipe)',

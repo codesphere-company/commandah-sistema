@@ -1090,147 +1090,55 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .det-small{display:block;color:var(--c-text-3);font-size:var(--fs-xs)}
 .det-chave{font-size:var(--fs-xs);word-break:break-all}
 
-/* Primeiro acesso (auditoria 11/11, item 1): tela "Como você atende?" por cima do app, sem fechar. */
-.pa-camada{position:fixed;inset:0;z-index:250;background:var(--c-bg);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
-.pa-caixa{background:var(--c-surface);border:1px solid var(--c-border);box-shadow:var(--sh-3);border-radius:var(--r-lg);padding:28px;max-width:520px;width:100%}
-.pa-caixa h1{font-family:var(--font-brand);font-size:var(--fs-2xl);margin:0 0 4px;color:var(--c-text)}
-.pa-caixa .sub{color:var(--c-text-3);font-size:var(--fs-sm);margin:0 0 18px}
-.pa-grupo{font-weight:600;font-size:var(--fs-md);color:var(--c-text);margin:18px 0 8px}
-.pa-opcao{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md,10px);margin-bottom:8px;cursor:pointer;background:var(--c-surface)}
-.pa-opcao:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
-.pa-opcao input{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--c-primary)}
-.pa-opcao-texto{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pa-opcao-texto b{font-weight:600;color:var(--c-text)}
-.pa-opcao-texto small{color:var(--c-text-3);font-size:var(--fs-sm)}
-.pa-qtd{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:var(--fs-sm);color:var(--c-text-2)}
-.pa-qtd input{width:90px}
-.pa-preparo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-.pa-preparo label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md,10px);cursor:pointer;color:var(--c-text)}
-.pa-preparo label:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
-/* 05/12/2026: assistente de implantação em 3 passos */
-.pa-etapa{margin:0 0 6px;font-size:var(--fs-sm);font-weight:700;color:var(--c-primary-text)}
-.pa-caixa section h1:focus{outline:none}
-.pa-botoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
-.pa-botoes .btn-primary{min-width:120px}
-.pa-preparo input{width:18px;height:18px;accent-color:var(--c-primary)}
+/* Implantação (08/12/2026, visual A escolhido pelo dono): tela cheia igual ao pedido pelo QR da mesa —
+   uma pergunta por tela, "‹ Voltar" no alto, "Próximo passo" embaixo, barra de progresso. Sem fechar. */
+.pa-camada{position:fixed;inset:0;z-index:250;background:var(--c-bg);display:flex;flex-direction:column;overflow-y:auto}
+.pa-topo{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--c-border);background:var(--c-bg);position:sticky;top:0;z-index:1}
+.pa-voltar,.pa-sair{min-height:var(--hit);background:none;border:0;padding:0 var(--sp-2);font:inherit;font-weight:700;color:var(--c-primary-text);cursor:pointer}
+.pa-voltar[hidden],.pa-sair[hidden]{display:none}
+.pa-marca{font-size:var(--fs-lg);color:var(--c-text)}
+.pa-chip{margin-left:auto;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--c-primary-soft);color:var(--c-primary-text);font-weight:700;font-size:var(--fs-sm);white-space:nowrap}
+.pa-prog{display:block;width:100%;height:6px;border:0;appearance:none;background:var(--c-surface-3)}
+.pa-prog::-webkit-progress-bar{background:var(--c-surface-3)}
+.pa-prog::-webkit-progress-value{background:var(--c-primary)}
+.pa-prog::-moz-progress-bar{background:var(--c-primary)}
+.pa-corpo{flex:1;display:flex;justify-content:center;padding:var(--sp-6) var(--sp-4)}
+.pa-tela{width:100%;max-width:460px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center}
+.pa-tela[hidden]{display:none}
+.pa-tela h1{font-family:var(--font-brand);font-size:var(--fs-3xl);line-height:1.15;margin:0;color:var(--c-text)}
+.pa-tela h1:focus{outline:none}
+.pa-tela .sub{margin:0;color:var(--c-text-3);font-size:var(--fs-md)}
+.pa-eti{font-size:var(--fs-xs);font-weight:800;letter-spacing:.16em;color:var(--c-text-3)}
+.pa-campo{width:100%;text-align:left}
+.pa-campo label{display:block;font-size:var(--fs-sm);font-weight:700;color:var(--c-text-2);margin-bottom:var(--sp-1)}
+.pa-campo input{width:100%;min-height:var(--hit-sale);font-size:var(--fs-lg);font-weight:700}
+.pa-lista{width:100%;display:grid;gap:var(--sp-2)}
+.pa-lista-2{grid-template-columns:1fr 1fr}
+.pa-op{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--hit-sale);padding:var(--sp-2) var(--sp-4);border:1px solid var(--c-border-control);border-radius:var(--r-lg);background:var(--c-surface);cursor:pointer;text-align:left;font:inherit;color:var(--c-text);width:100%}
+.pa-op:has(input:checked){border:2px solid var(--c-primary);background:var(--c-primary-soft)}
+.pa-op input{flex:none;width:20px;height:20px;accent-color:var(--c-primary)}
+.pa-op-texto{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pa-op-texto b{font-weight:700}
+.pa-op-texto small{color:var(--c-text-3);font-size:var(--fs-sm)}
+.pa-falta{font-size:var(--fs-xs);font-weight:800;color:var(--c-text-3)}
+.pa-num-rot{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#primeiroAcesso input.pa-num{width:5ch;height:auto;min-height:0;border:0;border-radius:0;box-shadow:none;border-bottom:2px solid var(--c-border-control);background:none;text-align:center;font-family:var(--font-brand);font-size:calc(var(--fs-3xl) * 2.6);font-weight:800;line-height:1;color:var(--c-text);padding:0;appearance:textfield;-moz-appearance:textfield}
+.pa-num::-webkit-inner-spin-button,.pa-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#primeiroAcesso input.pa-num:focus{box-shadow:none;outline:none;border-bottom-color:var(--c-primary)}
+.pa-duas{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.pa-op-bt{min-height:var(--hit-sale);border:1px solid var(--c-border-control);border-radius:var(--r-lg);background:var(--c-surface);font:inherit;font-weight:800;color:var(--c-text);cursor:pointer}
+.pa-largo{width:100%}
+.pa-prox{width:100%;min-height:var(--hit-sale);border:0;border-radius:var(--r-lg);background:var(--c-primary);color:var(--c-text-inverse);font:inherit;font-weight:800;font-size:var(--fs-md);cursor:pointer}
+.pa-prox:hover{background:var(--c-primary-hover)}
+.pa-link{min-height:var(--hit);background:none;border:0;font:inherit;font-weight:600;color:var(--c-text-3);cursor:pointer;text-decoration:underline}
+.pa-feito{padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--c-success-soft);color:var(--c-success);font-weight:800;font-size:var(--fs-sm)}
+.pa-simb{width:64px;height:64px;border-radius:var(--r-lg);background:var(--c-primary);color:var(--c-text-inverse);display:grid;place-items:center}
+.pa-simb svg{width:32px;height:32px}
+@media (max-width:480px){.pa-tela h1{font-size:var(--fs-2xl)}.pa-corpo{padding:var(--sp-4)}.pa-tela{margin:0}}
 
-/* Primeiros passos (auditoria 11/11, item 1): cartão no topo das telas de operação, só administrador. */
-#primeirosPassosBox:empty{display:none}
-.pp-cartao{margin:12px 16px 0;padding:16px 18px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-.pp-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.pp-topo h2{font-size:var(--fs-lg);margin:0;color:var(--c-text)}
-.pp-topo p{margin:2px 0 0;font-size:var(--fs-sm);color:var(--c-text-3)}
-.pp-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.pp-passo{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);min-width:0}
-.pp-passo.proximo{border-color:var(--c-primary);background:var(--c-primary-soft)}
-.pp-passo.feito{background:var(--c-surface-2)}
-.pp-passo.feito .pp-texto b{text-decoration:line-through;color:var(--c-text-3)}
-.pp-marca{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--c-border-strong);display:flex;align-items:center;justify-content:center;font-size:var(--fs-sm);color:var(--c-text-inverse)}
-.pp-passo.feito .pp-marca{background:var(--c-success);border-color:var(--c-success)}
-.pp-texto{display:flex;flex-direction:column;min-width:0;flex:1}
-.pp-texto b{font-weight:600;font-size:var(--fs-md);color:var(--c-text)}
-.pp-texto small{font-size:var(--fs-xs);color:var(--c-text-3)}
-.pp-acoes{display:flex;gap:6px;flex:none}
-.pp-ok{font-size:var(--fs-xs);color:var(--c-success);flex:none}
-@media (max-width:480px){.pp-cartao{margin:8px 8px 0;padding:12px}.pp-lista{grid-template-columns:1fr}.pp-passo{flex-wrap:wrap}.pp-acoes{width:100%;justify-content:flex-end}}
-
-/* Conta do dono, duas etapas (auditoria 11/11, item 3): camada por cima das telas de entrada. */
-.dono-camada{position:fixed;inset:0;z-index:1000;background:var(--c-overlay);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
-.dono-caixa{max-width:440px}
-.dono-caixa h1{text-align:left}
-.dono-caixa p.sub{text-align:left;margin:0 0 12px}
-.dono-erro{color:var(--c-danger);font-size:var(--fs-sm);min-height:18px;margin:0 0 8px}
-.dono-passos{margin:0 0 12px;padding-left:20px;font-size:var(--fs-md);color:var(--c-text-2);line-height:1.5}
-.dono-qr{display:flex;justify-content:center;margin:8px 0 12px}
-.dono-qr img,.dono-qr canvas{background:#fff;padding:8px;border-radius:var(--r-sm)}
-#donoMfaChave{font-family:var(--font-mono,monospace);word-break:break-all;background:var(--c-surface-3);padding:2px 6px;border-radius:var(--r-sm)}
-
-/* 25/11: central de configurações (sistema/central-config.js), proposta B aprovada pelo dono. Linhas de 68 px
-   com ícone, nome e descrição, em grupos. Dentro de um item, a faixa vira a barra .cc-barra (Voltar + itens do grupo). */
-.cc{max-width:1180px;margin:0 auto}
-.cc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-bottom:8px}
-.cc-head h1{margin:0;font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em}
-.cc-busca{position:relative;display:block;width:min(340px,100%)}
-.cc-busca svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--c-text-3);pointer-events:none}
-#ccBusca{width:100%;min-height:44px;padding-left:40px}
-.cc-grupo{margin-top:22px}
-.cc-grupo h2{margin:0 0 8px;font-size:var(--fs-lg);font-weight:700;color:var(--c-text)}
-.cc-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);overflow:hidden}
-.cc-item{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 16px;border:0;border-radius:0;box-shadow:1px 1px 0 var(--c-border);background:none;text-align:left;color:var(--c-text);cursor:pointer;font:inherit}
-.cc-item:hover{background:var(--c-surface-2)}
-.cc-item .ic{flex:0 0 40px;height:40px;border-radius:var(--r-md);background:var(--c-surface-3);display:flex;align-items:center;justify-content:center;color:var(--c-text-2)}
-.cc-item .ic svg{width:20px;height:20px;stroke:currentColor}
-.cc-item:hover .ic{background:var(--c-primary-soft);color:var(--c-primary-text)}
-.cc-item .tx{flex:1;min-width:0}
-.cc-item .t{display:block;font-size:var(--fs-md);font-weight:600}
-.cc-item .d{display:block;font-size:var(--fs-sm);color:var(--c-text-3);line-height:1.35;margin-top:1px}
-.cc-item .go{display:flex;color:var(--c-text-3);flex-shrink:0}
-.cc-item .go svg{width:16px;height:16px}
-.cc-item .trava{font-size:var(--fs-xs);font-weight:600;color:var(--c-text-3);white-space:nowrap}
-.cc-item.disabled{opacity:.42;cursor:not-allowed}
-.cc-item.disabled:hover{background:none}
-.cc-item.disabled:hover .ic{background:var(--c-surface-3);color:var(--c-text-2)}
-.cc-vazio{padding:28px 0;color:var(--c-text-3)}
-.cc-barra{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;overflow-x:auto;scrollbar-width:thin}
-.cc-voltar{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border:1px solid var(--c-border-control);border-radius:var(--r-md);background:var(--c-surface);font-size:var(--fs-md);font-weight:600;color:var(--c-text);flex-shrink:0;cursor:pointer}
-.cc-voltar svg{width:18px;height:18px}
-.cc-voltar:hover{border-color:var(--c-primary);color:var(--c-primary-text)}
-.cc-irmaos{display:flex;gap:4px;padding-left:12px;border-left:1px solid var(--c-border)}
-.cc-irmaos button{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md);background:none;font-size:var(--fs-sm);font-weight:500;color:var(--c-text-2);white-space:nowrap;cursor:pointer}
-.cc-irmaos button .ic{display:flex}
-.cc-irmaos button svg{width:18px;height:18px;stroke:currentColor}
-.cc-irmaos button:hover{background:var(--c-surface-3)}
-.cc-irmaos button.active{background:var(--c-primary-soft);color:var(--c-primary-text);font-weight:700}
-.cc-irmaos button.disabled{opacity:.42;cursor:not-allowed}
-@media(max-width:1100px){.cc-irmaos button .ic{display:none}.cc-irmaos button{padding:0 10px}}
-
-/* 25/11 (padrão, lote 1): lupa e × em SVG, iguais aos da central de configurações. A lupa era o símbolo "⌕"
-   desenhado pelo CSS (estrutura.css:420) e, em 14 telas, também um <span>⌕</span>: os dois se sobrepunham e
-   viravam "dois anéis". O × de fechar era texto de 32 px; agora é o ícone ICN.x numa área de toque de 44 px. */
-:root{--ic-lupa:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E")}
-.op-search:before{content:'';left:13px;top:50%;width:18px;height:18px;transform:translateY(-50%);font-size:0;background:var(--c-text-3);-webkit-mask:var(--ic-lupa) center/18px 18px no-repeat;mask:var(--ic-lupa) center/18px 18px no-repeat;pointer-events:none;z-index:1}
-.op-titlebar .op-controls>button,.op-titlebar .op-controls>span,.tela-cabecalho .op-controls>button,.modal-close,.cp-close,.pdv-sheet-title>button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-md);background:none;color:var(--c-text-2);cursor:pointer}
-.op-titlebar .op-controls>button:hover,.tela-cabecalho .op-controls>button:hover,.modal-close:hover,.cp-close:hover,.pdv-sheet-title>button:hover{background:var(--c-surface-3);color:var(--c-text)}
-.op-titlebar .op-controls>button,.tela-cabecalho .op-controls>button{margin:-6px -10px -6px 0} /* a área cresce para 44 px sem aumentar o cabeçalho */
-.op-titlebar .op-controls svg,.tela-cabecalho .op-controls svg,.modal-close svg,.cp-close svg,.pdv-sheet-title>button svg{width:20px;height:20px;display:block}
-.ic-close{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-md)}
-.ic-close svg{width:22px;height:22px;display:block}
-.ic-close:hover{background:var(--c-surface-3);color:var(--c-text)}
-.pdv-sheet-title{align-items:center;padding:0 4px 0 14px}
-
-/* 25/11 (padrão, lote 2): nada clicável abaixo de 44 px (--hit). A auditoria mediu 12 alturas de botão
-   (25 a 54 px): busca 36, campos 39-41, abas das janelas 39, Editar/Excluir das tabelas 30 (.btn-sm),
-   botões de linha 26 (.op-mini). Só a altura muda; texto, cor e posição ficam. */
-.op-search input,.product-window .op-search input,.complement-window .op-search input,.type-size-window .op-search input{height:var(--hit)}
-.btn-sm{min-height:var(--hit);padding-top:0;padding-bottom:0}
-.op-mini{min-height:var(--hit);min-width:var(--hit)}
-.record-tabs button{min-height:var(--hit)}
-.field input:not([type=checkbox]):not([type=radio]),.field select{min-height:var(--hit)}
-.link-btn{display:inline-flex;align-items:center;min-height:var(--hit)}
-
-/* 25/11 (padrão, lote 3): Relatórios virou central (sem faixa). Na faixa das outras áreas, nome comprido quebra
-   em duas linhas em vez de esticar o botão: Financeiro (8 atalhos, nomes longos) caía no modo compacto em 1366. */
-.ribbon-toolbar:not(.rb-compacta) .rb-icons button .lb{white-space:normal;max-width:112px;text-align:center;line-height:1.25}
-
-/* 25/11 (padrão, lote 4): ícone SVG do ICN nos botões (.b-ic), no lugar dos símbolos de texto ✓ ▣ ＋ ✎ ✕ ↻ ▾ ▤ ⚙ ▧ ⇩
-   e "•••". Mesmo traço dos ícones do menu; herda a cor do botão (no primário, branco). */
-.b-ic{display:inline-flex;align-items:center;flex:0 0 auto;vertical-align:-4px;margin-right:6px;color:inherit}
-.b-ic svg{width:18px;height:18px;stroke:currentColor;display:block}
-.op-btn .b-ic{margin-right:0;color:var(--c-text-3)}
-.op-btn.primary .b-ic,.consumer-save .b-ic{color:inherit}
-.op-btn[disabled] .b-ic{opacity:.6}
-.b-ic-fim{margin:0 0 0 4px}
-.op-btn .b-ic-fim{margin:0}
-.forma-estado svg{width:18px;height:18px;display:block}
-.forma-anel{display:block;width:14px;height:14px;margin:2px;border:1.5px solid currentColor;border-radius:50%}
-.tag svg{width:13px;height:13px;vertical-align:-2px;stroke:currentColor}
-.settings-nav button{display:flex;align-items:center;gap:10px;min-height:var(--hit)} /* lote 4: menu de Configurações do Sistema com ícone */
-.settings-nav button .b-ic{margin:0;color:var(--c-text-3)}
-.settings-nav button.active .b-ic{color:inherit}
 .mod-ic{flex:0 0 56px;height:56px;border-radius:var(--r-md);background:var(--c-surface-3);color:var(--c-text-2);display:flex;align-items:center;justify-content:center}
 .mod-ic svg{width:28px;height:28px;stroke:currentColor}
 .ribbon-flyout .b-ic{margin-right:0}
-.pp-marca svg{width:14px;height:14px;display:block}
 
 /* 25/11 (padrão, lote 5): cabeçalho único de tela, como a central. O título e a barra de ferramentas viram um bloco
    só (mesmo fundo, a busca alinhada com o título) e os relatórios param de repetir o título logo abaixo do cabeçalho

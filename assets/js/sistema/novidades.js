@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-implantacao', data:'08/12/2026', itens:[
+    { titulo:'Implantação em tela cheia, uma pergunta por vez', texto:'Estabelecimento novo agora configura tudo numa tela só, como o pedido pelo QR da mesa: uma pergunta por tela, Voltar no alto e Próximo passo embaixo. O número de mesas pode ser digitado. Os primeiros passos seguem na mesma tela, e não mais por cima do Caixa. Para voltar, use Implantação no menu.', onde:'Implantação (estabelecimento novo)', perms:['config-sistema'] },
+  ]},
   { id:'2026-12-08-notas-fila', data:'08/12/2026', itens:[
     { titulo:'Notas de compra em fila pelo que falta fazer', texto:'As notas pendentes agora ficam em grupos: Conferir, Contabilidade, Pagar e Dar entrada no estoque, cada um com quantas notas e o total. Cada nota tem um botão para a próxima etapa. As abas ganharam Concluídas e Tratadas fora, e a situação da busca automática fica no fim da barra de botões.', onde:'Produtos › Estoque e Compras › Notas de compra', perms:['contas','insumos'] }
   ]},
