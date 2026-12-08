@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-clientes', data:'08/12/2026', itens:[
+    { titulo:'Clientes em grupos pela última visita', texto:'A lista de clientes mostra quem veio nos últimos 7 dias, nos últimos 30, quem sumiu há mais de 30 dias e quem nunca comprou, com quanto cada um gastou no mês. No grupo dos sumidos, Chamar todos no WhatsApp deixa a mensagem pronta. No alto: clientes ativos, quem veio no mês, sumidos e aniversariantes.', onde:'Clientes' }
+  ]},
   { id:'2026-12-08-conta-corrente', data:'08/12/2026', itens:[
     { titulo:'Conta Corrente em grupos pelo atraso', texto:'O fiado agora aparece em grupos: Mais de 60 dias, 31 a 60 dias e Até 30 dias, cada um com o total. Cada cliente mostra há quantos dias deve e tem Cobrar e Receber na própria linha. Tocar no cliente abre a janela com o saldo, o histórico, o estorno e Lançar fiado.', onde:'Financeiro › Conta Corrente (Fiado)', perms:['contas','receber-fiado'] }
   ]},
