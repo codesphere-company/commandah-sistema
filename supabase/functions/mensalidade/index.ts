@@ -82,7 +82,8 @@ async function valor(tenantId: string): Promise<number> {
   const { data } = await admin.rpc("assinatura_valor", { p_tenant: tenantId });
   return Number(data || 0);
 }
-const cobravel = (a: any) => a && ["balcao", "padrao", "salao", "clube"].includes(a.plano) && ["ativa", "atrasada", "suspensa"].includes(a.situacao);
+// 08/12 teste grátis: depois de escolher o plano (assinatura_escolher_plano), teste e teste_vencido também pagam.
+const cobravel = (a: any) => a && ["balcao", "padrao", "salao", "clube"].includes(a.plano) && ["ativa", "atrasada", "suspensa", "teste", "teste_vencido"].includes(a.situacao);
 
 async function minha(tenantId: string) {
   const a = await assinatura(tenantId);
@@ -90,7 +91,7 @@ async function minha(tenantId: string) {
   const m = await aberta(tenantId);
   return {
     cobranca: cobravel(a), plano: a.plano, nomePlano: NOME_PLANO[a.plano] || a.plano, situacao: a.situacao,
-    venceEm: a.vence_em, valorCentavos: await valor(tenantId), forma: a.forma, cartaoAtivo: !!a.mp_assinatura_id && a.forma === "cartao",
+    venceEm: a.vence_em, testeAte: a.teste_ate || null, valorCentavos: await valor(tenantId), forma: a.forma, cartaoAtivo: !!a.mp_assinatura_id && a.forma === "cartao",
     toleranciaDias: a.tolerancia_dias, adicionais: a.adicionais || [], pagamentoLigado: !!TOKEN,
     aberta: m ? { id: m.id, venceEm: m.vence_em, valorCentavos: m.valor_centavos, pixCopia: m.pix_copia, pixQr: m.pix_qr, pixExpiraEm: m.pix_expira_em } : null,
   };

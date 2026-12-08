@@ -22,7 +22,7 @@
     tef:{ nome:'TEF (maquininha)', preco:4900, inclusoEm:[] },
     caixa_extra:{ nome:'Caixa extra', preco:2900, inclusoEm:[] },
   };
-  const SITUACOES = [['ativa','Ativa'],['teste','Teste'],['isento','Isento'],['atrasada','Atrasada'],['suspensa','Suspensa'],['cancelada','Cancelada']];
+  const SITUACOES = [['ativa','Ativa'],['teste','Teste'],['teste_vencido','Teste acabou'],['isento','Isento'],['atrasada','Atrasada'],['suspensa','Suspensa'],['cancelada','Cancelada']];
   function valorTabela(plano, adic){
     if(PRECO_PLANO[plano]==null) return null;
     return PRECO_PLANO[plano] + (adic||[]).reduce((t,k)=>{ const a = ADICIONAIS[k]; return t + (a && !a.inclusoEm.includes(plano==='padrao'?'balcao':plano) ? a.preco : 0); }, 0);
@@ -38,8 +38,8 @@
   const data = v => v ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v+'T12:00' : v).toLocaleDateString('pt-BR') : '—';
   const dataHora = v => v ? new Date(v).toLocaleString('pt-BR', { dateStyle:'short', timeStyle:'short' }) : '—';
   const nomePlano = p => (PLANOS[p] && PLANOS[p].nome) || (p==='isento' ? 'Isento' : p==='teste' ? 'Teste' : p || '—');
-  const SELO_SITUACAO = { ativa:'ok', isento:'roxo', teste:'aviso', atrasada:'aviso', suspensa:'erro', cancelada:'erro' };
-  const seloSituacao = s => `<span class="selo ${SELO_SITUACAO[s]||''}">${esc(s||'sem assinatura')}</span>`;
+  const SELO_SITUACAO = { ativa:'ok', isento:'roxo', teste:'aviso', teste_vencido:'erro', atrasada:'aviso', suspensa:'erro', cancelada:'erro' };
+  const seloSituacao = s => `<span class="selo ${SELO_SITUACAO[s]||''}">${esc(s==='teste_vencido' ? 'Teste acabou' : s||'sem assinatura')}</span>`;
 
   function aviso(titulo, texto, link){
     abas.hidden = true;
@@ -112,6 +112,7 @@
       <h1>${esc(c.nome)}</h1><p class="sub">${esc(c.tenant_id)} · entrou em ${data(c.entrada)}</p>
       <div class="grade2">
         <div>
+          ${cartaoTeste(c)}
           ${cartaoAssinatura(c)}
           <div class="cartao"><h2 class="tit-cartao">Contato</h2>
             <form id="formContato">
@@ -149,17 +150,48 @@
       msg.textContent = 'Contato salvo.';
     });
     ligarAssinatura(c);
+    ligarTeste(c);
     carregarHistorico(tenant);
   }
 
   /* ---- Assinatura na ficha (07/12/2026): plano, adicionais, situação, vencimento, valor combinado e tolerância.
      O banco confere tudo de novo (painel_salvar_assinatura); aqui só monta o formulário e mostra o valor. */
+  /* ---- Teste grátis (08/12/2026): "Teste até DD/MM" e Estender teste (painel_estender_teste). Com data de hoje
+     em diante, um teste acabado volta a 'teste'. Só aparece para quem está ou esteve em teste. */
+  function cartaoTeste(c){
+    if(!['teste','teste_vencido'].includes(c.situacao) && !c.teste_ate) return '';
+    return `<div class="cartao"><h2 class="tit-cartao">Teste grátis ${seloSituacao(c.situacao)}</h2>
+      <form id="formTeste">
+        <p>Teste até <b>${c.teste_ate ? data(c.teste_ate).slice(0,5) : '—'}</b></p>
+        <div class="linha2"><div class="campo"><label for="asTesteAte">Nova data do fim do teste</label><input id="asTesteAte" type="date" value="${esc(c.teste_ate||'')}"></div>
+        <div class="campo campo-bt"><button type="submit" class="bt bt-pri" id="asTesteBt">Estender teste</button></div></div>
+        <p class="msg" id="asTesteMsg" role="status"></p>
+      </form></div>`;
+  }
+  function ligarTeste(c){
+    const f = document.getElementById('formTeste'); if(!f) return;
+    let salvando = false;
+    f.addEventListener('submit', async ev=>{
+      ev.preventDefault(); if(salvando) return;
+      const d = document.getElementById('asTesteAte').value, msg = document.getElementById('asTesteMsg');
+      if(!d){ msg.textContent = 'Escolha a data.'; return; }
+      salvando = true; msg.textContent = 'Salvando…';
+      const { error } = await sb.rpc('painel_estender_teste', { p_tenant:c.tenant_id, p_teste_ate:d });
+      salvando = false;
+      if(error){ msg.textContent = 'Não foi possível estender: ' + error.message; return; }
+      try{ await carregarClientes(); }catch(e){}
+      telaFicha(c.tenant_id);
+      const m2 = document.getElementById('asTesteMsg');
+      if(m2) m2.textContent = 'Teste estendido até ' + data(d).slice(0,5) + '. O estabelecimento vê a mudança ao recarregar o sistema.';
+    });
+  }
+
   function cartaoAssinatura(c){
     const plano = PRECO_PLANO[c.plano]!=null && c.plano!=='padrao' ? c.plano : (c.plano||'salao');
     const antigo = !PLANOS[plano];
     const ab = c.aberta;
     const opcoes = Object.entries(PLANOS).map(([k,p])=>`<label class="plano plano-curto"><input type="radio" name="asPlano" value="${k}"${k===plano?' checked':''}><b>${esc(p.nome)}</b><span class="preco">${esc(reais(PRECO_PLANO[k]))}</span></label>`).join('')
-      + (antigo ? `<label class="plano plano-curto"><input type="radio" name="asPlano" value="${esc(plano)}" checked><b>${esc(nomePlano(plano))}</b><small>plano antigo: libera tudo</small></label>` : '');
+      + (antigo ? `<label class="plano plano-curto"><input type="radio" name="asPlano" value="${esc(plano)}" checked><b>${esc(nomePlano(plano))}</b><small>${plano==='teste' ? 'teste grátis: libera tudo' : 'plano antigo: libera tudo'}</small></label>` : '');
     return `<div class="cartao"><h2 class="tit-cartao">Assinatura ${seloSituacao(c.situacao)}</h2>
       <form id="formAssinatura">
         <fieldset class="grupo"><legend>Plano</legend><div class="planos planos-3">${opcoes}</div></fieldset>

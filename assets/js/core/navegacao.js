@@ -37,6 +37,8 @@ function ribbonItemAction(it, allowed){
   // 09/11: item "soAdmin" (conferência de pagamentos) exige administrador mesmo se a permissão vier na lista do colaborador.
   const permitted = permitidoPelaLista && (!it.soAdmin || isAdminUser());
   if(permitted && MODULOS_EM_CONSTRUCAO.has(it.label)) return { enabled:true, emConstrucao:true, reason:seloEmBreve(it.label), onclick:`avisoEmConstrucao(${jsArg(h(it.label))})` };
+  // 08/12 teste grátis vencido: só consulta (Relatórios e Minha Assinatura).
+  if(permitted && typeof planoSoConsulta==='function' && planoSoConsulta() && !itemLiberadoNaConsulta(it)) return { enabled:true, emConstrucao:true, selo:'Escolha um plano', reason:'Escolha um plano', onclick:'avisoTesteAcabou()' };
   // 06/12 (trava por plano, core/planos.js): fora do plano, o item fica no menu com o selo e abre "Disponível no plano X".
   const recurso = permitted ? recursoDoItem(it) : '';
   if(recurso && !recursoLiberado(recurso)) return { enabled:true, emConstrucao:true, selo:seloDoPlano(recurso), reason:seloDoPlano(recurso), onclick:`avisoDoPlano(${jsArg(recurso)})` };

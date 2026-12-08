@@ -918,6 +918,14 @@ window.AJUDA_ARTIGOS = [
   atencao:['Depois do vencimento, aparece uma faixa avisando para quem é administrador.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
   ver:['planos'] },
 
+{ id:'teste-gratis', cat:'primeiros-passos', titulo:'Teste grátis de 14 dias', atualizado:'08/12/2026',
+  perfis:['Administrador'],
+  intro:'Quem ainda não é cliente pode criar o estabelecimento sozinho e usar o Commandah inteiro por <b>14 dias grátis</b>, sem cartão.',
+  passos:['Na tela de entrada, toque em <b>Começar teste grátis</b>. Preencha o nome do estabelecimento, o e-mail e uma senha com 8 letras ou mais, espere a verificação "não sou robô" e toque em <b>Começar teste grátis</b>.','Quem recebeu um código ao contratar toca em <b>Tenho um código de convite</b>, digita o código e toca em <b>Criar estabelecimento</b>.','Durante o teste, a pílula no alto mostra <b>Teste grátis: faltam N dias</b>. Nos últimos 4 dias ela fica amarela. Tocar nela abre <b>Minha Assinatura</b>.','Em <b>Minha Assinatura</b>, escolha <b>Balcão</b>, <b>Salão</b> ou <b>Clube</b> e pague com Pix ou cartão. Pagando, o plano começa na hora.'],
+  atencao:['Quando os 14 dias acabam, aparece a faixa <b>Seu teste grátis acabou — escolha um plano para continuar.</b> Nada é apagado: dá para ver e exportar tudo em <b>Relatórios</b>, mas vender, lançar e alterar cadastros fica travado até pagar.','Do mesmo endereço de internet saem no máximo 3 cadastros por dia.'],
+  tags:['teste','grátis','cadastro','plano','assinatura','convite'],
+  ver:['minha-assinatura','planos'] },
+
 { id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
   perfis:['Administrador'],
   intro:'O Commandah tem 3 planos. O que não faz parte do seu plano continua no menu, com o selo <b>Plano Salão</b>, <b>Plano Clube</b> ou <b>Adicional</b>; tocar nele mostra como liberar.',

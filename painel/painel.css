@@ -105,3 +105,4 @@ tbody tr:hover{background:var(--roxo-suave)}
 .aviso-msg:empty{display:none}
 .confirma{background:var(--roxo-suave);border-radius:10px;padding:12px 14px}
 .confirma p{margin:0 0 10px}
+.campo-bt{display:flex;align-items:flex-end}.campo-bt .bt{width:100%}
