@@ -647,7 +647,7 @@ window.AJUDA_ARTIGOS = [
   intro:'O cadastro do cliente guarda cota (no clube), nome, celular e tipo de cliente. A cota é o primeiro campo.',
   onde:'[[Clientes › Clientes › Novo]]',
   passos:['Toque em <b>Novo</b>.','Preencha a <b>Cota</b> e o <b>Nome</b>.','Preencha o celular com DDD (usado pelo WhatsApp e pelo cardápio digital).','Salve.'],
-  dicas:['Na lista, clique no título de uma coluna para ordenar. A cota ordena como número.','Para achar pela cota, escolha “Cota” ao lado da pesquisa: 18 não traz 180.'],
+  dicas:['A lista mostra os clientes em grupos pela última visita: últimos 7 dias, últimos 30 dias, sumidos há mais de 30 dias e nunca compraram. No grupo dos sumidos, <b>Chamar todos no WhatsApp</b> deixa a mensagem pronta para cada um.','Para achar pela cota, digite só o número: 18 não traz 180. Com 4 números ou mais, a busca também procura no telefone e no CPF.','A ordem (última visita, nome, cota ou quem mais gastou no mês) e a etiqueta ficam ao lado da pesquisa. A aba <b>Arquivados</b> tem o botão Restaurar.'],
   ver:['conta-colaborador','excluir-cliente'] },
 
 { id:'conta-colaborador', cat:'clientes', atualizado:'05/12/2026', titulo:'Como funciona a conta do funcionário?',

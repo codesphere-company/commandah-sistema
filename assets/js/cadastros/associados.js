@@ -256,21 +256,92 @@ function openMemberTagFilter(){memberOptionsOpen=false;const tags=[...new Set([.
 function applyMemberTagFilter(){const tag=document.getElementById('memberTagFilter').value;closeModal();const input=document.getElementById('memberSearch');if(input)input.value=tag?`Tag: ${tag}`:'';document.querySelectorAll('#memberRows tr[data-member-id]').forEach(row=>{const member=state.members.find(m=>m.id===row.dataset.memberId);row.style.display=!tag||(member&&member.tags||[]).includes(tag)?'':'none';});}
 if(typeof document.addEventListener==='function')document.addEventListener('click',event=>{const button=event.target.closest&&event.target.closest('button');if(!button)return;const label=button.textContent.trim();if(label.includes('Importar Clientes')){event.preventDefault();event.stopImmediatePropagation();openMembersImportWizard();}else if(label.includes('Gerenciar Tags')){event.preventDefault();event.stopImmediatePropagation();openMemberTagManager();}else if(label.includes('Filtrar Tags')){event.preventDefault();event.stopImmediatePropagation();openMemberTagFilter();}},true);
 if(typeof document.addEventListener==='function')document.addEventListener('change',event=>{const checkbox=event.target.closest&&event.target.closest('#view-associados .op-footer input[type="checkbox"]');if(!checkbox)return;event.preventDefault();openMemberArchiveManager();checkbox.checked=false;});
+// 08/12 (estilo C aos poucos): Clientes refeita no visual A escolhido pelo dono. A tabela de 9 colunas virou
+// grupos pela última visita (últimos 7 dias, últimos 30 dias, sumidos há mais de 30 dias, nunca compraram), com
+// resumo no topo, abas Todos / Sócios / Colaboradores / Com fiado / Arquivados, busca, etiqueta e ordem.
+let cliFiltro = { aba:'todos', q:'', tag:'', ordem:'visita' };
+function cliFiltrar(campo, valor){ cliFiltro[campo] = valor; renderAssociados(); if(campo==='q'){ const i = document.getElementById('memberSearch'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }
+function cliMovimento(){ // por cliente: última visita, visitas e gasto no mês (vendas fechadas que contam como receita)
+  const mes = todayStr().slice(0,7), mapa = {};
+  (state.sales||[]).forEach(s=>{
+    if(!s.memberId || !saleCountsAsRevenue(s)) return;
+    const dia = localDay(s.closedAt||s.openedAt); if(!dia) return;
+    const x = mapa[s.memberId] || (mapa[s.memberId] = { ultima:'', visitasMes:0, gastoMes:0, pedidos:0 });
+    x.pedidos++; if(dia>x.ultima) x.ultima = dia;
+    if(dia.slice(0,7)===mes){ x.visitasMes++; x.gastoMes += Number(s.total)||0; }
+  });
+  return mapa;
+}
+function cliDiasSemVir(ultima){ return ultima ? -cpDias(ultima) : null; }
+function cliQuando(d){ if(!d) return ''; const n = cliDiasSemVir(d); return n===0 ? 'veio hoje' : n===1 ? 'veio ontem' : 'última visita '+d.slice(8,10)+'/'+d.slice(5,7); }
+function cliAniversarioMes(m){ const b = String(m.birthDate||''); return /^\d{4}-\d{2}-\d{2}$/.test(b) && b.slice(5,7)===todayStr().slice(5,7); }
+function cliLinha(m, mv, grupo){
+  const x = mv[m.id] || { ultima:'', visitasMes:0, gastoMes:0 }, dias = cliDiasSemVir(x.ultima);
+  const chips = (Number(m.debt)>TOLERANCIA_CENTAVO ? `<span class="ag-chip pagamento">Fiado ${fmt(m.debt)}</span>` : '')
+    + (memberIsColaborador(m) ? '<span class="ag-chip venda">Funcionário</span>' : '')
+    + (cliAniversarioMes(m) ? `<span class="ag-chip venda">Aniversário ${h(m.birthDate.slice(8,10)+'/'+m.birthDate.slice(5,7))}</span>` : '')
+    + (m.tags||[]).map(t=>`<span class="ag-chip">${h(t)}</span>`).join('');
+  const sub = [m.phone||'sem telefone', x.ultima ? cliQuando(x.ultima) : 'nunca comprou', x.visitasMes ? x.visitasMes+(x.visitasMes===1?' visita':' visitas')+' no mês' : ''].filter(Boolean).join(' · ');
+  const valor = grupo==='sumidos' ? `<b class="ag-aviso">${dias} dias</b><small class="ag-aviso">sem vir</small>` : grupo==='nunca' || m.archived ? '' : `<b>${fmt(x.gastoMes)}</b><small class="cli-mes">no mês</small>`;
+  const bts = m.archived
+    ? `<button type="button" class="ag-bt" onclick="event.stopPropagation();restoreMember(${jsArg(m.id)})">Restaurar</button>`
+    : (m.phone ? `<button type="button" class="ag-bt" onclick="event.stopPropagation();cliWhatsApp(${jsArg(m.id)})">WhatsApp</button>` : '') + `<button type="button" class="ag-bt" onclick="event.stopPropagation();editMember(${jsArg(m.id)})">Editar</button>`;
+  return `<div class="ag-row ag-clicavel${selectedMemberId===m.id?' ag-sel':''}" data-member-id="${h(m.id)}" onclick="selectMemberRow(${jsArg(m.id)})" ondblclick="editMember(${jsArg(m.id)})"><div class="ag-blk"><b class="fiado-cota">${h(m.code||'—')}</b><small>Cota</small></div><div class="ag-info"><div class="ag-t1">${h(m.name)} ${chips}</div><div class="ag-t2">${h(sub)}</div></div><div class="ag-valor">${valor}</div>${bts}</div>`;
+}
+function cliBusca(m){
+  const q = semAcento(cliFiltro.q).trim().toLowerCase(); if(!q) return true;
+  if(/^\d+$/.test(q)){ // só números: cota exata ("18" não traz 180, pedido do dono 15/11) ou telefone/CPF com 4+ dígitos
+    if(String(m.code||'').trim().toLowerCase()===q) return true;
+    return q.length>=4 && [m.phone, m.document].some(v=>String(v||'').replace(/\D/g,'').includes(q));
+  }
+  const t = semAcento([m.name, m.code, m.phone, m.email, m.document, m.address, m.district, memberIsColaborador(m)?'colaborador':'', ...(m.tags||[])].join(' ')).toLowerCase();
+  return q.split(/\s+/).every(p=>t.includes(p));
+}
 function renderAssociados(){
-  const el = document.getElementById('view-associados');
-  // 02/12: a tela é refeita ao salvar e na atualização de 30 s; a lista fica onde a pessoa estava (como em Produtos).
-  const gridAntes = el.querySelector('.op-grid'), rolagem = gridAntes ? gridAntes.scrollTop : 0, rolagemLado = gridAntes ? gridAntes.scrollLeft : 0;
-  const activeMembers=state.members.filter(m=>!m.archived);
-  let linhas=activeMembers.map(m=>({m,sales:state.sales.filter(s=>s.memberId===m.id&&saleCountsAsRevenue(s)).sort((a,b)=>new Date(b.closedAt)-new Date(a.closedAt))}));
-  // Saldo Devedor só existe com "Mais Colunas": ao desligar, a ordem por ela some junto (sem seta escondida).
-  if(clientesOrdem.col!==null&&clientesOrdem.col>=(memberShowMore?10:9)) clientesOrdem={ col:null, dir:1 };
-  if(clientesOrdem.col!==null) linhas=linhas.slice().sort(compararClientes);
-  const rows=linhas.length?linhas.map(({m,sales})=>{const address=[m.address,m.addressNumber,m.district].filter(Boolean).join(', ');return `<tr data-member-id="${m.id}" data-search="${h(([m.name,m.phone,m.email,address,m.code,memberIsColaborador(m)?'colaborador':'',...(m.tags||[])].join(' ')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" data-name="${h((String(m.name||'')+(memberIsColaborador(m)?' colaborador':'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" data-phone="${h(String(m.phone||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" data-address="${h(address.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" class="${selectedMemberId===m.id?'selected':''}" onclick="selectMemberRow(${jsArg(m.id)})" data-code="${h(String(m.code||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))}" ondblclick="editMember(${jsArg(m.id)})"><td class="mono">${h(m.code||'—')}</td><td>${h(m.name)}${memberIsColaborador(m)?' <span class="tag tag-blue">Colaborador</span>':''}</td><td>${h(m.phone||'—')}</td><td>${h(address||'—')}</td><td>${h(m.addressNumber||'—')}</td><td>${h(m.district||'—')}</td><td>${h(m.email||'—')}</td><td class="mono">${sales.length}</td><td>${sales.length?new Date(sales[0].closedAt).toLocaleDateString('pt-BR'):'—'}</td>${memberShowMore?`<td class="mono">${fmt(m.debt)}</td>`:''}</tr>`}).join(''):`<tr><td colspan="${memberShowMore?10:9}" class="empty">Não há registros para mostrar</td></tr>`;
-  el.innerHTML=`<div class="workspace-gray"><section class="op-window"><header class="op-titlebar"><span>Clientes</span><span class="op-controls"><button type="button" onclick="closeOperationalWindow()" aria-label="Fechar" title="Fechar">${ICN.x}</button></span></header><div class="op-toolbar"><div class="op-search"><input id="memberSearch" placeholder="Pesquisar cliente..." value="${h(memberSearchQuery)}"></div><select class="op-btn" id="memberSearchType" aria-label="Tipo de busca">${['Busca Padrão','Cota','Nome','Telefone','Endereço'].map(x=>`<option ${memberSearchTypeValue===x?'selected':''}>${x}</option>`).join('')}</select><div class="op-toolbar-spacer"></div><div class="pdv-menu-wrap"><button class="op-btn" onclick="toggleMemberOptions()"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${memberOptionsOpen?`<div class="pdv-menu cli-menu"><button onclick="memberShowMore=!memberShowMore;memberOptionsOpen=false;renderAssociados()"><span class="b-ic" aria-hidden="true">${ICN.grid}</span> Mais Colunas</button><button onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button onclick="exportMembersCsv()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar CSV</button><button onclick="openMembersImportWizard()">⇧ &nbsp; Importar Clientes…</button><button onclick="fixExistingMemberCotas()"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Corrigir Cota nos Nomes Já Importados</button><button onclick="openMemberTagManager()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Gerenciar Tags</button><button onclick="openMemberTagFilter()">▽ &nbsp; Filtrar Tags</button><button onclick="openMemberArchiveManager()"><span class="b-ic" aria-hidden="true">${ICN.folder}</span> Clientes Arquivados</button></div>`:''}</div><div class="op-sel${selectedMemberId?' tem':''}" role="group" aria-label="Cliente selecionado"><button class="op-btn" onclick="selectedMemberId&&excluirSocio(selectedMemberId)" ${selectedMemberId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button><button class="op-btn" onclick="editSelectedMember()" ${selectedMemberId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button class="op-btn" onclick="archiveSelectedMember()" ${selectedMemberId?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.folder}</span> Arquivar</button></div><button class="op-btn primary" onclick="openMemberModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button></div><div class="op-grid"><table class="cli-tabela"><thead><tr>${COLUNAS_CLIENTES.slice(0,memberShowMore?10:9).map(([nome],i)=>{const ativa=clientesOrdem.col===i;return `<th class="th-ordena${ativa?' ativa':''}" aria-sort="${ativa?(clientesOrdem.dir===1?'ascending':'descending'):'none'}" title="Ordenar por ${h(nome)}" onclick="ordenarClientesPor(${i})">${h(nome)}<span class="seta">${ativa?(clientesOrdem.dir===1?'▲':'▼'):''}</span></th>`;}).join('')}</tr></thead><tbody id="memberRows">${rows}</tbody></table></div><footer class="op-footer"><button class="op-mini" onclick="openMemberArchiveManager()">Arquivados: ${state.members.length-activeMembers.length}</button><span>Mostrando ${activeMembers.length} de ${state.members.length} registros.</span></footer></section></div>`;
-  document.getElementById('memberSearch').oninput=filterMemberRows;
-  document.getElementById('memberSearchType').onchange=filterMemberRows;
-  filterMemberRows();
-  const grid = el.querySelector('.op-grid'); if(grid){ grid.scrollTop = rolagem; grid.scrollLeft = rolagemLado; }
+  const el = document.getElementById('view-associados'); if(!el) return;
+  const rolagem = el.scrollTop; // 02/12: a tela é refeita ao salvar e na atualização de 30 s; fica onde a pessoa estava
+  const mv = cliMovimento(), todos = state.members||[], ativos = todos.filter(m=>!m.archived);
+  const conta = { todos: ativos, socios: ativos.filter(m=>!memberIsColaborador(m)), colab: ativos.filter(m=>memberIsColaborador(m)), fiado: ativos.filter(m=>Number(m.debt)>TOLERANCIA_CENTAVO), arquivados: todos.filter(m=>m.archived) };
+  if(selectedMemberId && !todos.some(m=>m.id===selectedMemberId)) selectedMemberId = null;
+  const lista = (conta[cliFiltro.aba]||conta.todos).filter(m=>(!cliFiltro.tag || (m.tags||[]).includes(cliFiltro.tag)) && cliBusca(m));
+  const ult = m=>(mv[m.id]||{}).ultima||'', gasto = m=>(mv[m.id]||{}).gastoMes||0;
+  const ord = cliFiltro.ordem==='nome' ? (a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')
+    : cliFiltro.ordem==='cota' ? (a,b)=>(!a.code)-(!b.code) || String(a.code||'').localeCompare(String(b.code||''),'pt-BR',{numeric:true}) || String(a.name).localeCompare(String(b.name),'pt-BR')
+    : cliFiltro.ordem==='gasto' ? (a,b)=>gasto(b)-gasto(a) || String(a.name).localeCompare(String(b.name),'pt-BR')
+    : (a,b)=>ult(b).localeCompare(ult(a)) || String(a.name).localeCompare(String(b.name),'pt-BR');
+  const grupo = (nome, cls, l, chave, extra)=>l.length ? `<section class="ag-grupo"><div class="ag-gh"><h2 class="${cls}">${nome}</h2><span class="ag-t2">${l.length} ${l.length===1?'cliente':'clientes'}</span>${extra||''}</div><div class="ag-card">${l.slice().sort(ord).map(m=>cliLinha(m,mv,chave)).join('')}</div></section>` : '';
+  const totalMes = l=>`<span class="ag-gtot">${fmt(l.reduce((s,m)=>s+gasto(m),0))}</span>`;
+  let grupos;
+  if(cliFiltro.aba==='arquivados') grupos = grupo('Arquivados','', lista, 'arq');
+  else {
+    const d = m=>cliDiasSemVir(ult(m));
+    const g7 = lista.filter(m=>ult(m) && d(m)<=7), g30 = lista.filter(m=>ult(m) && d(m)>7 && d(m)<=30), sum = lista.filter(m=>ult(m) && d(m)>30), nunca = lista.filter(m=>!ult(m));
+    grupos = grupo('Vieram nos últimos 7 dias','ag-ok', g7, '7', totalMes(g7)) + grupo('Vieram nos últimos 30 dias','ag-info-c', g30, '30', totalMes(g30))
+      + grupo('Sumidos há mais de 30 dias','ag-aviso', sum, 'sumidos', sum.some(m=>m.phone)?`<button type="button" class="ag-bt cli-chamar" onclick="cliChamarSumidos()">Chamar todos no WhatsApp</button>`:'') + grupo('Nunca compraram','', nunca, 'nunca');
+  }
+  const mes = todayStr().slice(0,7);
+  const resumo = `<div class="ag-card ag-resumo"><div><span class="ag-t2">Clientes ativos</span><b>${ativos.length}</b></div><div><span class="ag-t2">Vieram este mês</span><b class="ag-ok">${ativos.filter(m=>ult(m).slice(0,7)===mes).length}</b></div><div><span class="ag-t2">Sumidos há +30 dias</span><b class="ag-aviso">${ativos.filter(m=>ult(m) && cliDiasSemVir(ult(m))>30).length}</b></div><div><span class="ag-t2">Aniversariantes do mês</span><b class="ag-info-c">${ativos.filter(cliAniversarioMes).length}</b></div></div>`;
+  const abas = [['todos','Todos'],['socios','Sócios'],['colab','Funcionários'],['fiado','Com fiado'],['arquivados','Arquivados']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${cliFiltro.aba===k}" class="${cliFiltro.aba===k?'on':''}" onclick="cliFiltrar('aba',${jsArg(k)})">${t}<span class="ag-n">${conta[k].length}</span></button>`).join('');
+  const tags = [...new Set([...(state.settings.memberTags||[]), ...todos.flatMap(m=>m.tags||[])])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const sel = !!selectedMemberId;
+  const dataTxt = new Date(todayStr()+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  el.innerHTML = `<div class="ag-tela"><div class="ag-topo"><div class="ag-topo-tit"><p class="ag-kicker">${h(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</p></div>
+    <div class="ag-acoes ag-menu-pai pdv-menu-wrap"><button type="button" class="op-btn" onclick="toggleMemberOptions()"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções</button>${memberOptionsOpen?`<div class="pdv-menu cli-menu"><button onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button onclick="exportMembersCsv()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar CSV</button><button onclick="fixExistingMemberCotas()"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Corrigir Cota nos Nomes Já Importados</button><button onclick="openMemberTagManager()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Gerenciar etiquetas</button></div>`:''}<button type="button" class="op-btn" onclick="selectedMemberId&&excluirSocio(selectedMemberId)" ${sel?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button><button type="button" class="op-btn" onclick="archiveSelectedMember()" ${sel&&cliFiltro.aba!=='arquivados'?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.folder}</span> Arquivar</button><button type="button" class="op-btn" onclick="openMembersImportWizard()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Importar</button><button type="button" class="op-btn primary" onclick="openMemberModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo cliente</button></div></div>
+    ${resumo}
+    <div class="ag-barra"><div class="ag-seg" role="tablist" aria-label="Clientes">${abas}</div></div>
+    <div class="ag-barra"><input id="memberSearch" class="ag-busca" type="search" value="${h(cliFiltro.q)}" placeholder="Nome, cota, telefone, CPF ou etiqueta…" aria-label="Pesquisar cliente" oninput="cliFiltrar('q',this.value)">${tags.length?`<select aria-label="Etiqueta" onchange="cliFiltrar('tag',this.value)"><option value="">Todas as etiquetas</option>${tags.map(t=>`<option ${cliFiltro.tag===t?'selected':''}>${h(t)}</option>`).join('')}</select>`:''}<select aria-label="Ordem" onchange="cliFiltrar('ordem',this.value)">${[['visita','Última visita'],['nome','Nome'],['cota','Cota'],['gasto','Mais gastou no mês']].map(([k,t])=>`<option value="${k}" ${cliFiltro.ordem===k?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div id="memberRows" class="ag-grupos">${grupos || `<div class="ag-card"><p class="ag-vazio">${cliFiltro.q||cliFiltro.tag?'Nenhum cliente com esse filtro.':cliFiltro.aba==='arquivados'?'Nenhum cliente arquivado.':'Nenhum cliente ainda. Use "Novo cliente" ou "Importar".'}</p></div>`}</div></div>`;
+  el.scrollTop = rolagem;
+}
+function cliWhatsApp(id, texto){
+  const m = state.members.find(x=>x.id===id); if(!m || !m.phone){ toast('Este cliente não tem telefone cadastrado.'); return; }
+  const d = String(m.phone).replace(/\D/g,'');
+  window.open('https://wa.me/'+(d.length<=11?'55'+d:d)+(texto?'?text='+encodeURIComponent(texto):''), '_blank');
+}
+// Sumidos: a mensagem fica pronta e cada cliente tem o botão que abre a conversa ({nome} vira o primeiro nome).
+function cliChamarSumidos(){
+  const mv = cliMovimento(), sum = (state.members||[]).filter(m=>!m.archived && m.phone && (mv[m.id]||{}).ultima && cliDiasSemVir(mv[m.id].ultima)>30).sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR'));
+  openModal('Chamar clientes sumidos', `<div class="cli-chamar-janela"><label class="field"><span>Mensagem</span><textarea id="cliMsgSumidos" rows="3">Oi, {nome}! Faz tempo que você não aparece por aqui. Estamos com saudade, passa pra nos ver!</textarea></label><p class="ag-t2">${sum.length} ${sum.length===1?'cliente':'clientes'}. Toque em Abrir conversa em cada um: o WhatsApp abre com a mensagem pronta.</p><div class="ag-card">${sum.map(m=>`<div class="ag-row"><div class="ag-info"><div class="ag-t1">${h(m.name)}</div><div class="ag-t2">${h(m.phone)} · ${h(cliQuando(mv[m.id].ultima))}</div></div><button type="button" class="ag-bt" onclick="this.textContent='Aberta';cliWhatsApp(${jsArg(m.id)}, document.getElementById('cliMsgSumidos').value.split('{nome}').join(${jsArg(String(m.name).split(' ')[0])}))">Abrir conversa</button></div>`).join('')}</div></div><div class="consumer-modal-actions"><button class="consumer-back" onclick="closeModal()">〈 &nbsp; Voltar</button></div>`);
 }
 function openMemberModal(id){
   const m = id ? state.members.find(x=>x.id===id) : null;

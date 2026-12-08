@@ -2259,3 +2259,11 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .fiado-cliente .fiado-history{max-height:50vh;overflow:auto}
 .fiado-cliente .fiado-history{min-height:0;height:auto}
 @media(max-width:600px){.fiado-cli-saldo{text-align:left;flex:1 1 100%}}
+/* 08/12 Clientes (visual A): grupos pela última visita */
+.ag-menu-pai .cli-menu{right:auto;left:0}
+.cli-mes{color:var(--c-text-3)}
+.ag-gh .cli-chamar{margin-left:auto}
+.ag-t1 .ag-chip{margin-left:4px;vertical-align:middle}
+.cli-chamar-janela{display:flex;flex-direction:column;gap:12px}
+.cli-chamar-janela textarea{width:100%;box-sizing:border-box;font:inherit;font-size:var(--fs-md);padding:10px 12px;border:1px solid var(--c-border-input);border-radius:var(--r-md)}
+.cli-chamar-janela>.ag-card{max-height:50vh;overflow:auto}
