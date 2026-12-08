@@ -203,6 +203,12 @@ async function atualizarMovimentosDoServidor(){
 }
 async function save(key){
   if(!STORE[key]){ toast('Erro interno: conjunto de dados desconhecido.'); return false; }
+  // Venda sem internet (revisão final, 08/12): entrada provisória (PIN local) = a sessão que ficou no navegador pode ser
+  // de OUTRO operador. Nada sobe com ela: vai para a fila do disco e sobe depois que o login for refeito (FilaEnvio.enviar).
+  if(semInternet.provisorio && isCloudMode()){
+    if(FilaEnvio.vale(key)){ semInternet.caiu = true; await FilaEnvio.guardar(key); renderFaixaSemInternet(); FilaEnvio.enviar(); return false; }
+    saveFailBanner(key); return false;
+  }
   const payload = JSON.stringify(state[key]);
   const previous = saveQueues[key] || Promise.resolve(true);
   const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
