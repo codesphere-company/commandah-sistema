@@ -245,6 +245,10 @@ Deno.serve(comCors(async (req: Request) => {
       if (!CODIGO.test(codigo)) return indisponivel();
       const t = await tenantDoCodigo(codigo);
       if (!t) return indisponivel();
+      // 07/12 teste grátis: estabelecimento com teste vencido só consulta; não recebe pedido pelo celular.
+      const { data: podeGravar, error: ePode } = await admin.rpc("tenant_pode_gravar", { p_tenant: t });
+      if (ePode) console.error("[cardapio] tenant_pode_gravar:", ePode.message);
+      else if (podeGravar === false) return indisponivel();
       if (body.acao === "codigo") return await acaoCodigo(t, body, await ipResumido(req));
       if (body.acao === "confirmar") return await acaoConfirmar(t, body, await ipResumido(req));
       if (body.acao === "pedir") return await acaoPedir(t, body);
