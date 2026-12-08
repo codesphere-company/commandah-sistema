@@ -1,5 +1,5 @@
 // 08/12 teste grátis (visual B escolhido pelo dono): a entrada tem dois modos. "entrar" (padrão) e "teste" — cartão
-// "Teste o Commandah no seu negócio" com nome, e-mail, senha e o anti-robô; o convite fica atrás de
+// "Teste grátis no seu negócio" (08/12: sem repetir o nome do logo) com nome, e-mail, senha e o anti-robô; o convite fica atrás de
 // "Tenho um código de convite". O endereço com ?teste abre direto no cadastro (link da página de vendas).
 let tsModo = null, tsComConvite = false;
 function renderTenantSetup(modo){
@@ -12,7 +12,7 @@ function renderTenantSetup(modo){
   if(modo==='teste'){
     overlay.innerHTML = `<div class="login-box ts-cadastro">${marca}
     <span class="ts-selo">14 dias grátis · sem cartão</span>
-    <h1>Teste o Commandah no seu negócio</h1>
+    <h1>Teste grátis no seu negócio</h1>
     <div class="field"><label for="tsBusinessName">Nome do estabelecimento</label><input id="tsBusinessName" placeholder="Ex: Lanchonete da Rosa" maxlength="80" autocomplete="organization"></div>
     <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
     <div class="field"><label for="tsPassword">Senha (8 letras ou mais)</label><input id="tsPassword" type="password" autocomplete="new-password"></div>
@@ -24,17 +24,20 @@ function renderTenantSetup(modo){
     <button type="button" class="ts-link" id="tsModoEntrar" onclick="renderTenantSetup('entrar')">Já tenho conta: entrar</button>
   </div>`;
   } else {
-    overlay.innerHTML = `<div class="login-box" style="max-width:440px">${marca}
-    <h1>Entrar no Commandah</h1>
-    <p class="sub">Entrada do dono do estabelecimento. Para configurar um computador ou celular, o dono entra aqui; garçom, caixa e cozinha usam o próprio PIN. Não compartilhe esta senha.</p>
-    <div class="field" style="text-align:left"><label>E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
-    <div class="field" style="text-align:left"><label>Senha</label><input id="tsPassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
-    <p id="tsError" class="sub" style="display:none;color:var(--red);text-align:left"></p>
-    <div id="tsTurnstile" style="margin:10px 0"></div>
-    <button class="btn btn-primary btn-block" id="tsSignInBtn" onclick="tenantSignIn()">Entrar</button>
-    <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
-    <span class="ts-selo">14 dias grátis · sem cartão</span>
-    <button type="button" class="btn btn-block ts-ir-teste" id="tsModoTeste" onclick="renderTenantSetup('teste')">Começar teste grátis</button>
+    // 08/12 (visual 1 "cartão limpo", escolhido pelo dono): o nome aparece uma vez só (no logo); título "Entrar",
+    // uma linha de apoio e o teste grátis embaixo, no mesmo molde do cadastro (.ts-cadastro). Sem estilo inline.
+    overlay.innerHTML = `<div class="login-box ts-cadastro ts-entrar">${marca}
+    <h1>Entrar</h1>
+    <p class="ts-apoio">Acesso do dono do estabelecimento.</p>
+    <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
+    <div class="field"><label for="tsPassword">Senha</label><input id="tsPassword" type="password" autocomplete="current-password"></div>
+    <p id="tsError" class="sub ts-erro" role="alert" hidden></p>
+    <div id="tsTurnstile" class="ts-turnstile"></div>
+    <button class="btn btn-primary btn-block ts-comecar" id="tsSignInBtn" onclick="tenantSignIn()">Entrar</button>
+    <div class="ts-teste-bloco">
+      <span class="ts-selo">14 dias grátis · sem cartão</span>
+      <button type="button" class="btn btn-block ts-ir-teste" id="tsModoTeste" onclick="renderTenantSetup('teste')">Começar teste grátis</button>
+    </div>
   </div>`;
   }
   try{ if(window.turnstile && tsTurnstileWidgetId!=null && window.turnstile.remove) window.turnstile.remove(tsTurnstileWidgetId); }catch(e){}
