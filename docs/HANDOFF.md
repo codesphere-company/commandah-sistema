@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-07, noite** — publicados #564/#565 (janelas de cobrança), #566 (listas, lote 2), #568 (abertura leve, com migration) e #569 (telas do celular, lote 3). Lote 4 (menu) no PR #570, esperando o GitHub Actions voltar e o ok do dono. Ver "Pendências".
+Última atualização: **2026-12-08, madrugada** — publicados #572 (nota de compra visual B), #573 (busca da nota não some) e **#574 (teste grátis de 14 dias, com 3 migrations)**. Falta o cadastro real de teste pelo dono.
 
 ## O que é
 
@@ -135,6 +135,17 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
   - Bancada: `db/t-painel-assinatura.js` 16/16, `e2e/t188-painel-assinatura.js` 22/22 (painel real no navegador com as RPCs no Postgres da bancada, sessão falsa aal2; banco paralelo `BENCH_PG_PORT=54339 BENCH_PG_DATA=db/data-painel`).
   - `migration repair` de dentro de um worktree: copiar `supabase/.temp/project-ref` da pasta principal (o CLI procura o arquivo da migration na pasta de trabalho).
 
+**Teste grátis de 14 dias (#574, publicado 08/12 madrugada, v=20261207zd)** — spec `docs/superpowers/specs/2026-12-07-teste-gratis-design.md`, plano `docs/superpowers/plans/2026-12-07-teste-gratis.md`, telas visual B (artifact https://claude.ai/artifact/BGF5LMoZTYzjd8JAxWcCjm).
+- **Cadastro sozinho:** entrada › "Começar teste grátis" (`commandah.com.br/?teste` abre direto); convite atrás de "Tenho um código de convite". Função `cadastro` sem `codigo` = teste: Turnstile no servidor (secret `TURNSTILE_SECRET`, colado pelo dono; sem ele responde 503), limite 3 por IP por dia (`cadastro_tentativas`, IP em SHA-256), RPC `cadastro_teste_gratis` (plano `teste`, situação `teste`, `teste_ate` = hoje + 14).
+- **Durante o teste:** pílula "Teste grátis: faltam N dias · Escolher plano" (amarela nos últimos 4). Tudo liberado, mesmo com plano já escolhido.
+- **Teste vencido (`teste_vencido`, pela `mensalidades_rotina`):** só consulta. Faixa roxa "Seu teste grátis acabou — escolha um plano para continuar.", menu só Relatórios e Minha Assinatura, abre em Relatórios. Gatilho `trava_teste_vencido` recusa gravação do navegador (JWT `authenticated`) em `app_data`, `sales` e `orders` (vale dentro das RPCs security definer; servidor grava). `plano_libera` falso; `cardapio` recusa pedido. Erro `TESTE_VENCIDO` abre o aviso; o sistema relê o plano a cada 5 min e ao abrir Minha Assinatura.
+- **Pagar:** Minha Assinatura com 3 cartões (149/299/499) › `assinatura_escolher_plano` (troca reajusta a mensalidade aberta; Pix válido recusa) › função `mensalidade` cobra teste/teste_vencido com plano escolhido; `mensalidade_paga` vira `ativa` e o mês conta do pagamento.
+- **Painel:** ficha › cartão "Teste grátis" com "Teste até DD/MM" e Estender teste (`painel_estender_teste`); migration `20270102020000` (painel_clientes + teste_ate; salvar aceita teste_vencido).
+- Clube (`isento`) e o convidado antigo em `teste` sem data não mudam. Ajuda: artigo `teste-gratis`; NOVIDADES `2026-12-08-teste-gratis`.
+- Bancada: `db/t-teste-gratis.js` 22/22, `e2e/t195-teste-gratis-tela.js` 20/20, t194 10/10, t188 28/28, t52 27/27 (ajustado). t186/t187 reaplicam versões antigas de `meu_plano_info` no banco da bancada: o t195 reaplica as migrations do teste no início.
+- **Menores deixados para depois:** cardápio/cobrança liberam se o RPC der erro; Turnstile não confere hostname; pagar no teste perde os dias restantes (tela avisa); painel aceita `teste` com data passada; caixa por operador grava `cash_turnos` com teste vencido (trava só na tela).
+- Publicação: `migration repair` precisa de `--remote`; `functions deploy` precisa de `--yes`; o dono roda os scripts com `!`.
+
 **Publicado em 06/12 (noite), outras áreas:**
 - **WhatsApp — reforço da Evolution (#547, migration `20261227000000_whatsapp_ritmo`):** depois do bloqueio de 04/12 (~20 contas com imagem em 30 min). Contato frio (não escreveu em 24 h): 1 envio a cada 2 min e 15 por hora por estabelecimento (`whatsapp_ritmo_reservar`). Conta além do ritmo vai para `whatsapp_fila` e sai pelo agendamento `cobranca-mensagens`; 3 falhas viram "Não enviadas". Chat além do ritmo recebe 429 com a espera. "digitando..." antes de cada mensagem. Queda grava `caiu_em` e mostra faixa no topo até reconectar. Vale até ter CNPJ para a API oficial.
 - **Imprimir conta (#548):** a conta impressa da comanda sai sempre com o preço de cada item ("2 x R$ 8,00 = R$ 16,00"); app do garçom ganhou "Imprimir conta" (impressora do caixa). Bancada t151.
@@ -145,6 +156,10 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**08/12/2026 — continuar daqui:**
+- **Teste grátis (#574) no ar: falta o cadastro real.** Dono abre `https://commandah.com.br/?teste` em janela anônima, cria "Teste Commandah" com um e-mail sem uso, confere a pílula "faltam 14 dias" e manda o e-mail. Claude confere no banco (`assinaturas` com `teste_ate`, `cadastro_tentativas`) e prepara o script para apagar o estabelecimento de teste (tenant_owners, assinaturas, app_data, auth.users).
+- **Site de vendas novo:** prompt pronto (parallax, scroll-driven animations, bento, GSAP/Lenis, 4 direções antes); maquetes A–H ainda esperam a escolha. O link `?teste` é o destino do botão principal.
 
 **07/12/2026 noite — continuar daqui:**
 - **Teste de isolamento no CI (plano de 05/12, item 3):** workflow `teste-isolamento.yml` (Postgres 18 do zero com `scripts/banco-teste/montar.sh` + `node scripts/test-isolamento.js`) em todo PR que mexe em migration. Sem lista fixa: toda tabela com `tenant_id` ganha uma linha de A e de B, e dono de B, admin de B, usuário sem estabelecimento e anon não podem ler, alterar, apagar, criar em nome de A nem passar linha para A; mais toda tabela acessível pelo app com RLS e função SECURITY DEFINER sem login só da lista `PERMITIDAS_ANON`. Hoje: 49/49 tabelas, 991 checagens, 0 falha; provado com 3 falhas plantadas (política aberta, tabela sem RLS, função exposta). Tabela nova com check de formato que o gerador não adivinha: acrescentar em `VALORES_FIXOS`. Não cobre RPCs SECURITY DEFINER chamadas por usuário logado (isso segue na bancada, `db/sqltest.js`). Próximos do plano: cadastro sozinho com teste grátis, depois estilo C.
