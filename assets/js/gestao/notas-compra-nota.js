@@ -193,17 +193,33 @@ function ncnSet(campo, valor){
 // da lista: cada palavra digitada (sem acento, em qualquer ordem) filtra os nomes; a lista abre mostrando o que
 // sobrou. Um resultado só já fica marcado; Enter ou tocar no nome escolhe. Vale também para o insumo.
 const ncnListas = {};
+// 07/12 (pedido do dono): o texto da busca fica guardado na nota aberta, então redesenhar a tela (ao mudar a
+// quantidade, o tamanho...) mantém a busca e a lista filtrada. Achou um nome só: já escolhe, sem perder o foco.
+function ncnBuscaAchados(lista, texto){
+  const q = semAcento(texto||'').trim().split(/\s+/).filter(Boolean);
+  return { q, achados: q.length ? lista.filter(([,t])=>{ const n = semAcento(t); return q.every(p=>n.includes(p)); }) : lista };
+}
+function ncnBuscaVazio(d, q, achados){ return q.length ? (achados.length ? achados.length+' encontrado'+(achados.length===1?'':'s') : 'Nenhum com esse nome') : d.vazio; }
 function ncnBuscaHtml(N, campo, sid, rotulo, lista, sel, vazio){
-  ncnListas[sid] = { lista, vazio };
-  return `<div class="field ncn-busca"><label for="${sid}-q">${rotulo}</label><input id="${sid}-q" type="search" autocomplete="off" placeholder="Digite o nome para filtrar" oninput="ncnFiltrarLista('${sid}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();ncnEscolherDaBusca('${sid}',${N},'${campo}');}else if(event.key==='ArrowDown'){event.preventDefault();const s=document.getElementById('${sid}');if(s){s.focus();if(s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1;}}">
-    <select id="${sid}" aria-label="${rotulo}" onchange="ncnCampo(${N},'${campo}',this.value)">${ncnOpcoes(lista, sel, vazio)}</select></div>`;
+  ncnListas[sid] = { lista, vazio, N, campo };
+  const texto = ((notaCompraAberta && notaCompraAberta.buscas) || {})[sid] || '';
+  const { q, achados } = ncnBuscaAchados(lista, texto);
+  const mostra = sel && !achados.some(([v])=>v===sel) ? lista.filter(([v])=>v===sel).concat(achados) : achados;
+  const tam = q.length && mostra.length>1 ? ` size="${Math.min(8, mostra.length+1)}"` : '';
+  return `<div class="field ncn-busca"><label for="${sid}-q">${rotulo}</label><input id="${sid}-q" type="search" autocomplete="off" placeholder="Digite o nome para filtrar" value="${h(texto)}" oninput="ncnFiltrarLista('${sid}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();ncnEscolherDaBusca('${sid}',${N},'${campo}');}else if(event.key==='ArrowDown'){event.preventDefault();const s=document.getElementById('${sid}');if(s){s.focus();if(s.selectedIndex<1&&s.options.length>1)s.selectedIndex=1;}}">
+    <select id="${sid}" aria-label="${rotulo}"${tam} onchange="ncnCampo(${N},'${campo}',this.value)">${ncnOpcoes(mostra, sel, ncnBuscaVazio({vazio}, q, mostra))}</select></div>`;
 }
 function ncnFiltrarLista(sid, texto){
   const s = document.getElementById(sid), d = ncnListas[sid]; if(!s || !d) return;
-  const q = semAcento(texto).trim().split(/\s+/).filter(Boolean), atual = s.value;
-  const achados = q.length ? d.lista.filter(([,t])=>{ const n = semAcento(t); return q.every(p=>n.includes(p)); }) : d.lista;
-  const vazio = q.length ? (achados.length ? achados.length+' encontrado'+(achados.length===1?'':'s') : 'Nenhum com esse nome') : d.vazio;
-  s.innerHTML = ncnOpcoes(achados, achados.length===1 ? achados[0][0] : atual, vazio);
+  if(notaCompraAberta) (notaCompraAberta.buscas = notaCompraAberta.buscas || {})[sid] = String(texto||'');
+  const { q, achados } = ncnBuscaAchados(d.lista, texto), atual = s.value;
+  if(achados.length===1 && achados[0][0]!==atual && d.N!=null){
+    ncnCampo(d.N, d.campo, achados[0][0]); // grava a escolha e redesenha; volta o cursor para o fim da busca
+    const inp = document.getElementById(sid+'-q');
+    if(inp){ inp.focus(); const f = inp.value.length; try{ inp.setSelectionRange(f, f); }catch(e){} }
+    return;
+  }
+  s.innerHTML = ncnOpcoes(achados, achados.length===1 ? achados[0][0] : atual, ncnBuscaVazio(d, q, achados));
   s.size = q.length && achados.length>1 ? Math.min(8, achados.length+1) : 0;
 }
 function ncnEscolherDaBusca(sid, N, campo){
