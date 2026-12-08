@@ -46,6 +46,7 @@ function recursoLiberado(recurso){
   const nivel = planoNivel(); if(nivel===null) return true;
   // 06/12 (mensalidade): assinatura suspensa ou cancelada trava os recursos pagos (igual a plano_libera).
   if(['suspensa','cancelada'].includes(state.planoInfo.situacao)) return false;
+  if(state.planoInfo.situacao==='teste') return true; // 08/12: os 14 dias liberam tudo, mesmo com o plano já escolhido (igual a plano_libera)
   if(def.plano && nivel >= PLANO_NIVEL[def.plano]) return true;
   const adic = (state.planoInfo && Array.isArray(state.planoInfo.adicionais)) ? state.planoInfo.adicionais : [];
   return !!(def.adicional && adic.includes(def.adicional));
@@ -97,6 +98,28 @@ function itemLiberadoNaConsulta(it){
     itensConsultaCache = new Set(rel ? (rel.groups||[]).flatMap(g=>(g.items||[]).map(x=>x.label)) : []);
   }
   return itensConsultaCache.has(it.label);
+}
+// 08/12 (revisão): relê o plano sem recarregar (a cada 5 min no ciclo de 30 s, ao abrir Minha Assinatura e quando
+// o servidor recusa gravar). Pagou: destrava; o teste venceu com o sistema aberto: faixa e menu só consulta.
+async function planoInfoAtualizar(){
+  if(typeof isCloudMode!=='function' || !isCloudMode() || !supabaseClient) return false;
+  let novo = null;
+  try { const r = await supabaseClient.rpc('meu_plano_info'); if(r && !r.error) novo = r.data; } catch(e){}
+  if(!novo) return false;
+  const a = state.planoInfo || {};
+  const mudou = ['plano','situacao','teste_ate','vence_em'].some(k=>String(a[k]||'')!==String(novo[k]||'')) || JSON.stringify(a.adicionais||[])!==JSON.stringify(novo.adicionais||[]);
+  if(!mudou) return false;
+  state.planoInfo = novo; itensConsultaCache = null;
+  try { renderRibbonTabs(); renderRibbonToolbar(); } catch(e){}
+  if(typeof assinaturaFaixa==='function') assinaturaFaixa(); // chama assinaturaTeste (pílula/faixa do teste)
+  return true;
+}
+// Erro do servidor ao gravar: TESTE_VENCIDO vira o aviso do teste (em vez da faixa genérica de falha ao salvar).
+function planoErroDeGravacao(e){
+  const msg = String((e && (e.message || e.details)) || e || '');
+  if(!/TESTE_VENCIDO/.test(msg)) return false;
+  planoInfoAtualizar().finally(()=>{ if(state.planoInfo) state.planoInfo.situacao = 'teste_vencido'; avisoTesteAcabou(); });
+  return true;
 }
 function avisoTesteAcabou(){
   openModal('Seu teste grátis acabou', `<p class="plano-aviso">Escolha um plano para continuar usando o Commandah. Seus dados estão salvos.</p>

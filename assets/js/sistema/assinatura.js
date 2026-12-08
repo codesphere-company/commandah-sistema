@@ -21,6 +21,7 @@ async function assinaturaChamar(acao){
 async function openSubscriptionView(){
   activeRibbonAction = 'Minha Assinatura'; renderRibbonToolbar();
   openModal('Minha Assinatura', '<div class="assin"><p class="assin-sub">Carregando…</p></div>');
+  if(typeof planoInfoAtualizar==='function') planoInfoAtualizar(); // 08/12: pagou com o sistema aberto: destrava
   try { assinaturaDados = await assinaturaChamar('minha'); }
   catch(e){ assinaturaDados = null; const b = document.querySelector('#modalRoot .assin'); if(b) b.innerHTML = `<p>${h(e.message)}</p>`; return; }
   renderAssinatura();
@@ -45,7 +46,8 @@ const assinaturaEscolher = singleFlight('assinatura-escolher', async function(pl
 function renderAssinatura(pix){
   const d = assinaturaDados || {}; const box = document.querySelector('#modalRoot .assin') || null;
   let html;
-  const emTeste = ['teste','teste_vencido'].includes(d.situacao);
+  // 08/12 (revisão): convidado antigo em 'teste' sem data continua como antes (sem cartões de plano).
+  const emTeste = d.situacao==='teste_vencido' || (d.situacao==='teste' && !!d.testeAte);
   if(emTeste && (assinaturaTrocarPlano || !['balcao','salao','clube'].includes(d.plano))){
     html = assinaturaPlanosHtml(d);
   } else if(!d.cobranca){

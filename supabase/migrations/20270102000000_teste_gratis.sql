@@ -126,7 +126,10 @@ begin
    where id = p_id and situacao = 'pendente' returning * into v_m;
   if not found then return false; end if;
   update public.assinaturas
-     set vence_em = (greatest(coalesce(vence_em, v_m.vence_em), v_m.vence_em) + interval '1 month')::date,
+     -- 08/12 (revisão): vindo do teste, o mês pago conta do dia do pagamento (não do dia em que escolheu o plano).
+     set vence_em = case when situacao in ('teste', 'teste_vencido')
+                         then ((now() at time zone 'America/Sao_Paulo')::date + interval '1 month')::date
+                         else (greatest(coalesce(vence_em, v_m.vence_em), v_m.vence_em) + interval '1 month')::date end,
          situacao = case when situacao in ('atrasada', 'suspensa', 'teste', 'teste_vencido') then 'ativa' else situacao end,
          atualizado_em = now()
    where tenant_id = v_m.tenant_id;
@@ -155,14 +158,24 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_tenant text := public.current_tenant_id(); v_sit text;
+declare v_tenant text := public.current_tenant_id(); v_sit text; v_plano text;
 begin
   if v_tenant is null or not public.is_admin_like() then raise exception 'sem permissão' using errcode = '42501'; end if;
   if p_plano is null or p_plano not in ('balcao', 'salao', 'clube') then raise exception 'plano inválido'; end if;
-  select situacao into v_sit from public.assinaturas where tenant_id = v_tenant for update;
+  select situacao, plano into v_sit, v_plano from public.assinaturas where tenant_id = v_tenant for update;
   if v_sit is null or v_sit not in ('teste', 'teste_vencido') then raise exception 'o plano só é escolhido aqui durante o teste'; end if;
+  if p_plano is not distinct from v_plano then return; end if; -- mesmo plano: nada a trocar (o Pix gerado continua)
+  -- 08/12 (revisão): um Pix ainda válido é do preço antigo; trocar agora faria pagar o valor errado.
+  if exists (select 1 from public.mensalidades m where m.tenant_id = v_tenant and m.situacao = 'pendente'
+              and m.pix_copia is not null and m.pix_expira_em > now()) then
+    raise exception 'Já existe um Pix gerado para o plano anterior. Pague ou espere ele vencer (até 30 minutos) para trocar.';
+  end if;
   update public.assinaturas set plano = p_plano, vence_em = (now() at time zone 'America/Sao_Paulo')::date, atualizado_em = now()
    where tenant_id = v_tenant;
+  -- A mensalidade já aberta passa ao preço do plano novo (o Pix vencido sai).
+  update public.mensalidades set valor_centavos = public.assinatura_valor(v_tenant), pix_copia = null, pix_qr = null,
+         pix_expira_em = null, mp_pagamento_id = null
+   where tenant_id = v_tenant and situacao = 'pendente';
 end;
 $$;
 revoke all on function public.assinatura_escolher_plano(text) from public, anon;

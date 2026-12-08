@@ -198,6 +198,6 @@ async function save(key){
   const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
   try{ await operation; clearSaveFailBanner(key); return true; }
-  catch(e){ saveFailBanner(key); return false; }
+  catch(e){ if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
 }
 

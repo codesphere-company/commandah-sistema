@@ -147,8 +147,10 @@ async function tenantSignUp(){
 }
 function startApp(){
   loadAll().then(checkLocalModeLeftovers);
+  let cicloPlano = 0;
   setInterval(async ()=>{
     if(!currentUser) return;
+    if(++cicloPlano % 10 === 0 && typeof planoInfoAtualizar==='function') planoInfoAtualizar(); // 08/12: a cada 5 min relê o plano (pagou / teste venceu)
     let freshOrders, orderRows, rSales, salesRows;
     try{
       if(isCloudMode()){ orderRows = await OrdersStore.changes(); salesRows = await SalesStore.changes(); } // BD-06 / EST-01: só o que mudou

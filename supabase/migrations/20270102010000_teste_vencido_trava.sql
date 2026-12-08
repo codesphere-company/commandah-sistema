@@ -39,6 +39,10 @@ revoke all on function public.trava_teste_vencido() from public, anon, authentic
 drop trigger if exists trava_teste_vencido on public.app_data;
 create trigger trava_teste_vencido before insert or update or delete on public.app_data
   for each row execute function public.trava_teste_vencido();
+-- 08/12 (revisão): pedidos do garçom e da ficha também (o app do garçom grava direto em orders).
+drop trigger if exists trava_teste_vencido on public.orders;
+create trigger trava_teste_vencido before insert or update or delete on public.orders
+  for each row execute function public.trava_teste_vencido();
 drop trigger if exists trava_teste_vencido on public.sales;
 create trigger trava_teste_vencido before insert or update or delete on public.sales
   for each row execute function public.trava_teste_vencido();
@@ -57,6 +61,7 @@ begin
   select a.plano, a.situacao, a.adicionais into v_plano, v_sit, v_adic from public.assinaturas a where a.tenant_id = p_tenant;
   if not found then return true; end if; -- sem assinatura (não acontece pelo cadastro): igual ao navegador, não trava
   if v_sit in ('suspensa', 'cancelada', 'teste_vencido') then return false; end if;
+  if v_sit = 'teste' then return true; end if; -- 08/12 (revisão): os 14 dias liberam tudo, mesmo com o plano já escolhido
   v_nivel := case v_plano when 'balcao' then 0 when 'padrao' then 0 when 'salao' then 1 when 'clube' then 2 else null end;
   if v_nivel is null then return true; end if; -- isento, teste, pro: tudo
   v_min := case p_recurso
@@ -75,5 +80,6 @@ grant execute on function public.plano_libera(text, text) to service_role;
 commit;
 
 -- ROLLBACK: drop trigger trava_teste_vencido on public.app_data; drop trigger trava_teste_vencido on public.sales;
+-- drop trigger trava_teste_vencido on public.orders;
 -- drop function public.trava_teste_vencido(); drop function public.tenant_pode_gravar(text);
 -- recriar plano_libera de 20261228000000.
