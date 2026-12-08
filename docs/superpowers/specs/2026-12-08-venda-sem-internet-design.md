@@ -74,7 +74,9 @@ Fora da Fase 1: celular do garçom, cardápio do QR, totem, delivery (ficam para
 - Pagamento: botões TEF/Pix integrados apagados com o texto "volta com a internet".
 - A faixa substitui o aviso atual de "sincronização parada" quando a causa é falta de internet.
 
-## Decisões para o dono
+## Decisões do dono (08/12/2026)
+
+Escolhidas: **D1 faixa reservada**, **D2 quem já entrou neste computador nos últimos 3 dias**, **D3 emitir a nota quando a internet voltar** (confirmar com o contador).
 
 - **D1. Número da ficha sem internet.** Recomendado: cada computador de caixa reserva uma faixa de números quando
   está online (ex.: 20 por vez) e usa a faixa sem internet; a ficha sai com o número normal. Precisa de uma função
