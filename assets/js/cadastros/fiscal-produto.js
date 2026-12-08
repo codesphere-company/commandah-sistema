@@ -209,7 +209,16 @@ function openProductModal(id){
     if(fiscalRead.error){ toast(fiscalRead.error); setProductModalTab('fiscal'); return; }
     data.fiscal = fiscalRead.fiscal;
     // t-estoque: chave "Controlar estoque deste produto" (insumo 1:1 + ajuste de inventário do número digitado)
-    const ctlEl = document.getElementById('pCtlEstoque'), querCtl = !!(ctlEl && !ctlEl.disabled && ctlEl.checked);
+    const ctlEl = document.getElementById('pCtlEstoque');
+    let querCtl = !!(ctlEl && !ctlEl.disabled && ctlEl.checked);
+    // 08/12/2026 (dono: "mudo na ficha técnica o insumo, salvo e ele volta para o insumo que estava antes"): com o
+    // controle ligado, ligarControleEstoque regravava a ficha com o insumo automático (qtd 1) e apagava a troca.
+    // Ficha própria (outro insumo ou outra quantidade) vale mais: o controle por quantidade sai e o estoque passa a
+    // sair dos insumos da ficha, como já é para produto com ficha de receita.
+    const insAuto = p ? insumoDoProduto(p) : null, fichaNova = data.recipe;
+    const fichaPropria = fichaNova.length > 0 && !(insAuto && fichaNova.length===1 && fichaNova[0].insumoId===insAuto.id && Number(fichaNova[0].qty)===1);
+    const avisoFicha = querCtl && fichaPropria;
+    if(avisoFicha) querCtl = false;
     let qtdDigitada = null;
     if(querCtl){ const t = String(document.getElementById('pQtdEstoque').value).trim().replace(',','.'); qtdDigitada = t==='' ? null : Number(t);
       if(qtdDigitada!==null && (!isFinite(qtdDigitada) || qtdDigitada < -100000 || qtdDigitada > 1000000)){ toast('Informe a quantidade em estoque.'); setProductModalTab('estoque'); return; } }
@@ -241,7 +250,7 @@ function openProductModal(id){
       if(Object.keys(ajustes).length) ajustarEstoques(ajustes, 'Cadastro do produto').then(ok=>{ if(!ok) toast('Produto salvo, mas o estoque dos tamanhos não foi gravado. Tente de novo.', 'error'); renderAll(); });
     }
     applyPendingSizeCopies(); // regras copiadas para outros produtos: um único save('products')
-    save('products'); closeModal(); renderAll(); toast('Produto salvo.');
+    save('products'); closeModal(); renderAll(); toast(avisoFicha ? 'Produto salvo com a ficha técnica nova. O controle de estoque por quantidade foi desligado: o estoque agora sai dos insumos da ficha.' : 'Produto salvo.');
   };
 }
 // 08/11 (pedido do dono): a foto escolhida é reduzida aqui mesmo para no máximo 600 × 600 px (WebP, ou JPEG
