@@ -291,6 +291,32 @@ function iniciarSessaoUnica(){
   sessaoUnicaTimer = setInterval(conferirSessaoUnica, SESSAO_UNICA_MS);
 }
 if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) conferirSessaoUnica(); });
+/* t-monitor-fixo (08/12, pedido do dono): "um usuário da cozinha só para abrir o monitor, fora das atualizações que pedem
+   o PIN". Colaborador do perfil Cozinha com "Só Monitor de Pedidos" ligado: depois do primeiro PIN no aparelho, a cada
+   recarga (versão nova derruba todos, regra de 04/12) entra sozinho no Monitor. Não cria acesso novo: usa a sessão que já
+   está salva no aparelho e só entra se ela for DESTE colaborador (e-mail da conta = staff-<id>@<estabelecimento>), ele
+   continuar ativo e com a opção. Sair, trocar de colaborador ou tirar a opção fazem voltar a pedir o PIN. */
+const MONITOR_FIXO_KEY = 'commandah:monitorFixo';
+function monitorFixoEsquecer(){ try{ localStorage.removeItem(MONITOR_FIXO_KEY); }catch(e){} }
+function monitorFixoAoEntrar(){
+  try{
+    if(currentUser && currentUser.role==='cozinha' && currentUser.soMonitor===true && !sessionIsOwner) localStorage.setItem(MONITOR_FIXO_KEY, currentUser.id);
+    else monitorFixoEsquecer();
+  }catch(e){}
+}
+async function entrarMonitorFixo(){
+  let id = ''; try{ id = localStorage.getItem(MONITOR_FIXO_KEY)||''; }catch(e){}
+  if(!id || currentUser || sessionIsOwner || !isCloudMode() || !supabaseClient) return false;
+  const u = (state.users||[]).find(x=>x && x.id===id);
+  if(!u || u.active===false || u.role!=='cozinha' || u.soMonitor!==true){ monitorFixoEsquecer(); return false; }
+  try{
+    const { data:{ session } } = await supabaseClient.auth.getSession();
+    const email = String(session && session.user && session.user.email || '').toLowerCase();
+    if(email !== ('staff-'+id+'@'+getTenantId()+'.commandah.internal').toLowerCase()) return false;
+  }catch(e){ return false; }
+  currentUser = u; afterLogin();
+  return true;
+}
 function afterLogin(){
   if(typeof recebimentosSondaPara!=='undefined') recebimentosSondaPara = null; // t-rec (03/12): cada login relê se há recebimento (menu Cobranças)
   if(typeof cobFiado!=='undefined') cobFiado.sondaPara = null; // t-rec2 (03/12): e se há Pix ativo para o link do fiado
@@ -298,6 +324,17 @@ function afterLogin(){
   if(currentUser) lembrarUltimoLogin(currentUser.id); // 08/11: o aparelho lembra quem entrou por último
   document.getElementById('loginOverlay').classList.add('hide');
   detectLocalPrintAgent();
+  monitorFixoAoEntrar(); // t-monitor-fixo: marca ou desmarca este aparelho como TV do Monitor
+  if(currentUser.role==='cozinha' && currentUser.soMonitor===true){
+    // t-monitor-fixo (08/12): direto no Monitor de Pedidos, sem Novidades nem outros avisos.
+    document.getElementById('app').classList.add('show');
+    document.getElementById('sbUserName').textContent = currentUser.name;
+    document.getElementById('sbUserRole').textContent = roleLabel(currentUser.role);
+    buildNav(); renderAll();
+    logAction('Login realizado (Monitor de Pedidos)');
+    switchView('monitor-pedidos');
+    return;
+  }
   if(currentUser.role==='cozinha'){
     // Cozinha sempre entra em Modo TV (letra grande) — ambiente real não permite ficar
     // lendo texto pequeno de longe; quem quiser sair, o botão manual continua ali.
@@ -349,6 +386,7 @@ function avisosAoEntrar(){
    acesso de admin no banco. */
 document.getElementById('btnLogout').onclick = async ()=>{
   if(currentUser){ logAction('Logout realizado'); }
+  monitorFixoEsquecer(); // t-monitor-fixo: quem toca em Sair volta a pedir o PIN neste aparelho
   pararSessaoUnica();
   currentUser=null;
   semInternetSair(); // PR 2: entrada sem internet acaba aqui (a fila espera o próximo login com internet)

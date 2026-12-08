@@ -1,6 +1,7 @@
 /* ============ LOAD / SAVE ============ */
 async function loadAll(){
   await carregarDados();
+  if(await entrarMonitorFixo()) return; // t-monitor-fixo (08/12): TV do Monitor de Pedidos volta sozinha depois de atualizar
   renderLogin();
 }
 /* Auditoria 03/11 (A1): o que a RLS deixa ler depende do papel da sessão. dadosCarregadosComo guarda

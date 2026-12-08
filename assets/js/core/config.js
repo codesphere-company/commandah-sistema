@@ -234,6 +234,10 @@ const RIBBON_TABS = [
 const SIMPLE_RIBBON_COZINHA = [
   { id:'cozinha_tab', label:'Cozinha', groups:[ { label:'Preparo', items:[ {label:'Monitor de Cozinha', icon:ICN.chef, view:'cozinha'}, {label:'Produtos em falta', icon:ICN.box, perm:'pausar-produto', action:'abrirProdutosEmFalta'} ] } ] }
 ];
+// t-monitor-fixo (08/12): menu do colaborador "Só Monitor de Pedidos".
+const SIMPLE_RIBBON_MONITOR = [
+  { id:'monitor_tab', label:'Monitor', groups:[ { label:'TV', items:[ {label:'Monitor de Pedidos', icon:ICN.monitor, perm:'painel-senhas', view:'monitor-pedidos'} ] } ] }
+];
 /* ROLE_PERMS — tokens de permissão de TELA (client-side).
    ATENÇÃO: isto NÃO é a barreira de segurança. A barreira é a RLS por papel no
    Postgres (ver supabase/migrations/*_rls_por_papel.sql). Este array existe pra
@@ -280,6 +284,8 @@ function podeVerTotaisDoCaixa(){ return !!currentUser && (currentUser.role==='ad
 function userHasOwnPermissions(user){ return !!user && user.role==='caixa' && Array.isArray(user.permissions); }
 function userPermissions(user){
   if(!user) return [];
+  // t-monitor-fixo (08/12, pedido do dono): colaborador "Só Monitor de Pedidos" (perfil Cozinha) não vê mais nada.
+  if(user.role==='cozinha' && user.soMonitor===true) return ['painel-senhas'];
   const base = userHasOwnPermissions(user) ? user.permissions : rolePermissions(user.role);
   // Caixa por operador (13/11): garçom marcado como "Pode operar caixa" soma o que o perfil Caixa libera.
   // Só com o ajuste ligado: desligado = comportamento de hoje.
