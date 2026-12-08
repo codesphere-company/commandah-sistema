@@ -279,7 +279,8 @@ function conferirEmissorUmaVez(){
     .finally(()=>{ emissorPerguntando = false; if(paFase==='passos' && document.getElementById('primeiroAcesso')) paMostrarPasso(paPassoAtual); });
 }
 function paPassosAgora(){ return passosPrimeirosPassos(state, { emissorConfigurado:emissorConferido===true }); }
-function paPerguntasFeitas(){ return paPerguntasRespondidas || 6; }
+// Depois de recarregar, conta pelas respostas gravadas (a pergunta das mesas só existe com Mesas marcado).
+function paPerguntasFeitas(){ const a = (state.settings||{}).atendimento; return paPerguntasRespondidas || (a && a.mesas ? 6 : 5); }
 // Durante as perguntas, os passos que as respostas de agora vão gerar (só para o contador).
 function paPassosPrevistos(){
   const e = paEscolhasDoNegocio(), r = paRespostas();
@@ -299,8 +300,10 @@ function abrirImplantacao(){
   return true;
 }
 // Ao entrar: conta com a implantação pela metade abre nela, não no Caixa (pedido do dono, 08/12).
+// Quem escondeu o cartão antigo neste aparelho não é jogado na implantação ao entrar (continua no menu).
 function abrirImplantacaoAoEntrar(){
   if(!implantacaoPendente()) return false;
+  try{ if(localStorage.getItem('commandah:passos-escondidos:'+((typeof getTenantId==='function'&&getTenantId())||'local'))==='1') return false; }catch(e){}
   paAvisosPendentes = true;
   return abrirImplantacao();
 }
@@ -377,13 +380,14 @@ function abrirPassoPrimeirosPassos(id){
   if(id==='socios') return openRibbonView('associados','Clientes');
   if(id==='venda') return switchView(telaInicialDoAdmin(state.settings));
 }
-async function marcarPassoFeito(id){
+// singleFlight: dois toques em "Já fiz" não pulam o passo seguinte.
+const marcarPassoFeito = singleFlight('marcar-passo', async function(id){
   const s = state.settings || {};
   const pp = s.primeirosPassos || {};
   state.settings = { ...s, primeirosPassos: { ...pp, feitos: { ...(pp.feitos||{}), [id]:true } } };
   if(!await save('settings')){ state.settings = s; toast('Não foi possível salvar agora. Confira a internet e tente de novo.', 'erro'); return; }
   paProximoPasso();
-}
+});
 // Botão da Ajuda: volta para a implantação enquanto ela não termina.
 function reabrirPrimeirosPassos(){ abrirImplantacao(); }
 function botaoPrimeirosPassosAjuda(){
