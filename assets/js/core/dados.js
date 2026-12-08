@@ -93,6 +93,9 @@ async function carregarDados(){
   if(salesP) state.sales = await salesP;
   state.plano = await planoP;
   state.planoInfo = await planoInfoP;
+  // Venda sem internet (PR 1, 08/12): o que ficou na fila do disco (save que falhou por rede) vale sobre o que veio do
+  // servidor, com a base antiga de volta; o envio sai sozinho (FilaEnvio: online, 15 s, poll certo).
+  await FilaEnvio.aplicarNoEstado();
 
   /* ---- SEMEADURA DE PADRÕES: quando é seguro gravar ----------------------
      storageApi.get() usa .maybeSingle(): linha filtrada pela RLS volta como
@@ -197,7 +200,8 @@ async function save(key){
   const previous = saveQueues[key] || Promise.resolve(true);
   const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
-  try{ await operation; clearSaveFailBanner(key); return true; }
-  catch(e){ if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
+  // Venda sem internet (PR 1, 08/12): deu certo = a chave sai da fila do disco; falhou por rede = a diferença vai para ela.
+  try{ await operation; clearSaveFailBanner(key); FilaEnvio.apagar(key); return true; }
+  catch(e){ if(falhaDeRede(e)) FilaEnvio.guardar(key); if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
 }
 

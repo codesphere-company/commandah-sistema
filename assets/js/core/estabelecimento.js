@@ -161,6 +161,7 @@ function startApp(){
       if(!isCloudMode()) rSales = await storageApi.get(STORE.sales);
     }catch(e){ noteSyncResult(false); return; }
     noteSyncResult(true);
+    if(FilaEnvio.haPendencia()) FilaEnvio.enviar(); // venda sem internet (PR 1): a rede voltou, sobe a fila do disco
     try{
       const changedOrders = orderRows ? mergeOrderChanges(orderRows) : JSON.stringify(freshOrders) !== JSON.stringify(state.orders);
       let changedSales;
