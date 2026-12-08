@@ -5,6 +5,12 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-whatsapp-enviar', data:'08/12/2026', itens:[
+    { titulo:'Tela WhatsApp: botões para mandar coisas ao cliente', texto:'Ao abrir uma conversa ligada a um cliente, o painel Enviar para o cliente mostra cada coisa numa linha, com o valor e o botão: conta da comanda com Pix, fiado, última nota fiscal, extrato do mês, cardápio digital, Pix de outro valor e foto ou PDF do computador. Cada envio mostra uma prévia antes de sair. No alto da lista fica se o WhatsApp está conectado.', onde:'Atendimento › WhatsApp', perms:['whatsapp'] }
+  ]},
+  { id:'2026-12-08-ficha-tecnica', data:'08/12/2026', itens:[
+    { titulo:'Ficha técnica guarda o insumo trocado', texto:'Em produto com Controlar estoque ligado, trocar o insumo ou a quantidade na ficha técnica e salvar voltava para o insumo de antes. Agora a ficha nova fica e o controle por quantidade é desligado, com aviso. Na ficha, o insumo criado pelo controle de estoque aparece marcado “estoque do produto”: ele fica em Estoque dos produtos, não em Insumos.', onde:'Produtos › Cadastro do produto › Ficha Técnica', perms:['produtos'] }
+  ]},
   { id:'2026-12-08-sem-internet', data:'08/12/2026', itens:[
     { titulo:'O caixa continua vendendo sem internet', texto:'Se a internet cair, o computador do caixa segue vendendo: Ficha, Comandas, Caixa e impressão deste computador. Uma faixa amarela avisa no alto e as vendas ficam guardadas nele; quando a internet volta, sobem sozinhas e a faixa fica verde. A ficha sai com o número normal, a nota fiscal é emitida quando a internet voltar e entra com o PIN quem já entrou neste computador nos últimos 3 dias (o administrador só entra com internet). Toque em Ver na faixa para abrir as Vendas guardadas.', onde:'Faixa no alto da tela › Ver', perms:['caixa','config-sistema'] }
   ]},

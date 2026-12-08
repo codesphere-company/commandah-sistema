@@ -622,11 +622,11 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Estoque dos produtos]]',
   atencao:['Conte o estoque antes de ligar, senão produtos com estoque errado somem da venda.'] },
 
-{ id:'insumos', cat:'estoque', titulo:'O que são insumos e ficha técnica?',
+{ id:'insumos', cat:'estoque', atualizado:'08/12/2026', titulo:'O que são insumos e ficha técnica?',
   perfis:['Administrador'],
   intro:'Insumos são os ingredientes e porções usados nas fichas técnicas (ex.: carne moída em porções). A venda do produto baixa os insumos da ficha.',
   onde:'[[Produtos › Insumos]]',
-  dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em Estoque dos produtos.'] },
+  dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em [[Produtos › Estoque dos produtos]].','Na ficha técnica, o insumo marcado “estoque do produto” é o que a chave Controlar estoque deste produto criou. Ele não aparece em Insumos: o estoque dele fica em Estoque dos produtos.','Trocou o insumo ou a quantidade na ficha de um produto com Controlar estoque ligado? Ao salvar, a ficha nova vale e o controle por quantidade é desligado: o estoque passa a sair dos insumos da ficha.'] },
 
 /* ---------- 12 NOTAS DE COMPRA ---------- */
 { id:'notas-compra', cat:'notas-compra', atualizado:'08/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
@@ -981,11 +981,15 @@ window.AJUDA_ARTIGOS = [
   passos:['Toque em <b>Abrir WhatsApp</b> na faixa.','Em <b>Configurar WhatsApp</b>, toque em <b>Conectar</b> e leia o QR com o celular do estabelecimento.','Se o número foi bloqueado, leia o QR com o <b>chip reserva</b> (outro número só do estabelecimento, já com WhatsApp instalado). As conversas antigas ficam no sistema.'],
   dicas:['Deixe um chip reserva pronto, com o WhatsApp ativado e usado de vez em quando (número parado há muito tempo bloqueia mais fácil).','Depois de reconectar, reenvie o que ficou em <b>WhatsApp › Não enviadas</b>.'] },
 
-{ id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
+{ id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes e mandar coisas pela tela WhatsApp?', atualizado:'08/12/2026',
   perfis:['Caixa','Administrador'],
-  intro:'A tela WhatsApp mostra as conversas do número do estabelecimento. Mensagem nova aparece com aviso e som em qualquer tela.',
-  onde:'[[Clientes › WhatsApp]]',
-  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'] },
+  intro:'A tela WhatsApp mostra as conversas do número do estabelecimento. Mensagem nova aparece com aviso e som em qualquer tela. No alto da lista fica se o WhatsApp está <b>Conectado</b> ou <b>Desconectado</b>.',
+  onde:'[[Atendimento › WhatsApp]]',
+  passos:['Abra a conversa. Se ela ainda não está ligada a um cliente, procure pelo nome ou pela cota no painel da direita e toque no cliente.','No painel <b>Enviar para o cliente</b>, cada coisa aparece numa linha com o valor e o botão: conta da comanda aberta (com Pix), fiado, última nota fiscal, extrato do mês, cardápio digital e Pix de outro valor.','Toque no botão da linha: abre uma prévia do que vai sair. Confira e toque em <b>Mandar</b>.','Para mandar uma foto ou um PDF do computador, toque em <b>+ Foto ou arquivo do computador</b>, escolha o arquivo, escreva uma legenda se quiser e toque em <b>Mandar</b>.'],
+  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','A linha da nota fiscal manda o link de consulta da última NFC-e do cliente (últimos 90 dias).','O extrato do mês lista as compras fechadas no mês, com o total e o que está em aberto no fiado.'],
+  atencao:['Foto (PNG, JPG ou WebP) ou PDF, até 5 MB.','Para quem não escreveu hoje vale o ritmo que protege o número: o sistema diz quanto esperar.','O Pix de outro valor usa a chave de [[Configurações › Sistema › Ajustes do Cupom]].'],
+  tags:['whatsapp','mandar','enviar','nota','extrato','cardápio','pix','foto','arquivo','pdf'],
+  ver:['mandar-conta-whatsapp','whatsapp-ritmo'] },
 
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],
