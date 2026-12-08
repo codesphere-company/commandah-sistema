@@ -601,7 +601,7 @@ window.AJUDA_ARTIGOS = [
   dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em Estoque dos produtos.'] },
 
 /* ---------- 12 NOTAS DE COMPRA ---------- */
-{ id:'notas-compra', cat:'notas-compra', atualizado:'07/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
+{ id:'notas-compra', cat:'notas-compra', atualizado:'08/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
   perfis:['Administrador'],
   intro:'As notas fiscais emitidas contra o CNPJ do estabelecimento chegam sozinhas. Cada nota passa por quatro etapas: conferida, contabilidade, pagamento e estoque.',
   onde:'[[Produtos › Estoque e Compras › Notas de compra]]',
@@ -612,7 +612,7 @@ window.AJUDA_ARTIGOS = [
     'Escolha a forma de pagamento e a conta (Itaú, Cofre...), mesmo que ainda vá pagar.',
     'Confira o resumo <b>Ao confirmar</b> e toque em <b>Confirmar nota</b>: a entrada no estoque e a conta a pagar saem juntas. Dá para desfazer.'
   ],
-  dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','No topo aparecem quantas notas faltam em cada etapa; tocar num número filtra.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
+  dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','As notas pendentes ficam em grupos pelo que falta fazer: Conferir, Contabilidade, Pagar e Dar entrada no estoque. O botão de cada nota leva à próxima etapa.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
   ver:['nota-pela-chave','compra-sem-nota'] },
 
 { id:'nota-pela-chave', cat:'notas-compra', titulo:'Como lançar uma nota que não chegou sozinha?',

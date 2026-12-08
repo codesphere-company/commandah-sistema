@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-notas-fila', data:'08/12/2026', itens:[
+    { titulo:'Notas de compra em fila pelo que falta fazer', texto:'As notas pendentes agora ficam em grupos: Conferir, Contabilidade, Pagar e Dar entrada no estoque, cada um com quantas notas e o total. Cada nota tem um botão para a próxima etapa. As abas ganharam Concluídas e Tratadas fora, e a situação da busca automática fica no fim da barra de botões.', onde:'Produtos › Estoque e Compras › Notas de compra', perms:['contas','insumos'] }
+  ]},
   { id:'2026-12-08-clientes', data:'08/12/2026', itens:[
     { titulo:'Clientes em grupos pela última visita', texto:'A lista de clientes mostra quem veio nos últimos 7 dias, nos últimos 30, quem sumiu há mais de 30 dias e quem nunca comprou, com quanto cada um gastou no mês. No grupo dos sumidos, Chamar todos no WhatsApp deixa a mensagem pronta. No alto: clientes ativos, quem veio no mês, sumidos e aniversariantes.', onde:'Clientes' }
   ]},
