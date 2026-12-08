@@ -677,15 +677,15 @@ window.AJUDA_ARTIGOS = [
 /* ---------- 14 FIADO ---------- */
 { id:'conta-corrente', cat:'fiado', popular:true, titulo:'Como ver e receber o fiado na Conta Corrente?',
   perfis:['Caixa','Administrador'],
-  intro:'A Conta Corrente (Fiado) lista quem deve, com cota, saldo e o consumo de cada fiado. Ela abre mostrando só quem tem saldo.',
+  intro:'A Conta Corrente (Fiado) abre mostrando quem deve, em grupos pelo atraso: Mais de 60 dias, 31 a 60 dias e Até 30 dias, cada um com o total. No alto aparecem o total a receber, quantos clientes devem, quanto passa de 60 dias e o que já foi recebido no mês.',
   onde:'[[Financeiro › Conta Corrente (Fiado)]]',
   passos:[
     'Pesquise pelo nome ou pela cota.',
-    'Selecione o cliente e toque em <b>Registrar Pagamento</b>.',
+    'Toque em <b>Receber</b> na linha do cliente (ou toque no cliente e use <b>Receber</b> na janela dele).',
     'Escolha a forma e o valor. No cartão ou Pix, o valor pode ir direto para a maquininha; o pagamento só entra depois de aprovado.',
     'Confirme. Pagando tudo, o cliente desbloqueia.'
   ],
-  dicas:['Cada fiado tem <b>Ver comanda</b> (só consulta) e <b>Imprimir comanda</b>.','Para ver quem está zerado, marque “Saldo Zerado” nos filtros.'],
+  dicas:['Cada fiado tem <b>Ver comanda</b> (só consulta) e <b>Imprimir comanda</b>.','Tocar no cliente abre a janela com o saldo, o histórico, o estorno e Lançar fiado.','As abas Com crédito, Colaboradores, Todos e Arquivados mostram os outros clientes; quem está zerado aparece em Todos, no grupo Em dia.'],
   ver:['credito-fiado','cobrar-por-pix','pagar-fiado-levar-mais'] },
 
 { id:'bloqueio-fiado', cat:'fiado', titulo:'Por que o cliente está com consumo bloqueado?',
@@ -707,7 +707,7 @@ window.AJUDA_ARTIGOS = [
   intro:'O cliente pode deixar um valor adiantado, que abate sozinho nas próximas compras.',
   onde:'[[Financeiro › Conta Corrente (Fiado)]]',
   secoes:[
-    { h:'Adicionar crédito', numerada:true, lista:['Selecione o cliente.','Toque em <b>Adicionar crédito</b>.','Digite o valor e escolha a forma de pagamento (entra no caixa).','Confirme.'] },
+    { h:'Adicionar crédito', numerada:true, lista:['Toque no cliente para abrir a janela dele.','Toque em <b>Adicionar crédito</b>.','Digite o valor e escolha a forma de pagamento (entra no caixa).','Confirme.'] },
     { h:'Remover crédito (administrador)', numerada:true, lista:['Selecione o cliente com crédito.','Toque em <b>Remover crédito</b>.','Digite o valor (até o crédito que o cliente tem) e o motivo.','Confirme. O caixa não muda.'] }
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },

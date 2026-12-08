@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-conta-corrente', data:'08/12/2026', itens:[
+    { titulo:'Conta Corrente em grupos pelo atraso', texto:'O fiado agora aparece em grupos: Mais de 60 dias, 31 a 60 dias e Até 30 dias, cada um com o total. Cada cliente mostra há quantos dias deve e tem Cobrar e Receber na própria linha. Tocar no cliente abre a janela com o saldo, o histórico, o estorno e Lançar fiado.', onde:'Financeiro › Conta Corrente (Fiado)', perms:['contas','receber-fiado'] }
+  ]},
   { id:'2026-12-08-contas-receber', data:'08/12/2026', itens:[
     { titulo:'Contas a Receber mostra quando o dinheiro cai', texto:'A tabela de 14 colunas virou uma agenda: as vendas entram sozinhas, juntas por forma e maquininha, nos grupos Cai hoje, Próximos 7 dias, Mais adiante e Já caiu, cada um com o total líquido. No alto, o resumo do que cai e das taxas do mês. Conferir mostra os pedidos de cada crédito; receita lançada à mão tem o botão Recebi.', onde:'Financeiro › Contas a Receber', perms:['contas'] }
   ]},

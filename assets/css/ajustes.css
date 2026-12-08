@@ -2244,3 +2244,18 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 /* 08/12 Contas a Receber (visual A): detalhe do crédito na janela */
 .cr-detalhe{padding:0 0 8px;gap:12px}
 .cr-detalhe>.ag-card:last-child{max-height:50vh;overflow:auto}
+/* 08/12 Conta Corrente (visual A): grupos por atraso e janela do cliente */
+.ag-grupos{display:flex;flex-direction:column;gap:16px}
+.ag-blk b.fiado-cota{font-size:var(--fs-lg);overflow:hidden;text-overflow:ellipsis}
+.fiado-dica{margin:0;text-align:center}
+.fiado-cliente-modal{width:min(920px,96vw)}
+.fiado-cliente{display:flex;flex-direction:column;gap:14px}
+.fiado-cli-topo{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px}
+.fiado-cli-topo>div:first-child{flex:1 1 240px;min-width:0}
+.fiado-cli-topo p{margin:6px 0 0}
+.fiado-cli-saldo{text-align:right}
+.fiado-cli-saldo b{display:block;font-size:var(--fs-3xl);font-weight:800;font-variant-numeric:tabular-nums}
+.fiado-cli-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.fiado-cliente .fiado-history{max-height:50vh;overflow:auto}
+.fiado-cliente .fiado-history{min-height:0;height:auto}
+@media(max-width:600px){.fiado-cli-saldo{text-align:left;flex:1 1 100%}}
