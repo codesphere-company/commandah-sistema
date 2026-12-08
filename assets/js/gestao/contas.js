@@ -82,14 +82,108 @@ function renderAccountsPayable(el){
     ${grupos || `<div class="ag-card"><p class="ag-vazio">${base.length||cpFiltro.q||cpFiltro.cat?'Nenhuma conta com esses filtros.':'Nenhuma conta a pagar. Use "Nova conta" para lançar a primeira.'}</p></div>`}</div>`;
 }
 const NC_MESES_CP = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-function renderAccountsReceivable(el){
-  const paymentRows=[];(state.sales||[]).filter(s=>s.status==='closed').forEach(s=>(s.payments||[]).forEach(p=>paymentRows.push({id:s.id,type:'Pedido',order:s.orderNumber||'—',expected:Number(p.amount)||0,fee:0,net:Number(p.amount)||0,method:paymentMethodLabel(p.method),payment:localDay(s.closedAt)||'—',origin:s.type||'—',credit:'—',cash:s.cashDisplayId||'—',status:'Recebido',opened:localDay(s.openedAt)||'—',percent:'100%',total:Number(s.total)||0,editable:false})));state.contas.filter(c=>c.tipo==='receber').forEach(c=>paymentRows.push({id:c.id,type:c.receivableType||'Outras Receitas',order:'—',expected:Number(c.valor)||0,fee:Number(c.taxa)||0,net:Number(c.valorLiquido??c.valor)||0,method:c.formaPagamento||'—',payment:c.dataPagamentoLocal?dataHoraBR(c.dataPagamentoLocal):c.dataPagamento||'—',origin:'Lançamento Manual',credit:c.dataCredito||'—',cash:'—',status:'Recebido',opened:c.lancamento||'—',percent:'100%',total:Number(c.valor)||0,editable:true}));const rows=paymentRows.length?paymentRows.map(r=>`<tr onclick="window.selectedReceivableId=${jsArg(r.editable?r.id:'')}"><td>${h(r.type)}</td><td>${h(r.order)}</td><td>${fmt(r.expected)}</td><td>${Number(r.fee).toFixed(2)}%</td><td>${fmt(r.net)}</td><td>${h(r.method)}</td><td>${h(r.payment)}</td><td>${h(r.origin)}</td><td>${h(r.credit)}</td><td>${h(r.cash)}</td><td>${h(r.status)}</td><td>${h(r.opened)}</td><td>${h(r.percent)}</td><td>${fmt(r.total)}</td></tr>`).join(''):'<tr><td colspan="14" class="empty" style="height:350px">Não há registros para mostrar</td></tr>';paymentRows.forEach(r=>r.p={amount:r.expected});
-  el.innerHTML=`<section class="finance-page"><div class="finance-top"><span></span><div class="finance-actions"><button class="op-btn" onclick="toggleFinanceOptions(this)"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Outros &nbsp; <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button><button class="op-btn" disabled><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button class="op-btn primary" onclick="openContaModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button></div></div><div class="finance-split receive"><aside class="finance-filter"><b>Pesquisar Contas a Receber</b><b style="margin-top:18px">Filtrar Período</b><div class="finance-radio-stack"><label><input type="radio" name="receiveDate" checked> Filtrar por Data do Recebimento</label><label><input type="radio" name="receiveDate"> Filtrar por Data do Crédito<br><span>(Operadora de Cartão)</span></label><label><input type="radio" name="receiveDate"> Data de Abertura do Pedido</label><label><input type="radio" name="receiveDate"> Data de Emissão da Nota</label></div>${financePeriodButtons()}${financeDateRange(false)}</aside><main><div class="finance-tabs"><button class="active">Recebimentos</button><button>Formas de Pagamento</button></div><div class="finance-grid"><table style="min-width:1530px"><thead><tr><th>Tipo</th><th>Cód. Pedido</th><th>Valor Previsto</th><th>% Taxa</th><th>Valor Líq.</th><th>Forma Pagamento</th><th>Pagamento</th><th>Origem do Pedido</th><th>Crédito</th><th>Id Caixa</th><th>Status</th><th>Data Abertura Pedido</th><th>% do Total do Pedido</th><th>Total Pedido</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="2"></td><td>${fmt(paymentRows.reduce((s,x)=>s+Number(x.p.amount||0),0))}</td><td></td><td>${fmt(paymentRows.reduce((s,x)=>s+Number(x.p.amount||0),0))}</td><td colspan="9"></td></tr></tfoot></table></div></main></div></section>`;
-  el.querySelectorAll('.finance-tabs button')[1].onclick=()=>showReceivablePaymentMethods(el,paymentRows);
+// 08/12 (estilo C aos poucos): Contas a Receber era uma tabela de 14 colunas com filtros sem efeito. Refeita no
+// visual A escolhido pelo dono: agenda do crédito. Cada venda fechada vira crédito agrupado pelo dia em que o
+// dinheiro cai (dia do pagamento + prazo gravado no pagamento), pela forma e pela maquininha; receita lançada à mão
+// entra sozinha, pela Data do Crédito. Abas Para cair / Já caiu / Tudo, resumo no topo e grupos com total.
+let crFiltro = { aba:'cair', q:'', forma:'', maq:'' };
+function crFiltrar(campo, valor){ crFiltro[campo] = valor; renderContas(); if(campo==='q'){ const i = document.getElementById('crBusca'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }
+function crDataBR(d){ return d ? d.slice(8,10)+'/'+d.slice(5,7) : ''; }
+function crCreditos(){
+  const mapa = {}, lista = [];
+  (state.sales||[]).forEach(s=>{
+    if(!saleCountsAsRevenue(s)) return;
+    (s.payments||[]).forEach(p=>{
+      const m = normalizarMetodo(p.method), valor = Math.round((Number(p.amount)||0)*100)/100;
+      if(p.reversed || valor<=0 || !m || m==='fiado' || m==='salario') return;
+      const at = p.at || s.closedAt || s.openedAt, dia = localDay(at);
+      if(!dia) return;
+      const cai = dataPrevista(at, p.prazoDias) || dia, maq = p.maquininhaNome ? String(p.maquininhaNome) : '';
+      const k = cai+'|'+m+'|'+maq+'|'+dia;
+      const c = mapa[k] || (mapa[k] = { id:'v:'+k, manual:false, cai, dia, method:m, forma:methodLabel(m), maq, n:0, bruto:0, taxa:0, liquido:0, taxaPct:Number(p.taxaPct)||0, pagamentos:[] });
+      const x = liquidoDoPagamento(p);
+      c.n++; c.bruto += valor; c.taxa += x.taxa; c.liquido += x.liquido;
+      c.pagamentos.push({ pedido:s.orderNumber||'', hora:new Date(at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}), at, valor });
+    });
+  });
+  Object.values(mapa).forEach(c=>{ c.bruto = arredondaCentavos(c.bruto); c.taxa = arredondaCentavos(c.taxa); c.liquido = arredondaCentavos(c.liquido); lista.push(c); });
+  state.contas.filter(c=>c.tipo==='receber').forEach(c=>{
+    const bruto = Number(c.valor)||0, liquido = Number(c.valorLiquido ?? c.valor)||0;
+    lista.push({ id:c.id, manual:true, conta:c, cai:c.dataCredito||c.dataPagamento||c.vencimento||'', dia:c.dataPagamento||'', method:c.formaPagamento||'', forma:c.formaPagamento||'', maq:c.operadora||'', n:1, bruto, taxa:arredondaCentavos(bruto-liquido), liquido, taxaPct:Number(c.taxa)||0, recebido:!!c.recebidoEm, pagamentos:[] });
+  });
+  return lista;
 }
-function showReceivablePaymentMethods(el,paymentRows){const map={};paymentRows.forEach(r=>{const x=map[r.method]||(map[r.method]={count:0,gross:0,net:0});x.count++;x.gross+=Number(r.expected)||0;x.net+=Number(r.net)||0;});const grid=el.querySelector('main .finance-grid');grid.innerHTML=`<table><thead><tr><th>Forma de Pagamento</th><th>Recebimentos</th><th>Valor Bruto</th><th>Valor Líquido</th><th>Taxas</th></tr></thead><tbody>${Object.entries(map).map(([method,x])=>`<tr><td>${h(method)}</td><td>${x.count}</td><td>${fmt(x.gross)}</td><td>${fmt(x.net)}</td><td>${fmt(x.gross-x.net)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Não há recebimentos.</td></tr>'}</tbody></table>`;el.querySelectorAll('.finance-tabs button').forEach((b,i)=>b.classList.toggle('active',i===1));el.querySelectorAll('.finance-tabs button')[0].onclick=()=>renderAccountsReceivable(el);}
+function crJaCaiu(c, hoje){ return c.cai < hoje || (c.manual && c.recebido); }
+function crTitulo(c){ return c.manual ? (c.conta.descricao || c.conta.receivableType || 'Outras receitas') : c.forma+(c.maq?' · '+c.maq:'')+' · vendas de '+crDataBR(c.dia); }
+function crSub(c){
+  if(c.manual) return [c.conta.receivableType||'Outras receitas', 'lançamento manual', c.forma].filter(Boolean).join(' · ');
+  const partes = [c.n+(c.n===1?' pagamento':' pagamentos')];
+  if(c.taxa>0) partes.push('bruto '+fmt(c.bruto), 'taxa '+String(c.taxaPct).replace('.',',')+'% ('+fmt(c.taxa)+')'); else partes.push('sem taxa');
+  return partes.join(' · ');
+}
+function crLinha(c, hoje){
+  const d = cpDias(c.cai), caiu = crJaCaiu(c, hoje);
+  const sit = caiu ? 'Recebido' : d===0 ? 'Cai hoje' : 'Em '+d+(d===1?' dia':' dias'), cor = caiu ? 'ag-ok' : d===0 ? 'ag-aviso' : 'ag-info-c';
+  const bt = c.manual && !caiu ? `<button type="button" class="ag-bt ag-prim" onclick="event.stopPropagation();crRecebi(${jsArg(c.id)})">Recebi</button>`
+    : `<button type="button" class="ag-bt" onclick="event.stopPropagation();crDetalhe(${jsArg(c.id)})">${caiu?'Ver':'Conferir'}</button>`;
+  const sel = c.manual ? ` ag-clicavel${window.selectedAccountId===c.id?' ag-sel':''}" data-acc-row="${h(c.id)}" onclick="selectAccountRow(${jsArg(c.id)})` : '';
+  return `<div class="ag-row${sel}"><div class="ag-blk"><b>${h(c.cai.slice(8,10))}</b><small>${h(CP_MESES[+c.cai.slice(5,7)-1]||'')}</small></div><div class="ag-info"><div class="ag-t1">${h(crTitulo(c))}</div><div class="ag-t2">${h(crSub(c))}</div></div><div class="ag-valor"><b>${fmt(c.liquido)}</b><small class="${cor}">${sit}</small></div>${bt}</div>`;
+}
+function crFiltradas(){
+  const q = semAcento(crFiltro.q).trim().split(/\s+/).filter(Boolean);
+  return crCreditos().filter(c=>c.cai && (!crFiltro.forma || c.method===crFiltro.forma) && (!crFiltro.maq || c.maq===crFiltro.maq) && (!q.length || (()=>{
+    const t = semAcento([crTitulo(c), crSub(c), c.maq, String(c.liquido.toFixed(2)).replace('.',','), String(c.bruto.toFixed(2)).replace('.',','), ...c.pagamentos.map(p=>p.pedido)].join(' '));
+    return q.every(p=>t.includes(p)); })()));
+}
+function renderAccountsReceivable(el){
+  const hoje = todayStr(), mes = hoje.slice(0,7), todas = crCreditos().filter(c=>c.cai), base = crFiltradas();
+  const soma = (l,k)=>arredondaCentavos(l.reduce((s,c)=>s+c[k],0));
+  const cair = base.filter(c=>!crJaCaiu(c,hoje)), caiu = base.filter(c=>crJaCaiu(c,hoje));
+  const ordC = (a,b)=>a.cai.localeCompare(b.cai) || a.forma.localeCompare(b.forma,'pt-BR');
+  const grupo = (nome, cls, lista)=>lista.length ? `<section class="ag-grupo"><div class="ag-gh"><h2 class="${cls}">${h(nome)}</h2><span class="ag-t2">${lista.length} ${lista.length===1?'crédito':'créditos'}</span><span class="ag-gtot ${cls}">${fmt(soma(lista,'liquido'))}</span></div><div class="ag-card">${lista.map(c=>crLinha(c,hoje)).join('')}</div></section>` : '';
+  let grupos = '';
+  if(crFiltro.aba!=='caiu'){
+    const em = f=>cair.filter(f).sort(ordC);
+    grupos += grupo('Cai hoje','ag-aviso', em(c=>cpDias(c.cai)<=0)) + grupo('Próximos 7 dias','ag-info-c', em(c=>cpDias(c.cai)>0 && cpDias(c.cai)<=7)) + grupo('Mais adiante','', em(c=>cpDias(c.cai)>7));
+  }
+  if(crFiltro.aba!=='cair'){
+    const meses = [...new Set(caiu.map(c=>c.cai.slice(0,7)))].sort().reverse();
+    grupos += meses.map(m=>grupo('Já caiu em '+NC_MESES_CP[+m.slice(5,7)-1]+(m.slice(0,4)===hoje.slice(0,4)?'':' de '+m.slice(0,4)),'ag-ok', caiu.filter(c=>c.cai.slice(0,7)===m).sort((a,b)=>-ordC(a,b)))).join('');
+  }
+  const tCai = todas.filter(c=>!crJaCaiu(c,hoje)), tCaiu = todas.filter(c=>crJaCaiu(c,hoje) && c.cai.slice(0,7)===mes);
+  const resumo = `<div class="ag-card ag-resumo"><div><span class="ag-t2">Cai hoje</span><b class="ag-aviso">${fmt(soma(tCai.filter(c=>cpDias(c.cai)<=0),'liquido'))}</b></div><div><span class="ag-t2">Próximos 7 dias</span><b class="ag-info-c">${fmt(soma(tCai.filter(c=>cpDias(c.cai)>0 && cpDias(c.cai)<=7),'liquido'))}</b></div><div><span class="ag-t2">Já caiu em ${NC_MESES_CP[+mes.slice(5,7)-1]}</span><b class="ag-ok">${fmt(soma(tCaiu,'liquido'))}</b></div><div><span class="ag-t2">Taxas no mês</span><b>${fmt(soma(todas.filter(c=>c.cai.slice(0,7)===mes),'taxa'))}</b></div></div>`;
+  const sel = window.selectedAccountId && todas.some(c=>c.manual && c.id===window.selectedAccountId);
+  const abas = [['cair','Para cair',cair.length],['caiu','Já caiu',caiu.length],['tudo','Tudo',base.length]].map(([k,t,n])=>`<button type="button" role="tab" aria-selected="${crFiltro.aba===k}" class="${crFiltro.aba===k?'on':''}" onclick="crFiltrar('aba',${jsArg(k)})">${t}<span class="ag-n">${n}</span></button>`).join('');
+  const formas = [...new Map(todas.map(c=>[c.method,c.forma])).entries()].filter(([m])=>m).sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'pt-BR')).map(([m,t])=>`<option value="${h(m)}" ${crFiltro.forma===m?'selected':''}>${h(t)}</option>`).join('');
+  const maqs = [...new Set(todas.filter(c=>!c.manual && c.maq).map(c=>c.maq))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(m=>`<option value="${h(m)}" ${crFiltro.maq===m?'selected':''}>${h(m)}</option>`).join('');
+  const dataTxt = new Date(hoje+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  el.innerHTML = `<div class="ag-tela"><div class="ag-topo"><div class="ag-topo-tit"><p class="ag-kicker">${h(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))}</p></div>
+    <div class="ag-acoes ag-menu-pai"><button type="button" class="op-btn" onclick="toggleFinanceOptions(this)"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções</button><button type="button" class="op-btn" id="accEditBtn" onclick="window.selectedAccountId?openContaModal(window.selectedAccountId):toast('Toque numa receita lançada para editar.')" ${sel?'':'disabled'}><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn primary" onclick="openContaModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Lançar receita</button></div></div>
+    ${resumo}
+    <div class="ag-barra"><div class="ag-seg" role="tablist" aria-label="Situação">${abas}</div></div>
+    <div class="ag-barra"><input id="crBusca" class="ag-busca" type="search" value="${h(crFiltro.q)}" placeholder="Forma, maquininha, pedido ou valor…" aria-label="Pesquisar recebimentos" oninput="crFiltrar('q',this.value)"><select aria-label="Forma" onchange="crFiltrar('forma',this.value)"><option value="">Todas as formas</option>${formas}</select>${maqs?`<select aria-label="Maquininha" onchange="crFiltrar('maq',this.value)"><option value="">Todas as maquininhas</option>${maqs}</select>`:''}</div>
+    ${grupos || `<div class="ag-card"><p class="ag-vazio">${todas.length?'Nenhum recebimento com esses filtros.':'Nenhum recebimento ainda. As vendas fechadas aparecem aqui sozinhas; use "Lançar receita" para outras entradas.'}</p></div>`}</div>`;
+}
+// Receita lançada à mão: "Recebi" marca a data em que o dinheiro caiu (hoje) e ela passa para "Já caiu".
+function crRecebi(id){
+  const c = state.contas.find(x=>x.id===id && x.tipo==='receber'); if(!c) return;
+  c.recebidoEm = todayStr(); c.dataCredito = todayStr();
+  save('contas'); renderAll(); toast('Receita marcada como recebida.');
+}
+// Conferir/Ver: os pagamentos do crédito; o administrador pode abrir a Conferência de pagamentos já filtrada.
+function crDetalhe(id){
+  const c = crCreditos().find(x=>x.id===id); if(!c) return;
+  if(c.manual){ openContaModal(id); return; }
+  const pags = c.pagamentos.slice().sort((a,b)=>new Date(b.at)-new Date(a.at));
+  const podeConf = hasPerm('conferir-pagamentos') && typeof isAdminUser==='function' && isAdminUser() && conferenciaConfere(c.method);
+  openModal(c.forma+(c.maq?' · '+c.maq:''), `<div class="ag-tela cr-detalhe"><p class="ag-t2">Vendas de ${h(crDataBR(c.dia))} · cai em ${h(crDataBR(c.cai))}</p>
+    <div class="ag-card ag-resumo"><div><span class="ag-t2">Bruto</span><b>${fmt(c.bruto)}</b></div><div><span class="ag-t2">Taxa${c.taxaPct?' '+h(String(c.taxaPct).replace('.',','))+'%':''}</span><b class="ag-ruim">${c.taxa>0?'− ':''}${fmt(c.taxa)}</b></div><div><span class="ag-t2">Líquido</span><b class="ag-ok">${fmt(c.liquido)}</b></div></div>
+    <div class="ag-card">${pags.map(p=>`<div class="ag-row"><div class="ag-info"><div class="ag-t1">${p.pedido?'Pedido '+h(p.pedido):'Pedido'}</div><div class="ag-t2">${h(p.hora)}</div></div><div class="ag-valor"><b>${fmt(p.valor)}</b></div></div>`).join('')}</div></div>
+    <div class="consumer-modal-actions"><button class="consumer-back" onclick="closeModal()">〈 &nbsp; Voltar</button>${podeConf?`<button class="consumer-save" onclick="crAbrirConferencia(${jsArg(c.method)},${jsArg(c.dia)})"><span class="b-ic" aria-hidden="true">${ICN.listCheck}</span> Abrir na Conferência</button>`:''}</div>`);
+}
+function crAbrirConferencia(method, dia){ closeModal(); confEstado.de = dia; confEstado.ate = dia; confEstado.forma = method; confEstado.selecao = new Set(); confEstado.erro = ''; switchView('conferencia'); }
 function toggleFinanceOptions(button){let menu=button.parentElement.querySelector('.finance-options-menu');if(menu){menu.remove();return;}menu=document.createElement('div');menu.className='finance-options-menu';menu.innerHTML='<button onclick="window.print()"><span class="b-ic" aria-hidden="true">'+ICN.printer+'</span> Imprimir</button><button onclick="renderAll()"><span class="b-ic" aria-hidden="true">'+ICN.refresh+'</span> Atualizar</button><button onclick="exportCurrentFinanceCsv()"><span class="b-ic" aria-hidden="true">'+ICN.download+'</span> Exportar CSV</button>';button.parentElement.appendChild(menu);}
-function exportCurrentFinanceCsv(){const active=activeView==='fornecedores'?'fornecedores':activeView==='contascategorias'?'categorias':contasTab==='receber'?'contas-receber':contasTab==='fiado'?'fiado':'contas-pagar';let rows,name;if(active==='fornecedores'){name='fornecedores.csv';rows=[['Nome Fantasia','Razão Social','Documento','Telefone','E-mail'],...state.fornecedores.map(f=>[f.nome,f.razaoSocial||'',f.documento||'',f.telefone||'',f.email||''])];}else if(active==='categorias'){name='categorias-contas.csv';rows=[['Categoria','Categoria Principal','Grupo DRE'],...state.contaCategorias.map(c=>[c.nome,state.contaCategorias.find(p=>p.id===c.parentId)?.nome||'',c.grupoDre||''])];}else if(active==='fiado'){name='conta-corrente-clientes.csv';rows=[['Cliente','Cota','Saldo','Limite','Situação'],...state.members.map(m=>[m.name,m.code||'',Number(m.debt)||0,Number(m.creditLimit)||0,Number(m.debt)>0?'Devedor':Number(m.debt)<0?'Crédito':'Regular'])];}else{const tipo=active==='contas-receber'?'receber':'pagar',list=state.contas.filter(c=>c.tipo===tipo);name=tipo==='receber'?'contas-receber.csv':'contas-pagar.csv';rows=[['Lançamento','Vencimento','Descrição','Valor','Valor Pago','Pagamento','Status'],...list.map(c=>[c.lancamento||'',c.vencimento||'',c.descricao||'',Number(c.valor)||0,Number(c.valorPago)||0,c.dataPagamento||'',c.pago?'Pago':'Pendente'])];}downloadCsvFile(name,rows);logAction('Exportação financeira: '+name);document.querySelectorAll('.finance-options-menu').forEach(x=>x.remove());}
+function exportCurrentFinanceCsv(){const active=activeView==='fornecedores'?'fornecedores':activeView==='contascategorias'?'categorias':contasTab==='receber'?'contas-receber':contasTab==='fiado'?'fiado':'contas-pagar';let rows,name;if(active==='fornecedores'){name='fornecedores.csv';rows=[['Nome Fantasia','Razão Social','Documento','Telefone','E-mail'],...state.fornecedores.map(f=>[f.nome,f.razaoSocial||'',f.documento||'',f.telefone||'',f.email||''])];}else if(active==='categorias'){name='categorias-contas.csv';rows=[['Categoria','Categoria Principal','Grupo DRE'],...state.contaCategorias.map(c=>[c.nome,state.contaCategorias.find(p=>p.id===c.parentId)?.nome||'',c.grupoDre||''])];}else if(active==='fiado'){name='conta-corrente-clientes.csv';rows=[['Cliente','Cota','Saldo','Limite','Situação'],...state.members.map(m=>[m.name,m.code||'',Number(m.debt)||0,Number(m.creditLimit)||0,Number(m.debt)>0?'Devedor':Number(m.debt)<0?'Crédito':'Regular'])];}else if(active==='contas-receber'){name='contas-receber.csv';rows=[['Cai em','Vendas de','Descrição','Forma','Maquininha','Pagamentos','Bruto','Taxa','Líquido','Situação'],...crFiltradas().map(c=>[c.cai,c.dia,crTitulo(c),c.forma,c.maq,c.n,c.bruto,c.taxa,c.liquido,crJaCaiu(c,todayStr())?'Recebido':'A cair'])];}else{const tipo=active==='contas-receber'?'receber':'pagar',list=state.contas.filter(c=>c.tipo===tipo);name=tipo==='receber'?'contas-receber.csv':'contas-pagar.csv';rows=[['Lançamento','Vencimento','Descrição','Valor','Valor Pago','Pagamento','Status'],...list.map(c=>[c.lancamento||'',c.vencimento||'',c.descricao||'',Number(c.valor)||0,Number(c.valorPago)||0,c.dataPagamento||'',c.pago?'Pago':'Pendente'])];}downloadCsvFile(name,rows);logAction('Exportação financeira: '+name);document.querySelectorAll('.finance-options-menu').forEach(x=>x.remove());}
 function filterAccountRows(){const from=document.getElementById('accountFrom').value,to=document.getElementById('accountTo').value;document.querySelectorAll('#accountRows tr').forEach(r=>{const date=r.cells&&r.cells[2]?r.cells[2].textContent:'';r.style.display=(!from||date>=from)&&(!to||date<=to)?'':'none';});}
 function openContaModal(id){
   if(contasTab==='pagar'){openPayableAccountModal(id);return;}
