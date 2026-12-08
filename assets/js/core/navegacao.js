@@ -78,7 +78,8 @@ window.addEventListener('resize', ()=>{ if(currentUser) updateShellGap(); });
 // cofre (16/11): o item Cofre só aparece com o caixa por operador ligado (soModoCaixa).
 // caixa-lista (27/11): foraDoMenu = a tela existe, mas a entrada é por outra tela (o Cofre fica no fim da lista do Caixa).
 // t-rec (03/12): Financeiro › Cobranças só aparece com ao menos um recebimento cadastrado (soComRecebimentos).
-function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soComRecebimentos && !(typeof recebimentosTemConector==='function' && recebimentosTemConector())) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
+// 08/12/2026 (implantação): o item Implantação só aparece enquanto a implantação do estabelecimento novo não termina.
+function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.soImplantacao && !(typeof implantacaoPendente==='function' && implantacaoPendente())) || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soComRecebimentos && !(typeof recebimentosTemConector==='function' && recebimentosTemConector())) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
 const SIDEBAR_LABELS = {caixa:'Caixa', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
 // Visual A (22/10): o menu lateral mostra direto as telas da primeira área ("Principal": caixa,
 // comandas, balcão...) e, abaixo, as outras áreas; clicar numa área abre a faixa de atalhos dela.
@@ -482,7 +483,6 @@ function renderAll(){
   enhanceOperationalControls();
   const archivedMembersToggle=document.querySelector('#view-associados .op-footer input[type="checkbox"]');if(archivedMembersToggle){archivedMembersToggle.disabled=false;archivedMembersToggle.title='Abrir clientes arquivados';}
   applyBackgroundImage();
-  if(typeof renderPrimeirosPassos==='function') renderPrimeirosPassos(); // auditoria 11/11, item 1
 }
 
 function enhanceOperationalControls(){document.querySelectorAll('.op-controls span').forEach(control=>{const text=control.textContent.trim();if(!['×','□','▢'].includes(text))return;control.setAttribute('role','button');control.tabIndex=0;control.title=text==='×'?'Fechar janela':text==='□'?'Maximizar janela':'Restaurar janela';control.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();control.click();}};});}

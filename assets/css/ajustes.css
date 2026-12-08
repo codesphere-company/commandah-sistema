@@ -1090,49 +1090,51 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .det-small{display:block;color:var(--c-text-3);font-size:var(--fs-xs)}
 .det-chave{font-size:var(--fs-xs);word-break:break-all}
 
-/* Primeiro acesso (auditoria 11/11, item 1): tela "Como você atende?" por cima do app, sem fechar. */
-.pa-camada{position:fixed;inset:0;z-index:250;background:var(--c-bg);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
-.pa-caixa{background:var(--c-surface);border:1px solid var(--c-border);box-shadow:var(--sh-3);border-radius:var(--r-lg);padding:28px;max-width:520px;width:100%}
-.pa-caixa h1{font-family:var(--font-brand);font-size:var(--fs-2xl);margin:0 0 4px;color:var(--c-text)}
-.pa-caixa .sub{color:var(--c-text-3);font-size:var(--fs-sm);margin:0 0 18px}
-.pa-grupo{font-weight:600;font-size:var(--fs-md);color:var(--c-text);margin:18px 0 8px}
-.pa-opcao{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md,10px);margin-bottom:8px;cursor:pointer;background:var(--c-surface)}
-.pa-opcao:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
-.pa-opcao input{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--c-primary)}
-.pa-opcao-texto{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pa-opcao-texto b{font-weight:600;color:var(--c-text)}
-.pa-opcao-texto small{color:var(--c-text-3);font-size:var(--fs-sm)}
-.pa-qtd{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:var(--fs-sm);color:var(--c-text-2)}
-.pa-qtd input{width:90px}
-.pa-preparo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-.pa-preparo label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--c-border-control);border-radius:var(--r-md,10px);cursor:pointer;color:var(--c-text)}
-.pa-preparo label:has(input:checked){border-color:var(--c-primary);background:var(--c-primary-soft)}
-/* 05/12/2026: assistente de implantação em 3 passos */
-.pa-etapa{margin:0 0 6px;font-size:var(--fs-sm);font-weight:700;color:var(--c-primary-text)}
-.pa-caixa section h1:focus{outline:none}
-.pa-botoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
-.pa-botoes .btn-primary{min-width:120px}
-.pa-preparo input{width:18px;height:18px;accent-color:var(--c-primary)}
-
-/* Primeiros passos (auditoria 11/11, item 1): cartão no topo das telas de operação, só administrador. */
-#primeirosPassosBox:empty{display:none}
-.pp-cartao{margin:12px 16px 0;padding:16px 18px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-.pp-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.pp-topo h2{font-size:var(--fs-lg);margin:0;color:var(--c-text)}
-.pp-topo p{margin:2px 0 0;font-size:var(--fs-sm);color:var(--c-text-3)}
-.pp-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.pp-passo{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);min-width:0}
-.pp-passo.proximo{border-color:var(--c-primary);background:var(--c-primary-soft)}
-.pp-passo.feito{background:var(--c-surface-2)}
-.pp-passo.feito .pp-texto b{text-decoration:line-through;color:var(--c-text-3)}
-.pp-marca{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--c-border-strong);display:flex;align-items:center;justify-content:center;font-size:var(--fs-sm);color:var(--c-text-inverse)}
-.pp-passo.feito .pp-marca{background:var(--c-success);border-color:var(--c-success)}
-.pp-texto{display:flex;flex-direction:column;min-width:0;flex:1}
-.pp-texto b{font-weight:600;font-size:var(--fs-md);color:var(--c-text)}
-.pp-texto small{font-size:var(--fs-xs);color:var(--c-text-3)}
-.pp-acoes{display:flex;gap:6px;flex:none}
-.pp-ok{font-size:var(--fs-xs);color:var(--c-success);flex:none}
-@media (max-width:480px){.pp-cartao{margin:8px 8px 0;padding:12px}.pp-lista{grid-template-columns:1fr}.pp-passo{flex-wrap:wrap}.pp-acoes{width:100%;justify-content:flex-end}}
+/* Implantação (08/12/2026, visual A escolhido pelo dono): tela cheia igual ao pedido pelo QR da mesa —
+   uma pergunta por tela, "‹ Voltar" no alto, "Próximo passo" embaixo, barra de progresso. Sem fechar. */
+.pa-camada{position:fixed;inset:0;z-index:250;background:var(--c-bg);display:flex;flex-direction:column;overflow-y:auto}
+.pa-topo{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--c-border);background:var(--c-bg);position:sticky;top:0;z-index:1}
+.pa-voltar,.pa-sair{min-height:var(--hit);background:none;border:0;padding:0 var(--sp-2);font:inherit;font-weight:700;color:var(--c-primary-text);cursor:pointer}
+.pa-voltar[hidden],.pa-sair[hidden]{display:none}
+.pa-marca{font-size:var(--fs-lg);color:var(--c-text)}
+.pa-chip{margin-left:auto;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--c-primary-soft);color:var(--c-primary-text);font-weight:700;font-size:var(--fs-sm);white-space:nowrap}
+.pa-prog{display:block;width:100%;height:6px;border:0;appearance:none;background:var(--c-surface-3)}
+.pa-prog::-webkit-progress-bar{background:var(--c-surface-3)}
+.pa-prog::-webkit-progress-value{background:var(--c-primary)}
+.pa-prog::-moz-progress-bar{background:var(--c-primary)}
+.pa-corpo{flex:1;display:flex;justify-content:center;padding:var(--sp-6) var(--sp-4)}
+.pa-tela{width:100%;max-width:460px;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);text-align:center}
+.pa-tela[hidden]{display:none}
+.pa-tela h1{font-family:var(--font-brand);font-size:var(--fs-3xl);line-height:1.15;margin:0;color:var(--c-text)}
+.pa-tela h1:focus{outline:none}
+.pa-tela .sub{margin:0;color:var(--c-text-3);font-size:var(--fs-md)}
+.pa-eti{font-size:var(--fs-xs);font-weight:800;letter-spacing:.16em;color:var(--c-text-3)}
+.pa-campo{width:100%;text-align:left}
+.pa-campo label{display:block;font-size:var(--fs-sm);font-weight:700;color:var(--c-text-2);margin-bottom:var(--sp-1)}
+.pa-campo input{width:100%;min-height:var(--hit-sale);font-size:var(--fs-lg);font-weight:700}
+.pa-lista{width:100%;display:grid;gap:var(--sp-2)}
+.pa-lista-2{grid-template-columns:1fr 1fr}
+.pa-op{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--hit-sale);padding:var(--sp-2) var(--sp-4);border:1px solid var(--c-border-control);border-radius:var(--r-lg);background:var(--c-surface);cursor:pointer;text-align:left;font:inherit;color:var(--c-text);width:100%}
+.pa-op:has(input:checked){border:2px solid var(--c-primary);background:var(--c-primary-soft)}
+.pa-op input{flex:none;width:20px;height:20px;accent-color:var(--c-primary)}
+.pa-op-texto{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pa-op-texto b{font-weight:700}
+.pa-op-texto small{color:var(--c-text-3);font-size:var(--fs-sm)}
+.pa-falta{font-size:var(--fs-xs);font-weight:800;color:var(--c-text-3)}
+.pa-num-rot{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#primeiroAcesso input.pa-num{width:5ch;height:auto;min-height:0;border:0;border-radius:0;box-shadow:none;border-bottom:2px solid var(--c-border-control);background:none;text-align:center;font-family:var(--font-brand);font-size:calc(var(--fs-3xl) * 2.6);font-weight:800;line-height:1;color:var(--c-text);padding:0;appearance:textfield;-moz-appearance:textfield}
+.pa-num::-webkit-inner-spin-button,.pa-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#primeiroAcesso input.pa-num:focus{box-shadow:none;outline:none;border-bottom-color:var(--c-primary)}
+.pa-duas{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.pa-op-bt{min-height:var(--hit-sale);border:1px solid var(--c-border-control);border-radius:var(--r-lg);background:var(--c-surface);font:inherit;font-weight:800;color:var(--c-text);cursor:pointer}
+.pa-largo{width:100%}
+.pa-prox{width:100%;min-height:var(--hit-sale);border:0;border-radius:var(--r-lg);background:var(--c-primary);color:var(--c-text-inverse);font:inherit;font-weight:800;font-size:var(--fs-md);cursor:pointer}
+.pa-prox:hover{background:var(--c-primary-hover)}
+.pa-link{min-height:var(--hit);background:none;border:0;font:inherit;font-weight:600;color:var(--c-text-3);cursor:pointer;text-decoration:underline}
+.pa-feito{padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--c-success-soft);color:var(--c-success);font-weight:800;font-size:var(--fs-sm)}
+.pa-simb{width:64px;height:64px;border-radius:var(--r-lg);background:var(--c-primary);color:var(--c-text-inverse);display:grid;place-items:center}
+.pa-simb svg{width:32px;height:32px}
+@media (max-width:480px){.pa-tela h1{font-size:var(--fs-2xl)}.pa-corpo{padding:var(--sp-4)}.pa-tela{margin:0}}
 
 /* Conta do dono, duas etapas (auditoria 11/11, item 3): camada por cima das telas de entrada. */
 .dono-camada{position:fixed;inset:0;z-index:1000;background:var(--c-overlay);display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
@@ -1230,7 +1232,6 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .mod-ic{flex:0 0 56px;height:56px;border-radius:var(--r-md);background:var(--c-surface-3);color:var(--c-text-2);display:flex;align-items:center;justify-content:center}
 .mod-ic svg{width:28px;height:28px;stroke:currentColor}
 .ribbon-flyout .b-ic{margin-right:0}
-.pp-marca svg{width:14px;height:14px;display:block}
 
 /* 25/11 (padrão, lote 5): cabeçalho único de tela, como a central. O título e a barra de ferramentas viram um bloco
    só (mesmo fundo, a busca alinhada com o título) e os relatórios param de repetir o título logo abaixo do cabeçalho

@@ -1,72 +1,159 @@
-/* ============ PRIMEIRO ACESSO: TELA E CARTÃO ============ */
+/* ============ PRIMEIRO ACESSO: IMPLANTAÇÃO EM TELA CHEIA ============ */
 // Auditoria 11/11, item 1 (design em docs/superpowers/specs/2026-11-11-primeiro-acesso-design.md).
-// A tela "Como você atende?" abre uma vez só, para o administrador da conta nova, antes de qualquer outra:
-// sem ela o estabelecimento nasceria no modo clube e sem estação. As regras ficam em primeiro-acesso-regras.js.
+// A implantação abre para o administrador da conta nova, antes de qualquer outra tela: sem ela o
+// estabelecimento nasceria no modo clube e sem estação. As regras ficam em primeiro-acesso-regras.js.
 
 // Só abre com a leitura inteira em dia: lista vazia por falha de leitura imitaria conta nova e a tela
 // gravaria por cima do que existe (mesma proteção da semeadura em core/dados.js).
-/* 05/12/2026 (assistente de implantação, aprovado pelo dono): a tela virou 3 passos — 1. O negócio (a tela de
-   antes, obrigatória), 2. Como recebe e 3. Como fala com o cliente (os dois podem ser pulados). Nada grava antes de
-   "Concluir": recarregar no meio recomeça do passo 1 sem duplicar mesas nem estações. O plano (state.plano, do
-   convite) decide o que aparece: sócios, fiado e cobrança automática só no Clube; no Balcão a nota é adicional. */
-let paPasso = 1, paPulou = { recebe:false, cliente:false };
-function abrirPrimeiroAcessoSeNecessario(){
-  if(!currentUser || currentUser.role!=='admin') return false;
-  if((typeof falhasDeLeitura!=='undefined') && falhasDeLeitura.length) return false;
-  if(!precisaPrimeiroAcesso(state)) return false;
-  if(document.getElementById('primeiroAcesso')) return true;
-  const s = state.settings || {}, op = opcoesDoPlano(state.plano);
-  paPasso = 1; paPulou = { recebe:false, cliente:false };
-  const caixa = (id, titulo, texto, extra, marcado)=>`<label class="pa-opcao" for="${id}"><input type="checkbox" id="${id}"${marcado?' checked':''}><span class="pa-opcao-texto"><b>${titulo}</b><small>${texto}</small>${extra||''}</span></label>`;
-  const forma = (id, nome, marcado)=>`<label for="${id}"><input type="checkbox" id="${id}"${marcado?' checked':''}> ${nome}</label>`;
-  const el = document.createElement('div');
+/* 05/12/2026 (assistente de implantação, aprovado pelo dono): 3 blocos — o negócio (obrigatório), como recebe e
+   como fala com o cliente (os dois podem ser pulados). Nada grava antes do fim das perguntas: recarregar no meio
+   recomeça do início sem duplicar mesas nem estações. O plano (state.plano) decide o que aparece.
+   08/12/2026 (implantação, visual A escolhido pelo dono): vira um assistente em tela cheia igual ao pedido pelo QR
+   da mesa (uma pergunta por tela, "‹ Voltar" no alto, "Próximo passo" embaixo, barra de progresso). Mesas com
+   número digitável e botões − e +. Depois das perguntas, a MESMA tela segue com os primeiros passos, um por vez:
+   o cartão que ficava por cima do Caixa saiu. Quem sai no meio volta pelo item "Implantação" do menu, e a tela
+   reabre ao entrar até a implantação terminar. */
+let paPasso = 'nome', paPulou = { recebe:false, cliente:false };
+let paFase = 'perguntas';      // 'perguntas' (nada gravado ainda) ou 'passos' (primeiros passos, um por vez)
+let paPassoAtual = '';         // id do primeiro passo mostrado na fase 'passos' ('' = tela final)
+let paAvisosPendentes = false; // avisosAoEntrar() roda quando a pessoa sai da implantação
+
+// Perguntas na ordem; "mesas" só aparece com Mesas marcado em "Como você atende?".
+function paPerguntas(){
+  const mesas = document.getElementById('paMesas');
+  return ['nome','atende'].concat(mesas && mesas.checked ? ['mesas'] : [], ['preparo','recebe','cliente']);
+}
+function paMarcado(id){ const el = document.getElementById(id); return !!(el && el.checked); }
+const paOpcao = (id, titulo, texto, marcado)=>`<label class="pa-op" for="${id}"><input type="checkbox" id="${id}"${marcado?' checked':''}><span class="pa-op-texto"><b>${titulo}</b>${texto?`<small>${texto}</small>`:''}</span></label>`;
+
+function paCamada(){
+  let el = document.getElementById('primeiroAcesso');
+  if(el) return el;
+  el = document.createElement('div');
   el.id = 'primeiroAcesso';
   el.className = 'pa-camada';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','paTitulo');
-  el.innerHTML = `<div class="pa-caixa">
-    <p class="pa-etapa" id="paEtapa" aria-live="polite">Passo 1 de 3</p>
-    <section data-pa-passo="1">
-      <h1 id="paTitulo">Como você atende?</h1>
-      <p class="sub">Responda uma vez para o Commandah já vir do seu jeito. Dá para mudar depois em Configurações.</p>
-      <div class="field"><label for="paNomeEst">Nome do estabelecimento</label><input id="paNomeEst" maxlength="60" autocomplete="organization" value="${h(s.clubName||'')}" placeholder="Ex.: Bar do Zé"></div>
-      <p class="pa-grupo">Marque tudo o que você tem.</p>
-      ${op.socios?caixa('paSocios','Sócios com cota e dependentes','Fiado do sócio, cota na comanda, locais como churrasqueira e quadra.'):''}
-      ${caixa('paMesas','Mesas','Cria a lista de mesas para escolher na comanda.', `<span class="pa-qtd"><label for="paQtdMesas">Quantas mesas?</label><input id="paQtdMesas" type="number" inputmode="numeric" min="1" max="200" disabled></span>`)}
-      ${caixa('paBalcao','Balcão com ficha','A tela Ficha vira a entrada principal do caixa.')}
-      <p class="pa-grupo">Onde os pedidos são preparados?</p>
-      <div class="pa-preparo">
-        <label for="paPrepCozinha"><input type="checkbox" id="paPrepCozinha"> Cozinha</label>
-        <label for="paPrepBar"><input type="checkbox" id="paPrepBar"> Bar</label>
-        <label for="paPrepChurrasqueira"><input type="checkbox" id="paPrepChurrasqueira"> Churrasqueira</label>
-      </div>
-      <button type="button" class="btn btn-primary btn-block" id="paComecar" onclick="paIrPara(2)">Continuar</button>
+  el.innerHTML = `<header class="pa-topo">
+      <button type="button" class="pa-voltar" id="paVoltar" onclick="paVoltar()">‹ Voltar</button>
+      <b class="pa-marca">Implantação</b>
+      <span class="pa-chip" id="paEtapa" aria-live="polite"></span>
+      <button type="button" class="pa-sair" id="paSair" onclick="sairDaImplantacao()" hidden>Sair</button>
+    </header>
+    <progress class="pa-prog" id="paProg" max="1" value="0" aria-hidden="true"></progress>
+    <main class="pa-corpo" id="paCorpo"></main>`;
+  document.body.appendChild(el);
+  return el;
+}
+
+function abrirPrimeiroAcessoSeNecessario(){
+  if(!currentUser || currentUser.role!=='admin') return false;
+  if((typeof falhasDeLeitura!=='undefined') && falhasDeLeitura.length) return false;
+  if(!precisaPrimeiroAcesso(state)) return abrirImplantacaoAoEntrar();
+  if(document.getElementById('primeiroAcesso')) return true;
+  const s = state.settings || {}, op = opcoesDoPlano(state.plano);
+  paFase = 'perguntas'; paPasso = 'nome'; paPulou = { recebe:false, cliente:false };
+  const el = paCamada();
+  const forma = (id, nome, marcado)=>paOpcao(id, nome, '', marcado);
+  document.getElementById('paCorpo').innerHTML = `
+    <section class="pa-tela" data-pa-passo="nome">
+      <span class="pa-eti">BEM-VINDO</span>
+      <h1 id="paTitulo">Qual o nome do seu negócio?</h1>
+      <p class="sub">Responda uma pergunta por vez para o Commandah já vir do seu jeito. Dá para mudar depois em Configurações.</p>
+      <div class="pa-campo"><label for="paNomeEst">Nome do estabelecimento</label><input id="paNomeEst" maxlength="60" autocomplete="organization" value="${h(s.clubName||'')}" placeholder="Ex.: Bar do Zé"></div>
+      <button type="button" class="pa-prox" id="paComecar" onclick="paAvancar()">Próximo passo</button>
     </section>
-    <section data-pa-passo="2" hidden>
+    <section class="pa-tela" data-pa-passo="atende" hidden>
+      <span class="pa-eti">ATENDIMENTO</span>
+      <h1>Como você atende?</h1>
+      <p class="sub">Marque tudo o que você tem.</p>
+      <div class="pa-lista">
+        ${op.socios?paOpcao('paSocios','Sócios com cota e dependentes','Fiado do sócio, cota na comanda, churrasqueira e quadra.'):''}
+        ${paOpcao('paMesas','Mesas','Cria a lista de mesas para escolher na comanda.')}
+        ${paOpcao('paBalcao','Balcão com ficha','A tela Ficha vira a entrada principal do caixa.')}
+      </div>
+      <button type="button" class="pa-prox" onclick="paAvancar()">Próximo passo</button>
+    </section>
+    <section class="pa-tela" data-pa-passo="mesas" hidden>
+      <span class="pa-eti">MESAS</span>
+      <label class="pa-num-rot" for="paQtdMesas">Quantas mesas você tem?</label>
+      <input class="pa-num" id="paQtdMesas" type="number" inputmode="numeric" min="1" max="200" value="10">
+      <h1>Quantas mesas você tem?</h1>
+      <p class="sub">Digite o número ou use os botões. Vai de 1 a 200.</p>
+      <div class="pa-duas"><button type="button" class="pa-op-bt" id="paMenos" onclick="paMudarMesas(-1)" aria-label="Uma mesa a menos">− 1</button><button type="button" class="pa-op-bt" id="paMais" onclick="paMudarMesas(1)" aria-label="Uma mesa a mais">+ 1</button></div>
+      <button type="button" class="pa-prox" onclick="paAvancar()">Próximo passo</button>
+      <button type="button" class="pa-link" onclick="paSemMesas()">Não tenho mesas</button>
+    </section>
+    <section class="pa-tela" data-pa-passo="preparo" hidden>
+      <span class="pa-eti">PREPARO</span>
+      <h1>Onde os pedidos são preparados?</h1>
+      <p class="sub">Cada lugar vira uma estação, com a sua ficha na impressora.</p>
+      <div class="pa-lista">
+        ${paOpcao('paPrepCozinha','Cozinha','')}${paOpcao('paPrepBar','Bar','')}${paOpcao('paPrepChurrasqueira','Churrasqueira','')}
+      </div>
+      <button type="button" class="pa-prox" onclick="paAvancar()">Próximo passo</button>
+    </section>
+    <section class="pa-tela" data-pa-passo="recebe" hidden>
+      <span class="pa-eti">PAGAMENTO</span>
       <h1>Como você recebe?</h1>
-      <p class="sub">Formas de pagamento que aparecem no caixa. Dá para mudar depois em Financeiro › Recebimentos.</p>
-      <div class="pa-preparo pa-formas">
+      <p class="sub">Formas que aparecem no caixa. Dá para mudar depois em Financeiro › Recebimentos.</p>
+      <div class="pa-lista pa-lista-2">
         ${forma('paFDinheiro','Dinheiro',true)}${forma('paFPix','Pix',true)}${forma('paFDebito','Débito',true)}${forma('paFCredito','Crédito',true)}${forma('paFVale','Vale-refeição',false)}${op.fiado?forma('paFFiado','Fiado',true):''}
       </div>
-      ${caixa('paTef','Maquininha integrada (TEF)','O valor vai direto para a maquininha, sem digitar. Usamos a ConnectTEF.')}
-      ${caixa('paNfce','Emitir nota fiscal (NFC-e)', op.avisoNfceAdicional?'NFC-e é adicional no plano Balcão (R$ 79/mês).':'Cupom fiscal ao fechar a venda.')}
-      <div class="pa-botoes"><button type="button" class="btn" onclick="paIrPara(1)">Voltar</button><button type="button" class="btn" onclick="paPular('recebe')">Pular</button><button type="button" class="btn btn-primary" onclick="paIrPara(3)">Continuar</button></div>
+      <div class="pa-lista">
+        ${paOpcao('paTef','Maquininha integrada (TEF)','O valor vai direto para a maquininha, sem digitar.')}
+        ${paOpcao('paNfce','Emitir nota fiscal (NFC-e)', op.avisoNfceAdicional?'NFC-e é adicional no plano Balcão (R$ 79/mês).':'Cupom fiscal ao fechar a venda.')}
+      </div>
+      <button type="button" class="pa-prox" onclick="paAvancar()">Próximo passo</button>
+      <button type="button" class="pa-link" onclick="paPular('recebe')">Pular por enquanto</button>
     </section>
-    <section data-pa-passo="3" hidden>
+    <section class="pa-tela" data-pa-passo="cliente" hidden>
+      <span class="pa-eti">CLIENTE</span>
       <h1>Como você fala com o cliente?</h1>
-      <p class="sub">O que você quer usar. A conexão de cada um vira um passo na lista "Primeiros passos".</p>
-      ${caixa('paWhatsapp','WhatsApp','Avisos de pedido pronto e mensagens para o cliente.')}
-      ${caixa('paCardapio','Cardápio digital','O cliente vê o cardápio e pede pelo QR na mesa.')}
-      ${op.cobrancaFiado?caixa('paCobranca','Cobrança automática do fiado','Lembrete do fiado pelo WhatsApp, com link de pagamento.'):''}
-      <div class="pa-botoes"><button type="button" class="btn" onclick="paIrPara(2)">Voltar</button><button type="button" class="btn" onclick="paPular('cliente')">Pular</button><button type="button" class="btn btn-primary" id="paConcluir" onclick="salvarPrimeiroAcesso()">Concluir</button></div>
-    </section>
-  </div>`;
-  document.body.appendChild(el);
-  const mesas = document.getElementById('paMesas'), qtd = document.getElementById('paQtdMesas');
-  mesas.onchange = ()=>{ qtd.disabled = !mesas.checked; if(mesas.checked) qtd.focus(); };
+      <p class="sub">O que você quer usar. A conexão de cada um vira um passo logo a seguir.</p>
+      <div class="pa-lista">
+        ${paOpcao('paWhatsapp','WhatsApp','Avisos de pedido pronto e mensagens para o cliente.')}
+        ${paOpcao('paCardapio','Cardápio digital','O cliente vê o cardápio e pede pelo QR na mesa.')}
+        ${op.cobrancaFiado?paOpcao('paCobranca','Cobrança automática do fiado','Lembrete do fiado pelo WhatsApp, com link de pagamento.'):''}
+      </div>
+      <button type="button" class="pa-prox" id="paConcluir" onclick="salvarPrimeiroAcesso()">Próximo passo</button>
+      <button type="button" class="pa-link" onclick="paPular('cliente')">Pular por enquanto</button>
+    </section>`;
+  const nome = document.getElementById('paNomeEst');
+  nome.addEventListener('keydown', e=>{ if(e.key==='Enter') paAvancar(); });
+  document.getElementById('paQtdMesas').addEventListener('keydown', e=>{ if(e.key==='Enter') paAvancar(); });
+  paMostrar('nome');
   setTimeout(()=>{ const n=document.getElementById('paNomeEst'); if(n) n.focus(); },0);
-  return true;
+  return el ? true : false;
 }
-const paMarcado = (id)=>!!(document.getElementById(id)||{}).checked;
+
+// Barra, contador e "‹ Voltar" de acordo com a tela atual. O total junta as perguntas e os primeiros passos.
+function paAtualizarTopo(){
+  const et = document.getElementById('paEtapa'), prog = document.getElementById('paProg');
+  const voltar = document.getElementById('paVoltar'), sair = document.getElementById('paSair');
+  let n, total;
+  if(paFase==='perguntas'){
+    const lista = paPerguntas();
+    n = lista.indexOf(paPasso)+1; total = lista.length + paPassosPrevistos().length;
+    if(voltar) voltar.hidden = paPasso==='nome';
+    if(sair) sair.hidden = true;
+  } else {
+    const passos = paPassosAgora(), perguntas = paPerguntasFeitas();
+    const i = passos.findIndex(p=>p.id===paPassoAtual);
+    total = perguntas + passos.length; n = i<0 ? total : perguntas + i + 1;
+    if(voltar) voltar.hidden = i<=0 && paPassoAtual!=='';
+    if(sair) sair.hidden = false;
+  }
+  if(et) et.textContent = 'Passo '+n+' de '+total;
+  if(prog){ prog.max = total; prog.value = n; }
+}
+
+function paMostrar(passo){
+  paPasso = passo;
+  document.querySelectorAll('#primeiroAcesso [data-pa-passo]').forEach(sec=>{ sec.hidden = sec.dataset.paPasso!==passo; });
+  paAtualizarTopo();
+  const t = document.querySelector(`#primeiroAcesso [data-pa-passo="${passo}"] h1`); if(t){ t.setAttribute('tabindex','-1'); t.focus(); }
+}
+
 function paEscolhasDoNegocio(){
   return {
     nome: document.getElementById('paNomeEst').value,
@@ -82,23 +169,46 @@ function paRespostas(){
     pulouRecebe:paPulou.recebe, pulouCliente:paPulou.cliente, em:new Date().toISOString(),
   };
 }
-// Troca de passo; ao avançar confere o passo atual (bloco 1 pelas regras de sempre, bloco 2 pelas formas).
-function paIrPara(n){
-  if(n>paPasso){
-    if(paPasso===1){ const r = montarAtendimento(paEscolhasDoNegocio(), { locais:state.locais||[], estacoes:state.estacoes||[] }, uid); if(r.error){ toast(r.error,'erro'); return; } }
-    if(paPasso===2){ paPulou.recebe = false; const r = montarImplantacao({ ...paRespostas(), pulouCliente:true }, state.plano); if(r.error){ toast(r.error,'erro'); return; } }
-  }
-  paPasso = n;
-  document.querySelectorAll('#primeiroAcesso [data-pa-passo]').forEach(sec=>{ sec.hidden = sec.dataset.paPasso!==String(n); });
-  const et = document.getElementById('paEtapa'); if(et) et.textContent = 'Passo '+n+' de 3';
-  const sec = document.querySelector(`#primeiroAcesso [data-pa-passo="${n}"] h1`); if(sec){ sec.setAttribute('tabindex','-1'); sec.focus(); }
+
+// Confere só a pergunta da tela (as regras de montarAtendimento/montarImplantacao, com as outras respostas
+// trocadas por um valor válido para o erro de uma tela não aparecer na outra).
+function paErroDaTela(passo){
+  const e = paEscolhasDoNegocio(), atuais = { locais:[], estacoes:[] }, umLugar = { cozinha:true, bar:false, churrasqueira:false };
+  if(passo==='nome') return montarAtendimento({ ...e, mesas:false, preparo:umLugar }, atuais, uid).error;
+  if(passo==='mesas') return montarAtendimento({ ...e, preparo:umLugar }, atuais, uid).error;
+  if(passo==='preparo') return montarAtendimento(e, atuais, uid).error;
+  if(passo==='recebe') return montarImplantacao({ ...paRespostas(), pulouRecebe:false, pulouCliente:true }, state.plano).error;
+  return '';
+}
+function paAvancar(){
+  const erro = paErroDaTela(paPasso);
+  if(erro){ toast(erro,'erro'); return; }
+  if(paPasso==='recebe') paPulou.recebe = false;
+  const lista = paPerguntas(), i = lista.indexOf(paPasso);
+  if(i>-1 && i<lista.length-1) paMostrar(lista[i+1]);
+}
+function paVoltar(){
+  if(paFase==='passos') return paPassoAnterior();
+  const lista = paPerguntas(), i = lista.indexOf(paPasso);
+  if(i>0) paMostrar(lista[i-1]);
+}
+// Mantido para quem ainda chama por número (1 = nome, 2 = recebe, 3 = cliente).
+function paIrPara(n){ paMostrar(n===2 ? 'recebe' : n===3 ? 'cliente' : 'nome'); }
+function paMudarMesas(d){
+  const el = document.getElementById('paQtdMesas'); if(!el) return;
+  const atual = parseInt(el.value,10);
+  el.value = String(Math.min(200, Math.max(1, (isNaN(atual) ? 0 : atual) + d)));
+}
+function paSemMesas(){
+  const m = document.getElementById('paMesas'); if(m) m.checked = false;
+  paMostrar('preparo');
 }
 function paPular(bloco){
   paPulou[bloco] = true;
-  if(bloco==='recebe'){ paPasso = 3; document.querySelectorAll('#primeiroAcesso [data-pa-passo]').forEach(sec=>{ sec.hidden = sec.dataset.paPasso!=='3'; }); const et = document.getElementById('paEtapa'); if(et) et.textContent = 'Passo 3 de 3'; return; }
+  if(bloco==='recebe'){ paMostrar('cliente'); return; }
   salvarPrimeiroAcesso();
 }
-// Desliga no caixa as formas desmarcadas no passo 2 (override em state.paymentMethods, como a tela de Formas faz).
+// Desliga no caixa as formas desmarcadas (override em state.paymentMethods, como a tela de Formas faz).
 function paDesligarFormas(methods){
   if(!methods.length) return false;
   const lista = (state.paymentMethods||[]).slice();
@@ -113,9 +223,9 @@ function paDesligarFormas(methods){
 
 const salvarPrimeiroAcesso = singleFlight('primeiro-acesso', async function(){
   const r = montarAtendimento(paEscolhasDoNegocio(), { locais: state.locais||[], estacoes: state.estacoes||[] }, uid);
-  if(r.error){ toast(r.error, 'erro'); paIrPara(1); return; }
+  if(r.error){ toast(r.error, 'erro'); paMostrar(paErroDaTela('nome') ? 'nome' : paErroDaTela('mesas') ? 'mesas' : 'preparo'); return; }
   const imp = montarImplantacao(paRespostas(), state.plano);
-  if(imp.error){ toast(imp.error, 'erro'); paIrPara(2); return; }
+  if(imp.error){ toast(imp.error, 'erro'); paMostrar('recebe'); return; }
   const antes = { settings: state.settings, locais: state.locais, estacoes: state.estacoes, paymentMethods: state.paymentMethods };
   state.settings = { ...(state.settings||{}), ...r.settings, implantacao: imp.implantacao };
   state.locais = r.locais; state.estacoes = r.estacoes;
@@ -127,56 +237,137 @@ const salvarPrimeiroAcesso = singleFlight('primeiro-acesso', async function(){
     toast('Não foi possível salvar agora. Confira a internet e tente de novo.', 'erro');
     return;
   }
-  const camada = document.getElementById('primeiroAcesso'); if(camada) camada.remove();
+  paPerguntasRespondidas = paPerguntas().length;
   logAction('Primeiro acesso: atendimento configurado ('+(r.settings.operationMode==='clube'?'clube':'bar')+', plano '+planoEfetivo(state.plano)+')');
   if(typeof applyBranding==='function') applyBranding();
   buildNav();
   switchView(telaInicialDoAdmin(state.settings));
   // Conta nova: o histórico de mudanças do sistema não é novidade para quem acabou de chegar.
   if(typeof marcarNovidadesVistas==='function') marcarNovidadesVistas(novidadesDoUsuario().map(n=>n.id));
-  avisosAoEntrar(); // troca de PIN óbvio continua valendo (revisão final)
+  paAvisosPendentes = true; // troca de PIN óbvio continua valendo: roda ao sair da implantação
+  abrirImplantacao();
 });
 
-/* ---- Cartão "Primeiros passos" (só administrador de conta que passou pela tela acima) ---- */
-// Fica no topo das telas de operação (Comandas, Ficha, Caixa), não nas de gestão, para não atrapalhar
-// quem já está configurando. Some quando os seis passos estiverem feitos ou se for escondido neste aparelho.
-const TELAS_DO_CARTAO = new Set(['comandas','balcao','caixa']);
+/* ---- Primeiros passos, um por vez, na mesma tela cheia ---- */
+// 08/12/2026: antes era um cartão no topo de Comandas, Ficha e Caixa. Agora é a fase 'passos' da implantação.
+let paPerguntasRespondidas = 0;
 let emissorConferido = null; // null = ainda não perguntou nesta sessão; depois, true/false
 let emissorPerguntando = false;
-function chavePassosEscondidos(){ return 'commandah:passos-escondidos:'+((typeof getTenantId==='function'&&getTenantId())||'local'); }
-function passosEscondidos(){ try{ return localStorage.getItem(chavePassosEscondidos())==='1'; }catch(e){ return false; } }
+const PASSOS_MARCAVEIS = ['nfce','impressoras','tef','whatsapp','cardapio'];
+const PASSOS_EXPLICA = {
+  dados:'Endereço, cidade e logo aparecem no cupom, na nota e no cardápio.',
+  colaboradores:'Cada pessoa entra com o próprio PIN: caixa, garçom e cozinha.',
+  produtos:'Cadastre um por um ou importe a planilha com todos de uma vez.',
+  nfce:'Coloque o token da Brasil NFe e a série para emitir o cupom fiscal.',
+  impressoras:'Instale o agente de impressão no computador e pareie as impressoras.',
+  tef:'Cadastre a maquininha integrada para o valor ir direto, sem digitar.',
+  whatsapp:'Leia o QR com o celular da casa para mandar avisos aos clientes.',
+  cardapio:'Imprima o QR de cada mesa para o cliente ver o cardápio e pedir.',
+  socios:'Cadastre os sócios ou importe a planilha, com cota e dependentes.',
+  venda:'Abra uma comanda, lance um produto e feche para ver tudo funcionando.',
+};
+function implantacaoPendente(){
+  const s = (state && state.settings) || {};
+  return !!(currentUser && currentUser.role==='admin' && s.atendimento && !(s.primeirosPassos && s.primeirosPassos.concluidoEm));
+}
 function conferirEmissorUmaVez(){
   if(emissorConferido!==null || emissorPerguntando) return;
   if(!isCloudMode() || typeof nfceCall!=='function'){ emissorConferido = false; return; }
   emissorPerguntando = true;
   nfceCall('emissor').then(r=>{ emissorConferido = !!(r && r.emissor && r.emissor.configurado); })
     .catch(()=>{ emissorConferido = false; })
-    .finally(()=>{ emissorPerguntando = false; renderPrimeirosPassos(); });
+    .finally(()=>{ emissorPerguntando = false; if(paFase==='passos' && document.getElementById('primeiroAcesso')) paMostrarPasso(paPassoAtual); });
 }
-function renderPrimeirosPassos(){
-  const box = document.getElementById('primeirosPassosBox'); if(!box) return;
-  const s = (state && state.settings) || {};
-  const mostra = currentUser && currentUser.role==='admin' && s.atendimento && !(s.primeirosPassos && s.primeirosPassos.concluidoEm)
-    && TELAS_DO_CARTAO.has(activeView) && !passosEscondidos();
-  if(!mostra){ box.innerHTML = ''; return; }
+function paPassosAgora(){ return passosPrimeirosPassos(state, { emissorConfigurado:emissorConferido===true }); }
+// Depois de recarregar, conta pelas respostas gravadas (a pergunta das mesas só existe com Mesas marcado).
+function paPerguntasFeitas(){ const a = (state.settings||{}).atendimento; return paPerguntasRespondidas || (a && a.mesas ? 6 : 5); }
+// Durante as perguntas, os passos que as respostas de agora vão gerar (só para o contador).
+function paPassosPrevistos(){
+  const e = paEscolhasDoNegocio(), r = paRespostas();
+  const st = { ...state, settings:{ ...(state.settings||{}), atendimento:{ socios:!!e.socios },
+    implantacao:{ recebe:{ tef:r.tef, nfce:r.nfce }, cliente:{ whatsapp:r.whatsapp, cardapio:r.cardapio } } } };
+  return passosPrimeirosPassos(st, {});
+}
+
+// Abre a implantação no primeiro passo que falta (menu "Implantação", Ajuda e o fim das perguntas).
+function abrirImplantacao(){
+  if(!implantacaoPendente()){ toast('A implantação já foi concluída.'); return false; }
+  paFase = 'passos';
   conferirEmissorUmaVez();
-  const passos = passosPrimeirosPassos(state, { emissorConfigurado:emissorConferido===true });
-  const feitos = passos.filter(p=>p.feito).length;
-  if(feitos===passos.length){
-    state.settings.primeirosPassos = { ...(s.primeirosPassos||{}), concluidoEm:new Date().toISOString() };
-    save('settings'); logAction('Primeiros passos concluídos');
-    box.innerHTML = ''; return;
-  }
-  const proximo = passos.find(p=>!p.feito);
-  box.innerHTML = `<section class="pp-cartao" aria-labelledby="ppTitulo">
-    <div class="pp-topo"><div><h2 id="ppTitulo">Deixe o Commandah pronto para vender</h2><p id="ppContador">${feitos} de ${passos.length} feitos</p></div>
-      <button type="button" class="btn btn-sm" id="ppEsconder" onclick="esconderPrimeirosPassos()">Esconder por enquanto</button></div>
-    <ol class="pp-lista">${passos.map(p=>`<li class="pp-passo${p.feito?' feito':''}${p===proximo?' proximo':''}" data-pp-passo="${h(p.id)}">
-      <span class="pp-marca" aria-hidden="true">${p.feito?ICN.check:''}</span>
-      <span class="pp-texto"><b>${h(p.titulo)}</b><small>${h(p.detalhe)}</small></span>
-      ${p.feito?'<span class="pp-ok">Feito</span>':`<span class="pp-acoes">${['nfce','impressoras','tef','whatsapp','cardapio'].includes(p.id)?`<button type="button" class="btn btn-sm" data-pp-feito="${h(p.id)}" onclick="marcarPassoFeito(${jsArg(p.id)})">Já fiz</button>`:''}<button type="button" class="btn btn-sm ${p===proximo?'btn-primary':''}" data-pp-abrir="${h(p.id)}" onclick="abrirPassoPrimeirosPassos(${jsArg(p.id)})">Abrir</button></span>`}
-    </li>`).join('')}</ol></section>`;
+  paCamada();
+  const proximo = paPassosAgora().find(p=>!p.feito);
+  paMostrarPasso(proximo ? proximo.id : '');
+  return true;
 }
+// Ao entrar: conta com a implantação pela metade abre nela, não no Caixa (pedido do dono, 08/12).
+// Quem escondeu o cartão antigo neste aparelho não é jogado na implantação ao entrar (continua no menu).
+function abrirImplantacaoAoEntrar(){
+  if(!implantacaoPendente()) return false;
+  try{ if(localStorage.getItem('commandah:passos-escondidos:'+((typeof getTenantId==='function'&&getTenantId())||'local'))==='1') return false; }catch(e){}
+  paAvisosPendentes = true;
+  return abrirImplantacao();
+}
+
+function paMostrarPasso(id){
+  paPassoAtual = id;
+  const passos = paPassosAgora(), corpo = document.getElementById('paCorpo'); if(!corpo) return;
+  const p = passos.find(x=>x.id===id);
+  if(!p){
+    const faltam = passos.filter(x=>!x.feito);
+    corpo.innerHTML = `<section class="pa-tela" data-pa-passo="fim">
+      <span class="pa-simb" aria-hidden="true">${ICN.check}</span>
+      <h1 id="paTitulo">${faltam.length ? 'Quase pronto para vender' : 'Tudo pronto para vender'}</h1>
+      <p class="sub">${faltam.length ? 'Ainda faltam '+faltam.length+(faltam.length===1?' passo. Toque nele para fazer agora ou termine e faça depois em Configurações.':' passos. Toque num deles para fazer agora ou termine e faça depois em Configurações.') : 'Todos os passos foram feitos. Bom trabalho!'}</p>
+      ${faltam.length?`<div class="pa-lista">${faltam.map(x=>`<button type="button" class="pa-op pa-op-passo" data-pp-passo="${h(x.id)}" onclick="paMostrarPasso(${jsArg(x.id)})"><span class="pa-op-texto"><b>${h(x.titulo)}</b><small>${h(x.detalhe)}</small></span><span class="pa-falta">Falta</span></button>`).join('')}</div>`:''}
+      <button type="button" class="pa-prox" id="paTerminar" onclick="concluirImplantacao()">Começar a vender</button>
+    </section>`;
+  } else {
+    const marcavel = PASSOS_MARCAVEIS.includes(p.id);
+    corpo.innerHTML = `<section class="pa-tela" data-pa-passo="${h(p.id)}" data-pp-passo="${h(p.id)}">
+      <span class="pa-eti">PRIMEIROS PASSOS</span>
+      ${p.feito?'<span class="pa-feito">Feito</span>':''}
+      <h1 id="paTitulo">${h(p.titulo)}</h1>
+      <p class="sub">${h(PASSOS_EXPLICA[p.id]||p.detalhe)}</p>
+      ${p.feito
+        ? `<button type="button" class="pa-prox" onclick="paProximoPasso()">Próximo passo</button>`
+        : `<button type="button" class="pa-prox" data-pp-abrir="${h(p.id)}" onclick="paFazerAgora(${jsArg(p.id)})">Fazer agora</button>
+           ${marcavel?`<button type="button" class="pa-op-bt pa-largo" data-pp-feito="${h(p.id)}" onclick="marcarPassoFeito(${jsArg(p.id)})">Já fiz</button>`:''}
+           <button type="button" class="pa-link" data-pp-depois="${h(p.id)}" onclick="paProximoPasso()">Fazer depois</button>`}
+    </section>`;
+  }
+  paAtualizarTopo();
+  const t = corpo.querySelector('h1'); if(t){ t.setAttribute('tabindex','-1'); t.focus(); }
+}
+function paProximoPasso(){
+  const passos = paPassosAgora(), i = passos.findIndex(p=>p.id===paPassoAtual);
+  const depois = passos.slice(i+1).find(p=>!p.feito);
+  paMostrarPasso(depois ? depois.id : '');
+}
+function paPassoAnterior(){
+  const passos = paPassosAgora();
+  if(paPassoAtual===''){ if(passos.length) paMostrarPasso(passos[passos.length-1].id); return; }
+  const i = passos.findIndex(p=>p.id===paPassoAtual);
+  if(i>0) paMostrarPasso(passos[i-1].id);
+}
+function paFazerAgora(id){
+  sairDaImplantacao(true);
+  abrirPassoPrimeirosPassos(id);
+}
+// Sai da tela cheia (o item "Implantação" do menu traz de volta).
+function sairDaImplantacao(semTrocarTela){
+  const camada = document.getElementById('primeiroAcesso'); if(camada) camada.remove();
+  if(!semTrocarTela) switchView(telaInicialDoAdmin(state.settings));
+  if(typeof renderRibbonTabs==='function') renderRibbonTabs();
+  if(paAvisosPendentes){ paAvisosPendentes = false; avisosAoEntrar(); }
+}
+const concluirImplantacao = singleFlight('concluir-implantacao', async function(){
+  const s = state.settings || {};
+  const faltam = paPassosAgora().filter(p=>!p.feito).map(p=>p.id);
+  state.settings = { ...s, primeirosPassos:{ ...(s.primeirosPassos||{}), concluidoEm:new Date().toISOString(), faltavam:faltam } };
+  if(!await save('settings')){ state.settings = s; toast('Não foi possível salvar agora. Confira a internet e tente de novo.', 'erro'); return; }
+  logAction('Implantação concluída'+(faltam.length?' (faltavam: '+faltam.join(', ')+')':''));
+  sairDaImplantacao();
+});
 function abrirPassoPrimeirosPassos(id){
   if(id==='dados') return openSystemSettings();
   if(id==='colaboradores') return openRibbonView('usuarios','Colaboradores');
@@ -189,21 +380,17 @@ function abrirPassoPrimeirosPassos(id){
   if(id==='socios') return openRibbonView('associados','Clientes');
   if(id==='venda') return switchView(telaInicialDoAdmin(state.settings));
 }
-async function marcarPassoFeito(id){
+// singleFlight: dois toques em "Já fiz" não pulam o passo seguinte.
+const marcarPassoFeito = singleFlight('marcar-passo', async function(id){
   const s = state.settings || {};
   const pp = s.primeirosPassos || {};
   state.settings = { ...s, primeirosPassos: { ...pp, feitos: { ...(pp.feitos||{}), [id]:true } } };
-  if(!await save('settings')){ toast('Não foi possível salvar agora. Confira a internet e tente de novo.', 'erro'); return; }
-  renderPrimeirosPassos();
-}
-function esconderPrimeirosPassos(){ try{ localStorage.setItem(chavePassosEscondidos(),'1'); }catch(e){} renderPrimeirosPassos(); toast('Você reabre os primeiros passos em Ajuda.'); }
-function reabrirPrimeirosPassos(){
-  try{ localStorage.removeItem(chavePassosEscondidos()); }catch(e){}
-  if(state.settings && state.settings.primeirosPassos && state.settings.primeirosPassos.concluidoEm){ toast('Os primeiros passos já foram concluídos.'); return; }
-  switchView(telaInicialDoAdmin(state.settings));
-}
+  if(!await save('settings')){ state.settings = s; toast('Não foi possível salvar agora. Confira a internet e tente de novo.', 'erro'); return; }
+  paProximoPasso();
+});
+// Botão da Ajuda: volta para a implantação enquanto ela não termina.
+function reabrirPrimeirosPassos(){ abrirImplantacao(); }
 function botaoPrimeirosPassosAjuda(){
-  const s = (state && state.settings) || {};
-  if(!currentUser || currentUser.role!=='admin' || !s.atendimento) return '';
-  return `<button type="button" id="ajudaPrimeirosPassos" onclick="reabrirPrimeirosPassos()">Primeiros passos</button>`;
+  if(!implantacaoPendente()) return '';
+  return `<button type="button" id="ajudaPrimeirosPassos" onclick="reabrirPrimeirosPassos()">Implantação</button>`;
 }

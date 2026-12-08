@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-implantacao', data:'08/12/2026', itens:[
+    { titulo:'Implantação em tela cheia, uma pergunta por vez', texto:'Estabelecimento novo agora configura tudo numa tela só, como o pedido pelo QR da mesa: uma pergunta por tela, Voltar no alto e Próximo passo embaixo. O número de mesas pode ser digitado. Os primeiros passos seguem na mesma tela, e não mais por cima do Caixa. Para voltar, use Implantação no menu.', onde:'Implantação (estabelecimento novo)', perms:['config-sistema'] },
+  ]},
   { id:'2026-12-08-entrada-limpa', data:'08/12/2026', itens:[
     { titulo:'Tela de entrada mais limpa', texto:'A tela onde o dono entra com e-mail e senha ficou mais curta: o nome aparece só no logo, o título é Entrar e o Começar teste grátis fica logo abaixo, separado por uma linha.', onde:'Tela de entrada', perms:['config-sistema'] }
   ]},
