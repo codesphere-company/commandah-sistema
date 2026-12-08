@@ -200,6 +200,66 @@ async function semInternetReautenticar(){
 }
 function semInternetSair(){ semInternet.provisorio = null; }
 
+// Sem internet agora: navegador offline, sistema aberto sem internet ou operador com entrada provisória.
+function semInternetAgora(){ return (typeof navigator!=='undefined' && navigator.onLine===false) || semInternet.aberto || !!semInternet.provisorio; }
+
+// ---- Passo 4: o que espera a internet voltar (fichas de outros computadores e NFC-e) ----
+// Chamada quando a fila do disco zerou com internet (FilaEnvio.enviar) e a cada poll certo sem fila: as vendas já
+// estão no servidor, então a nota pode ser emitida (a função nfce lê a venda do banco).
+function semInternetDepoisDoEnvio(){ reenviarFichasSemInternet(); emitirNotasPendentes(); }
+// Ficha que não saiu porque a fila de impressão da nuvem estava fora (sem internet) e o agente deste computador não
+// imprimiu (impressora de outro computador): volta para a fila da nuvem sozinha.
+async function reenviarFichasSemInternet(){
+  if(semInternetAgora() || !currentUser || typeof failedPrintTickets==='undefined') return;
+  const lista = failedPrintTickets.filter(t=>t.esperaInternet);
+  if(!lista.length) return;
+  failedPrintTickets = failedPrintTickets.filter(t=>!t.esperaInternet);
+  renderPrintFailBanner();
+  for(const t of lista) await printSingleTicket(t.who, t.cota, t.local, t.estacao, t.printer, t.items, t.orderNumber);
+}
+// NFC-e (decisão D3): sem internet a venda fecha e a nota fica pendente NESTE computador; quando a internet volta e as
+// vendas sobem, é emitida em ordem e o cupom sai (se a impressão automática estiver ligada). Erro (dados, SEFAZ)
+// não some: fica marcado para conferência (tela "Vendas guardadas", passo 5) e não é tentado de novo sozinho.
+function nfcePendKey(){ return 'commandah:sem-internet:nfce:' + semInternetTenant(); }
+function nfcePendentes(){ const l = semInternetLerJson(nfcePendKey()); return Array.isArray(l) ? l : []; }
+function guardarNfcePendente(saleId){
+  const l = nfcePendentes();
+  if(!l.some(x=>x.saleId===saleId)){ l.push({ saleId, em:new Date().toISOString() }); semInternetGravarJson(nfcePendKey(), l); }
+}
+function mudarNfcePendente(saleId, erro){
+  const l = nfcePendentes().filter(x=>x.saleId!==saleId || erro);
+  l.forEach(x=>{ if(x.saleId===saleId && erro){ x.erro = String(erro).slice(0, 300); x.erroEm = new Date().toISOString(); } });
+  semInternetGravarJson(nfcePendKey(), l);
+}
+let emitindoNotasPendentes = false;
+async function emitirNotasPendentes(){
+  if(emitindoNotasPendentes || semInternetAgora() || !currentUser || FilaEnvio.haPendencia()) return;
+  const lista = nfcePendentes().filter(x=>!x.erro);
+  if(!lista.length) return;
+  emitindoNotasPendentes = true;
+  let erros = 0;
+  try{
+    await refreshNfceSettings();
+    const c = nfceSettings();
+    for(const p of lista){
+      const sale = state.sales.find(x=>x && x.id===p.saleId);
+      if(!sale || sale.canceled || sale.status!=='closed'){ mudarNfcePendente(p.saleId, null); continue; } // cancelada ou reaberta: sem nota
+      if(!nfceCanUse(sale)) break; // operador sem permissão de emitir: espera outro
+      const r = await nfceCall('emitir', p.saleId);
+      if(r.error && /Sem conexão/.test(r.error)) break; // a internet caiu de novo
+      if(r.error){ mudarNfcePendente(p.saleId, r.error); erros++; logAction('NFC-e de venda sem internet não emitida (pedido '+(sale.orderNumber||p.saleId)+'): '+r.error); continue; }
+      const n = r.nota || {};
+      if(n.status==='autorizada'){
+        mudarNfcePendente(p.saleId, null);
+        logAction('NFC-e de venda sem internet autorizada: pedido '+(sale.orderNumber||p.saleId));
+        if(c.autoImprimir && n.id) printNfceDanfe(n.id); // sem a pergunta: o cliente já foi, uma pergunta por nota travaria o caixa
+      } else { mudarNfcePendente(p.saleId, 'SEFAZ recusou: '+(n.motivo||'sem motivo')); erros++; }
+    }
+  }catch(e){}
+  finally{ emitindoNotasPendentes = false; }
+  if(erros) toast(erros+(erros===1?' nota fiscal de venda feita sem internet precisa':' notas fiscais de vendas feitas sem internet precisam')+' de conferência. Veja no detalhe da comanda.', 'erro');
+}
+
 // ---- Número da ficha sem internet (passo 3, decisão D1) ----
 // Com internet, o computador do caixa mantém uma faixa de 20 números reservada no servidor (reservar_numeros_pedido);
 // sem internet, nextOrderNumber() usa a faixa e a ficha sai com o número normal. Só o computador do caixa reserva

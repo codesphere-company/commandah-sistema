@@ -117,6 +117,7 @@ const FilaEnvio = (()=>{
         if(!ok) break; // sem rede de novo: espera a próxima volta
       }
     }finally{ enviando = false; }
+    if(!pendentesNaMemoria.size) semInternetDepoisDoEnvio(); // passo 4: fichas e notas que esperavam a internet
   }
   function haPendencia(){ return pendentesNaMemoria.size > 0; }
   if(typeof window!=='undefined'){

@@ -162,6 +162,7 @@ function startApp(){
     }catch(e){ noteSyncResult(false); return; }
     noteSyncResult(true);
     if(FilaEnvio.haPendencia()) FilaEnvio.enviar(); // venda sem internet (PR 1): a rede voltou, sobe a fila do disco
+    else semInternetDepoisDoEnvio(); // passo 4: fichas de outros computadores e NFC-e que esperavam a internet
     try{
       const changedOrders = orderRows ? mergeOrderChanges(orderRows) : JSON.stringify(freshOrders) !== JSON.stringify(state.orders);
       let changedSales;

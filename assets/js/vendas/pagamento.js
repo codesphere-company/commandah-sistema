@@ -304,7 +304,10 @@ function openPaymentModal(mode, comandaId){
     cobMaqAtiva = true;
     try{
       const term = await terminalDaMaquininha(o.r.maquininhaId);
-      if(!term){ adicionarParte(o); if(o.doConfirmar) document.getElementById('confirmPayBtn').click(); return; }
+      // Venda sem internet (passo 4): a cobrança integrada passa pelo servidor; sem internet, passa na maquininha
+      // digitando o valor e a parte entra sem integração.
+      if(term && semInternetAgora()) toast('Sem internet: passe na '+(o.r.maquininhaNome||'maquininha')+' digitando o valor. A cobrança integrada volta com a internet.');
+      if(!term || semInternetAgora()){ adicionarParte(o); if(o.doConfirmar) document.getElementById('confirmPayBtn').click(); return; }
       const forma = formaConnect(o.method);
       const maq = (state.maquininhas||[]).find(m=>m.id===o.r.maquininhaId);
       const parcelamento = forma==='credito' && o.r.parcelas>1 ? jurosDoParcelado(maq) : undefined;
