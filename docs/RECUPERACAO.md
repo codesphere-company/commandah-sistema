@@ -30,9 +30,11 @@ Se o Supabase só caiu (fora do ar por um tempo), **não use este roteiro**: vej
 
 Ferramentas: Postgres 17 ou mais novo no PC (`pg_restore`, `psql`), `gpg` (vem no Git Bash) e o CLI do Supabase.
 
-1. **Abrir o backup** (o gpg pede a senha):
+1. **Abrir o backup** numa pasta só sua (o gpg pede a senha). Os arquivos abertos têm os dados dos sócios e as
+   senhas embaralhadas dos logins: apague no fim (passo 11).
 
    ```bash
+   umask 077; mkdir -p ~/restauro && cd ~/restauro
    gpg --decrypt public-AAAAMMDDTHHMMSSZ.dump.gpg > public.dump
    gpg --decrypt auth-AAAAMMDDTHHMMSSZ.dump.gpg   > auth.dump
    ```
@@ -41,9 +43,11 @@ Ferramentas: Postgres 17 ou mais novo no PC (`pg_restore`, `psql`), `gpg` (vem n
    Anote o endereço novo (`https://<ref>.supabase.co`), a chave pública (publishable/anon) e a connection string do
    Session pooler.
 
-3. **Montar as tabelas pelas migrations**, na ordem, como o CI faz:
+3. **Montar as tabelas pelas migrations**, na ordem, como o CI faz. Antes, ligue o CLI ao projeto NOVO: sem isso o
+   `--linked` aponta para o projeto antigo.
 
    ```bash
+   npx supabase link --project-ref <ref novo>
    for f in supabase/migrations/*.sql; do npx supabase db query --linked --yes -f "$f" < /dev/null || break; done
    ```
 
@@ -62,8 +66,11 @@ Ferramentas: Postgres 17 ou mais novo no PC (`pg_restore`, `psql`), `gpg` (vem n
 
    Confira as contagens (vendas, sócios, `app_data`, logins) com as do último dia conhecido.
 
-5. **Segredos:** recrie os do cofre (`select vault.create_secret('<valor>', '<nome>')`, nomes na tabela acima) e os
-   das Edge Functions (`npx supabase secrets set NOME=valor`): `ALLOWED_ORIGINS`, `BRASILNFE_API`, `BRASILNFE_TOKEN`,
+5. **Segredos**, sempre por arquivo, nunca digitados no comando (o `npx` repete o comando na tela e o terminal guarda
+   no histórico). Cofre: um `.sql` com `select vault.create_secret('<valor>', '<nome>');` por linha (nomes na tabela
+   acima), rodado com `npx supabase db query --linked --yes -f segredos.sql`. Edge Functions: um `segredos.env` com
+   `NOME=valor` por linha, enviado com `npx supabase secrets set --env-file segredos.env`. Apague os dois arquivos logo
+   depois. Lista das Edge Functions: `ALLOWED_ORIGINS`, `BRASILNFE_API`, `BRASILNFE_TOKEN`,
    `CARDAPIO_SEGREDO`, `COBRANCA_SEGREDO`, `CONNECTTEF_CHAVE`, `CONNECTTEF_URL`, `CONNECTTEF_TOKEN_AVISO`,
    `CONTROLE_SEGREDO`, `EVOLUTION_API_KEY`, `EVOLUTION_URL`, `GEMINI_API_KEY`, `MENSALIDADE_SEGREDO`,
    `MP_PLATAFORMA_TOKEN`, `NOTAS_ENTRADA_SEGREDO`, `SITE_URL`, `TURNSTILE_SECRET`, `WHATSAPP_WEBHOOK_URL` (lista
@@ -88,7 +95,12 @@ Ferramentas: Postgres 17 ou mais novo no PC (`pg_restore`, `psql`), `gpg` (vem n
    - Webhooks: Evolution (WhatsApp), ConnectTEF e Mercado Pago passam a apontar para as funções do projeto novo.
    - GitHub: troque o secret `SUPABASE_DB_URL` pela connection string nova e rode o backup na hora.
 
-10. **Conferir no clube:** entrar com PIN, abrir o caixa, vender, imprimir a ficha, emitir uma NFC-e e ver a venda
+10. **Duas etapas do dono:** os fatores de 2 etapas (`auth.mfa_factors`) não vão no backup. Logo depois de restaurar,
+    o dono cadastra o código de 2 etapas de novo; até isso, a conta dele entra só com a senha.
+
+11. **Apagar os arquivos abertos:** `rm -rf ~/restauro` (os `.gpg` continuam no GitHub e no Drive).
+
+12. **Conferir no clube:** entrar com PIN, abrir o caixa, vender, imprimir a ficha, emitir uma NFC-e e ver a venda
     no relatório. Aparelhos abertos precisam recarregar a página.
 
 ## Ensaio
