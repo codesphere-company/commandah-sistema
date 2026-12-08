@@ -109,6 +109,8 @@ const FilaEnvio = (()=>{
     if(typeof navigator!=='undefined' && navigator.onLine===false) return;
     enviando = true;
     try{
+      // PR 2: entrou sem internet = sem sessão no servidor; refaz o login do operador antes de subir.
+      if(!(await semInternetReautenticar())) return;
       for(const chave of CHAVES){
         if(!pendentesNaMemoria.has(chave)) continue;
         const ok = await save(chave);
@@ -127,7 +129,7 @@ const FilaEnvio = (()=>{
 function falhaDeRede(e){
   if(typeof navigator!=='undefined' && navigator.onLine===false) return true;
   if(!e) return false;
-  if(e.name==='TypeError' || e.name==='AbortError') return true;
+  if(e.name==='TypeError' || e.name==='AbortError' || e.name==='FunctionsFetchError' || e.name==='AuthRetryableFetchError') return true;
   const m = String(e.message||'') + ' ' + String(e.details||'');
-  return /Failed to fetch|NetworkError|Load failed|fetch failed|network|ERR_INTERNET|ERR_NAME|timed? ?out/i.test(m);
+  return /Failed to send a request|FunctionsFetchError|Failed to fetch|NetworkError|Load failed|fetch failed|network|ERR_INTERNET|ERR_NAME|timed? ?out/i.test(m);
 }

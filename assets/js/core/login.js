@@ -188,11 +188,15 @@ async function attemptPinLogin(){
         // endereço bloqueado também responde 403, sem texto.
         if(/^Colaborador (inativo|não encontrado)$/.test(msg||'')){ await cadastroTrocadoNoLogin(); return; }
         // Sem texto do servidor o PIN nem foi conferido: antes aparecia "PIN incorreto" e ninguém achava a causa.
+        // Venda sem internet (PR 2, D2): sem rede, confere pelo PIN guardado neste computador.
+        if(!msg && isCloudMode() && falhaDeRede(error) && await entrarSemInternet(pin)) return;
         if(!msg){ registrarFalhaDoLogin(error); pinBuffer=''; updatePinDots(); toast('Sem contato com o login do servidor. O PIN não foi conferido. Confira a internet e tente de novo.','erro'); return; }
         logPinFail(); toast(msg||'PIN incorreto.'); pinBuffer=''; updatePinDots();
         return;
       }
       await supabaseClient.auth.setSession(data.session);
+      // Venda sem internet (PR 2): o sistema tinha aberto sem internet: relê tudo do servidor (fila por cima).
+      const veioSemInternet = semInternet.aberto; semInternet.aberto = false; semInternet.provisorio = null;
       // Auditoria 11/11: PIN óbvio (1234, 0000, sequência) → troca obrigatória logo ao entrar.
       // O PIN digitado fica só nesta variável até a troca (change_own_pin confere o atual).
       pinTrocaObrigatoria = data.trocar_pin ? pin : null;
@@ -200,7 +204,7 @@ async function attemptPinLogin(){
       // entrada por e-mail continuava ligado e um caixa passava nas travas "só administrador" da tela.
       sessionIsOwner = false;
       // A1: dados lidos com outra visão (ex.: aparelho aberto como caixa, entra o admin) são relidos.
-      if(await visaoDaSessao()!==dadosCarregadosComo || !dadosCarregadosComo){
+      if(veioSemInternet || await visaoDaSessao()!==dadosCarregadosComo || !dadosCarregadosComo){
         const avisoCarregando = toast('Carregando os dados de '+pinTargetUser.name+'…');
         const falhou = await carregarDados();
         if(avisoCarregando) avisoCarregando.remove(); // UX lote 1: não sobra por cima da tela já aberta
@@ -211,8 +215,10 @@ async function attemptPinLogin(){
         pinTargetUser.operaCaixa = data.opera_caixa;
         const naLista = state.users.find(u=>u.id===pinTargetUser.id); if(naLista) naLista.operaCaixa = data.opera_caixa;
       }
+      semInternetLembrarPin(pinTargetUser, pin); // PR 2 (D2): pode entrar sem internet neste computador por 3 dias
       currentUser = pinTargetUser; afterLogin();
     }catch(e){
+      if(isCloudMode() && falhaDeRede(e) && !currentUser && await entrarSemInternet(pin)) return; // PR 2
       toast('Não foi possível verificar o PIN agora. Tente de novo.'); pinBuffer=''; updatePinDots();
     }
     return;
@@ -259,7 +265,7 @@ const SESSAO_UNICA_MS = 30000;
 let sessaoUnicaTimer = null, sessaoUnicaEmVoo = false;
 function pararSessaoUnica(){ if(sessaoUnicaTimer){ clearInterval(sessaoUnicaTimer); sessaoUnicaTimer = null; } }
 async function conferirSessaoUnica(){
-  if(sessaoUnicaEmVoo || !currentUser || sessionIsOwner || !supabaseClient || currentUser.role==='cozinha') return;
+  if(sessaoUnicaEmVoo || !currentUser || semInternet.provisorio || sessionIsOwner || !supabaseClient || currentUser.role==='cozinha') return;
   sessaoUnicaEmVoo = true;
   try{
     const { error } = await supabaseClient.auth.getUser();
@@ -345,6 +351,7 @@ document.getElementById('btnLogout').onclick = async ()=>{
   if(currentUser){ logAction('Logout realizado'); }
   pararSessaoUnica();
   currentUser=null;
+  semInternetSair(); // PR 2: entrada sem internet acaba aqui (a fila espera o próximo login com internet)
   try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){}
   sessionIsOwner = false;
   renderLogin();

@@ -128,6 +128,9 @@ const SalesStore = {
       noteSalesCursor(data); out.push(...(data||[]).map(r=>r.data)); rows.push(...(data||[]));
       if(!data || data.length < 1000) break;
     }
+    // Venda sem internet (PR 2, 08/12): estabelecimento sem nenhuma venda também começa a cópia (vazia, desde o início);
+    // antes ela só nascia na abertura seguinte e o computador não abria sem internet com as vendas do dia.
+    if(!salesCursor && !rows.length) salesCursor = '1970-01-01T00:00:00Z';
     if(salesCursor) VendasCache.iniciar(tenant, rows, salesCursor);
     setSalesBase(out);
     return out;
