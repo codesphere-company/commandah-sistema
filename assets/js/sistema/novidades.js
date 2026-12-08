@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-robo-codigo', data:'08/12/2026', itens:[
+    { titulo:'Verificação "não sou robô" explica quando falha', texto:'Na tela de entrada, se a verificação não passar no aparelho, aparece o código do erro, o que fazer e o botão Tentar de novo.', onde:'Tela de entrada', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-08-ficha-tecnica', data:'08/12/2026', itens:[
     { titulo:'Ficha técnica guarda o insumo trocado', texto:'Em produto com Controlar estoque ligado, trocar o insumo ou a quantidade na ficha técnica e salvar voltava para o insumo de antes. Agora a ficha nova fica e o controle por quantidade é desligado, com aviso. Na ficha, o insumo criado pelo controle de estoque aparece marcado “estoque do produto”: ele fica em Estoque dos produtos, não em Insumos.', onde:'Produtos › Cadastro do produto › Ficha Técnica', perms:['produtos'] }
   ]},

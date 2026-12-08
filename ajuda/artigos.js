@@ -958,7 +958,8 @@ window.AJUDA_ARTIGOS = [
   intro:'Quem ainda não é cliente pode criar o estabelecimento sozinho e usar o Commandah inteiro por <b>14 dias grátis</b>, sem cartão.',
   passos:['Na tela de entrada, toque em <b>Começar teste grátis</b>. Preencha o nome do estabelecimento, o e-mail e uma senha com 8 letras ou mais, espere a verificação "não sou robô" e toque em <b>Começar teste grátis</b>.','Quem recebeu um código ao contratar toca em <b>Tenho um código de convite</b>, digita o código e toca em <b>Criar estabelecimento</b>.','Durante o teste, a pílula no alto mostra <b>Teste grátis: faltam N dias</b>. Nos últimos 4 dias ela fica amarela. Tocar nela abre <b>Minha Assinatura</b>.','Em <b>Minha Assinatura</b>, escolha <b>Balcão</b>, <b>Salão</b> ou <b>Clube</b> e pague com Pix ou cartão. Pagando, o plano começa na hora.'],
   atencao:['Quando os 14 dias acabam, aparece a faixa <b>Seu teste grátis acabou — escolha um plano para continuar.</b> Nada é apagado: dá para ver e exportar tudo em <b>Relatórios</b>, mas vender, lançar e alterar cadastros fica travado até pagar.','Do mesmo endereço de internet saem no máximo 3 cadastros por dia.'],
-  tags:['teste','grátis','cadastro','plano','assinatura','convite'],
+  tags:['teste','grátis','cadastro','plano','assinatura','convite','robô','verificação'],
+  dicas:['Se a verificação "não sou robô" não passar, a tela mostra um código e o que fazer. Toque em <b>Tentar de novo</b>. Costuma resolver: deixar a data e a hora do celular automáticas, desligar VPN, bloqueador de anúncios ou "DNS privado", ou abrir no Chrome.'],
   ver:['minha-assinatura','planos'] },
 
 { id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
