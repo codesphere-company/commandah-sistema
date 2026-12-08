@@ -607,7 +607,7 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Notas de compra]]',
   passos:[
     'Abra a nota.',
-    'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista. Item já ligado aparece fechado, com o que entra no estoque; toque em <b>Trocar</b> para mudar.',
+    'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista (achou um só, ele já fica escolhido). Item já ligado aparece fechado, com o que entra no estoque; toque em <b>Trocar</b> para mudar.',
     'No quadro da direita, em Pagamento, escolha <b>Já paguei</b> (com a data) ou <b>Pagar depois</b>. Sem escolher, a nota não é lançada.',
     'Escolha a forma de pagamento e a conta (Itaú, Cofre...), mesmo que ainda vá pagar.',
     'Confira o resumo <b>Ao confirmar</b> e toque em <b>Confirmar nota</b>: a entrada no estoque e a conta a pagar saem juntas. Dá para desfazer.'
