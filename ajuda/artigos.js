@@ -601,16 +601,16 @@ window.AJUDA_ARTIGOS = [
   dicas:['Insumo pode ter a unidade “porção” e, se quiser, as gramas de cada porção.','A tela Insumos mostra só os insumos. O estoque dos produtos fica em Estoque dos produtos.'] },
 
 /* ---------- 12 NOTAS DE COMPRA ---------- */
-{ id:'notas-compra', cat:'notas-compra', atualizado:'05/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
+{ id:'notas-compra', cat:'notas-compra', atualizado:'07/12/2026', popular:true, titulo:'Como funcionam as Notas de compra?',
   perfis:['Administrador'],
   intro:'As notas fiscais emitidas contra o CNPJ do estabelecimento chegam sozinhas. Cada nota passa por quatro etapas: conferida, contabilidade, pagamento e estoque.',
   onde:'[[Produtos › Estoque e Compras › Notas de compra]]',
   passos:[
     'Abra a nota.',
-    'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista.',
-    'No Pagamento, escolha <b>Já paguei</b> (com a data) ou <b>Pagar depois</b>. Sem escolher, a nota não é lançada.',
+    'Diga o que cada item é: insumo, produto ou algo que não vai para o estoque. Digite o nome para achar o produto na lista. Item já ligado aparece fechado, com o que entra no estoque; toque em <b>Trocar</b> para mudar.',
+    'No quadro da direita, em Pagamento, escolha <b>Já paguei</b> (com a data) ou <b>Pagar depois</b>. Sem escolher, a nota não é lançada.',
     'Escolha a forma de pagamento e a conta (Itaú, Cofre...), mesmo que ainda vá pagar.',
-    'Confirme: a entrada no estoque e a conta a pagar saem juntas. Dá para desfazer.'
+    'Confira o resumo <b>Ao confirmar</b> e toque em <b>Confirmar nota</b>: a entrada no estoque e a conta a pagar saem juntas. Dá para desfazer.'
   ],
   dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','No topo aparecem quantas notas faltam em cada etapa; tocar num número filtra.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
   ver:['nota-pela-chave','compra-sem-nota'] },

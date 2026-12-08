@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-nota-compra-b', data:'08/12/2026', itens:[
+    { titulo:'Nota de compra mais fácil de lançar', texto:'Ao abrir uma nota de compra, os itens ficam à esquerda em cartões curtos: o que já está ligado mostra só o que entra no estoque e o custo, e o botão Trocar abre as opções. À direita ficam o total, o pagamento, o resumo do que o Confirmar vai fazer e o botão Confirmar nota. O campo do escritório fica recolhido no fim do quadro.', onde:'Produtos › Estoque e Compras › Notas de compra', perms:['insumos','contas'] }
+  ]},
   { id:'2026-12-07-menu-limpo', data:'07/12/2026', itens:[
     { titulo:'Menu sem itens repetidos', texto:'Promoções, Fidelidade e Cupons viraram um item só, Promoções e cupons, com as três abas dentro. Alterar com NFe saiu do menu: o XML da nota entra pelo Importar XML de Notas de compra. Ajustes do Caixa abre a nova seção Caixa das Configurações do Sistema. As janelas de senha, NFC-e, privacidade, assinatura e novidades ganharam o mesmo visual das outras.', onde:'Menu', perms:['cupons','insumos','config-sistema','senha-propria'] }
   ]},
