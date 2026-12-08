@@ -125,15 +125,13 @@ function seloEmBreve(label){ return label==='Minha Assinatura' ? 'Em breve' : 'P
 function avisoEmConstrucao(label){ toast(label==='Minha Assinatura' ? label+' chega em breve.' : label+' faz parte do plano Pro e chega em breve.'); }
 const RIBBON_TABS = [
   { id:'principal', label:'Principal', groups:[
-      { label:'Caixa', items:[ {label:'Abrir/Fechar', icon:ICN.lock, view:'caixa'}, {label:'Cofre', icon:ICN.lock, view:'cofre', soAdmin:true, soModoCaixa:true /* cofre (16/11): só com o caixa por operador ligado */, foraDoMenu:true /* caixa-lista (27/11): entra pelo fim da lista do Caixa */},
-          // 05/12 (reorganização do menu): o ajuste "Caixa por operador" mora nas Configurações do Sistema; o atalho fica junto do Caixa.
-          {label:'Ajustes do Caixa', icon:ICN.gear, perm:'config-sistema', soAdmin:true, escondeSemPerm:true, action:'abrirAjustesDoCaixa'} ] },
+      { label:'Caixa', items:[ {label:'Abrir/Fechar', icon:ICN.lock, view:'caixa'}, {label:'Cofre', icon:ICN.lock, view:'cofre', soAdmin:true, soModoCaixa:true /* cofre (16/11): só com o caixa por operador ligado */, foraDoMenu:true /* caixa-lista (27/11): entra pelo fim da lista do Caixa */} ] },
+          // 08/12 (pedido do dono): "Ajustes do Caixa" saiu do menu lateral; fica só em Configurações › Configurações do Sistema › Caixa.
       { label:'Pedidos', items:[
           {label:'Mesas/Comandas', icon:ICN.table, view:'comandas'},
           {label:'Caixa/PDV', icon:ICN.cart, view:'balcao'},
-          {label:'Monitor de Cozinha', icon:ICN.chef, view:'cozinha'},
-          // 08/11 (pedido do dono): caixa e cozinha pausam o produto que acabou sem abrir o cadastro.
-          {label:'Produtos em falta', icon:ICN.box, perm:'pausar-produto', action:'abrirProdutosEmFalta'}
+          {label:'Monitor de Cozinha', icon:ICN.chef, view:'cozinha'}
+          // 08/12 (pedido do dono): "Produtos em falta" saiu do menu lateral e mora em Produtos (e no Monitor de Cozinha).
       ]},
       { label:'Clientes', items:[ {label:'Clientes', icon:ICN.users, view:'associados'} ] },
       // 25/11 (WhatsApp etapa 2): conversas do número da lanchonete (operacao/whatsapp.js). Some para quem não tem a permissão.
@@ -143,7 +141,9 @@ const RIBBON_TABS = [
   // Financeiro e Configurações. desc: uma linha do que cada item faz.
   { id:'produtos', label:'Produtos', central:true, busca:'Buscar em produtos', vazio:'Nada em produtos', groups:[
       { label:'Produtos', items:[ {label:'Produtos', desc:'Cadastro dos produtos, preços, tamanhos e código de barras.', icon:ICN.burger, view:'produtos'},
-          {label:'Alterar em Lote', desc:'Mudar preço e dados de vários produtos de uma vez.', icon:ICN.editlist, perm:'produtos', action:'openBulkPriceModal'} /* 05/12: muda preço, não estoque */ ] },
+          {label:'Alterar em Lote', desc:'Mudar preço e dados de vários produtos de uma vez.', icon:ICN.editlist, perm:'produtos', action:'openBulkPriceModal'} /* 05/12: muda preço, não estoque */,
+          // 08/11: caixa e cozinha pausam o produto que acabou sem abrir o cadastro. 08/12 (dono): mora aqui, para todos os estabelecimentos.
+          {label:'Produtos em falta', desc:'Pausar o produto que acabou e voltar a vender quando chegar.', icon:ICN.box, perm:'pausar-produto', action:'abrirProdutosEmFalta'} ] },
       { label:'Organização de Produtos', items:[
           {label:'Grupos de opções', desc:'Perguntas da venda: sabor, ponto da carne, adicionais.', icon:ICN.plus, perm:'complementos', action:'openOptionGroupsView'}, {label:'Observações', desc:'Observações rápidas que o garçom marca no item.', icon:ICN.doc, view:'observacoes'},
           {label:'Categorias', desc:'Categorias que organizam o cardápio.', icon:ICN.tag, view:'categorias'}, {label:'Grades de tamanho', desc:'Tamanhos usados pelos produtos (lata, 600 ml, 2 L...).', icon:ICN.resize, perm:'complementos', action:'openGradesView'}
