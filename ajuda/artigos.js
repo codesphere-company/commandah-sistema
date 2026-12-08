@@ -417,10 +417,10 @@ window.AJUDA_ARTIGOS = [
   ],
   ver:['receber-parcial'] },
 
-{ id:'receber-parcial', cat:'pagamento', titulo:'Como receber uma parte da conta (pagamento parcial)?',
+{ id:'receber-parcial', cat:'pagamento', atualizado:'08/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
   perfis:['Caixa'],
   intro:'Alguém vai embora antes e paga a parte dele: use <b>Receber parcial</b>. O valor sai do total da comanda.',
-  dicas:['O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
+  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
 
 { id:'cpf-na-nota', cat:'pagamento', titulo:'Como colocar CPF ou CNPJ na nota fiscal?',
   perfis:['Caixa'],
@@ -445,7 +445,7 @@ window.AJUDA_ARTIGOS = [
   intro:'Com um administrador logado, ao lançar um pedido aparece “Imprimir as fichas?”: Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom imprimem direto.' },
 
 /* ---------- 07 APP DO GARÇOM ---------- */
-{ id:'garcom-lancar-pedido', cat:'garcom', popular:true, titulo:'Como o garçom lança um pedido pelo celular?',
+{ id:'garcom-lancar-pedido', cat:'garcom', popular:true, atualizado:'08/12/2026', titulo:'Como o garçom lança um pedido pelo celular?',
   perfis:['Garçom'],
   intro:'O garçom lança os pedidos pelo celular. O pedido vai direto para a cozinha, a churrasqueira ou o bar, e a ficha imprime lá. Não precisa avisar o caixa.',
   passos:[
@@ -456,7 +456,7 @@ window.AJUDA_ARTIGOS = [
     'Toque em <b>Revisar</b>: confira as quantidades, o local e a observação.',
     'Toque em <b>Enviar pedido</b>.'
   ],
-  dicas:['O botão <b>+ Abrir comanda</b> fica sempre no rodapé.','Desistiu antes de enviar? <b>Descartar pedido</b>.'],
+  dicas:['O botão <b>+ Abrir comanda</b> fica sempre no rodapé.','Desistiu antes de enviar? <b>Descartar pedido</b>.','Só aparecem os produtos com <b>Comanda Mobile</b> marcado no cadastro. Para tirar um produto do celular do garçom (ex.: pacote vendido só no caixa), desmarque essa opção em [[Produtos › Cadastro do produto]].'],
   atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
   ver:['garcom-cobrar','garcom-fiado'] },
 

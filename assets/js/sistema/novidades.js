@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-parcial-tef-garcom', data:'08/12/2026', itens:[
+    { titulo:'Receber parcial vai para a maquininha', texto:'No Receber parcial, débito, crédito e Pix agora pedem a maquininha (a do colaborador ou a do caixa já vem marcada). Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.', onde:'Comandas › Receber parcial', perms:['caixa','comandas'] },
+    { titulo:'Garçom não vê produto fora da Comanda Mobile', texto:'O celular do garçom mostrava todos os produtos, mesmo os com Comanda Mobile desmarcado no cadastro (como os pacotes vendidos só no caixa). Agora esses produtos não aparecem para ele.', onde:'App do garçom', perms:['produtos','comandas'] }
+  ]},
   { id:'2026-12-08-robo-codigo', data:'08/12/2026', itens:[
     { titulo:'Verificação "não sou robô" explica quando falha', texto:'Na tela de entrada, se a verificação não passar no aparelho, aparece o código do erro, o que fazer e o botão Tentar de novo.', onde:'Tela de entrada', perms:['config-sistema'] }
   ]},

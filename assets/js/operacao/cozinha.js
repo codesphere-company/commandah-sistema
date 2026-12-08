@@ -129,17 +129,59 @@ function openPartialPayment(saleId){
   const methods = methodConfig().filter(m=>m.method!=='fiado');
   openModal('Receber pagamento parcial', `<p class="sub">Para quando alguém paga a sua parte e a comanda continua aberta. Em aberto agora: <b class="mono">${fmt(due)}</b>.</p>
     <div class="field"><label>Valor recebido</label><input id="ppAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00"></div>
-    <div class="field"><label>Forma de pagamento</label><select id="ppMethod">${methods.map(m=>`<option value="${h(m.method)}">${h(m.label)}</option>`).join('')}</select></div>
+    <div class="field"><label>Forma de pagamento</label><select id="ppMethod" onchange="ppMaquininhas()">${methods.map(m=>`<option value="${h(m.method)}">${h(m.label)}</option>`).join('')}</select></div>
+    <div class="field" id="ppMaqBox" hidden><label for="ppMaq">Maquininha</label><select id="ppMaq"></select></div>
     <div class="field"><label>Quem pagou (opcional)</label><input id="ppWho" placeholder="Ex.: João, amigo do titular"></div>
     <div class="row"><button class="btn" onclick="openComanda(${jsArg(saleId)},true)">Voltar</button><button class="btn btn-primary" id="ppSave">Registrar pagamento parcial</button></div>`);
   document.getElementById('ppSave').onclick = ()=>savePartialPayment(saleId);
+  ppMaquininhas();
   setTimeout(()=>document.getElementById('ppAmount')?.focus(),50);
+}
+// 08/12 (dono: "o recebimento de pagamento parcial não está indo para a TEF"): o Receber parcial não tinha
+// maquininha. Agora tem a mesma escolha do Dividir por produto (padrão do colaborador ou do caixa deste aparelho)
+// e, com a maquininha integrada, o valor vai para ela e o parcial só é lançado aprovado.
+function ppMaquininhas(){
+  const sel = document.getElementById('ppMethod'), box = document.getElementById('ppMaqBox'), maqSel = document.getElementById('ppMaq');
+  if(!sel || !box || !maqSel || typeof maquininhasAqui!=='function') return;
+  const method = sel.value, credito = blocoDoMetodo(method)==='credito', ops = [];
+  maquininhasAqui(method).forEach(m=>(credito ? opcoesDeParcelas(m) : [1]).forEach(n=>ops.push({ v:m.id+'|'+n, t:m.nome+(n>1?' · '+n+'x':credito?' · à vista':'') })));
+  box.hidden = !ops.length;
+  maqSel.innerHTML = (ops.length>1?'<option value="">— Escolha —</option>':'')+ops.map(o=>`<option value="${h(o.v)}">${h(o.t)}</option>`).join('');
+  const pad = typeof maquininhaPadraoAqui==='function' ? maquininhaPadraoAqui(method) : null;
+  if(pad && ops.some(o=>o.v===pad.id+'|1')) maqSel.value = pad.id+'|1';
 }
 async function savePartialPayment(saleId){
   const amount = arredondaCentavos(parseFloat(document.getElementById('ppAmount').value));
   const method = document.getElementById('ppMethod').value, who = document.getElementById('ppWho').value.trim();
   if(!Number.isFinite(amount)||amount<=0){ toast('Informe o valor recebido.'); return; }
-  if(await registrarParcial(saleId, { amount, method, who })) openComanda(saleId, true);
+  const [maqId, nParc] = String(document.getElementById('ppMaq')?.value||'').split('|');
+  let maq = maqId && typeof retratoMaquininha==='function' ? retratoMaquininha(method, maqId, Number(nParc)||1) : null;
+  let tef = null;
+  if(maq && maquininhaNoCaixa() && typeof cobrarValorNaMaquininha==='function'){
+    cobMaqLimparCache();
+    const term = await terminalDaMaquininha(maq.maquininhaId);
+    if(term){
+      if(!state.cashSession){ toast('Abra o caixa para receber pagamento.'); return; }
+      if(caixaTravadoAqui()){ toast(textoCaixaTravado()); return; }
+      // Antes de cobrar, confere no servidor: comanda fechada em outro aparelho ou valor acima do aberto não vai à maquininha.
+      const fresh = await fetchFreshSales(); if(fresh) state.sales = fresh;
+      const c0 = state.sales.find(x=>x.id===saleId);
+      if(!c0 || c0.status!=='open' || c0.canceled){ toast('Esta comanda já foi fechada ou cancelada em outro aparelho.'); return; }
+      const due0 = comandaOpenDue(c0);
+      if(amount > due0+TOLERANCIA_CENTAVO){ toast('O valor passa do que está em aberto ('+fmt(due0)+').'); return; }
+      const m = (state.maquininhas||[]).find(x=>x.id===maq.maquininhaId);
+      tef = await cobrarValorNaMaquininha({ method, valor:amount, maq:m, term, parcelas:maq.parcelas||1, origemId:saleId, chave:'venda:'+saleId+':parcial', sub:'Parcial da comanda #'+(c0.orderNumber||'') });
+      if(tef===null) return;
+      if(tef) maq = { ...maq, maquininhaNome:tef.maquininhaNome, parcelas:tef.parcelas, ...(tef.taxaPct!=null?{ taxaPct:tef.taxaPct, prazoDias:tef.prazoDias }:{}) };
+    }
+  }
+  const extraTef = tef ? { cobrancaId:tef.cobrancaId, bandeira:tef.bandeira, nsu:tef.nsu, autorizacao:tef.autorizacao } : {};
+  const cur = await registrarParcial(saleId, { amount, method, who, extra:{ ...(maq||{}), ...extraTef } });
+  if(tef && tef.cobrancaId){
+    if(!cur){ toast('Pago na maquininha, mas o parcial não foi lançado na comanda. O administrador confere em Financeiro › Cobranças.', 'erro'); return; }
+    recebimentosChamar({ acao:'vincular', ids:[tef.cobrancaId], vinculo:saleId }).then(r=>{ if(r && r.falha) console.warn('[parcial TEF] vincular:', r.falha); });
+  }
+  if(cur) openComanda(saleId, true);
 }
 // Grava o parcial (valor digitado ou divisão por produto): comanda, caixa e log. Devolve a comanda ou null.
 // extra: campos a mais no pagamento; conferir(c): texto de recusa com a comanda fresca.
