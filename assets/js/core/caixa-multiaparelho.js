@@ -221,6 +221,7 @@ async function pushSales(){
       // O aviso sai uma vez por rodada (abaixo), nunca em silêncio.
       if(c.reason==='sem_permissao_cancelar' || c.reason==='venda_divergente'){
         if(c.reason==='venda_divergente' || !recusadas) recusadas = c.reason;
+        semInternetRecusa(c.id, c.reason); // passo 5: aparece em "Vendas guardadas › Precisam de conferência"
         if(c.data){ if(idx>-1) state.sales[idx] = c.data; else state.sales.push(c.data); }
         else if(idx>-1) salesBase.set(c.id, JSON.stringify(state.sales[idx]));
         return;

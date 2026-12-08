@@ -208,7 +208,10 @@ async function save(key){
   const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
   // Venda sem internet (PR 1, 08/12): deu certo = a chave sai da fila do disco; falhou por rede = a diferença vai para ela.
-  try{ await operation; clearSaveFailBanner(key); FilaEnvio.apagar(key); return true; }
-  catch(e){ if(falhaDeRede(e)) FilaEnvio.guardar(key); if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
+  try{ await operation; clearSaveFailBanner(key); FilaEnvio.apagar(key); semInternet.caiu = false; return true; }
+  catch(e){
+    // Passo 5: sem internet, o que vai para a fila não ganha o aviso "pode não ter sido registrada": a faixa no topo diz.
+    if(falhaDeRede(e)){ semInternet.caiu = true; FilaEnvio.guardar(key).then(renderFaixaSemInternet); if(FilaEnvio.vale(key)) return false; }
+    if(typeof planoErroDeGravacao==='function' && planoErroDeGravacao(e)) return false; saveFailBanner(key); return false; } // 08/12: TESTE_VENCIDO abre o aviso do teste
 }
 

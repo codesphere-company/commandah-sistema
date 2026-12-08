@@ -1,5 +1,5 @@
 /* ============ MODAL HELPER ============ */
-const JANELAS_PADRAO = new Set(['Alterar Senha','NFC-e (nota fiscal)','Privacidade (LGPD)','Minha Assinatura','Novidades']);
+const JANELAS_PADRAO = new Set(['Alterar Senha','NFC-e (nota fiscal)','Privacidade (LGPD)','Minha Assinatura','Novidades','Vendas guardadas']); // Vendas guardadas: venda sem internet, passo 5
 function openModal(title, bodyHtml, wide, locked=false){
   const root = document.getElementById('modalRoot');
   root.dataset.locked=locked?'true':'false';

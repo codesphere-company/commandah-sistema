@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-sem-internet', data:'08/12/2026', itens:[
+    { titulo:'O caixa continua vendendo sem internet', texto:'Se a internet cair, o computador do caixa segue vendendo: Ficha, Comandas, Caixa e impressão deste computador. Uma faixa amarela avisa no alto e as vendas ficam guardadas nele; quando a internet volta, sobem sozinhas e a faixa fica verde. A ficha sai com o número normal, a nota fiscal é emitida quando a internet voltar e entra com o PIN quem já entrou neste computador nos últimos 3 dias. Toque em Ver na faixa para abrir as Vendas guardadas.', onde:'Faixa no alto da tela › Ver', perms:['caixa','config-sistema'] }
+  ]},
   { id:'2026-12-08-implantacao', data:'08/12/2026', itens:[
     { titulo:'Implantação em tela cheia, uma pergunta por vez', texto:'Estabelecimento novo agora configura tudo numa tela só, como o pedido pelo QR da mesa: uma pergunta por tela, Voltar no alto e Próximo passo embaixo. O número de mesas pode ser digitado. Os primeiros passos seguem na mesma tela, e não mais por cima do Caixa. Para voltar, use Implantação no menu.', onde:'Implantação (estabelecimento novo)', perms:['config-sistema'] },
   ]},

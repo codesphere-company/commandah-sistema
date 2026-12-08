@@ -21,6 +21,7 @@ const FilaEnvio = (()=>{
   const CHAVES = ['cashSession', 'sales', 'cashMovements', 'stockMovements', 'insumos'];
   const POR_DIFERENCA = { sales:true, cashMovements:true, insumos:true, stockMovements:true };
   const pendentesNaMemoria = new Set(); // chaves do estabelecimento atual com entrada no disco
+  const ultimoPendente = {}; // passo 5: o que está no disco por chave (a faixa e "Vendas guardadas" contam as vendas)
   let abrindo = null, enviando = false;
   function abrir(){
     if(abrindo) return abrindo;
@@ -63,7 +64,7 @@ const FilaEnvio = (()=>{
       const p = JSON.parse(JSON.stringify(pendenteDe(chave)));
       if(vazio(p)){ await apagar(chave); return; }
       await op('readwrite', s=>s.put({ v:1, tenant, chave, pendente:p, em:new Date().toISOString() }, id(tenant, chave)));
-      pendentesNaMemoria.add(chave);
+      pendentesNaMemoria.add(chave); ultimoPendente[chave] = p;
     }catch(e){ /* sem IndexedDB: segue como antes */ }
   }
   // save() deu certo: a chave não tem mais nada para subir.
@@ -72,6 +73,8 @@ const FilaEnvio = (()=>{
     if(!pendentesNaMemoria.has(chave)) return; // nada no disco (aplicarNoEstado leu o disco na abertura): sem IDB a cada venda
     try{ await op('readwrite', s=>s.delete(id(tenantAtual(), chave))); }catch(e){}
     pendentesNaMemoria.delete(chave);
+    if(chave==='sales' && ultimoPendente.sales) semInternetMarcarEnviadas((ultimoPendente.sales.upserts||[]).map(u=>state.sales.find(s=>s && s.id===u.id) || u));
+    delete ultimoPendente[chave];
   }
   // Entradas do estabelecimento atual, na ordem de envio.
   async function ler(){
@@ -84,12 +87,12 @@ const FilaEnvio = (()=>{
   }
   // Abertura: aplica a fila sobre o estado que acabou de vir do servidor (antes do primeiro render).
   async function aplicarNoEstado(){
-    pendentesNaMemoria.clear();
+    pendentesNaMemoria.clear(); Object.keys(ultimoPendente).forEach(k=>delete ultimoPendente[k]);
     if(typeof isCloudMode!=='function' || !isCloudMode()) return 0;
     const entradas = await ler();
     entradas.forEach(e=>{
       const p = e.pendente, chave = e.chave;
-      pendentesNaMemoria.add(chave);
+      pendentesNaMemoria.add(chave); ultimoPendente[chave] = p;
       if('valor' in p){ state[chave] = p.valor; return; }
       const del = new Set(p.deletes||[]), ups = new Map((p.upserts||[]).filter(u=>u && u.id).map(u=>[u.id, u]));
       let lista = (state[chave]||[]).filter(x=>!(x && del.has(x.id))).map(x=>x && ups.has(x.id) ? ups.get(x.id) : x);
@@ -124,7 +127,8 @@ const FilaEnvio = (()=>{
     window.addEventListener('online', ()=>{ enviar(); });
     setInterval(()=>{ if(pendentesNaMemoria.size) enviar(); }, 15000);
   }
-  return { guardar, apagar, ler, aplicarNoEstado, enviar, haPendencia, pendentes:()=>[...pendentesNaMemoria] };
+  const vendasGuardadas = ()=>(ultimoPendente.sales && ultimoPendente.sales.upserts) || [];
+  return { guardar, apagar, ler, aplicarNoEstado, enviar, haPendencia, vale, vendasGuardadas, pendentes:()=>[...pendentesNaMemoria] };
 })();
 // Falha de rede (sem internet, servidor fora do ar) x recusa do servidor. Só a de rede vai para a fila.
 function falhaDeRede(e){

@@ -11,7 +11,7 @@
      fila espera. */
 const SEM_INTERNET_VALIDADE_MS = 3*24*3600*1000;
 const SEM_INTERNET_APARELHO = 'commandah:sem-internet:aparelho';
-const semInternet = { aberto:false, provisorio:null, reautenticando:false };
+const semInternet = { aberto:false, provisorio:null, reautenticando:false, caiu:false }; // caiu (passo 5): última gravação ou poll falhou por rede
 function semInternetPinKey(tenant){ return 'commandah:sem-internet:pins:' + tenant; }
 function semInternetTravaKey(tenant){ return 'commandah:sem-internet:trava:' + tenant; }
 function semInternetLerJson(k){ try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v==='object' ? v : null; }catch(e){ return null; } }

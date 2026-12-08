@@ -434,8 +434,9 @@ function hidePrintQueueBanner(){
 const SYNC_FAIL_THRESHOLD = 3;
 let syncFailCount = 0;
 
-function noteSyncResult(ok){
-  if(ok){ syncFailCount = 0; hideSyncFailBanner(); updateConnectionLabel(); return; }
+function noteSyncResult(ok, erro){
+  if(ok){ syncFailCount = 0; semInternet.caiu = false; hideSyncFailBanner(); updateConnectionLabel(); return; }
+  if(erro && falhaDeRede(erro)) semInternet.caiu = true; // passo 5: a faixa "Sem internet" toma o lugar do aviso
   syncFailCount++;
   if(syncFailCount >= SYNC_FAIL_THRESHOLD) showSyncFailBanner();
   updateConnectionLabel();
@@ -525,6 +526,8 @@ function updateConnectionLabel(){
   const el = document.getElementById('sbStorageMode'); if(!el) return;
   const offline = storageApi.mode==='Indisponível' || syncFailCount >= SYNC_FAIL_THRESHOLD;
   const local = storageApi.mode==='Local';
+  // Passo 5 (venda sem internet): sem internet o rodapé diz e o caixa segue vendendo.
+  if(isCloudMode() && siCaiu()){ el.textContent = '● Sem internet'; el.title = 'Pode continuar vendendo neste computador. As vendas sobem sozinhas quando a internet voltar.'; el.className = 'sem-internet'; return; }
   el.textContent = offline ? 'Sem conexão' : local ? 'Só neste aparelho' : 'Conectado';
   el.title = offline ? 'O aparelho não está conseguindo falar com o servidor. Confira a internet.' : local ? 'Dados salvos somente neste navegador e dispositivo.' : 'Dados sincronizados com o servidor.';
   el.className = offline ? 'closed' : local ? '' : 'open';
@@ -532,7 +535,7 @@ function updateConnectionLabel(){
 
 function showSyncFailBanner(){
   const root = document.getElementById('localModeRoot');
-  if(!root || root.querySelector('.sync-fail')) return;
+  if(!root || root.querySelector('.sync-fail') || siCaiu()) return; // sem internet: a faixa do topo já explica
   const el = document.createElement('div');
   el.className = 'local-mode sync-fail';
   el.setAttribute('role','alert');
