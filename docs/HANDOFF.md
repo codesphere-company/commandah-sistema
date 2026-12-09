@@ -163,7 +163,7 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
   - Decisões do dono: clube primeiro, conta Meta **no CNPJ do próprio clube**, **mesmo número** (sai do app do celular e da Evolution na virada), cadastro na Meta **feito pelo clube**; assistente para outros clientes (Tech Provider) só depois da ME do Commandah. Limite do mês R$ 100 (proposta do Claude), avisa a 80%, trava a 100%, dono/admin destrava. "Recebemos" continua no WhatsApp (modelo pago); avisos ao administrador só no sistema.
   - Custo estimado pelo uso real: ~R$ 70/mês (~2 mil modelos a R$ 0,035).
   - Execução com revisão a cada tarefa (subagent-driven). Branch **`feat/whatsapp-meta`**, worktree **`../wt-wa-oficial`**. Ledger: `wt-wa-oficial/.superpowers/sdd/2026-12-09-whatsapp-oficial/progress.md` (ler antes de retomar). Testes na bancada: `e2e/t220`–`t226`, `fake-meta.js` (porta 54430).
-  - Situação: **Task 1 (banco, migration `20270103000000_whatsapp_meta.sql`)** feita (995cbff, 15d2e07), em correção da revisão (preço authentication 0,035 e nomes `whatsapp_meta_*` no Vault). Próximas: Task 2+3 juntas (Meta falsa + webhook), 4 envio, 5 custo, 6 automáticos, 7 tela, 8 configuração e roteiro da virada.
+  - Situação: **Task 1 (banco, migration `20270103000000_whatsapp_meta.sql`)** feita (995cbff, 15d2e07), correções da revisão feitas (6212193: preço authentication 0,035 e nomes `whatsapp_meta_*` no Vault); falta a re-revisão confirmar. Próximas: Task 2+3 juntas (Meta falsa + webhook), 4 envio, 5 custo, 6 automáticos, 7 tela, 8 configuração e roteiro da virada.
   - Nada em produção até o fim: migrations e deploy da função só com "sim"; virada do clube depois dos 10 modelos aprovados.
 
 **08/12/2026 noite — continuar daqui:**
