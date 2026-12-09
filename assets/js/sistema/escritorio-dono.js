@@ -33,7 +33,7 @@ function escDonoDesenhar(dados, codigo){
   const aviso = (!codigo && dados.convite) ? `<p class="sub">Há um código gerado que vence em ${h(escDonoData(dados.convite.vence_em))}. Gerar outro cancela esse.</p>` : '';
   const bloco = codigo ? `<div class="esc-dono-codigo" id="escDonoCodigo">${h(codigo)}</div>
       <p class="sub">O código vale 7 dias e uma vez só.</p>
-      <p class="sub">Texto pronto para mandar: <b>Abra commandah.com.br/?escritorio e use o código ${h(codigo)}.</b></p>
+      <p class="sub">Texto pronto para mandar: <b>Abra app.commandah.com.br/?escritorio e use o código ${h(codigo)}.</b></p>
       <button type="button" class="btn btn-block" onclick="escDonoCopiar(${jsArg(codigo)})">Copiar texto</button>` : '';
   donoCamada(`<h1>Escritório de contabilidade</h1>
     <p class="sub">O escritório só lê os dados do estabelecimento, nunca altera. Gere um código e mande ao escritório.</p>
@@ -67,7 +67,7 @@ const escDonoRemover = singleFlight('escDonoRemover', async function(id, nome){
 });
 
 async function escDonoCopiar(codigo){
-  const t = 'Abra commandah.com.br/?escritorio e use o código '+codigo+'.';
+  const t = 'Abra app.commandah.com.br/?escritorio e use o código '+codigo+'.';
   let ok = false;
   try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); ok = true; } }catch(e){}
   if(!ok){

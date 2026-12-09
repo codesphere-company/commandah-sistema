@@ -13,7 +13,8 @@
 // O empacotamento do deploy (supabase functions deploy <nome>) segue o import "../_shared/cors.ts".
 // SEG-0412 (auditoria 04/12): o site oficial é commandah.com.br (25/11); o github.io só redireciona para lá e saiu
 // da lista. Outra origem (prévia, localhost) continua pelo secret ALLOWED_ORIGINS.
-const SITES_OFICIAIS = ["https://commandah.com.br", "https://www.commandah.com.br"];
+// t-app (09/12): o sistema passa para app.commandah.com.br; as antigas ficam enquanto os aparelhos mudam.
+const SITES_OFICIAIS = ["https://app.commandah.com.br", "https://commandah.com.br", "https://www.commandah.com.br"];
 const CABECALHOS_PEDIDO = "authorization, x-client-info, apikey, content-type";
 
 function semBarraNoFim(s: string): string {

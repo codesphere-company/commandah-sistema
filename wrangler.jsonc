@@ -1,4 +1,4 @@
-// Site do Commandah em https://commandah.com.br (Cloudflare Workers, só arquivos estáticos; 25/11/2026).
+// Site do Commandah em https://commandah.com.br e o sistema também em https://app.commandah.com.br (t-app, 09/12) (Cloudflare Workers, só arquivos estáticos; 25/11/2026).
 // Quem usa: .github/workflows/publicar-cloudflare.yml (monta a pasta _site com os arquivos versionados).
 {
   "name": "commandah-sistema",
