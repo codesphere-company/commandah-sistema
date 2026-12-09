@@ -158,6 +158,14 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+**09/12/2026 noite — continuar daqui:**
+- **WhatsApp na API oficial da Meta (em construção).** Desenho aprovado: `docs/superpowers/specs/2026-12-09-whatsapp-oficial-design.md`; plano: `docs/superpowers/plans/2026-12-09-whatsapp-oficial.md` (8 tarefas); PR #605 (rascunho, docs). Maquetes: https://claude.ai/artifact/RUAT9SDrbc8VV9i2K8K6tU (prancha "Escolhido" = conversa A + cores do B + custo; configuração = D).
+  - Decisões do dono: clube primeiro, conta Meta **no CNPJ do próprio clube**, **mesmo número** (sai do app do celular e da Evolution na virada), cadastro na Meta **feito pelo clube**; assistente para outros clientes (Tech Provider) só depois da ME do Commandah. Limite do mês R$ 100 (proposta do Claude), avisa a 80%, trava a 100%, dono/admin destrava. "Recebemos" continua no WhatsApp (modelo pago); avisos ao administrador só no sistema.
+  - Custo estimado pelo uso real: ~R$ 70/mês (~2 mil modelos a R$ 0,035).
+  - Execução com revisão a cada tarefa (subagent-driven). Branch **`feat/whatsapp-meta`**, worktree **`../wt-wa-oficial`**. Ledger: `wt-wa-oficial/.superpowers/sdd/2026-12-09-whatsapp-oficial/progress.md` (ler antes de retomar). Testes na bancada: `e2e/t220`–`t226`, `fake-meta.js` (porta 54430).
+  - Situação: **Task 1 (banco, migration `20270103000000_whatsapp_meta.sql`)** feita (995cbff, 15d2e07), em correção da revisão (preço authentication 0,035 e nomes `whatsapp_meta_*` no Vault). Próximas: Task 2+3 juntas (Meta falsa + webhook), 4 envio, 5 custo, 6 automáticos, 7 tela, 8 configuração e roteiro da virada.
+  - Nada em produção até o fim: migrations e deploy da função só com "sim"; virada do clube depois dos 10 modelos aprovados.
+
 **08/12/2026 noite — continuar daqui:**
 - **Publicação de 09/12, 07:00 (robô `publicar-3h`): PR #591** (branch `publicar/2026-12-09`, v=20261208z, artigos 20261208o). Junta tudo num PR só: o robô faz um merge por vez, e PRs separados dariam conflito de `?v=`; além disso, ele recusa PR que mexe em `supabase/`. Conteúdo:
   - **Turnstile (#589):** quando a verificação falha, mostra o código do Cloudflare, o que fazer e Tentar de novo (1105 navegador, 1106 tempo esgotado, 1102 domínio, 200 bloqueio). Um celular ainda falha: falta o dono mandar o código que aparecer.
