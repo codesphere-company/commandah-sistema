@@ -88,9 +88,11 @@ async function waChecarQueda(){
   if(atual) return;
   const hora = new Date(q.caiu_em).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
   const el = document.createElement('div');
-  el.className = 'local-mode print-stuck wa-queda'; el.setAttribute('role','alert');
-  el.innerHTML = '<div class="local-mode-ico" aria-hidden="true">&#9888;</div><div class="local-mode-txt"><span class="local-mode-title"></span><span class="local-mode-sub">Contas e cobranças não saem até reconectar. Abra WhatsApp › Conectar e leia o QR (no mesmo chip ou no chip reserva).</span></div><div class="print-fail-actions"><button type="button" class="local-mode-btn wa-queda-abrir">Abrir WhatsApp</button></div>';
-  el.querySelector('.local-mode-title').textContent = 'O WhatsApp desconectou em ' + hora + '.';
+  // 09/12 (escolha do dono): barra fina de ponta a ponta, no molde da faixa da conexão (.si-faixa); a faixa grande
+  // centralizada abria uma tira escura vazia em toda a largura e empurrava o sistema.
+  el.className = 'si-faixa wa-queda'; el.setAttribute('role','alert');
+  el.innerHTML = '<span class="si-dot" aria-hidden="true"></span><span class="si-texto"></span><button type="button" class="si-faixa-btn">Reconectar</button>';
+  el.querySelector('.si-texto').innerHTML = '<b>WhatsApp desconectado desde ' + h(hora) + '.</b> Contas e cobranças não saem até reconectar.';
   el.querySelector('button').addEventListener('click', ()=>{ if(typeof switchView==='function') switchView('whatsapp'); });
   root.appendChild(el); applyTopBannerOffset();
 }

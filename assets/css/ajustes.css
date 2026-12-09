@@ -2285,6 +2285,8 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 #localModeRoot .si-faixa .si-texto{flex:1 1 auto;min-width:0}
 #localModeRoot .si-dot{flex:0 0 auto;width:10px;height:10px;border-radius:var(--r-pill);background:var(--c-warning-solid)}
 #localModeRoot .si-faixa-btn{flex:0 0 auto;min-height:36px;padding:0 var(--sp-4);border:1px solid var(--c-warning);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-warning);font:inherit;font-weight:700;cursor:pointer}
+/* 09/12: aviso de WhatsApp caído na mesma barra fina, em vermelho */
+#localModeRoot .si-faixa.wa-queda{background:#B42318;color:#fff;border-bottom-color:#B42318}#localModeRoot .si-faixa.wa-queda .si-dot{background:#fff}#localModeRoot .si-faixa.wa-queda .si-faixa-btn{border-color:#fff;color:#B42318;background:#fff}
 #localModeRoot .si-faixa.si-ok{background:var(--c-success-soft);color:var(--c-success);border-bottom-color:var(--c-success)}
 #localModeRoot .si-faixa.si-ok .si-dot{background:var(--c-success)}
 #localModeRoot .si-faixa.si-ok .si-faixa-btn{border-color:var(--c-success);color:var(--c-success)}
