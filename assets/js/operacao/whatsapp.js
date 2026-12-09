@@ -326,7 +326,7 @@ function waUsarPronta(txt){ const t=document.getElementById('waTexto'); if(!t) r
    Dono: "acho simples, falta botão para enviar as coisas por whats". Cada coisa do cliente numa linha com o valor e o
    botão: conta da comanda, fiado, nota fiscal, extrato do mês, cardápio, Pix de outro valor e foto/arquivo. Conta e
    fiado usam as janelas que já existiam (abrirMandarConta, abrirMandarCobranca); o resto abre uma janela com a prévia. */
-const WA_ARQ_MAX = 5 * 1024 * 1024;
+const WA_ARQ_MAX = 4 * 1024 * 1024; // revisão #591: o base64 cresce 1/3; 4 MB vira ~5,4 MB no pedido, com folga
 let waNotaCache = {};   // member_id -> { carregando } | { id, numero, em, saleId } | { nada:true }
 let waEnvioAtual = null, waEnvioEnviando = false;
 function waLinhaEnvio(titulo, sub, botao, acao, opc){
@@ -385,14 +385,19 @@ async function waCarregarNota(m){
   const desde = Date.now() - 90*86400000;
   const ids = (state.sales||[]).filter(s=>s && s.memberId===m.id && s.status==='closed' && Date.parse(s.closedAt||'') >= desde).map(s=>s.id).slice(-60);
   if(!ids.length){ waNotaCache[m.id] = { nada:true }; return; }
-  const { data, error } = await supabaseClient.from('nfce_notas').select('id,numero,created_at,sale_id').eq('status','autorizada').in('sale_id', ids).order('created_at', { ascending:false }).limit(1);
-  waNotaCache[m.id] = !error && data && data[0] ? { id:data[0].id, numero:data[0].numero, em:data[0].created_at, saleId:data[0].sale_id } : { nada:true };
+  const { data, error } = await supabaseClient.from('nfce_notas').select('id,numero,created_at,sale_id').eq('status','autorizada').eq('ambiente', 1).in('sale_id', ids).order('created_at', { ascending:false }).limit(1);
+  // revisão #591: só nota de produção (ambiente 1); erro de rede não vira "sem nota" (tenta de novo no próximo desenho)
+  if(error){ delete waNotaCache[m.id]; return; }
+  waNotaCache[m.id] = data && data[0] ? { id:data[0].id, numero:data[0].numero, em:data[0].created_at, saleId:data[0].sale_id } : { nada:true };
   waDesenharCliente();
 }
 function waOla(m){ const n = m && typeof contaWhatsappPrimeiroNome==='function' ? contaWhatsappPrimeiroNome(m.name) : ''; return `Olá${n ? ', ' + n : ''}! Aqui é ${(state.settings && state.settings.clubName) || 'a lanchonete'}.`; }
 // Janela comum: prévia do que vai e botão Mandar. envio = { titulo, previa (html), botao, fazer:()=>Promise<resposta da função>, depois(r) }.
-function waAbrirEnvio(envio){
+// revisão #591: jidEsperado = conversa de quando o operador tocou. Se ele trocou de conversa durante a busca da nota
+// ou a leitura do arquivo, não abre a prévia (senão mandaria para o cliente errado).
+function waAbrirEnvio(envio, jidEsperado){
   if(!waAberta) return;
+  if(jidEsperado && jidEsperado!==waAberta){ toast('Você trocou de conversa. Toque de novo para mandar.'); return; }
   waEnvioAtual = { ...envio, jid:waAberta };
   openModal(envio.titulo, `<div class="conta-wa"><div class="conta-wa-previa">${envio.previa}</div>
     <p class="wa-erro" id="waEnvioErro" role="alert"></p>
@@ -412,8 +417,8 @@ async function waConfirmarEnvio(){
   waCarregarConversas(false);
 }
 const waPrevia = t => h(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
-function waAbrirEnvioTexto(titulo, texto, botao, log){
-  waAbrirEnvio({ titulo, botao, previa:waPrevia(texto), fazer:jid=>waInvocar({ action:'enviar_texto', jid, texto }), depois:()=>{ if(log) logAction(log); } });
+function waAbrirEnvioTexto(titulo, texto, botao, log, jidEsperado){
+  waAbrirEnvio({ titulo, botao, previa:waPrevia(texto), fazer:jid=>waInvocar({ action:'enviar_texto', jid, texto }), depois:()=>{ if(log) logAction(log); } }, jidEsperado);
 }
 function waMandarCardapio(){
   const c = waConvs.find(x=>x.jid===waAberta), m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
@@ -429,13 +434,14 @@ function waMandarExtrato(memberId){
 }
 async function waMandarNota(memberId){
   const m = (state.members||[]).find(x=>x.id===memberId), n = waNotaCache[memberId]; if(!m || !n || !n.id) return;
+  const jid0 = waAberta;
   const { data, error } = await supabaseClient.from('nfce_notas').select('xml,numero').eq('id', n.id).maybeSingle();
   let url = '';
   try { const doc = new DOMParser().parseFromString(String((data && data.xml) || ''), 'text/xml'); url = nfceXmlText(doc, 'qrCode'); } catch(e){ url = ''; }
   if(error || !/^https:\/\/[^\s]+$/.test(url)){ toast('Não achei o link de consulta desta nota.', 'erro'); return; }
   const venda = (state.sales||[]).find(s=>s.id===n.saleId);
   const texto = `${waOla(m)}\nSua nota fiscal (NFC-e nº ${data.numero||n.numero||''} de ${new Date(n.em).toLocaleDateString('pt-BR')}${venda ? ', ' + fmt(contaWhatsappTotais(venda).total) : ''}):\n${url}`;
-  waAbrirEnvioTexto('Mandar nota fiscal', texto, 'Mandar nota', 'NFC-e nº ' + (data.numero||'') + ' mandada pelo WhatsApp para ' + m.name);
+  waAbrirEnvioTexto('Mandar nota fiscal', texto, 'Mandar nota', 'NFC-e nº ' + (data.numero||'') + ' mandada pelo WhatsApp para ' + m.name, jid0);
 }
 function waMandarPix(){
   const el = document.getElementById('waPixValor');
@@ -451,16 +457,16 @@ function waMandarPix(){
     depois:()=>{ if(el) el.value = ''; logAction('Pix de ' + fmt(valor) + ' mandado pelo WhatsApp' + (m ? ' para ' + m.name : '')); } });
 }
 function waEscolheuArquivo(input){
-  const f = input.files && input.files[0]; input.value = '';
+  const f = input.files && input.files[0], jid0 = waAberta; input.value = '';
   if(!f) return;
   if(!['image/png','image/jpeg','image/webp','application/pdf'].includes(f.type)){ toast('Mande foto (PNG, JPG ou WebP) ou PDF.', 'erro'); return; }
-  if(f.size > WA_ARQ_MAX){ toast('Arquivo grande demais: até 5 MB.', 'erro'); return; }
+  if(f.size > WA_ARQ_MAX){ toast('Arquivo grande demais: até 4 MB.', 'erro'); return; }
   const leitor = new FileReader();
   leitor.onload = ()=>{
     const b64 = String(leitor.result||'').replace(/^data:[^,]*,/, ''), foto = f.type.startsWith('image/');
     waAbrirEnvio({ titulo:foto ? 'Mandar foto' : 'Mandar arquivo', botao:'Mandar',
       previa:(foto ? `<img class="conta-wa-img" alt="Foto escolhida" src="data:${h(f.type)};base64,${h(b64)}">` : `<b>${h(f.name)}</b>`) + `<label class="wa-legenda">Legenda (opcional)<input id="waLegenda" type="text" maxlength="1000"></label>`,
-      fazer:jid=>waInvocar({ action:'enviar_arquivo', jid, base64:b64, mime:f.type, nome:f.name, legenda:(document.getElementById('waLegenda')||{}).value || '' }) });
+      fazer:jid=>waInvocar({ action:'enviar_arquivo', jid, base64:b64, mime:f.type, nome:f.name, legenda:(document.getElementById('waLegenda')||{}).value || '' }) }, jid0);
   };
   leitor.onerror = ()=>toast('Não deu para ler o arquivo.', 'erro');
   leitor.readAsDataURL(f);

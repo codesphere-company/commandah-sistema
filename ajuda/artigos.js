@@ -995,7 +995,7 @@ window.AJUDA_ARTIGOS = [
   intro:'Na conversa de um cliente, o painel da direita, “Enviar para o cliente”, junta tudo o que dá para mandar com um toque.',
   onde:'[[Clientes › WhatsApp]]',
   passos:['Abra a conversa do cliente. Se ela ainda não estiver ligada ao cadastro, ligue primeiro.','No painel da direita, escolha o que mandar: <b>Conta da comanda</b>, <b>Fiado</b> (Cobrar), <b>Nota fiscal</b> (a última nota autorizada), <b>Extrato do mês</b>, <b>Cardápio</b>, <b>Pix de outro valor</b> ou <b>Foto ou arquivo</b>.','Confira a prévia na janela e toque em Mandar.'],
-  dicas:['Foto ou arquivo aceita PNG, JPG, WebP ou PDF de até 5 MB.','No alto do painel aparece se o WhatsApp está Conectado ou Desconectado.'],
+  dicas:['Foto ou arquivo aceita PNG, JPG, WebP ou PDF de até 4 MB.','No alto do painel aparece se o WhatsApp está Conectado ou Desconectado.'],
   atencao:'Se o WhatsApp estiver desconectado, nada sai: conecte de novo antes de mandar.',
   ver:['whatsapp-conectar','mandar-conta-whatsapp'] },
 

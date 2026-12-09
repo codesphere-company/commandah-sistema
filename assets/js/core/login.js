@@ -333,6 +333,7 @@ function afterLogin(){
     buildNav(); renderAll();
     logAction('Login realizado (Monitor de Pedidos)');
     switchView('monitor-pedidos');
+    if(pinTrocaObrigatoria) setTimeout(openForcedPinModal,0); // revisão #591: PIN óbvio troca antes, como no garçom
     return;
   }
   if(currentUser.role==='cozinha'){
