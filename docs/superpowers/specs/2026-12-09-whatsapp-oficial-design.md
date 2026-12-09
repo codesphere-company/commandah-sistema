@@ -127,6 +127,7 @@ Modelos em português, criados e mandados para aprovação na conexão (fase 1: 
 | `nota_fiscal` | utility | Mandar nota | — | data, link da SEFAZ |
 | `extrato_mes` | utility | Mandar extrato | — | nome, mês, nº de compras, total |
 | `cardapio_link` | utility | Mandar link do cardápio | — | link |
+| `cobranca_link` | utility | Cobrança em lote com link de pagamento | — | valor; botão com o link |
 | `pix_pagamento` | utility | Pix de outro valor | — | nome, valor, Pix copia e cola |
 | `consumo_liberado` | utility | Liberação do fiado | — | nome |
 | `pagamento_recebido` | utility | "Recebemos..." automático | — | nome, valor, forma |
