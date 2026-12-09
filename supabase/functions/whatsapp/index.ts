@@ -42,8 +42,10 @@
 //          agendamento cobranca-mensagens (mensagens_cobranca entrega também a fila). Todo envio leva "delay"
 //          (a Evolution mostra "digitando..." antes). Saída não pedida (logout pelo celular, banimento) grava
 //          whatsapp_instancias.caiu_em, e o sistema mostra o aviso (whatsapp_queda).
+// t-wameta (09/12/2026): motor Meta. POST/GET <função>?meta=<tenant> = webhook assinado da Meta (meta.ts); sem ?meta= nada muda.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
+import { webhookMeta } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -666,6 +668,14 @@ async function filaEnviar(pro: Map<string, boolean>) {
 }
 
 Deno.serve(comCors(async (req) => {
+  // t-wameta: webhook da Meta (GET de verificação e POST assinado), antes do caminho da Evolution. Erro = 500 para a Meta repetir.
+  const metaTenant = new URL(req.url).searchParams.get("meta");
+  if (metaTenant !== null) {
+    try { return await webhookMeta(metaTenant, req); } catch (e) {
+      console.error("[whatsapp] webhook meta:", e);
+      return json({ ok: false, erro: "Erro no servidor do WhatsApp." }, 500);
+    }
+  }
   if (req.method !== "POST") return json({ ok: false, erro: "método" }, 405);
   try {
     const k = new URL(req.url).searchParams.get("k");
