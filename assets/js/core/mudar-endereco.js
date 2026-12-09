@@ -51,7 +51,7 @@ async function mudancaMontarPacote(){
 function mudancaEnviar(pacote){
   return new Promise(ok=>{
     const f = document.createElement('iframe');
-    f.style.display = 'none'; f.setAttribute('aria-hidden', 'true'); f.src = MUDANCA.DESTINO + '/receber.html';
+    f.style.display = 'none'; f.setAttribute('aria-hidden', 'true'); f.src = MUDANCA.DESTINO + '/receber'; // sem .html: a Cloudflare redireciona /receber.html (307)
     const fim = setTimeout(()=>terminar(null), MUDANCA.TEMPO_MS);
     function ouvir(e){ if(e.origin !== MUDANCA.DESTINO || e.source !== f.contentWindow) return; terminar(e.data); }
     function terminar(r){ clearTimeout(fim); window.removeEventListener('message', ouvir); f.remove(); ok(r || null); }
