@@ -29,36 +29,55 @@ function openUserModal(id){
   // Nunca trazemos PIN em texto puro pro formulário — campo vazio = "mantém o PIN atual",
   // campo preenchido = "troca o PIN". Quem ainda não migrou continua como sempre foi.
   const isMigrated = !!(u && u.migratedAuth);
-  openModal(u?'Editar Colaborador':'Novo Colaborador', `<div class="record-body"><div class="record-tabs"><button data-tab="principal" class="active" onclick="setProductModalTab('principal')">Dados Principais</button><button data-tab="acesso" onclick="setProductModalTab('acesso')">Acesso e Permissões</button></div><section class="record-pane active" data-pane="principal">
-    <div class="field"><label>Nome completo</label><input id="uName" value="${h(u?u.name:'')}"></div><div class="row"><div class="field"><label>E-mail</label><input id="uEmail" type="email" value="${h(u?u.email||'':'')}"></div><div class="field"><label>Telefone</label><input id="uPhone" value="${h(u?u.phone||'':'')}"></div></div></section><section class="record-pane" data-pane="acesso"><div class="row">
-      <div class="field"><label>Usuário (login)</label><input id="uUsername" value="${h(u?u.username:'')}"></div>
-      <div class="field"><label>PIN (4 dígitos; administrador: 6)</label><input id="uPin" inputmode="numeric" maxlength="6" autocomplete="off" value="${isMigrated?'':h(u?u.pin:'')}" placeholder="${isMigrated?'Manter atual':''}"></div>
-    </div>
-    ${isMigrated?'<p class="sub"><span class="b-ic" aria-hidden="true">'+ICN.lock+'</span>O PIN deste colaborador é verificado pelo servidor e não fica guardado aqui. Deixe o campo em branco pra manter o PIN atual — preencha só se quiser definir um PIN novo.</p>':''}
-    <div class="field"><label>Perfil</label><select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor()">
-      <option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrador</option>
-      <option value="caixa" ${u&&u.role==='caixa'?'selected':''}>Caixa</option>
-      <option value="garcom" ${u&&u.role==='garcom'?'selected':''}>Garçom</option>
-      <option value="cozinha" ${u&&u.role==='cozinha'?'selected':''}>Cozinha</option>
-    </select></div>
-    <div class="field" id="uOperaCaixaBox"><label class="item-line"><span>Pode operar caixa</span><input id="uOperaCaixa" type="checkbox" ${u&&(u.role==='caixa'||u.operaCaixa===true)?'checked':''}></label><p class="sub" id="uOperaCaixaNota">Caixa por operador (13/11): com a marcação, este colaborador abre e fecha turno de caixa. O perfil Caixa sempre pode; Administrador também (não precisa marcar).</p></div>
-    <div class="field"><label for="uMaquininha">Maquininha deste colaborador</label><select id="uMaquininha"><option value="">Nenhuma (escolher na hora)</option>${(state.maquininhas||[]).filter(m=>m && m.ativa!==false).map(m=>`<option value="${h(m.id)}" ${u&&u.maquininhaId===m.id?'selected':''}>${h(m.nome)}</option>`).join('')}</select>
-      <p class="sub">Ex.: a Stone que fica com o garçom. No pagamento dele ela já vem marcada; dá para trocar na hora.</p></div>
-    <div class="field" id="uSoMonitorBox"><label for="uTelaFixa">TV que entra sozinha</label><select id="uTelaFixa">
-      <option value="" ${!(u&&u.soMonitor===true)?'selected':''}>Não (pede o PIN)</option>
-      <option value="cozinha" ${typeof telaFixaDe==='function'&&telaFixaDe(u)==='cozinha'?'selected':''}>Monitor de Cozinha (preparos)</option>
-      <option value="monitor-pedidos" ${typeof telaFixaDe==='function'&&telaFixaDe(u)==='monitor-pedidos'?'selected':''}>Monitor de Pedidos (TV do cliente)</option>
-    </select>
-      <p class="sub">Para a TV: depois do primeiro PIN, ela volta sozinha para a tela escolhida a cada atualização do sistema. Tocar em Sair pede o PIN de novo.</p></div>
-    ${blocoPermissoesProprias(u)}
-    <div class="field"><label>Origem dos pedidos deste usuário</label><select id="uOrigem" onchange="document.getElementById('uCaixaPrinterBox').style.display=this.value!=='app'?'block':'none'">
-      ${state.origens.map(o=>`<option value="${h(o.chave)}" ${(u&&u.origem===o.chave)||(!u&&o.chave==='caixa')?'selected':''}>${h(o.nome)}</option>`).join('')}
-    </select><p class="sub">Define para qual impressora o pedido vai quando esse usuário confirma um "Novo Pedido" (bar e churrasqueira têm impressoras diferentes por origem). Cadastre novas origens em Configurações → Áreas do Clube → Origens de Pedido.</p></div>
-    <div class="field" id="uCaixaPrinterBox" style="display:${!u||u.origem!=='app'?'block':'none'}"><label>Impressora local deste usuário (nome exato no Windows)</label><input id="uCaixaPrinter" value="${h(u?u.caixaPrinterOsName||'':'')}" placeholder="Ex: POS-80C (Caixa 1)"><p class="sub">Se este usuário fica num ponto fixo com impressora própria (caixa, totem etc.), informe o nome exato dela. Toda venda de balcão feita por este usuário imprime automaticamente aqui, além de ir pra cozinha/bar/churrasqueira normalmente.</p></div>
-    <label class="item-line"><span>Imprimir fichas e comprovantes</span><input id="uImprime" type="checkbox" ${u&&u.semImpressao?'':'checked'}></label>
-    <label class="item-line"><span>Receber avisos do WhatsApp</span><input id="uAvisoWhats" type="checkbox" ${u&&u.semAvisoWhatsapp?'':'checked'}></label>
-    <label class="item-line"><span>Colaborador ativo</span><input id="uActive" type="checkbox" ${!u||u.active!==false?'checked':''}></label><p class="sub">O perfil define quais módulos podem ser acessados. O PIN é usado para entrar e trocar de operador.</p></section><div class="record-actions"><button class="op-btn" onclick="closeModal()">Voltar</button><button class="op-btn primary" id="uSaveBtn">Salvar e Voltar</button></div></div>`,true);
-  document.querySelector('#modalRoot .modal').classList.add('record-modal','janela-m'); // 25/11 (padrão, lote 9): largura M (720); eram 1000 px para 3 campos
+  // 09/12 (dono escolheu o visual A, artifact K9RGcpGt7ENAVfi3DCPqb3): uma página só, em 4 seções numeradas
+  // (Quem é, Como entra, No trabalho, Ligar e desligar), faixa roxa no título (cob-modal) e Salvar sempre no rodapé.
+  // Os ids dos campos são os de antes: o salvar abaixo e as funções atualizar* não mudaram.
+  const campo = (rotulo, html, cls)=>`<div class="field${cls?' '+cls:''}"><label>${rotulo}</label>${html}</div>`;
+  const liga = (id, titulo, sub, marcado, boxId)=>`<label class="colab-liga"${boxId?` id="${boxId}"`:''}><span><b>${titulo}</b>${sub?`<small${id==='uOperaCaixa'?' id="uOperaCaixaNota"':''}>${sub}</small>`:''}</span><input id="${id}" type="checkbox" ${marcado?'checked':''}></label>`;
+  openModal(u?'Editar colaborador':'Novo colaborador', `<div class="colab">
+    <section class="colab-sec"><h3>1 · Quem é</h3><div class="colab-grade">
+      ${campo('Nome completo', `<input id="uName" value="${h(u?u.name:'')}" placeholder="Ex.: Cris Souza">`, 'colab-3')}
+      ${campo('E-mail', `<input id="uEmail" type="email" value="${h(u?u.email||'':'')}" placeholder="opcional">`, 'colab-2')}
+      ${campo('Telefone', `<input id="uPhone" value="${h(u?u.phone||'':'')}" placeholder="(44) 9 0000-0000">`)}
+    </div></section>
+    <section class="colab-sec"><h3>2 · Como entra</h3><div class="colab-grade">
+      ${campo('Usuário', `<input id="uUsername" value="${h(u?u.username:'')}" autocomplete="off">`)}
+      ${campo(isMigrated?'PIN novo':'PIN', `<input id="uPin" inputmode="numeric" maxlength="6" autocomplete="off" value="${isMigrated?'':h(u?u.pin:'')}" placeholder="${isMigrated?'em branco = mantém':''}">`)}
+      ${campo('Perfil', `<select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor()">
+        <option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrador</option>
+        <option value="caixa" ${u&&u.role==='caixa'?'selected':''}>Caixa</option>
+        <option value="garcom" ${u&&u.role==='garcom'?'selected':''}>Garçom</option>
+        <option value="cozinha" ${u&&u.role==='cozinha'?'selected':''}>Cozinha</option>
+      </select>`)}
+    </div><p class="sub">4 números (administrador: 6).${isMigrated?' O PIN fica só no servidor.':''}</p></section>
+    <section class="colab-sec"><h3>3 · No trabalho</h3><div class="colab-grade colab-grade-2">
+      <div class="field" id="uSoMonitorBox"><label for="uTelaFixa">TV que entra sozinha</label><select id="uTelaFixa">
+        <option value="" ${!(u&&u.soMonitor===true)?'selected':''}>Não (pede o PIN)</option>
+        <option value="cozinha" ${telaFixaDe(u)==='cozinha'?'selected':''}>Monitor de Cozinha (preparos)</option>
+        <option value="monitor-pedidos" ${telaFixaDe(u)==='monitor-pedidos'?'selected':''}>Monitor de Pedidos (TV do cliente)</option>
+      </select></div>
+      ${campo('Maquininha', `<select id="uMaquininha"><option value="">Nenhuma (escolher na hora)</option>${(state.maquininhas||[]).filter(m=>m && m.ativa!==false).map(m=>`<option value="${h(m.id)}" ${u&&u.maquininhaId===m.id?'selected':''}>${h(m.nome)}</option>`).join('')}</select>`)}
+      ${campo('Origem dos pedidos', `<select id="uOrigem" onchange="document.getElementById('uCaixaPrinterBox').hidden = this.value==='app'">
+        ${state.origens.map(o=>`<option value="${h(o.chave)}" ${(u&&u.origem===o.chave)||(!u&&o.chave==='caixa')?'selected':''}>${h(o.nome)}</option>`).join('')}
+      </select>`)}
+      <div class="field" id="uCaixaPrinterBox"${u&&u.origem==='app'?' hidden':''}><label for="uCaixaPrinter">Impressora deste ponto</label><input id="uCaixaPrinter" value="${h(u?u.caixaPrinterOsName||'':'')}" placeholder="Ex.: POS-80C (Caixa 1)"></div>
+    </div></section>
+    <section class="colab-sec"><h3>4 · Ligar e desligar</h3><div class="colab-ligas">
+      ${liga('uOperaCaixa', 'Pode operar caixa', 'Abre e fecha turno de caixa.', u&&(u.role==='caixa'||u.operaCaixa===true), 'uOperaCaixaBox')}
+      ${liga('uImprime', 'Imprimir fichas e comprovantes', '', !(u&&u.semImpressao))}
+      ${liga('uAvisoWhats', 'Receber avisos do WhatsApp', '', !(u&&u.semAvisoWhatsapp))}
+      ${liga('uActive', 'Colaborador ativo', 'Desligado, não entra mais com o PIN.', !u||u.active!==false)}
+    </div>${blocoPermissoesProprias(u)}</section>
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="uSaveBtn">Salvar</button></div>
+  </div>`, true);
+  const md = document.querySelector('#modalRoot .modal');
+  md.classList.add('cob-modal','janela-m','colab-modal');
+  // Faixa roxa com as iniciais, o nome, o perfil e a situação (maquete A); no cadastro novo, só o título.
+  const titulo = md.querySelector('.modal-title');
+  if(u && titulo){
+    const ini = String(u.name||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
+    titulo.innerHTML = `<span class="colab-avatar" aria-hidden="true">${h(ini)}</span><span class="colab-tit"><span>Editar colaborador</span><small>${h(u.name)} · ${h(roleLabel(u.role))} · ${u.active===false?'Inativo':'Ativo'}</small></span>`;
+  }
   atualizarBlocoPermissoesProprias();
   atualizarOperaCaixa();
   atualizarSoMonitor();
