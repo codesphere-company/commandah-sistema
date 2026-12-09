@@ -50,12 +50,12 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
 
-{ id:'entrar-com-pin', cat:'primeiros-passos', popular:true, titulo:'Como entrar no Commandah com o PIN?',
+{ id:'entrar-com-pin', cat:'primeiros-passos', atualizado:'09/12/2026', popular:true, titulo:'Como entrar no Commandah com o PIN?',
   perfis:['Todos'],
   intro:'Cada pessoa da equipe entra com o <b>próprio PIN</b>. É pelo PIN que o sistema sabe quem lançou cada pedido, quem abriu o caixa e quem deu cada desconto.',
-  onde:'Tela de entrada do sistema (commandah.com.br)',
+  onde:'Tela de entrada do sistema (app.commandah.com.br)',
   passos:[
-    'Abra <b>commandah.com.br</b> no computador, tablet ou celular.',
+    'Abra <b>app.commandah.com.br</b> no computador, tablet ou celular.',
     'Toque no seu nome. Se não aparecer, digite o nome na busca e tecle <b>Enter</b>.',
     'Digite o seu PIN.',
     'Na próxima vez o aparelho lembra quem entrou por último e mostra <b>Continuar como…</b>: só falta o PIN.'
@@ -66,6 +66,22 @@ window.AJUDA_ARTIGOS = [
     'Se aparecer que o PIN <b>não pôde ser conferido</b>, o problema é a internet, não o PIN. Confira a conexão e tente de novo.'
   ], ver:['pin-facil','sessao-unica'] },
 
+{ id:'endereco-novo', cat:'primeiros-passos', atualizado:'09/12/2026', titulo:'O endereço do sistema mudou para app.commandah.com.br. O que eu faço?',
+  perfis:['Todos'],
+  intro:'O sistema agora fica em <b>app.commandah.com.br</b>. O endereço antigo, commandah.com.br, passa a ser a página que apresenta o Commandah. Cada aparelho muda sozinho e leva junto o que já estava configurado nele.',
+  onde:'Qualquer aparelho que abra o sistema',
+  passos:[
+    'Abra o sistema como sempre. Com o aparelho parado (sem janela aberta e sem venda pela metade), ele muda sozinho para <b>app.commandah.com.br</b> em até um minuto.',
+    'Vão junto: quem entrou por último, qual caixa é este computador, a TV que entra sozinha, a impressora deste aparelho e a cópia para vender sem internet.',
+    'Se houver venda guardada sem internet, o aparelho envia primeiro e só muda depois.',
+    'Nos favoritos e na tela inicial do celular, troque o atalho para <b>app.commandah.com.br</b>.'
+  ],
+  atencao:[
+    'Se depois da mudança o aparelho pedir o PIN de novo, é normal: entre com o seu PIN.',
+    'Se algo ficar faltando (por exemplo, o computador não sabe mais qual caixa é), avise o administrador.'
+  ],
+  dicas:['O administrador vê em Relatórios › Log quais aparelhos já mudaram: aparece <b>Aparelho mudou para app.commandah.com.br</b>.'],
+  ver:['entrar-com-pin'] },
 { id:'pin-facil', cat:'primeiros-passos', titulo:'Por que o sistema pediu para trocar o meu PIN?',
   perfis:['Todos'],
   intro:'PINs fáceis de adivinhar, como 1234, 0000, 123456 ou outras sequências, não são aceitos. Quem entra com um PIN assim troca o PIN logo ao entrar, antes de operar.',
@@ -1088,14 +1104,14 @@ window.AJUDA_ARTIGOS = [
   perfis:['Dono'],
   intro:'O escritório ganha acesso só de leitura ao dia a dia, compras, contas, vendas e notas fiscais. Ele nunca altera nada.',
   onde:'[[Tela do PIN › Escritório de contabilidade]] (só com a conta dona)',
-  passos:['Toque em <b>Escritório de contabilidade</b> e gere o código (uso único, vale 7 dias).','Mande o código ao escritório.','O escritório abre <b>commandah.com.br/?escritorio</b>, cria a conta e usa o código.'],
+  passos:['Toque em <b>Escritório de contabilidade</b> e gere o código (uso único, vale 7 dias).','Mande o código ao escritório.','O escritório abre <b>app.commandah.com.br/?escritorio</b>, cria a conta e usa o código.'],
   dicas:['No mesmo botão você vê os escritórios ligados e remove o acesso a qualquer hora.'],
   ver:['escritorio-xml'] },
 
 { id:'escritorio-xml', cat:'escritorio', titulo:'Como o escritório baixa os XML das notas?',
   perfis:['Contador'],
   intro:'Na página do escritório, a aba Notas fiscais separa Autorizadas, Canceladas e Rejeitadas. <b>Baixar XML (.zip)</b>, com as datas De e Até, gera a planilha e os XML do período.',
-  onde:'[[commandah.com.br/?escritorio › Notas fiscais]]' },
+  onde:'[[app.commandah.com.br/?escritorio › Notas fiscais]]' },
 
 /* ---------- 26 TOTEM ---------- */
 { id:'totem', cat:'totem', titulo:'Como usar o totem de autoatendimento?',

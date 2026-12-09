@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[
+    { titulo:'O sistema mudou para app.commandah.com.br', texto:'O endereço do sistema agora é app.commandah.com.br. Cada aparelho muda sozinho e leva o que já estava configurado (caixa deste computador, TV, impressora e quem entrou por último). Troque o atalho dos favoritos e da tela inicial do celular.', onde:'Todos os aparelhos' }
+  ]},
   { id:'2026-12-09-colaborador-a', data:'09/12/2026', itens:[
     { titulo:'Cadastro do colaborador numa página só', texto:'Novo e Editar colaborador agora mostram tudo numa página, em 4 partes: Quem é, Como entra, No trabalho e Ligar e desligar. O nome, o perfil e a situação aparecem no alto, e o Salvar fica sempre no rodapé.', onde:'Configurações › Colaboradores', perms:['usuarios'] }
   ]},
