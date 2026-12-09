@@ -21,6 +21,7 @@
 // webhook messages.update   -> situação da mensagem enviada (entregue, lida, erro).
 // POST { action: "enviar_texto", jid, texto } -> manda pela Evolution e grava a saída com o nome de quem enviou
 // POST { action: "midia", evo_id }            -> { base64, mime } da foto/PDF (buscado na Evolution na hora)
+// 08/12: POST { action: "enviar_arquivo", jid, base64, mime, nome, legenda } -> foto (PNG/JPEG/WebP) ou PDF até ~5 MB
 // Etapa 3: POST { action: "enviar_conta", jid, texto, brcode, qr_png, rodape, valor } -> manda a conta em ordem
 //          (texto, Pix copia e cola, QR, rodapé); { ok, enviadas }.
 //          02/12: com imagem_png (comanda em imagem, com o QR dentro) e legenda, a ordem é imagem, Pix copia e
@@ -306,6 +307,51 @@ async function enviarTexto(tenantId: string, nome: string, body: { jid?: unknown
   const quando = new Date().toISOString();
   const telefone = jid.endsWith("@lid") ? null : telefoneDe(jid);
   await registrar(tenantId, { jid, telefone, nome: null, evoId, direcao: "saida", tipo: "texto", texto: txt, arquivo: null, mime: null, enviadaPor: nome, quando });
+  return json({ ok: true, jid, mensagem: { evo_id: evoId, criada_em: quando } });
+}
+
+// 08/12/2026 (dono escolheu o visual C da tela WhatsApp): "Foto ou arquivo do computador". Só foto (PNG, JPEG,
+// WebP) e PDF, até ~5 MB; mesmo ritmo do enviar_texto (contato frio além do ritmo não manda agora).
+const ARQUIVO_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
+async function enviarArquivo(tenantId: string, nome: string, body: Record<string, unknown>) {
+  let jid = typeof body.jid === "string" ? body.jid : "";
+  const mime = typeof body.mime === "string" ? body.mime : "";
+  const b64 = typeof body.base64 === "string" ? body.base64.replace(/^data:[^,]*,/, "") : "";
+  const arquivo = (typeof body.nome === "string" ? body.nome : "").replace(/[\\/:*?"<>|\x00-\x1F]/g, "_").slice(0, 120) || "arquivo";
+  const legenda = typeof body.legenda === "string" ? body.legenda.trim() : "";
+  if (!individual(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  if (!ARQUIVO_MIMES.has(mime)) return json({ ok: false, erro: "Mande foto (PNG, JPG ou WebP) ou PDF." }, 400);
+  if (!b64 || b64.length > 7000000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json({ ok: false, erro: "Arquivo grande demais (até 5 MB) ou inválido." }, 400);
+  if (legenda.length > 1000) return json({ ok: false, erro: "Legenda grande demais (até 1000 letras)." }, 400);
+  const destino = await jidParaEnviar(tenantId, jid);
+  if (!destino.jid) return destino.resposta as Response;
+  const pedido = jid;
+  jid = destino.jid;
+  const vez = await reservar(tenantId, [pedido, jid], jid.endsWith("@lid") ? null : telefoneDe(jid), false, null, null, nome);
+  if (vez.espera > 0) {
+    return json({ ok: false, erro: `Para não bloquear o número, mensagem para quem não escreveu hoje sai no máximo 1 a cada 2 minutos. Tente de novo em ${esperaTexto(vez.espera)}.`, espera_s: vez.espera }, 429);
+  }
+  const foto = mime.startsWith("image/");
+  let r;
+  try {
+    r = await evolution("POST", `/message/sendMedia/${encodeURIComponent(tenantId)}`, {
+      number: jid, mediatype: foto ? "image" : "document", mimetype: mime, media: b64, fileName: arquivo, caption: legenda, delay: atraso(),
+    });
+  } catch (e) {
+    console.error("[whatsapp] enviar_arquivo:", e);
+    await resultadoFila(vez.id, false, "Evolution sem resposta", true);
+    return json({ ok: false, erro: FORA_DO_AR }, 503);
+  }
+  const evoId = r.ok ? String(((r.body?.key as Item | undefined) || {}).id || "") : "";
+  if (!evoId) {
+    console.error("[whatsapp] enviar_arquivo:", r.status);
+    await resultadoFila(vez.id, false, "Evolution " + r.status, true);
+    return json({ ok: false, erro: FORA_DO_AR }, 503);
+  }
+  await resultadoFila(vez.id, true, null, false);
+  const quando = new Date().toISOString();
+  await registrar(tenantId, { jid, telefone: jid.endsWith("@lid") ? null : telefoneDe(jid), nome: null, evoId, direcao: "saida",
+    tipo: foto ? "imagem" : "documento", texto: legenda || null, arquivo: foto ? null : arquivo, mime, enviadaPor: nome, quando });
   return json({ ok: true, jid, mensagem: { evo_id: evoId, criada_em: quando } });
 }
 
@@ -643,9 +689,10 @@ Deno.serve(comCors(async (req) => {
     let body: { action?: string; jid?: unknown; texto?: unknown; evo_id?: unknown } = {};
     try { body = await req.json(); } catch { /* corpo vazio */ }
     if (body.action === "situacao") return await situacao(quem.tenantId, quem.isAdmin);
-    if (body.action === "enviar_texto" || body.action === "midia" || body.action === "enviar_conta") {
+    if (body.action === "enviar_texto" || body.action === "midia" || body.action === "enviar_conta" || body.action === "enviar_arquivo") {
       if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
       if (body.action === "enviar_conta") return await enviarConta(quem.tenantId, quem.nome, body as Record<string, unknown>);
+      if (body.action === "enviar_arquivo") return await enviarArquivo(quem.tenantId, quem.nome, body as Record<string, unknown>);
       return body.action === "enviar_texto" ? await enviarTexto(quem.tenantId, quem.nome, body) : await midia(quem.tenantId, body);
     }
     if (body.action === "conectar" || body.action === "desconectar") {
