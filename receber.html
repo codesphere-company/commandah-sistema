@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<!-- t-app (09/12/2026): página receptora da mudança para app.commandah.com.br. Spec:
+     docs/superpowers/specs/2026-12-09-app-subdominio-design.md. O endereço antigo (commandah.com.br) abre esta
+     página num iframe escondido e manda, por postMessage, o que o aparelho guardava (localStorage + 3 bases do
+     IndexedDB). Só aceita mensagem do endereço antigo. Chave que já existe aqui não é sobrescrita. Se a fila de
+     vendas tiver a mesma entrada dos dois lados, não grava nada e devolve o conflito (o aparelho fica no antigo).
+     O _headers libera esta página dentro de commandah.com.br (frame-ancestors); o resto do site segue DENY. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qqueRFiY/xevyDqSAcF/1NHTXWl8NcFBWeWM8cQYri4='">
+<title>Commandah</title>
+</head>
+<body>
+<script>
+(function(){
+  var ORIGENS = ['https://commandah.com.br', 'https://www.commandah.com.br'];
+  var BASES = { 'commandah-fila':'pendentes', 'commandah-copias':'copias', 'commandah-vendas':'copias' };
+  function abrir(nome){
+    return new Promise(function(ok, falha){
+      var q = indexedDB.open(nome, 1);
+      q.onupgradeneeded = function(){ if(!q.result.objectStoreNames.contains(BASES[nome])) q.result.createObjectStore(BASES[nome]); };
+      q.onsuccess = function(){ ok(q.result); };
+      q.onerror = function(){ falha(q.error); };
+    });
+  }
+  function chavesDe(db, loja){
+    return new Promise(function(ok, falha){
+      var q = db.transaction(loja, 'readonly').objectStore(loja).getAllKeys();
+      q.onsuccess = function(){ ok(q.result.map(String)); };
+      q.onerror = function(){ falha(q.error); };
+    });
+  }
+  function gravar(db, loja, itens, existentes){
+    return new Promise(function(ok, falha){
+      var t = db.transaction(loja, 'readwrite'), s = t.objectStore(loja);
+      itens.forEach(function(par){ if(existentes.indexOf(String(par[0])) < 0) s.put(par[1], par[0]); });
+      t.oncomplete = function(){ ok(itens.length); };
+      t.onerror = function(){ falha(t.error); };
+    });
+  }
+  async function receber(p){
+    var nomes = Object.keys(p.bases || {}).filter(function(n){ return BASES[n]; });
+    var dbs = {}, existentes = {};
+    for(var i = 0; i < nomes.length; i++){ dbs[nomes[i]] = await abrir(nomes[i]); existentes[nomes[i]] = await chavesDe(dbs[nomes[i]], BASES[nomes[i]]); }
+    // Fila de vendas: a mesma entrada (estabelecimento + chave) dos dois lados = não grava nada.
+    var conflitos = (p.bases['commandah-fila'] || []).map(function(par){ return String(par[0]); })
+      .filter(function(k){ return (existentes['commandah-fila'] || []).indexOf(k) >= 0; });
+    var resposta = { tipo:'commandah-mudanca-ok', local:0, bases:{}, conflitos:conflitos };
+    if(!conflitos.length){
+      var local = p.local || {};
+      Object.keys(local).forEach(function(k){ if(localStorage.getItem(k) === null) localStorage.setItem(k, String(local[k])); resposta.local++; });
+      for(var j = 0; j < nomes.length; j++) resposta.bases[nomes[j]] = await gravar(dbs[nomes[j]], BASES[nomes[j]], p.bases[nomes[j]] || [], existentes[nomes[j]]);
+      localStorage.setItem('commandah:chegouDe', new Date().toISOString());
+    }
+    nomes.forEach(function(n){ dbs[n].close(); });
+    return resposta;
+  }
+  window.addEventListener('message', function(e){
+    if(ORIGENS.indexOf(e.origin) < 0) return;
+    var p = e.data;
+    if(!p || p.tipo !== 'commandah-mudanca' || p.versao !== 1) return;
+    receber(p).then(function(r){ e.source.postMessage(r, e.origin); })
+      .catch(function(err){ e.source.postMessage({ tipo:'commandah-mudanca-erro', erro:String(err && err.message || err) }, e.origin); });
+  });
+})();
+</script>
+</body>
+</html>

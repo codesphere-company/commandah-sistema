@@ -11,3 +11,10 @@
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
+
+# t-app (09/12/2026): a página receptora da mudança para app.commandah.com.br abre dentro de commandah.com.br
+# (iframe escondido). Só ela tira o DENY e libera o endereço antigo; todo o resto continua como acima.
+/receber.html
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Content-Security-Policy: frame-ancestors https://commandah.com.br https://www.commandah.com.br
