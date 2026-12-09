@@ -21,6 +21,10 @@ export type OpcoesMercadoPago = {
   base?: string;
 };
 
+/** 09/12/2026: e-mail de quem paga no Pix. O Mercado Pago exige um e manda para ele o aviso "pagamento pendente";
+ *  com o e-mail da conta (o do estabelecimento) a lanchonete recebia um aviso por Pix gerado (queixa do dono). */
+export const MP_EMAIL_PAGADOR = "pix@commandah.com.br";
+
 const ID_OK = /^\d{1,30}$/;
 const centavos = (v: unknown) => Math.round(Number(v) * 100);
 
@@ -93,7 +97,7 @@ export function criarMercadoPago(o: OpcoesMercadoPago): Conector {
         transaction_amount: p.valorCentavos / 100,
         description: String(p.descricao || "Pagamento").slice(0, 120),
         payment_method_id: "pix",
-        payer: { email },
+        payer: { email: MP_EMAIL_PAGADOR },
         external_reference: String(p.chave).slice(0, 120),
       };
       if (o.avisoUrl) corpo.notification_url = o.avisoUrl;
