@@ -488,7 +488,7 @@ window.AJUDA_ARTIGOS = [
   ver:['bloqueio-fiado','pagar-fiado-levar-mais'] },
 
 /* ---------- 08 COZINHA ---------- */
-{ id:'monitor-cozinha', cat:'cozinha', popular:true, titulo:'Como usar o Monitor de Cozinha?',
+{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'09/12/2026', titulo:'Como usar o Monitor de Cozinha?',
   perfis:['Cozinha'],
   intro:'O Monitor de Cozinha mostra os pedidos na tela, do mais antigo para o mais novo, com o tempo de espera. Ele mostra as escolhas do item igual à ficha (ex.: “1x CHAPA DE SUÍNO 1kg AO PONTO”).',
   onde:'[[Pedidos › Monitor de Cozinha]]',
