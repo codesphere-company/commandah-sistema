@@ -209,7 +209,7 @@ Modelos em português, criados e mandados para aprovação na conexão (fase 1: 
 
 ### 6.8 Virada do clube
 
-1. Dono cria a conta Meta do clube (portfólio no CNPJ do clube) e um app Meta com o
+1. O clube cria a conta Meta dele (portfólio no CNPJ do clube) e um app Meta com o
    produto WhatsApp; Claude acompanha pelo MCP `whatsapp-business`.
 2. Modelos criados e aprovados **antes** da virada.
 3. Número: o número que está na Evolution precisa sair do aplicativo WhatsApp do celular para
