@@ -282,10 +282,17 @@ function podeVerTotaisDoCaixa(){ return !!currentUser && (currentUser.role==='ad
 // (user.permissions); sem ela, vale a do perfil (Colaboradores › Perfis e permissões). O administrador
 // tem tudo sempre. Como a matriz do perfil, é permissão de TELA: o banco continua decidindo pelo perfil.
 function userHasOwnPermissions(user){ return !!user && user.role==='caixa' && Array.isArray(user.permissions); }
+// t-monitor-fixo: tela em que a TV fica presa e entra sozinha ('cozinha' ou 'monitor-pedidos'), ou '' (pede o PIN).
+// 09/12 (dono: "é no monitor de preparos"): sem escolha salva vale o Monitor de Cozinha.
+function telaFixaDe(user){
+  if(!user || user.role!=='cozinha' || user.soMonitor!==true) return '';
+  return user.telaFixa==='monitor-pedidos' ? 'monitor-pedidos' : 'cozinha';
+}
 function userPermissions(user){
   if(!user) return [];
   // t-monitor-fixo (08/12, pedido do dono): colaborador "Só Monitor de Pedidos" (perfil Cozinha) não vê mais nada.
-  if(user.role==='cozinha' && user.soMonitor===true) return ['painel-senhas'];
+  // 09/12: na TV do Monitor de Cozinha vale o perfil Cozinha de sempre.
+  if(telaFixaDe(user)==='monitor-pedidos') return ['painel-senhas'];
   const base = userHasOwnPermissions(user) ? user.permissions : rolePermissions(user.role);
   // Caixa por operador (13/11): garçom marcado como "Pode operar caixa" soma o que o perfil Caixa libera.
   // Só com o ajuste ligado: desligado = comportamento de hoje.

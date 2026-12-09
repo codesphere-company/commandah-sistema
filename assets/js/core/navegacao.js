@@ -9,7 +9,7 @@ const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comand
 function buildNav(){
   const allowed = userPermissions(currentUser);
   // t-monitor-fixo (08/12): colaborador "Só Monitor de Pedidos" vê só o Monitor no menu.
-  const soMonitor = currentUser.role==='cozinha' && currentUser.soMonitor===true;
+  const soMonitor = telaFixaDe(currentUser)==='monitor-pedidos'; // 09/12: só a TV do Monitor de Pedidos
   const tabs = soMonitor ? SIMPLE_RIBBON_MONITOR : currentUser.role==='cozinha' ? SIMPLE_RIBBON_COZINHA : RIBBON_TABS;
   visibleTabs = tabs;
   activeRibbonTab = tabs[0].id;
