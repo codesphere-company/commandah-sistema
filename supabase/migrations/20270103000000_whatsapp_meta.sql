@@ -19,7 +19,7 @@
 --     drop column if exists meta_qualidade, drop column if exists meta_limite_diario, drop column if exists meta_app,
 --     drop column if exists limite_mes, drop column if exists destravado_ate;
 --   -- whatsapp_registrar_mensagem: recriar com o corpo de 20261126000000_whatsapp_conversas.sql (sem ultima_entrada_em).
---   -- segredos: delete from vault.secrets where name like 'wameta\_%';
+--   -- segredos: delete from vault.secrets where name like 'whatsapp\_meta\_%';
 
 -- ---------------------------------------------------------------------
 -- Instância: motor e dados do número da Meta
@@ -53,7 +53,7 @@ create table if not exists public.whatsapp_precos (
 );
 insert into public.whatsapp_precos (categoria, preco, desde) values
   ('utility', 0.0350, date '2026-12-09'),
-  ('authentication', 0.0315, date '2026-12-09')
+  ('authentication', 0.0350, date '2026-12-09')
 on conflict (categoria) do nothing;
 
 alter table public.whatsapp_precos enable row level security;
@@ -184,12 +184,12 @@ security definer
 set search_path = ''
 as $$
   select i.meta_waba_id, i.meta_phone_id,
-         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'wameta_token:' || p_tenant),
-         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'wameta_app_secret:' || p_tenant),
-         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'wameta_verify:' || p_tenant)
+         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'whatsapp_meta_token:' || p_tenant),
+         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'whatsapp_meta_app_secret:' || p_tenant),
+         (select s.decrypted_secret from vault.decrypted_secrets s where s.name = 'whatsapp_meta_verify:' || p_tenant)
     from public.whatsapp_instancias i
    where i.tenant_id = p_tenant
-     and exists (select 1 from vault.decrypted_secrets s where s.name = 'wameta_token:' || p_tenant);
+     and exists (select 1 from vault.decrypted_secrets s where s.name = 'whatsapp_meta_token:' || p_tenant);
 $$;
 
 create or replace function public.whatsapp_meta_salvar(
@@ -200,9 +200,9 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_par text[][] := array[array['wameta_token:' || p_tenant, p_token, 'Token da API da Meta (WhatsApp) de ' || p_tenant],
-                          array['wameta_app_secret:' || p_tenant, p_app_secret, 'App secret da Meta (WhatsApp) de ' || p_tenant],
-                          array['wameta_verify:' || p_tenant, p_verify, 'Token de verificação do webhook da Meta de ' || p_tenant]];
+  v_par text[][] := array[array['whatsapp_meta_token:' || p_tenant, p_token, 'Token da API da Meta (WhatsApp) de ' || p_tenant],
+                          array['whatsapp_meta_app_secret:' || p_tenant, p_app_secret, 'App secret da Meta (WhatsApp) de ' || p_tenant],
+                          array['whatsapp_meta_verify:' || p_tenant, p_verify, 'Token de verificação do webhook da Meta de ' || p_tenant]];
   v_i int;
   v_id uuid;
 begin
