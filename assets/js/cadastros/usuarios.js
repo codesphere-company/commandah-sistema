@@ -44,8 +44,12 @@ function openUserModal(id){
     <div class="field" id="uOperaCaixaBox"><label class="item-line"><span>Pode operar caixa</span><input id="uOperaCaixa" type="checkbox" ${u&&(u.role==='caixa'||u.operaCaixa===true)?'checked':''}></label><p class="sub" id="uOperaCaixaNota">Caixa por operador (13/11): com a marcação, este colaborador abre e fecha turno de caixa. O perfil Caixa sempre pode; Administrador também (não precisa marcar).</p></div>
     <div class="field"><label for="uMaquininha">Maquininha deste colaborador</label><select id="uMaquininha"><option value="">Nenhuma (escolher na hora)</option>${(state.maquininhas||[]).filter(m=>m && m.ativa!==false).map(m=>`<option value="${h(m.id)}" ${u&&u.maquininhaId===m.id?'selected':''}>${h(m.nome)}</option>`).join('')}</select>
       <p class="sub">Ex.: a Stone que fica com o garçom. No pagamento dele ela já vem marcada; dá para trocar na hora.</p></div>
-    <div class="field" id="uSoMonitorBox"><label class="item-line"><span>Só Monitor de Pedidos, entra sozinho</span><input id="uSoMonitor" type="checkbox" ${u&&u.soMonitor===true?'checked':''}></label>
-      <p class="sub">Para a TV do Monitor de Pedidos: este colaborador só vê o Monitor. Depois do primeiro PIN na TV, ela volta sozinha para o Monitor a cada atualização do sistema. Tocar em Sair pede o PIN de novo.</p></div>
+    <div class="field" id="uSoMonitorBox"><label for="uTelaFixa">TV que entra sozinha</label><select id="uTelaFixa">
+      <option value="" ${!(u&&u.soMonitor===true)?'selected':''}>Não (pede o PIN)</option>
+      <option value="cozinha" ${typeof telaFixaDe==='function'&&telaFixaDe(u)==='cozinha'?'selected':''}>Monitor de Cozinha (preparos)</option>
+      <option value="monitor-pedidos" ${typeof telaFixaDe==='function'&&telaFixaDe(u)==='monitor-pedidos'?'selected':''}>Monitor de Pedidos (TV do cliente)</option>
+    </select>
+      <p class="sub">Para a TV: depois do primeiro PIN, ela volta sozinha para a tela escolhida a cada atualização do sistema. Tocar em Sair pede o PIN de novo.</p></div>
     ${blocoPermissoesProprias(u)}
     <div class="field"><label>Origem dos pedidos deste usuário</label><select id="uOrigem" onchange="document.getElementById('uCaixaPrinterBox').style.display=this.value!=='app'?'block':'none'">
       ${state.origens.map(o=>`<option value="${h(o.chave)}" ${(u&&u.origem===o.chave)||(!u&&o.chave==='caixa')?'selected':''}>${h(o.nome)}</option>`).join('')}
@@ -73,7 +77,10 @@ function openUserModal(id){
     // Caixa por operador (13/11): caixa sempre opera; admin não usa a marcação; garçom/cozinha seguem a caixa de seleção.
     data.semImpressao = !document.getElementById('uImprime').checked;
     data.semAvisoWhatsapp = !document.getElementById('uAvisoWhats').checked;
-    data.soMonitor = data.role==='cozinha' && document.getElementById('uSoMonitor').checked; // t-monitor-fixo (08/12)
+    // t-monitor-fixo (08/12); 09/12 (dono): a TV pode ficar no Monitor de Cozinha (preparos) ou no Monitor de Pedidos.
+    const telaFixa = data.role==='cozinha' ? document.getElementById('uTelaFixa').value : '';
+    data.soMonitor = !!telaFixa;
+    data.telaFixa = telaFixa || null;
     data.maquininhaId = document.getElementById('uMaquininha').value || null; // 04/12 (pedido do dono): garçom ligado a 1 maquininha
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
     const proprias = permissoesPropriasDoFormulario(data.role);

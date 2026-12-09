@@ -325,14 +325,17 @@ function afterLogin(){
   document.getElementById('loginOverlay').classList.add('hide');
   detectLocalPrintAgent();
   monitorFixoAoEntrar(); // t-monitor-fixo: marca ou desmarca este aparelho como TV do Monitor
-  if(currentUser.role==='cozinha' && currentUser.soMonitor===true){
-    // t-monitor-fixo (08/12): direto no Monitor de Pedidos, sem Novidades nem outros avisos.
+  const telaFixa = telaFixaDe(currentUser);
+  if(telaFixa){
+    // t-monitor-fixo (08/12): direto na tela da TV, sem Novidades nem outros avisos.
+    // 09/12 (dono): a tela pode ser o Monitor de Cozinha (preparos, padrão) ou o Monitor de Pedidos.
+    if(telaFixa==='cozinha'){ try{ localStorage.setItem('cantina2:tvmode','1'); }catch(e){} }
     document.getElementById('app').classList.add('show');
     document.getElementById('sbUserName').textContent = currentUser.name;
     document.getElementById('sbUserRole').textContent = roleLabel(currentUser.role);
     buildNav(); renderAll();
-    logAction('Login realizado (Monitor de Pedidos)');
-    switchView('monitor-pedidos');
+    logAction('Login realizado (' + (telaFixa==='cozinha' ? 'Monitor de Cozinha' : 'Monitor de Pedidos') + ')');
+    switchView(telaFixa);
     if(pinTrocaObrigatoria) setTimeout(openForcedPinModal,0); // revisão #591: PIN óbvio troca antes, como no garçom
     return;
   }
