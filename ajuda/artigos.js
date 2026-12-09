@@ -1027,11 +1027,11 @@ window.AJUDA_ARTIGOS = [
   passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
 
 /* ---------- 23 EQUIPE ---------- */
-{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'07/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
+{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'09/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
   perfis:['Administrador'],
   intro:'Cada pessoa da equipe tem o próprio cadastro, perfil e PIN.',
   onde:'[[Configurações › Equipe e acesso › Colaboradores]]',
-  passos:['Toque em <b>Novo</b>.','Preencha o nome e o usuário (sai em “Lançado por” na ficha).','Em <b>Acesso e Permissões</b>, escolha o perfil e defina o PIN.','Se quiser, escolha a maquininha do colaborador e se ele imprime fichas.','Salve. Se o servidor recusar o PIN, a janela diz o motivo.'],
+  passos:['Toque em <b>Novo</b>. A janela tem tudo numa página só, em 4 partes.','<b>1 · Quem é</b>: nome (sai em “Lançado por” na ficha), e-mail e telefone.','<b>2 · Como entra</b>: usuário, PIN e perfil.','<b>3 · No trabalho</b>: TV que entra sozinha (perfil Cozinha), maquininha, origem dos pedidos e impressora.','<b>4 · Ligar e desligar</b>: caixa, impressão, avisos do WhatsApp e se a pessoa está ativa.','Toque em <b>Salvar</b>. Se o servidor recusar o PIN, a janela diz o motivo.'],
   dicas:['Para mudar ou tirar alguém, use <b>Editar</b> ou <b>Excluir</b> na linha da pessoa. E-mail e telefone não aparecem na lista, mas a busca acha por eles.','Estações, Origens de Pedido, Locais e Quem Levou funcionam do mesmo jeito: busca e Novo no alto, Editar e Excluir na linha.'],
   ver:['perfis'] },
 

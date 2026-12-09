@@ -2293,3 +2293,29 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .si-guardadas{display:flex;flex-direction:column;gap:var(--sp-4)}
 .si-guardadas > .sub{margin:0}
 .si-guardadas .ag-row .lista-btn{flex:0 0 auto}
+
+/* 09/12 (dono escolheu o visual A): janela Novo/Editar colaborador numa página só, em 4 seções. */
+.colab-modal .modal-title{display:flex;align-items:center;gap:var(--sp-3)}
+.colab-avatar{flex:none;width:44px;height:44px;border-radius:50%;background:var(--c-frame-3);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-md)}
+.colab-tit{display:flex;flex-direction:column;min-width:0}
+.colab-tit small{font-size:var(--fs-sm);font-weight:400;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colab{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-4) var(--sp-4) 0}
+.colab [hidden]{display:none}
+.colab-sec{display:flex;flex-direction:column;gap:var(--sp-2)}
+.colab-sec h3{margin:0;font-size:var(--fs-sm);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c-primary)}
+.colab-sec .sub{margin:0}
+.colab-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
+.colab-grade-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.colab-grade .field{margin:0;min-width:0}
+.colab-3{grid-column:span 3}.colab-2{grid-column:span 2}
+.colab-ligas{display:flex;flex-direction:column;border:1px solid var(--c-border);border-radius:var(--r-md)}
+.colab-liga{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--hit);padding:var(--sp-2) var(--sp-3);margin:0;border-bottom:1px solid var(--c-border);cursor:pointer;font-weight:400}
+.colab-liga:last-child{border-bottom:0}
+.colab-liga>span{flex:1;display:flex;flex-direction:column}
+.colab-liga b{font-size:var(--fs-md)}
+.colab-liga small{font-size:var(--fs-xs);color:var(--c-text-2)}
+.colab-liga input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--c-primary)}
+.colab-modal .consumer-modal-actions{max-width:none;margin:0 calc(-1 * var(--sp-4));padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-border);justify-content:flex-end;position:sticky;bottom:0;background:var(--c-surface)}
+.colab-modal .consumer-modal-actions .consumer-back{margin-right:0}
+@media(max-width:600px){.colab-grade,.colab-grade-2{grid-template-columns:minmax(0,1fr)}.colab-3,.colab-2{grid-column:auto}}
+.colab .sub{font-size:var(--fs-xs);color:var(--c-text-2)}

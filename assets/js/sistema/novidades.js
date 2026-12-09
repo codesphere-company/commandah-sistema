@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-09-colaborador-a', data:'09/12/2026', itens:[
+    { titulo:'Cadastro do colaborador numa página só', texto:'Novo e Editar colaborador agora mostram tudo numa página, em 4 partes: Quem é, Como entra, No trabalho e Ligar e desligar. O nome, o perfil e a situação aparecem no alto, e o Salvar fica sempre no rodapé.', onde:'Configurações › Colaboradores', perms:['usuarios'] }
+  ]},
   { id:'2026-12-09-qr-local', data:'09/12/2026', itens:[
     { titulo:'Conta pelo WhatsApp volta a sair em imagem', texto:'Com a internet fraca, a conta da comanda e a cobrança do fiado às vezes saíam só em texto, sem a imagem e sem o QR do Pix. O QR agora é gerado pelo próprio sistema, sem depender de outro site.', onde:'Clientes › WhatsApp', perms:['whatsapp'] }
   ]},
