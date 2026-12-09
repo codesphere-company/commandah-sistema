@@ -128,6 +128,7 @@ function waBip(){
 function waAbrirConversa(jid, trocarTela){
   waAberta = jid; waMsgs = []; waMsgsCarregadas = false; waChatAssinatura = '';
   const cli = document.querySelector('#view-whatsapp .wa-cliente'); if(cli) cli.dataset.membro = '';
+  waNotaCache = {}; // visual C: relê a última nota ao abrir outra conversa
   if(trocarTela && activeView!=='whatsapp') openRibbonView('whatsapp','WhatsApp');
   else renderWhatsApp();
   waCarregarMensagens(true);
@@ -155,6 +156,7 @@ async function waEntrar(){
   v.innerHTML = `<div class="wa-tela">
     <aside class="wa-lista" aria-label="Conversas">
       ${hasPerm('whatsapp')?`<button type="button" class="op-btn wa-config" onclick="openWhatsAppSettings()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar WhatsApp</button>`:''}<!-- 05/12: a configuração saiu de Configurações e fica aqui -->
+      ${p.conectado===null ? '' : `<span class="wa-status ${p.conectado?'is-ok':'is-off'}">${p.conectado ? '● Conectado' : '● Desconectado'}</span>`}<!-- 08/12 (visual C): conexão sempre à vista -->
       <input id="waPesquisa" type="search" placeholder="Pesquisar conversa" aria-label="Pesquisar conversa" oninput="waBuscaTxt=this.value;waDesenharLista()">
       <div class="wa-filtros" role="group" aria-label="Filtro"><button type="button" class="wa-filtro ativo" data-f="todas" onclick="waTrocarFiltro('todas')">Todas</button><button type="button" class="wa-filtro" data-f="nao" onclick="waTrocarFiltro('nao')">Não lidas</button><button type="button" class="wa-filtro" data-f="conta" onclick="waTrocarFiltro('conta')">Conta enviada</button><button type="button" class="wa-filtro" data-f="falhas" onclick="waTrocarFiltro('falhas')">Não enviadas <span class="wa-filtro-num" hidden></span></button></div>
       <div class="wa-conversas"></div>
@@ -320,28 +322,154 @@ function waHorarioHoje(){
   return d.fechado ? 'Hoje a cozinha não abre.' : `Hoje a cozinha funciona das ${d.abre||'11:00'} às ${d.fecha||'22:00'}.`;
 }
 function waUsarPronta(txt){ const t=document.getElementById('waTexto'); if(!t) return; t.value = t.value ? t.value + '\n' + txt : txt; t.focus(); }
+/* ---------- Visual C (08/12/2026, escolha do dono): painel "Enviar para o cliente" ----------
+   Dono: "acho simples, falta botão para enviar as coisas por whats". Cada coisa do cliente numa linha com o valor e o
+   botão: conta da comanda, fiado, nota fiscal, extrato do mês, cardápio, Pix de outro valor e foto/arquivo. Conta e
+   fiado usam as janelas que já existiam (abrirMandarConta, abrirMandarCobranca); o resto abre uma janela com a prévia. */
+const WA_ARQ_MAX = 4 * 1024 * 1024; // revisão #591: o base64 cresce 1/3; 4 MB vira ~5,4 MB no pedido, com folga
+let waNotaCache = {};   // member_id -> { carregando } | { id, numero, em, saleId } | { nada:true }
+let waEnvioAtual = null, waEnvioEnviando = false;
+function waLinhaEnvio(titulo, sub, botao, acao, opc){
+  const o = opc || {};
+  return `<div class="wa-env${o.alerta?' is-alerta':''}"><div class="wa-env-txt"><b>${h(titulo)}</b>${sub?`<span>${h(sub)}</span>`:''}</div>${botao?`<button type="button" class="op-btn${o.principal?' primary':''}" onclick="${acao}">${h(botao)}</button>`:''}</div>`;
+}
+function waLinhasGerais(){
+  const c = typeof cardapioCfg==='function' ? cardapioCfg() : {};
+  return (c.ligado && c.codigo ? waLinhaEnvio('Cardápio digital', 'Link com fotos e preços', 'Mandar link', 'waMandarCardapio()') : '')
+    + `<div class="wa-env"><div class="wa-env-txt"><b>Pix de outro valor</b></div><input id="waPixValor" type="text" inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor do Pix"><button type="button" class="op-btn" onclick="waMandarPix()">Mandar</button></div>`
+    + `<button type="button" class="op-btn wa-env-arquivo" onclick="document.getElementById('waArquivo').click()">+ Foto ou arquivo do computador</button><input id="waArquivo" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden onchange="waEscolheuArquivo(this)">`;
+}
+function waVendasDoMes(m){
+  const agora = new Date(), ini = new Date(agora.getFullYear(), agora.getMonth(), 1).getTime();
+  return (state.sales||[]).filter(s=>s && s.memberId===m.id && !s.canceled && s.status==='closed' && Date.parse(s.closedAt||s.openedAt||'') >= ini)
+    .sort((a,b)=>String(a.closedAt||a.openedAt).localeCompare(String(b.closedAt||b.openedAt)));
+}
 function waDesenharCliente(){
   const box = document.querySelector('#view-whatsapp .wa-cliente'); if(!box) return;
-  if(!waAberta){ box.innerHTML = ''; return; }
+  if(!waAberta){ box.innerHTML = ''; box.dataset.membro = ''; return; }
   const c = waConvs.find(x=>x.jid===waAberta);
   const m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
   if(m){
     const aberta = (state.sales||[]).find(s=>s.status==='open' && s.memberId===m.id);
-    const deve = Math.max(0, Number(m.debt)||0);
-    const chave = m.id+'|'+(aberta?aberta.id+(aberta.contaEnviada?'e':''):'')+'|'+deve;
+    const deve = Math.max(0, Number(m.debt)||0), mes = waVendasDoMes(m), nota = waNotaCache[m.id];
+    if(!nota) waCarregarNota(m);
+    const chave = m.id+'|'+(aberta?aberta.id+(aberta.contaEnviada?'e':'')+contaWhatsappTotais(aberta).total:'')+'|'+deve+'|'+mes.length+'|'+JSON.stringify(nota||{});
     if(box.dataset.membro===chave) return;
+    const pix = document.getElementById('waPixValor'), pixTxt = pix ? pix.value : '';
     box.dataset.membro = chave;
-    box.innerHTML = `<h4>Cliente</h4><p class="wa-cli-nome">${m.code?`<span class="tag tag-gray">Cota ${h(m.code)}</span> `:''}<b>${h(m.name)}</b></p>
-      <p class="sub">${aberta ? 'Comanda aberta' + (aberta.orderNumber ? ' #' + h(aberta.orderNumber) : '') : 'Sem comanda aberta'}</p>${aberta && typeof contaEnviadaSelo==='function' ? contaEnviadaSelo(aberta) : ''}
-      <p class="sub">${deve>TOLERANCIA_CENTAVO ? 'Deve ' + h(fmt(deve)) : 'Sem saldo devedor'}</p>
-      ${aberta && typeof contaWhatsappPode==='function' && contaWhatsappPode(aberta) ? `<button type="button" class="op-btn primary wa-mandar-conta" onclick="abrirMandarConta(${jsArg(aberta.id)})">Mandar conta com Pix</button>` : ''}
-      <button type="button" class="op-btn" onclick="waVincular(null)">Trocar cliente</button>`;
+    let linhas = '';
+    if(aberta){
+      const t = contaWhatsappTotais(aberta), itens = (aberta.items||[]).filter(i=>!i.canceled).length;
+      linhas += contaWhatsappPode(aberta)
+        ? waLinhaEnvio('Conta da comanda' + (aberta.orderNumber ? ' #' + aberta.orderNumber : ''), itens + (itens===1?' item':' itens') + ' · ' + fmt(t.total) + ' · com Pix', 'Mandar conta', `abrirMandarConta(${jsArg(aberta.id)})`, { principal:true })
+        : waLinhaEnvio('Comanda aberta' + (aberta.orderNumber ? ' #' + aberta.orderNumber : ''), fmt(t.total), '', '');
+      if(aberta.contaEnviada && typeof contaEnviadaSelo==='function') linhas += contaEnviadaSelo(aberta);
+    }
+    if(deve > TOLERANCIA_CENTAVO) linhas += waLinhaEnvio('Fiado: ' + fmt(deve), 'Link ou Pix para pagar', cobrancaWhatsappPode(m) ? 'Cobrar' : '', `abrirMandarCobranca(${jsArg(m.id)})`, { alerta:true });
+    if(nota && nota.id) linhas += waLinhaEnvio('Nota fiscal de ' + new Date(nota.em).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }), 'NFC-e nº ' + (nota.numero||'') + ' · link de consulta da SEFAZ', 'Mandar nota', `waMandarNota(${jsArg(m.id)})`);
+    if(mes.length) linhas += waLinhaEnvio('Extrato do mês', mes.length + (mes.length===1?' compra':' compras') + ' em ' + new Date().toLocaleDateString('pt-BR', { month:'long' }), 'Mandar extrato', `waMandarExtrato(${jsArg(m.id)})`);
+    box.innerHTML = `<div class="wa-cli-topo"><span class="wa-cli-ini" aria-hidden="true">${h(String(m.name||'?').trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase())}</span><div class="wa-cli-quem"><b>${h(m.name)}</b><span>${m.code ? 'Cota ' + h(m.code) : 'Cliente'}${aberta ? '' : ' · sem comanda aberta'}</span></div><button type="button" class="op-btn" onclick="waVincular(null)">Trocar</button></div>
+      <h4>Enviar para o cliente</h4>${linhas}${waLinhasGerais()}`;
+    const pix2 = document.getElementById('waPixValor'); if(pix2 && pixTxt) pix2.value = pixTxt;
     return;
   }
   if(box.dataset.membro==='busca' && box.querySelector('#waBuscaCliente')) return;
   box.dataset.membro = 'busca';
-  box.innerHTML = `<h4>Vincular a um cliente</h4><p class="sub">Ligue esta conversa ao cadastro para ver a cota e a conta.</p>
-    <input id="waBuscaCliente" type="search" placeholder="Nome ou cota" aria-label="Buscar cliente por nome ou cota" oninput="waBuscarCliente(this.value)"><div class="wa-opcoes-cliente"></div>`;
+  box.innerHTML = `<h4>Vincular a um cliente</h4><p class="sub">Ligue esta conversa ao cadastro para ver a conta, o fiado e as notas.</p>
+    <input id="waBuscaCliente" type="search" placeholder="Nome ou cota" aria-label="Buscar cliente por nome ou cota" oninput="waBuscarCliente(this.value)"><div class="wa-opcoes-cliente"></div>
+    <h4>Enviar</h4>${waLinhasGerais()}`;
+}
+// Última NFC-e autorizada das compras do cliente (90 dias), lida uma vez por cliente.
+async function waCarregarNota(m){
+  waNotaCache[m.id] = { carregando:true };
+  const desde = Date.now() - 90*86400000;
+  const ids = (state.sales||[]).filter(s=>s && s.memberId===m.id && s.status==='closed' && Date.parse(s.closedAt||'') >= desde).map(s=>s.id).slice(-60);
+  if(!ids.length){ waNotaCache[m.id] = { nada:true }; return; }
+  const { data, error } = await supabaseClient.from('nfce_notas').select('id,numero,created_at,sale_id').eq('status','autorizada').eq('ambiente', 1).in('sale_id', ids).order('created_at', { ascending:false }).limit(1);
+  // revisão #591: só nota de produção (ambiente 1); erro de rede não vira "sem nota" (tenta de novo no próximo desenho)
+  if(error){ delete waNotaCache[m.id]; return; }
+  waNotaCache[m.id] = data && data[0] ? { id:data[0].id, numero:data[0].numero, em:data[0].created_at, saleId:data[0].sale_id } : { nada:true };
+  waDesenharCliente();
+}
+function waOla(m){ const n = m && typeof contaWhatsappPrimeiroNome==='function' ? contaWhatsappPrimeiroNome(m.name) : ''; return `Olá${n ? ', ' + n : ''}! Aqui é ${(state.settings && state.settings.clubName) || 'a lanchonete'}.`; }
+// Janela comum: prévia do que vai e botão Mandar. envio = { titulo, previa (html), botao, fazer:()=>Promise<resposta da função>, depois(r) }.
+// revisão #591: jidEsperado = conversa de quando o operador tocou. Se ele trocou de conversa durante a busca da nota
+// ou a leitura do arquivo, não abre a prévia (senão mandaria para o cliente errado).
+function waAbrirEnvio(envio, jidEsperado){
+  if(!waAberta) return;
+  if(jidEsperado && jidEsperado!==waAberta){ toast('Você trocou de conversa. Toque de novo para mandar.'); return; }
+  waEnvioAtual = { ...envio, jid:waAberta };
+  openModal(envio.titulo, `<div class="conta-wa"><div class="conta-wa-previa">${envio.previa}</div>
+    <p class="wa-erro" id="waEnvioErro" role="alert"></p>
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="waEnvioBtn" onclick="waConfirmarEnvio()">${h(envio.botao)}</button></div></div>`);
+  if(typeof cobModal==='function') cobModal();
+}
+async function waConfirmarEnvio(){
+  const atual = waEnvioAtual; if(!atual || waEnvioEnviando) return;
+  const btn = document.getElementById('waEnvioBtn'), err = document.getElementById('waEnvioErro');
+  waEnvioEnviando = true; if(btn){ btn.disabled = true; btn.textContent = 'Mandando…'; } if(err) err.textContent = '';
+  let r; try { r = await atual.fazer(atual.jid); } finally { waEnvioEnviando = false; }
+  if(!r || !r.ok){ if(btn){ btn.disabled = false; btn.textContent = atual.botao; } if(err) err.textContent = (r && r.erro) || WA_FALHA; return; }
+  waEnvioAtual = null; closeModal();
+  if(r.na_fila) toast(waFilaTexto(r.espera_s)); else toast('Enviado pelo WhatsApp.');
+  if(atual.depois) atual.depois(r, atual.jid);
+  if(atual.jid===waAberta) waCarregarMensagens(false, false);
+  waCarregarConversas(false);
+}
+const waPrevia = t => h(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+function waAbrirEnvioTexto(titulo, texto, botao, log, jidEsperado){
+  waAbrirEnvio({ titulo, botao, previa:waPrevia(texto), fazer:jid=>waInvocar({ action:'enviar_texto', jid, texto }), depois:()=>{ if(log) logAction(log); } }, jidEsperado);
+}
+function waMandarCardapio(){
+  const c = waConvs.find(x=>x.jid===waAberta), m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
+  waAbrirEnvioTexto('Mandar o cardápio', `${waOla(m)}\nVeja nosso cardápio com fotos e preços:\n${cardapioUrl()}`, 'Mandar cardápio');
+}
+function waMandarExtrato(memberId){
+  const m = (state.members||[]).find(x=>x.id===memberId); if(!m) return;
+  const mes = waVendasDoMes(m), total = mes.reduce((t,s)=>t + contaWhatsappTotais(s).total, 0);
+  const linhas = mes.slice(-40).map(s=>`${new Date(s.closedAt||s.openedAt).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' })}${s.orderNumber ? ' · comanda ' + s.orderNumber : ''} — ${fmt(contaWhatsappTotais(s).total)}`);
+  const deve = Math.max(0, Number(m.debt)||0);
+  const texto = [waOla(m), `Suas compras em ${new Date().toLocaleDateString('pt-BR', { month:'long' })}:`, ...(mes.length > 40 ? ['(as 40 mais recentes)'] : []), ...linhas, `*Total do mês: ${fmt(total)}*`, ...(deve > TOLERANCIA_CENTAVO ? [`Em aberto no fiado: ${fmt(deve)}`] : [])].join('\n');
+  waAbrirEnvioTexto('Mandar extrato do mês', texto, 'Mandar extrato', 'Extrato do mês mandado pelo WhatsApp para ' + m.name);
+}
+async function waMandarNota(memberId){
+  const m = (state.members||[]).find(x=>x.id===memberId), n = waNotaCache[memberId]; if(!m || !n || !n.id) return;
+  const jid0 = waAberta;
+  const { data, error } = await supabaseClient.from('nfce_notas').select('xml,numero').eq('id', n.id).maybeSingle();
+  let url = '';
+  try { const doc = new DOMParser().parseFromString(String((data && data.xml) || ''), 'text/xml'); url = nfceXmlText(doc, 'qrCode'); } catch(e){ url = ''; }
+  if(error || !/^https:\/\/[^\s]+$/.test(url)){ toast('Não achei o link de consulta desta nota.', 'erro'); return; }
+  const venda = (state.sales||[]).find(s=>s.id===n.saleId);
+  const texto = `${waOla(m)}\nSua nota fiscal (NFC-e nº ${data.numero||n.numero||''} de ${new Date(n.em).toLocaleDateString('pt-BR')}${venda ? ', ' + fmt(contaWhatsappTotais(venda).total) : ''}):\n${url}`;
+  waAbrirEnvioTexto('Mandar nota fiscal', texto, 'Mandar nota', 'NFC-e nº ' + (data.numero||'') + ' mandada pelo WhatsApp para ' + m.name, jid0);
+}
+function waMandarPix(){
+  const el = document.getElementById('waPixValor');
+  const valor = Math.round(parseFloat(String(el ? el.value : '').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')) * 100) / 100;
+  if(!(valor > 0)){ toast('Digite o valor do Pix.', 'erro'); if(el) el.focus(); return; }
+  const falta = contaWhatsappPixFalta(valor); if(falta){ toast(falta, 'erro'); return; }
+  let brcode, qr; try { brcode = contaWhatsappBrCode(valor); qr = contaWhatsappQrPng(brcode); } catch(e){ toast(e.message, 'erro'); return; }
+  const c = waConvs.find(x=>x.jid===waAberta), m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
+  const texto = `${waOla(m)}\nSegue o Pix de *${fmt(valor)}*. Copie o código da próxima mensagem ou leia o QR.\nChave Pix: ${contaWhatsappChavePix()}`;
+  waAbrirEnvio({ titulo:'Mandar Pix', botao:'Mandar Pix de ' + fmt(valor),
+    previa:(qr ? `<img class="conta-wa-img" alt="QR do Pix de ${h(fmt(valor))}" src="data:image/png;base64,${qr}">` : '') + waPrevia(texto + '\n\n' + brcode + '\n\n' + CONTA_WA_RODAPE),
+    fazer:jid=>waInvocar({ action:'enviar_conta', jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, member_id:m ? m.id : undefined }),
+    depois:()=>{ if(el) el.value = ''; logAction('Pix de ' + fmt(valor) + ' mandado pelo WhatsApp' + (m ? ' para ' + m.name : '')); } });
+}
+function waEscolheuArquivo(input){
+  const f = input.files && input.files[0], jid0 = waAberta; input.value = '';
+  if(!f) return;
+  if(!['image/png','image/jpeg','image/webp','application/pdf'].includes(f.type)){ toast('Mande foto (PNG, JPG ou WebP) ou PDF.', 'erro'); return; }
+  if(f.size > WA_ARQ_MAX){ toast('Arquivo grande demais: até 4 MB.', 'erro'); return; }
+  const leitor = new FileReader();
+  leitor.onload = ()=>{
+    const b64 = String(leitor.result||'').replace(/^data:[^,]*,/, ''), foto = f.type.startsWith('image/');
+    waAbrirEnvio({ titulo:foto ? 'Mandar foto' : 'Mandar arquivo', botao:'Mandar',
+      previa:(foto ? `<img class="conta-wa-img" alt="Foto escolhida" src="data:${h(f.type)};base64,${h(b64)}">` : `<b>${h(f.name)}</b>`) + `<label class="wa-legenda">Legenda (opcional)<input id="waLegenda" type="text" maxlength="1000"></label>`,
+      fazer:jid=>waInvocar({ action:'enviar_arquivo', jid, base64:b64, mime:f.type, nome:f.name, legenda:(document.getElementById('waLegenda')||{}).value || '' }) }, jid0);
+  };
+  leitor.onerror = ()=>toast('Não deu para ler o arquivo.', 'erro');
+  leitor.readAsDataURL(f);
 }
 function waBuscarCliente(txt){
   const box = document.querySelector('#view-whatsapp .wa-opcoes-cliente'); if(!box) return;

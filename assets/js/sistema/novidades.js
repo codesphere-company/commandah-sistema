@@ -5,6 +5,19 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-08-parcial-tef-garcom', data:'08/12/2026', itens:[
+    { titulo:'Receber parcial vai para a maquininha', texto:'No Receber parcial, débito, crédito e Pix agora pedem a maquininha (a do colaborador ou a do caixa já vem marcada). Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.', onde:'Comandas › Receber parcial', perms:['caixa','comandas'] },
+    { titulo:'Garçom não vê produto fora da Comanda Mobile', texto:'O celular do garçom mostrava todos os produtos, mesmo os com Comanda Mobile desmarcado no cadastro (como os pacotes vendidos só no caixa). Agora esses produtos não aparecem para ele.', onde:'App do garçom', perms:['produtos','comandas'] }
+  ]},
+  { id:'2026-12-08-robo-codigo', data:'08/12/2026', itens:[
+    { titulo:'Verificação "não sou robô" explica quando falha', texto:'Na tela de entrada, se a verificação não passar no aparelho, aparece o código do erro, o que fazer e o botão Tentar de novo.', onde:'Tela de entrada', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-08-whatsapp-enviar', data:'08/12/2026', itens:[
+    { titulo:'WhatsApp: mandar tudo para o cliente com um toque', texto:'Na conversa de um cliente, o painel da direita agora se chama Enviar para o cliente: conta da comanda, cobrança do fiado, última nota fiscal, extrato do mês, cardápio, Pix de outro valor e foto ou PDF. Cada um abre uma prévia antes de mandar.', onde:'Clientes › WhatsApp', perms:['whatsapp'] }
+  ]},
+  { id:'2026-12-08-monitor-fixo', data:'08/12/2026', itens:[
+    { titulo:'TV do Monitor de Pedidos não pede mais o PIN a cada atualização', texto:'No cadastro do colaborador do perfil Cozinha há a opção Só Monitor de Pedidos, entra sozinho. Ligada, esse colaborador só vê o Monitor e, depois do primeiro PIN na TV, ela volta sozinha para o Monitor sempre que o sistema atualiza.', onde:'Configurações › Colaboradores', perms:['usuarios'] }
+  ]},
   { id:'2026-12-08-ficha-tecnica', data:'08/12/2026', itens:[
     { titulo:'Ficha técnica guarda o insumo trocado', texto:'Em produto com Controlar estoque ligado, trocar o insumo ou a quantidade na ficha técnica e salvar voltava para o insumo de antes. Agora a ficha nova fica e o controle por quantidade é desligado, com aviso. Na ficha, o insumo criado pelo controle de estoque aparece marcado “estoque do produto”: ele fica em Estoque dos produtos, não em Insumos.', onde:'Produtos › Cadastro do produto › Ficha Técnica', perms:['produtos'] }
   ]},

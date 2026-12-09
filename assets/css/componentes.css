@@ -163,7 +163,7 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .wa-pro{max-width:560px;padding:24px}
 .wa-pro h3{margin:0 0 8px;font-size:18px}
 .wa-pro ul{margin:0 0 12px;padding-left:20px;line-height:1.5}
-.wa-tela{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) minmax(200px,260px);gap:12px;height:calc(100vh - 150px);min-height:460px}
+.wa-tela{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr) minmax(280px,380px);gap:12px;height:calc(100vh - 150px);min-height:460px}
 .wa-tela > *{min-width:0;min-height:0;background:var(--c-surface);border:1px solid var(--c-border);border-radius:12px}
 .wa-lista{display:flex;flex-direction:column;padding:10px;gap:8px}
 .wa-lista input{width:100%}
@@ -204,6 +204,25 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .wa-erro-envio:empty{display:none}
 .wa-cliente{padding:12px;overflow-y:auto}
 .wa-cliente h4{margin:0 0 8px}
+/* 08/12/2026 (visual C da tela WhatsApp): painel "Enviar para o cliente", uma linha por coisa com valor e botão */
+.wa-cliente{display:flex;flex-direction:column;gap:var(--sp-2)}
+.wa-cliente h4{margin:var(--sp-1) 0 0}
+.wa-cli-topo{display:flex;align-items:center;gap:var(--sp-2)}
+.wa-cli-ini{width:36px;height:36px;flex:none;border-radius:var(--r-pill);background:var(--c-primary);color:var(--c-text-inverse);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--fs-sm)}
+.wa-cli-quem{flex:1;min-width:0;display:flex;flex-direction:column}
+.wa-cli-quem span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.wa-env{display:flex;align-items:center;gap:var(--sp-2);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.wa-env-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.wa-env-txt span{font-size:var(--fs-xs);color:var(--c-text-3)}
+.wa-env.is-alerta .wa-env-txt b{color:var(--c-danger)}
+.wa-env .op-btn{flex:none;min-height:var(--hit)}
+.wa-cliente .wa-env input{width:96px;margin:0;min-height:var(--hit)}
+.wa-env-arquivo{min-height:var(--hit);border-style:dashed}
+.wa-status{align-self:flex-start;border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);font-size:var(--fs-xs);font-weight:600}
+.wa-status.is-ok{background:var(--c-success-soft);color:var(--c-success)}
+.wa-status.is-off{background:var(--c-warning-soft);color:var(--c-warning)}
+.wa-legenda{display:flex;flex-direction:column;gap:var(--sp-1);margin-top:var(--sp-3);font-size:var(--fs-sm);white-space:normal}
+.wa-legenda input{min-height:var(--hit);padding:0 var(--sp-3);border:1px solid var(--c-border-input);border-radius:var(--r-sm);font:inherit;font-size:var(--fs-lg)}
 .wa-cliente input{width:100%;margin:6px 0}
 .wa-opcoes-cliente{display:flex;flex-direction:column;gap:4px}
 .wa-opcao-cliente{padding:8px;border:1px solid var(--c-border);border-radius:8px;background:transparent;color:var(--c-text);text-align:left;cursor:pointer}

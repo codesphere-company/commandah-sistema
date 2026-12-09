@@ -417,10 +417,10 @@ window.AJUDA_ARTIGOS = [
   ],
   ver:['receber-parcial'] },
 
-{ id:'receber-parcial', cat:'pagamento', titulo:'Como receber uma parte da conta (pagamento parcial)?',
+{ id:'receber-parcial', cat:'pagamento', atualizado:'08/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
   perfis:['Caixa'],
   intro:'Alguém vai embora antes e paga a parte dele: use <b>Receber parcial</b>. O valor sai do total da comanda.',
-  dicas:['O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
+  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
 
 { id:'cpf-na-nota', cat:'pagamento', titulo:'Como colocar CPF ou CNPJ na nota fiscal?',
   perfis:['Caixa'],
@@ -445,7 +445,7 @@ window.AJUDA_ARTIGOS = [
   intro:'Com um administrador logado, ao lançar um pedido aparece “Imprimir as fichas?”: Imprimir ou Não imprimir. O pedido entra na comanda e na tela da cozinha do mesmo jeito. Caixa e garçom imprimem direto.' },
 
 /* ---------- 07 APP DO GARÇOM ---------- */
-{ id:'garcom-lancar-pedido', cat:'garcom', popular:true, titulo:'Como o garçom lança um pedido pelo celular?',
+{ id:'garcom-lancar-pedido', cat:'garcom', popular:true, atualizado:'08/12/2026', titulo:'Como o garçom lança um pedido pelo celular?',
   perfis:['Garçom'],
   intro:'O garçom lança os pedidos pelo celular. O pedido vai direto para a cozinha, a churrasqueira ou o bar, e a ficha imprime lá. Não precisa avisar o caixa.',
   passos:[
@@ -456,7 +456,7 @@ window.AJUDA_ARTIGOS = [
     'Toque em <b>Revisar</b>: confira as quantidades, o local e a observação.',
     'Toque em <b>Enviar pedido</b>.'
   ],
-  dicas:['O botão <b>+ Abrir comanda</b> fica sempre no rodapé.','Desistiu antes de enviar? <b>Descartar pedido</b>.'],
+  dicas:['O botão <b>+ Abrir comanda</b> fica sempre no rodapé.','Desistiu antes de enviar? <b>Descartar pedido</b>.','Só aparecem os produtos com <b>Comanda Mobile</b> marcado no cadastro. Para tirar um produto do celular do garçom (ex.: pacote vendido só no caixa), desmarque essa opção em [[Produtos › Cadastro do produto]].'],
   atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
   ver:['garcom-cobrar','garcom-fiado'] },
 
@@ -501,12 +501,13 @@ window.AJUDA_ARTIGOS = [
   dicas:['Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos'] },
 
-{ id:'monitor-pedidos', cat:'cozinha', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+{ id:'monitor-pedidos', cat:'cozinha', atualizado:'08/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
   onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
   passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
-  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra só o logo e quando ela abre.'],
+  secoes:[{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Ligue <b>Só Monitor de Pedidos, entra sozinho</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto no Monitor.','Quando o sistema atualiza, a TV recarrega e volta sozinha para o Monitor, sem pedir o PIN.'] }],
+  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra só o logo e quando ela abre.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
   ver:['horario-cozinha'] },
 
 /* ---------- 09 IMPRESSÃO ---------- */
@@ -958,7 +959,8 @@ window.AJUDA_ARTIGOS = [
   intro:'Quem ainda não é cliente pode criar o estabelecimento sozinho e usar o Commandah inteiro por <b>14 dias grátis</b>, sem cartão.',
   passos:['Na tela de entrada, toque em <b>Começar teste grátis</b>. Preencha o nome do estabelecimento, o e-mail e uma senha com 8 letras ou mais, espere a verificação "não sou robô" e toque em <b>Começar teste grátis</b>.','Quem recebeu um código ao contratar toca em <b>Tenho um código de convite</b>, digita o código e toca em <b>Criar estabelecimento</b>.','Durante o teste, a pílula no alto mostra <b>Teste grátis: faltam N dias</b>. Nos últimos 4 dias ela fica amarela. Tocar nela abre <b>Minha Assinatura</b>.','Em <b>Minha Assinatura</b>, escolha <b>Balcão</b>, <b>Salão</b> ou <b>Clube</b> e pague com Pix ou cartão. Pagando, o plano começa na hora.'],
   atencao:['Quando os 14 dias acabam, aparece a faixa <b>Seu teste grátis acabou — escolha um plano para continuar.</b> Nada é apagado: dá para ver e exportar tudo em <b>Relatórios</b>, mas vender, lançar e alterar cadastros fica travado até pagar.','Do mesmo endereço de internet saem no máximo 3 cadastros por dia.'],
-  tags:['teste','grátis','cadastro','plano','assinatura','convite'],
+  tags:['teste','grátis','cadastro','plano','assinatura','convite','robô','verificação'],
+  dicas:['Se a verificação "não sou robô" não passar, a tela mostra um código e o que fazer; toque em <b>Tentar de novo</b>. Se o quadrinho nem aparecer, recarregue a página. Costuma resolver: deixar a data e a hora do celular automáticas, desligar VPN, bloqueador de anúncios ou "DNS privado", ou abrir no Chrome.'],
   ver:['minha-assinatura','planos'] },
 
 { id:'planos', cat:'configuracoes', titulo:'O que cada plano libera',
@@ -981,11 +983,21 @@ window.AJUDA_ARTIGOS = [
   passos:['Toque em <b>Abrir WhatsApp</b> na faixa.','Em <b>Configurar WhatsApp</b>, toque em <b>Conectar</b> e leia o QR com o celular do estabelecimento.','Se o número foi bloqueado, leia o QR com o <b>chip reserva</b> (outro número só do estabelecimento, já com WhatsApp instalado). As conversas antigas ficam no sistema.'],
   dicas:['Deixe um chip reserva pronto, com o WhatsApp ativado e usado de vez em quando (número parado há muito tempo bloqueia mais fácil).','Depois de reconectar, reenvie o que ficou em <b>WhatsApp › Não enviadas</b>.'] },
 
-{ id:'whatsapp-conversas', cat:'whatsapp', titulo:'Como responder clientes pela tela WhatsApp?',
+{ id:'whatsapp-conversas', cat:'whatsapp', atualizado:'08/12/2026', titulo:'Como responder clientes pela tela WhatsApp?',
   perfis:['Caixa','Administrador'],
   intro:'A tela WhatsApp mostra as conversas do número do estabelecimento. Mensagem nova aparece com aviso e som em qualquer tela.',
   onde:'[[Clientes › WhatsApp]]',
-  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'] },
+  dicas:['Use as respostas prontas de chave Pix e horário da cozinha.','Ligue a conversa ao cadastro do cliente para ver a cota e a conta.'],
+  ver:['whatsapp-enviar-cliente'] },
+
+{ id:'whatsapp-enviar-cliente', cat:'whatsapp', atualizado:'08/12/2026', titulo:'Como mandar conta, nota, extrato ou Pix pela tela WhatsApp?',
+  perfis:['Caixa','Administrador'],
+  intro:'Na conversa de um cliente, o painel da direita, “Enviar para o cliente”, junta tudo o que dá para mandar com um toque.',
+  onde:'[[Clientes › WhatsApp]]',
+  passos:['Abra a conversa do cliente. Se ela ainda não estiver ligada ao cadastro, ligue primeiro.','No painel da direita, escolha o que mandar: <b>Conta da comanda</b>, <b>Fiado</b> (Cobrar), <b>Nota fiscal</b> (a última nota autorizada), <b>Extrato do mês</b>, <b>Cardápio</b>, <b>Pix de outro valor</b> ou <b>Foto ou arquivo</b>.','Confira a prévia na janela e toque em Mandar.'],
+  dicas:['Foto ou arquivo aceita PNG, JPG, WebP ou PDF de até 4 MB.','No alto do painel aparece se o WhatsApp está Conectado ou Desconectado.'],
+  atencao:'Se o WhatsApp estiver desconectado, nada sai: conecte de novo antes de mandar.',
+  ver:['whatsapp-conectar','mandar-conta-whatsapp'] },
 
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],

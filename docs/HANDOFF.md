@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-08, madrugada** — publicados #572 (nota de compra visual B), #573 (busca da nota não some) e **#574 (teste grátis de 14 dias, com 3 migrations)**. Falta o cadastro real de teste pelo dono.
+Última atualização: **2026-12-08, noite** — PR único **#591** com a etiqueta do robô das 07:00 de 09/12 (Turnstile mostra o erro, WhatsApp Enviar para o cliente, Monitor sem PIN, Receber parcial na TEF, garçom respeita Comanda Mobile); função `whatsapp` já publicada (código no #592). Antes, **2026-12-08, madrugada** — publicados #572 (nota de compra visual B), #573 (busca da nota não some) e **#574 (teste grátis de 14 dias, com 3 migrations)**. Falta o cadastro real de teste pelo dono.
 
 ## O que é
 
@@ -157,6 +157,19 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**08/12/2026 noite — continuar daqui:**
+- **Publicação de 09/12, 07:00 (robô `publicar-3h`): PR #591** (branch `publicar/2026-12-09`, v=20261208z, artigos 20261208o). Junta tudo num PR só: o robô faz um merge por vez, e PRs separados dariam conflito de `?v=`; além disso, ele recusa PR que mexe em `supabase/`. Conteúdo:
+  - **Turnstile (#589):** quando a verificação falha, mostra o código do Cloudflare, o que fazer e Tentar de novo (1105 navegador, 1106 tempo esgotado, 1102 domínio, 200 bloqueio). Um celular ainda falha: falta o dono mandar o código que aparecer.
+  - **WhatsApp Enviar para o cliente (#590, visual C):** painel com conta da comanda, fiado, última NFC-e de produção, extrato do mês, cardápio, Pix de outro valor e foto/PDF até 4 MB. Prévia antes de mandar; não abre se a conversa mudou no meio. A função `whatsapp` (ação `enviar_arquivo`) foi publicada em 08/12 com o "sim"; o código dela está no **#592** (merge manual depois do #591, não muda o site).
+  - **Monitor sem PIN:** colaborador Cozinha com "Só Monitor de Pedidos, entra sozinho" (`soMonitor`) vê só o Monitor e, depois do recarregar das atualizações, volta direto a ele sem PIN (marca `commandah:monitorFixo` no aparelho + sessão do próprio colaborador, conferida pelo e-mail `staff-<id>@<tenant>.commandah.internal`). Sair desliga. PIN óbvio ainda passa pela troca obrigatória.
+  - **Receber parcial na TEF:** o Receber parcial (valor digitado) não tinha maquininha e nunca ia para a TEF. Agora tem a escolha (padrão do colaborador ou do caixa) e, com a maquininha integrada, cobra nela antes de lançar (mesmo fluxo do Dividir por produto).
+  - **Garçom e canal Comanda Mobile:** o app do garçom (`operacao/garcom.js`) não conferia `channels.mobile`. Os pacotes de espeto (categoria AÇOUGUE, desmarcados nesse canal) apareciam para o garçom. Agora somem de categorias, busca, Costuma pedir e lista (`gcProdutoNoGarcom`).
+  - Bancada: t207 41/42 (a falha "não envia duas vezes" também acontece no main: o teste não acompanhou o prazo de 8 s da função), t208 11/11, t209 8/8, t210 6/6.
+- **Depois das 07:00:** conferir o merge do robô e `commandah.com.br` com v=20261208z; merge do #592; fechar #589 e #590 ("entrou no #591"); o dono cria o colaborador Só Monitor.
+- **Teste no clube:** Monitor (criar o colaborador, entrar com o PIN uma vez na TV, publicar algo e ver que volta sozinho); parcial de R$ 1,00 no débito pela Stone integrada; celular do garçom sem os pacotes de espeto; WhatsApp mandando cardápio, nota e uma foto para um número de teste.
+- **Caixa 2 vem com a maquininha do Caixa 1 (usuário do Giovan):** dados e código parecem certos; falta o console do PC do Caixa 2 (`currentUser.maquininhaId`, `caixaDoAparelho()`, versão). O dono adiou.
+- Bancada: o `db/up.sh` termina mas o `| tail` fica preso no Windows (o Postgres herda o pipe); o banco já está pronto quando os `ok <migration>` param. Usar `BENCH_PG_PORT=54339 BENCH_PG_DATA=db/data-painel FAKE_PORT=54500`.
 
 **08/12/2026 — continuar daqui:**
 - **Teste grátis (#574) no ar: falta o cadastro real.** Dono abre `https://commandah.com.br/?teste` em janela anônima, cria "Teste Commandah" com um e-mail sem uso, confere a pílula "faltam 14 dias" e manda o e-mail. Claude confere no banco (`assinaturas` com `teste_ate`, `cadastro_tentativas`) e prepara o script para apagar o estabelecimento de teste (tenant_owners, assinaturas, app_data, auth.users).

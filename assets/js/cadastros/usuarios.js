@@ -35,7 +35,7 @@ function openUserModal(id){
       <div class="field"><label>PIN (4 dígitos; administrador: 6)</label><input id="uPin" inputmode="numeric" maxlength="6" autocomplete="off" value="${isMigrated?'':h(u?u.pin:'')}" placeholder="${isMigrated?'Manter atual':''}"></div>
     </div>
     ${isMigrated?'<p class="sub"><span class="b-ic" aria-hidden="true">'+ICN.lock+'</span>O PIN deste colaborador é verificado pelo servidor e não fica guardado aqui. Deixe o campo em branco pra manter o PIN atual — preencha só se quiser definir um PIN novo.</p>':''}
-    <div class="field"><label>Perfil</label><select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa()">
+    <div class="field"><label>Perfil</label><select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor()">
       <option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrador</option>
       <option value="caixa" ${u&&u.role==='caixa'?'selected':''}>Caixa</option>
       <option value="garcom" ${u&&u.role==='garcom'?'selected':''}>Garçom</option>
@@ -44,6 +44,8 @@ function openUserModal(id){
     <div class="field" id="uOperaCaixaBox"><label class="item-line"><span>Pode operar caixa</span><input id="uOperaCaixa" type="checkbox" ${u&&(u.role==='caixa'||u.operaCaixa===true)?'checked':''}></label><p class="sub" id="uOperaCaixaNota">Caixa por operador (13/11): com a marcação, este colaborador abre e fecha turno de caixa. O perfil Caixa sempre pode; Administrador também (não precisa marcar).</p></div>
     <div class="field"><label for="uMaquininha">Maquininha deste colaborador</label><select id="uMaquininha"><option value="">Nenhuma (escolher na hora)</option>${(state.maquininhas||[]).filter(m=>m && m.ativa!==false).map(m=>`<option value="${h(m.id)}" ${u&&u.maquininhaId===m.id?'selected':''}>${h(m.nome)}</option>`).join('')}</select>
       <p class="sub">Ex.: a Stone que fica com o garçom. No pagamento dele ela já vem marcada; dá para trocar na hora.</p></div>
+    <div class="field" id="uSoMonitorBox"><label class="item-line"><span>Só Monitor de Pedidos, entra sozinho</span><input id="uSoMonitor" type="checkbox" ${u&&u.soMonitor===true?'checked':''}></label>
+      <p class="sub">Para a TV do Monitor de Pedidos: este colaborador só vê o Monitor. Depois do primeiro PIN na TV, ela volta sozinha para o Monitor a cada atualização do sistema. Tocar em Sair pede o PIN de novo.</p></div>
     ${blocoPermissoesProprias(u)}
     <div class="field"><label>Origem dos pedidos deste usuário</label><select id="uOrigem" onchange="document.getElementById('uCaixaPrinterBox').style.display=this.value!=='app'?'block':'none'">
       ${state.origens.map(o=>`<option value="${h(o.chave)}" ${(u&&u.origem===o.chave)||(!u&&o.chave==='caixa')?'selected':''}>${h(o.nome)}</option>`).join('')}
@@ -55,6 +57,7 @@ function openUserModal(id){
   document.querySelector('#modalRoot .modal').classList.add('record-modal','janela-m'); // 25/11 (padrão, lote 9): largura M (720); eram 1000 px para 3 campos
   atualizarBlocoPermissoesProprias();
   atualizarOperaCaixa();
+  atualizarSoMonitor();
   document.getElementById('uSaveBtn').onclick = async ()=>{
     const name = document.getElementById('uName').value.trim();
     const username = document.getElementById('uUsername').value.trim();
@@ -70,6 +73,7 @@ function openUserModal(id){
     // Caixa por operador (13/11): caixa sempre opera; admin não usa a marcação; garçom/cozinha seguem a caixa de seleção.
     data.semImpressao = !document.getElementById('uImprime').checked;
     data.semAvisoWhatsapp = !document.getElementById('uAvisoWhats').checked;
+    data.soMonitor = data.role==='cozinha' && document.getElementById('uSoMonitor').checked; // t-monitor-fixo (08/12)
     data.maquininhaId = document.getElementById('uMaquininha').value || null; // 04/12 (pedido do dono): garçom ligado a 1 maquininha
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
     const proprias = permissoesPropriasDoFormulario(data.role);
@@ -114,6 +118,11 @@ function blocoPermissoesProprias(u){
 }
 // Caixa por operador (13/11): caixa = marcada e travada; admin = não aparece; garçom/cozinha = caixa de seleção livre.
 // Saindo do perfil Caixa a marcação travada some (não vira marcação escolhida sem querer).
+// t-monitor-fixo (08/12): a opção só existe no perfil Cozinha.
+function atualizarSoMonitor(){
+  const box = document.getElementById('uSoMonitorBox'), role = document.getElementById('uRole');
+  if(box && role) box.style.display = role.value==='cozinha' ? '' : 'none';
+}
 function atualizarOperaCaixa(){
   const box = document.getElementById('uOperaCaixaBox'), cb = document.getElementById('uOperaCaixa'), role = document.getElementById('uRole');
   if(!box || !cb || !role) return;

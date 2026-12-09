@@ -235,7 +235,7 @@ function gcRenderCategories(){
   const requesterOptions = member
     ? `<option value="">— Selecione —</option><option value="holder:${member.id}" ${memberBlockedByDebt(member)?'disabled':''}>Titular — ${h(member.name)}${memberBlockedByDebt(member)?' (bloqueado — deve '+fmt(member.debt)+')':''}</option>${(member.dependents||[]).map(d=>`<option value="dependent:${d.id}" ${d.canOrder===false||memberBlockedByDebt(member)?'disabled':''}>Dependente — ${h(d.name)}${d.canOrder===false?' (bloqueado)':memberBlockedByDebt(member)?' (bloqueado — cota com pendência)':''}</option>`).join('')}`
     : `<option value="guest">${h(s.customerName||'Cliente avulso')}</option>`;
-  const cats = [...new Set(state.products.filter(p=>p.active!==false&&!isWeighedProduct(p)).map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const cats = [...new Set(state.products.filter(gcProdutoNoGarcom).map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
@@ -272,12 +272,20 @@ function gcSearchAllProducts(q){
   if(!q){ if(catGrid)catGrid.style.display='grid'; if(results)results.innerHTML=''; if(sug){ sug.style.display=''; sug.innerHTML=gcSugestoesHtml(); } return; }
   if(catGrid) catGrid.style.display='none';
   if(sug) sug.style.display='none';
-  const list = gcOrdenarPorCliente(state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && gcNorm(p.name).includes(gcNorm(q))));
+  const list = gcOrdenarPorCliente(state.products.filter(p=>gcProdutoNoGarcom(p) && gcNorm(p.name).includes(gcNorm(q))));
   results.innerHTML = `<div class="gc-prod-grid" style="margin-top:10px">${list.length?list.map(p=>gcProdTileHtml(p,'gcAddFromSearch',false)).join(''):'<p class="gc-empty">Nada encontrado.</p>'}</div>`;
 }
 /* 03/12 (dono): "auto completar na busca de acordo com os pedidos do cliente". Conta o que a cota (ou esta comanda,
    no avulso) já pediu nas comandas carregadas no aparelho: a busca mostra esses produtos primeiro e a tela de
    categorias abre com "Costuma pedir" (até 6, toque soma no pedido). */
+// 08/12 (dono: "os pacotes não podem aparecer para o garçom, e estão aparecendo"): o app do garçom não conferia
+// o canal "Comanda Mobile" do produto. Agora some o produto desmarcado nesse canal (e o com grade sem tamanho nele).
+function gcProdutoNoGarcom(p){
+  if(!p || p.active===false || isWeighedProduct(p)) return false; // venda por peso, 05/11: peso só no balcão
+  if(p.channels && p.channels.mobile===false) return false;
+  if(p.gradeId && typeof itemChoiceSizes==='function' && !itemChoiceSizes(p,'mobile').length) return false;
+  return true;
+}
 function gcNorm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 function gcPedidosDoCliente(){
   const s = gcSale(), cnt = new Map(); if(!s) return cnt;
@@ -295,7 +303,7 @@ function gcProdTileHtml(p, acao, checaEstoque){
 }
 function gcSugestoesHtml(){
   const c = gcPedidosDoCliente(); if(!c.size) return '';
-  const list = state.products.filter(p=>p.active!==false && !isWeighedProduct(p) && c.get(p.id) && !(productAvailable(p)!==Infinity && productAvailable(p)<=0))
+  const list = state.products.filter(p=>gcProdutoNoGarcom(p) && c.get(p.id) && !(productAvailable(p)!==Infinity && productAvailable(p)<=0))
     .sort((a,b)=>c.get(b.id)-c.get(a.id)).slice(0,6);
   if(!list.length) return '';
   return `<div class="gc-section-label">Costuma pedir</div><div class="gc-prod-grid">${list.map(p=>gcProdTileHtml(p,'gcAddFromSearch',false)).join('')}</div>`;
@@ -304,6 +312,7 @@ function gcSugestoesHtml(){
 // continua na busca. Antes o clique chamava gcAddToCart, que trocava para a lista de produtos, e a
 // releitura da busca achava o campo nulo (erro visto em produção em 01/11, no Garçom App).
 function gcAddFromSearch(productId){
+  if(!gcProdutoNoGarcom(state.products.find(x=>x.id===productId))){ toast('Este produto não está disponível na Comanda Mobile.'); return; }
   if(!gcRequester){ toast('Selecione quem está pedindo antes.'); return; }
   cartAddProduct(gcCart, productId, ()=>{ const el = document.getElementById('gcProdSearch'); gcSearchAllProducts(el ? el.value : ''); gcAtualizarRevisar(); });
 }
@@ -337,7 +346,7 @@ function gcRenderProducts(q){
 // fechava a cada letra). Agora só a grade muda; o campo e o teclado ficam.
 function gcFiltrarProdutos(q){
   const grid = document.getElementById('gcProdGrid'); if(!grid) return;
-  let list = state.products.filter(p=>p.active!==false&&!isWeighedProduct(p)); // venda por peso, 05/11: peso só no balcão
+  let list = state.products.filter(gcProdutoNoGarcom); // venda por peso, 05/11: peso só no balcão
   if(gcFlow.category) list = list.filter(p=>p.category===gcFlow.category);
   const query = gcNorm(q);
   if(query) list = list.filter(p=>gcNorm(p.name).includes(query));
@@ -345,6 +354,7 @@ function gcFiltrarProdutos(q){
   grid.innerHTML = list.length ? list.map(p=>gcProdTileHtml(p,'gcAddToCart',true)).join('') : '<p class="gc-empty">Nenhum produto encontrado.</p>';
 }
 function gcAddToCart(productId){
+  if(!gcProdutoNoGarcom(state.products.find(x=>x.id===productId))){ toast('Este produto não está disponível na Comanda Mobile.'); return; }
   if(!gcRequester){ toast('Selecione quem está pedindo antes.'); gcRenderCategories(); return; }
   cartAddProduct(gcCart, productId, ()=>{
     const searchEl = document.getElementById('gcProdSearch2');

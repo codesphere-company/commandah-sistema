@@ -68,13 +68,31 @@ function renderTurnstileWidget(){
     tsCaptchaToken = null;
     tsTurnstileWidgetId = window.turnstile.render('#tsTurnstile', {
       sitekey: TURNSTILE_SITE_KEY,
-      callback: (token)=>{ tsCaptchaToken = token; tsCaptchaFailed = false; },
+      callback: (token)=>{ tsCaptchaToken = token; tsCaptchaFailed = false; tsCaptchaAviso(null); },
       'expired-callback': ()=>{ tsCaptchaToken = null; },
-      'error-callback': ()=>{ tsCaptchaToken = null; tsCaptchaFailed = true; }
+      'error-callback': (codigo)=>{ tsCaptchaToken = null; tsCaptchaFailed = true; tsCaptchaAviso(codigo); }
     });
   };
   mount();
 }
+// PR #589, 08/12 (dono: "o turnstile não funciona em 1 celular"): antes o erro do Cloudflare ficava calado e o
+// quadrinho só girava ou falhava. Agora mostra o código (para saber a causa) e "Tentar de novo".
+function tsCaptchaAviso(codigo){
+  const box = document.getElementById('tsTurnstile'); if(!box) return;
+  let el = document.getElementById('tsCaptchaErro');
+  if(codigo==null){ if(el) el.remove(); return; }
+  const c = String(codigo);
+  const dica = /^1105/.test(c) ? 'Este navegador não é aceito: atualize o navegador ou use o Chrome.'
+    : /^1106/.test(c) ? 'A verificação demorou demais. Toque em Tentar de novo com a internet firme.'
+    : /^1102/.test(c) ? 'Este endereço não está liberado na verificação. Avise o suporte.'
+    : /^200/.test(c) ? 'A verificação foi bloqueada: desligue bloqueador de anúncios, VPN ou "DNS privado" e tente de novo.'
+    : 'Confira se a data e a hora do celular estão automáticas, desligue VPN ou bloqueador e tente de novo. Se continuar, use outro navegador (Chrome).';
+  if(!el){ el = document.createElement('p'); el.id = 'tsCaptchaErro'; el.className = 'ts-erro ts-captcha-erro'; el.setAttribute('role','alert'); box.insertAdjacentElement('afterend', el); }
+  el.innerHTML = 'A verificação "não sou robô" não passou neste aparelho (código ' + h(c) + '). ' + h(dica)
+    + ' <button type="button" class="ts-link" onclick="tsCaptchaTentarDeNovo()">Tentar de novo</button>';
+}
+// PR #589 (revisão): Tentar de novo zera a falha também; senão o Entrar seguia sem token e o servidor recusava.
+function tsCaptchaTentarDeNovo(){ tsCaptchaFailed = false; tsCaptchaAviso(null); resetTurnstile(); }
 function resetTurnstile(){
   tsCaptchaToken = null;
   try{ if(window.turnstile && tsTurnstileWidgetId!=null) window.turnstile.reset(tsTurnstileWidgetId); }catch(e){}
