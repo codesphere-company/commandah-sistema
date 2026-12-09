@@ -12,3 +12,6 @@
 assets/vendor/** -text
 infra/evolution/** text eol=lf
 infra/coletor/*.sh text eol=lf
+
+# t-app (09/12): a CSP do receber.html tem o hash do script; CRLF mudaria o hash
+receber.html text eol=lf
