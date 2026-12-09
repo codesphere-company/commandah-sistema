@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-09-qr-local', data:'09/12/2026', itens:[
+    { titulo:'Conta pelo WhatsApp volta a sair em imagem', texto:'Com a internet fraca, a conta da comanda e a cobrança do fiado às vezes saíam só em texto, sem a imagem e sem o QR do Pix. O QR agora é gerado pelo próprio sistema, sem depender de outro site.', onde:'Clientes › WhatsApp', perms:['whatsapp'] }
+  ]},
   { id:'2026-12-09-tv-cozinha', data:'09/12/2026', itens:[
     { titulo:'TV da cozinha entra sozinha no Monitor de Cozinha', texto:'No cadastro do colaborador do perfil Cozinha, a opção TV que entra sozinha agora escolhe a tela: Monitor de Cozinha (preparos) ou Monitor de Pedidos (TV do cliente). Depois do primeiro PIN, a TV volta sozinha para essa tela a cada atualização.', onde:'Configurações › Colaboradores', perms:['usuarios'] }
   ]},

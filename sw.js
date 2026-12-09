@@ -20,7 +20,7 @@
    versão nova de um arquivo, as cópias das versões antigas dele são apagadas. */
 const CACHE = 'commandah-app-v3'; // v3 (01/12): ícones da marca nova
 const SHELL = new URL('./', self.registration.scope).href;
-const PRECACHE = ['./', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png'];
+const PRECACHE = ['./', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png', 'assets/vendor/qrcode-1.0.0.min.js']; // 09/12: QR da comanda sem depender do cdnjs
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const APP_FILE = /\/assets\/(js|css)\//;
 
