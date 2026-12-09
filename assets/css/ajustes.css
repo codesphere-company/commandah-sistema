@@ -2319,3 +2319,5 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .colab-modal .consumer-modal-actions .consumer-back{margin-right:0}
 @media(max-width:600px){.colab-grade,.colab-grade-2{grid-template-columns:minmax(0,1fr)}.colab-3,.colab-2{grid-column:auto}}
 .colab .sub{font-size:var(--fs-xs);color:var(--c-text-2)}
+/* 09/12 (revisão do #595): "Pode operar caixa" travado no perfil Caixa não parece clicável. */
+.colab-liga:has(input:disabled){cursor:default;opacity:.7}
