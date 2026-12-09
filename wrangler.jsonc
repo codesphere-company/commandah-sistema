@@ -7,6 +7,7 @@
   "workers_dev": false,
   "routes": [
     { "pattern": "commandah.com.br", "custom_domain": true },
-    { "pattern": "www.commandah.com.br", "custom_domain": true }
+    { "pattern": "www.commandah.com.br", "custom_domain": true },
+    { "pattern": "app.commandah.com.br", "custom_domain": true }
   ]
 }
