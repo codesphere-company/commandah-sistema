@@ -283,13 +283,14 @@ begin
      and (c.criada_em at time zone v_tz)::date >= v_ini and (c.criada_em at time zone v_tz)::date < v_fim
    group by c.modelo order by count(*) desc, c.modelo limit 1;
 
-  -- Grátis: saídas do mês que foram dadas com a janela aberta (cliente escreveu nas 24 h antes).
+  -- Grátis: saídas do mês dadas com a janela aberta, isto é, com uma ENTRADA do mesmo contato nas 24 h anteriores (exato, por mensagem).
   select count(*)::int into v_gratis
     from public.whatsapp_mensagens m
-    join public.whatsapp_conversas cv on cv.tenant_id = m.tenant_id and cv.jid = m.jid
    where m.tenant_id = p_tenant and m.direcao = 'saida'
      and (m.criada_em at time zone v_tz)::date >= v_ini and (m.criada_em at time zone v_tz)::date < v_fim
-     and cv.ultima_entrada_em is not null and cv.ultima_entrada_em > m.criada_em - interval '24 hours';
+     and exists (select 1 from public.whatsapp_mensagens e
+                  where e.tenant_id = m.tenant_id and e.jid = m.jid and e.direcao = 'entrada'
+                    and e.criada_em between m.criada_em - interval '24 hours' and m.criada_em);
 
   v_destravado := v_destr is not null and v_destr >= v_hoje;
   return jsonb_build_object(
