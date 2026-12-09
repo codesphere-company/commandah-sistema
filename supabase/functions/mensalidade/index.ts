@@ -19,7 +19,7 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOKEN = Deno.env.get("MP_PLATAFORMA_TOKEN") || "";
 const SEGREDO = Deno.env.get("MENSALIDADE_SEGREDO") || "";
 const MP = (Deno.env.get("MP_PLATAFORMA_API") || "https://api.mercadopago.com").replace(/\/+$/, "");
-const SITE = "https://commandah.com.br/";
+const SITE = "https://app.commandah.com.br/"; // t-app (09/12): volta do pagamento no endereço do sistema
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 function json(body: unknown, status = 200) {

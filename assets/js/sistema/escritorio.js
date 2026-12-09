@@ -140,7 +140,7 @@ const escritorioCriarConta = singleFlight('escCriar', async function(){
 function escritorioTelaNaoE(){
   escCaixa(`<h1>Escritório de contabilidade</h1>
     <p class="sub esc-aviso">Esta conta não é de escritório de contabilidade.</p>
-    <p class="sub">Para usar o Commandah do estabelecimento, abra <a href="./">commandah.com.br</a>. O escritório entra aqui com a conta criada pelo código do dono.</p>
+    <p class="sub">Para usar o Commandah do estabelecimento, abra <a href="./">app.commandah.com.br</a>. O escritório entra aqui com a conta criada pelo código do dono.</p>
     <button type="button" class="btn btn-block" data-esc="sair" onclick="escritorioSair()">Sair</button>`);
 }
 function escritorioTelaFalha(){

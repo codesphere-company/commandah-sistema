@@ -327,7 +327,7 @@
     return ['aberto','roxo'];
   }
   function mensagemConvite(codigo, plano){
-    return `Olá! Seu acesso ao Commandah (plano ${nomePlano(plano)}) está pronto.\n1. Abra https://commandah.com.br\n2. Preencha e-mail, senha, o código e o nome do estabelecimento e toque em "Criar novo estabelecimento"\n3. Código de convite: ${codigo}\nO código vale 30 dias.`;
+    return `Olá! Seu acesso ao Commandah (plano ${nomePlano(plano)}) está pronto.\n1. Abra https://app.commandah.com.br\n2. Preencha e-mail, senha, o código e o nome do estabelecimento e toque em "Criar novo estabelecimento"\n3. Código de convite: ${codigo}\nO código vale 30 dias.`;
   }
   function telaConvites(novo){
     el.innerHTML = `<h1>Convites</h1><p class="sub">Gere o código para o cliente criar o estabelecimento. Vale 30 dias e só pode ser usado uma vez.</p>

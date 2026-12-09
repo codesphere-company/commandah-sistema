@@ -54,4 +54,6 @@ jobs:
         run: |
           sleep 5
           v=$(grep -o 'assets/js/core/config.js?v=[0-9a-z]*' index.html | head -1)
-          curl -fsS https://commandah.com.br/ | grep -q "$v" && echo "No ar: $v" || { echo "::error::commandah.com.br não mostra $v"; exit 1; }
+          for s in https://commandah.com.br/ https://app.commandah.com.br/; do # t-app (09/12): confere os dois endereços
+            curl -fsS "$s" | grep -q "$v" && echo "No ar em $s: $v" || { echo "::error::$s não mostra $v"; exit 1; }
+          done
