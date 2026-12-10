@@ -200,19 +200,24 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_par text[][] := array[array['whatsapp_meta_token:' || p_tenant, p_token, 'Token da API da Meta (WhatsApp) de ' || p_tenant],
-                          array['whatsapp_meta_app_secret:' || p_tenant, p_app_secret, 'App secret da Meta (WhatsApp) de ' || p_tenant],
-                          array['whatsapp_meta_verify:' || p_tenant, p_verify, 'Token de verificação do webhook da Meta de ' || p_tenant]];
+  -- t-wameta (revisão final D1): segredo colado do painel da Meta vem com espaço/quebra de linha nas pontas: grava limpo.
+  v_ws constant text := chr(32) || chr(9) || chr(13) || chr(10);
+  v_par text[][] := array[array['whatsapp_meta_token:' || p_tenant, btrim(p_token, v_ws), 'Token da API da Meta (WhatsApp) de ' || p_tenant],
+                          array['whatsapp_meta_app_secret:' || p_tenant, btrim(p_app_secret, v_ws), 'App secret da Meta (WhatsApp) de ' || p_tenant],
+                          array['whatsapp_meta_verify:' || p_tenant, btrim(p_verify, v_ws), 'Token de verificação do webhook da Meta de ' || p_tenant]];
   v_i int;
   v_id uuid;
+  v_era_meta boolean;
 begin
   if not exists (select 1 from public.tenant_owners where tenant_id = p_tenant) then
     raise exception 'estabelecimento inexistente';
   end if;
-  if coalesce(btrim(p_token), '') = '' or coalesce(btrim(p_app_secret), '') = '' or coalesce(btrim(p_verify), '') = ''
+  if coalesce(btrim(p_token, v_ws), '') = '' or coalesce(btrim(p_app_secret, v_ws), '') = '' or coalesce(btrim(p_verify, v_ws), '') = ''
      or coalesce(btrim(p_waba), '') = '' or coalesce(btrim(p_phone), '') = '' then
     raise exception 'dados da Meta incompletos';
   end if;
+
+  select i.motor = 'meta' into v_era_meta from public.whatsapp_instancias i where i.tenant_id = p_tenant;
 
   for v_i in 1 .. 3 loop
     select s.id into v_id from vault.secrets s where s.name = v_par[v_i][1];
@@ -230,6 +235,13 @@ begin
     set motor = 'meta', meta_app = 'proprio', meta_waba_id = excluded.meta_waba_id, meta_phone_id = excluded.meta_phone_id,
         meta_numero_exibido = excluded.meta_numero_exibido, meta_nome_exibido = excluded.meta_nome_exibido,
         atualizado_em = now();
+
+  -- t-wameta (revisão final I3): na virada (vinha da Evolution ou é novo), a última entrada gravada pela Evolution não abre a
+  -- janela da Meta (a Meta conta a janela só do que chegou pela API oficial). Sem isso a lista ficava verde, o texto livre voltava
+  -- 131047 e o modelo saía com preço 0. Salvar de novo já no motor Meta (troca de token) não mexe na janela.
+  if not coalesce(v_era_meta, false) then
+    update public.whatsapp_conversas set ultima_entrada_em = null where tenant_id = p_tenant and ultima_entrada_em is not null;
+  end if;
 end;
 $$;
 
@@ -272,16 +284,18 @@ begin
                       where d.tenant_id = c.tenant_id and d.dia = (c.criada_em at time zone v_tz)::date and d.valor_real is not null);
   v_gasto := v_real + v_est;
 
+  -- Revisão final (minor): pagas = só as que custaram (modelo com preço 0, de antes da trava, não conta).
   select count(*)::int into v_pagos
     from public.whatsapp_cobrancas_meta c
-   where c.tenant_id = p_tenant
+   where c.tenant_id = p_tenant and c.preco > 0
      and (c.criada_em at time zone v_tz)::date >= v_ini and (c.criada_em at time zone v_tz)::date < v_fim;
 
+  -- "Mais caro do mês" = o modelo que mais gastou (soma do preço), não o mais mandado.
   select c.modelo into v_top
     from public.whatsapp_cobrancas_meta c
-   where c.tenant_id = p_tenant
+   where c.tenant_id = p_tenant and c.preco > 0
      and (c.criada_em at time zone v_tz)::date >= v_ini and (c.criada_em at time zone v_tz)::date < v_fim
-   group by c.modelo order by count(*) desc, c.modelo limit 1;
+   group by c.modelo order by sum(c.preco) desc, c.modelo limit 1;
 
   -- Grátis: saídas do mês dadas com a janela aberta, isto é, com uma ENTRADA do mesmo contato nas 24 h anteriores (exato, por mensagem).
   select count(*)::int into v_gratis
