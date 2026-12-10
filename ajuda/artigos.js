@@ -324,10 +324,10 @@ window.AJUDA_ARTIGOS = [
   atencao:['Todo pedido pede o local de entrega. Se o cliente vai buscar, escolha <b>Retirar no balcão</b>.'],
   ver:['fichas-tudo-junto','observacao-pedido','editar-item-enviado'] },
 
-{ id:'fichas-tudo-junto', cat:'comandas', titulo:'Fichas: tudo junto ou uma por item?',
-  perfis:['Caixa','Administrador'],
-  intro:'Ao enviar um pedido, o caixa e o administrador escolhem como as fichas saem. <b>Tudo junto</b> imprime uma ficha com todos os itens. <b>Uma por item</b> separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas).',
-  onde:'[[Novo pedido › Entrega › Fichas]]',
+{ id:'fichas-tudo-junto', cat:'comandas', atualizado:'10/12/2026', titulo:'Fichas: tudo junto ou uma por item?',
+  perfis:['Caixa','Administrador','Garçom'],
+  intro:'Ao enviar um pedido, o caixa, o administrador e o garçom escolhem como as fichas saem. <b>Tudo junto</b> imprime uma ficha com todos os itens. <b>Uma por item</b> separa cada item e cada unidade (2 cervejas + 1 batata = 3 fichas).',
+  onde:'[[Novo pedido › Entrega › Fichas]] e, no app do garçom, [[Revisar › Como imprimir as fichas]]',
   dicas:['A escolha fica guardada no aparelho.'],
   atencao:['Na impressora da <b>cozinha</b>, cada item sempre sai numa ficha própria, uma por unidade, qualquer que seja a escolha.'],
   ver:['ficha-por-impressora'] },
@@ -522,16 +522,16 @@ window.AJUDA_ARTIGOS = [
     'Quando estiver pronto, toque em <b>Pronto</b>: fecha o pedido inteiro.'
   ],
   secoes:[{ h:'TV da cozinha que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: TV Cozinha), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> e salve.','Na TV, entre uma vez com esse PIN.','Quando o sistema atualiza, a TV recarrega e volta sozinha para o Monitor de Cozinha, sem pedir o PIN. Tocar em Sair pede o PIN de novo.'] }],
-  dicas:['A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
+  dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos'] },
 
-{ id:'monitor-pedidos', cat:'cozinha', atualizado:'09/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+{ id:'monitor-pedidos', cat:'cozinha', atualizado:'10/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
   onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
   passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
   secoes:[{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> ou <b>Monitor de Pedidos (TV do cliente)</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto na tela escolhida.','Quando o sistema atualiza, a TV recarrega e volta sozinha para essa tela, sem pedir o PIN.'] }],
-  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra só o logo e quando ela abre.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
+  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Para trocar as artes das promoções, mande as imagens para o suporte do Commandah.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
   ver:['horario-cozinha'] },
 
 /* ---------- 09 IMPRESSÃO ---------- */
@@ -547,7 +547,14 @@ window.AJUDA_ARTIGOS = [
   perfis:['Administrador'],
   intro:'Em Modelo da ficha há uma aba para cada impressora. Ela usa o Padrão até você tocar em <b>Personalizar esta impressora</b>.',
   onde:'[[Configurações › Impressoras › Modelo da ficha]]',
-  secoes:[{ h:'O que dá para ajustar', lista:[
+  atualizado:'10/12/2026',
+  secoes:[{ h:'Modelo Destaque (o de fábrica)', lista:[
+    'No topo: o local (mesa) em letra grande, branca no fundo preto; embaixo, o nome do cliente e a cota numa caixa.',
+    'Depois: a estação, o número do pedido e a hora numa linha.',
+    'Cada item com acompanhamento, copos ou observação ganha uma caixa embaixo dele, com tudo junto. Item sem nada disso sai sem caixa.',
+    '“0 copos” não sai mais. Quem lançou e a data ficam no fim.',
+    'Prefere o jeito antigo? Em <b>Produtos › Modelo</b>, escolha <b>Clássico</b>. O comprovante do caixa não muda.'
+  ]},{ h:'O que dá para ajustar', lista:[
     'Tamanho da observação do item e do pedido (normal, um pouco maior ou 2x).',
     'Preço na linha: total ou detalhado (10 x 8,00 = 80,00) e linha entre os produtos.',
     'Tamanho dos adicionais e o sabor junto do nome (“1x ÁGUA COM GÁS”).',

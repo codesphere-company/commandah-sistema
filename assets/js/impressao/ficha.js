@@ -93,6 +93,9 @@ function fichaConfig(raw){
     tamanhoObsPedido: FICHA_TAMANHOS[c.tamanhoObsPedido] ? c.tamanhoObsPedido : 'normal',
     precoLinha: ['nao','total','detalhe'].includes(c.precoLinha) ? c.precoLinha : 'total',
     separarProdutos: !!c.separarProdutos,
+    // 10/12 (dono, modelo C aprovado): "destaque" = mesa invertida, cliente e cota no topo e os acompanhamentos de cada
+    // item numa caixa. "classico" = a lista de campos de antes. O comprovante do caixa sai sempre no clássico.
+    layout: c.layout==='classico' ? 'classico' : 'destaque',
     corteLinhas: fichaLinhasCorte(c.corteLinhas),
     // Ficha própria de cada impressora (chave = chaveCorteImpressora). Só o Padrão guarda; sem entrada, usa o Padrão.
     porImpressora: raw ? {} : fichaPorImpressoraValidos(c.porImpressora)
@@ -151,6 +154,7 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
   const total = (items||[]).reduce((a,i)=>a+(Number(i.price)||0)*(Number(i.qty)||0), 0);
   const prodSize = { normal:1, grande:2, extra:3 }[c.nomeProdutoTamanho] || 2;
   const on = c.campos.filter(x=>x.on);
+  if(c.layout==='destaque' && !isCaixa) return fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPrices, total, prodSize, L, sep, txt);
   sep('=');
   for(let i=0; i<on.length; i++){
     const x = on[i];
@@ -176,7 +180,7 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
         if(idx && c.separarProdutos) sep('-');
         const junto = fichaJuntoDoNome(it);
         // 15/11: " - " e não " — " (a térmica imprimia "?" no lugar do travessão).
-        L.push({ label:'', value: itemQtyLabel(it)+' '+it.name+(junto ? ' '+junto.sufixo : '')+(it.copos!=null ? ' - '+it.copos+' copo'+(it.copos===1?'':'s') : ''), size:prodSize, bold:false });
+        L.push({ label:'', value: itemQtyLabel(it)+' '+it.name+(junto ? ' '+junto.sufixo : '')+(Number(it.copos)>0 ? ' - '+it.copos+' copo'+(Number(it.copos)===1?'':'s') : ''), size:prodSize, bold:false });
         if(c.mostrarAdicionais && typeof kitchenItemExtras==='function') (junto ? junto.extras : kitchenItemExtras(it)).forEach(e=>L.push({ label:'  + ', value:e, size:addSize, tall:addTall, bold:false }));
         if(c.mostrarObs && typeof kitchenItemNote==='function'){ const n = kitchenItemNote(it); if(n) L.push({ label:'  OBS: ', value:n, size:obsSize, tall:obsTall, bold:true }); }
         if(showPrices && c.precoLinha!=='nao'){
@@ -185,12 +189,7 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
           L.push({ label:'', value: c.precoLinha==='detalhe' && !it.weight ? q+' x '+fmt(p)+' = '+fmt(p*q) : fmt(p*q), size:1, bold:false });
         }
       });
-      // 01/12: observação do pedido (garçom, Novo pedido, Adicionar produtos), uma vez por ficha.
-      const obsPed = typeof obsPedidoDe==='function' ? obsPedidoDe(items) : '';
-      if(obsPed){ sep('-'); L.push({ label:'OBS DO PEDIDO: ', value:obsPed, size:c.tamanhoObsPedido==='grande' ? 2 : 1, tall:c.tamanhoObsPedido==='alto', bold:true }); }
-      const segurar = (items||[]).some(i=>i.levarJunto), juntoCom = [...new Set((items||[]).map(i=>i.levarJuntoCom).filter(Boolean))].join(', ');
-      if(segurar){ sep('*'); ['*** SEGURAR ***','LEVAR JUNTO','COM A COMIDA'].forEach(t=>L.push({ label:'', value:t, size:2, bold:false })); sep('*'); }
-      if(juntoCom){ sep('*'); L.push({ label:'', value:'LEVAR JUNTO:', size:2, bold:false }); L.push({ label:'', value:juntoCom, size:1, bold:false }); L.push({ label:'', value:'(bebida no bar)', size:1, bold:false }); sep('*'); }
+      fichaFimDosProdutos(c, items, L, sep);
       sep('-');
     }
   }
@@ -201,9 +200,69 @@ function buildTicketLines(who, cota, local, estacao, items, orderNumber, payLine
   sep('=');
   return L;
 }
+// Observação do pedido, SEGURAR e LEVAR JUNTO: iguais nos dois modelos da ficha.
+function fichaFimDosProdutos(c, items, L, sep){
+  // 01/12: observação do pedido (garçom, Novo pedido, Adicionar produtos), uma vez por ficha.
+  const obsPed = typeof obsPedidoDe==='function' ? obsPedidoDe(items) : '';
+  if(obsPed){ sep('-'); L.push({ label:'OBS DO PEDIDO: ', value:obsPed, size:c.tamanhoObsPedido==='grande' ? 2 : 1, tall:c.tamanhoObsPedido==='alto', bold:true }); }
+  const segurar = (items||[]).some(i=>i.levarJunto), juntoCom = [...new Set((items||[]).map(i=>i.levarJuntoCom).filter(Boolean))].join(', ');
+  if(segurar){ sep('*'); ['*** SEGURAR ***','LEVAR JUNTO','COM A COMIDA'].forEach(t=>L.push({ label:'', value:t, size:2, bold:false })); sep('*'); }
+  if(juntoCom){ sep('*'); L.push({ label:'', value:'LEVAR JUNTO:', size:2, bold:false }); L.push({ label:'', value:juntoCom, size:1, bold:false }); L.push({ label:'', value:'(bebida no bar)', size:1, bold:false }); sep('*'); }
+}
+/* 10/12 (dono, modelo C aprovado na prévia): mesa em letra grande invertida (branco no preto), nome do cliente e a cota
+   numa caixa no topo; estação, número e hora numa linha; cada item com acompanhamentos, copos e observação juntos numa
+   caixa embaixo dele (item sem nada disso fica sem caixa); "0 copos" não sai. Quem lançou e a data no fim.
+   Os liga/desliga dos campos continuam valendo; ordem e tamanho dos campos de cima são os do modelo. */
+function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPrices, total, prodSize, L, sep, txt){
+  const ligado = k=>{ const x = c.campos.find(y=>y.k===k); return !x || x.on; };
+  sep('=');
+  if(ligado('praOnde')) L.push({ label:'', value:f.praOnde.toUpperCase(), size:2, bold:true, center:true, inv:true });
+  if(ligado('nome')) L.push({ label:'', value:f.nome.toUpperCase(), size:1, tall:true, bold:true, center:true });
+  if(ligado('cota')) L.push({ box:[/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota], size:1, tall:true, bold:true, center:true });
+  sep('=');
+  const cab = [ligado('pedido') && orderNumber ? '#'+orderNumber : '', ligado('datahora') ? quando.slice(-5) : ''].filter(Boolean).join(' - ');
+  if(ligado('estacao') || cab) L.push({ label:'', value: ligado('estacao') ? String(estacaoLabel(estacao)||estacao||'').toUpperCase() : '', size:1, tall:true, bold:true, right:cab });
+  sep('-');
+  const addSize = c.tamanhoAdicionais==='grande' ? 2 : 1, addTall = c.tamanhoAdicionais==='alto';
+  (items||[]).forEach((it, idx)=>{
+    if(idx && c.separarProdutos) sep('-');
+    const junto = fichaJuntoDoNome(it);
+    L.push({ label:'', value: itemQtyLabel(it)+' '+it.name+(junto ? ' '+junto.sufixo : ''), size:prodSize, bold:true });
+    const caixa = [];
+    if(c.mostrarAdicionais && typeof kitchenItemExtras==='function') (junto ? junto.extras : kitchenItemExtras(it)).forEach(e=>caixa.push(String(e)));
+    if(Number(it.copos)>0) caixa.push(it.copos+' COPO'+(Number(it.copos)===1?'':'S'));
+    if(c.mostrarObs && typeof kitchenItemNote==='function'){ const n = kitchenItemNote(it); if(n) caixa.push('OBS: '+n); }
+    if(caixa.length) L.push({ box:caixa, indent:3, size:addSize, tall:addTall, bold:true });
+    if(showPrices && c.precoLinha!=='nao'){
+      const q = Number(it.qty)||0, p = Number(it.price)||0;
+      L.push({ label:'', value: c.precoLinha==='detalhe' && !it.weight ? q+' x '+fmt(p)+' = '+fmt(p*q) : fmt(p*q), size:1, bold:false });
+    }
+  });
+  fichaFimDosProdutos(c, items, L, sep);
+  sep('-');
+  const rod = [ligado('lancadoPor') && f.lancadoPor ? f.lancadoPor : '', quando].filter(Boolean).join(' - ');
+  L.push({ label:'', value:rod, size:1, bold:false });
+  if(ligado('origem')){ const o = currentUser && currentUser.origem; if(o) L.push({ label:'Origem: ', value:origemLabel(o), size:1, bold:false }); }
+  if(ligado('total') && showPrices) txt('TOTAL: ', fmt(total), c.campos.find(y=>y.k==='total'));
+  sep('=');
+  return L;
+}
+// Caixa de texto (10/12): "+----+" em cima e embaixo e "| texto |" no meio, no tamanho da letra da linha.
+// center = caixa só do tamanho do texto, no meio do papel; indent = recuo à esquerda (embaixo do nome do item).
+function fichaCaixaRows(l, max){
+  const ind = l.center ? 0 : Math.min(l.indent||0, Math.max(0, max-8));
+  let larg = max - ind;
+  if(l.center) larg = Math.min(max, Math.max(...l.box.map(t=>String(t).length))+4);
+  const linhas = [].concat(...l.box.map(t=>fichaWrap(String(t), Math.max(4, larg-4)).map(r=>r.trim())));
+  const pad = ' '.repeat(l.center ? Math.max(0, Math.floor((max-larg)/2)) : ind), borda = pad+'+'+'-'.repeat(larg-2)+'+';
+  return [borda].concat(linhas.map(r=>pad+'| '+r+' '.repeat(Math.max(0, larg-4-r.length))+' |'), [borda]);
+}
 // Quebra uma linha em pedaços que cabem no papel (letra grande ocupa 2 ou 3 colunas).
 function fichaRows(l, W){
   const max = Math.max(4, Math.floor(W/(l.size||1)));
+  if(l.box) return fichaCaixaRows(l, max);
+  // 10/12: centralizada (e invertida: um espaço de cada lado do texto, pintado junto).
+  if(l.center){ const m = l.inv ? max-2 : max; return fichaWrap((l.label||'')+(l.value||''), m).map(r=>{ r = r.trim(); return ' '.repeat(Math.max(0, Math.floor((m-r.length)/2)))+r; }); }
   const full = (l.label||'') + (l.value||'');
   if(l.right!=null){
     if(full.length + 1 + l.right.length <= max) return [full + ' '.repeat(max-full.length-l.right.length) + l.right];
@@ -264,7 +323,7 @@ function corteDaImpressora(texto, ip, osName){
   if(!t.endsWith(geral)) return t;
   let corpo = t.slice(0, -geral.length);
   // 01/12: a Bematech em ESC/Bema imprime o "!" do GS ! (letra grande); para ela só vai o ESC ! (que ela entende).
-  if(o.modo==='bema') corpo = corpo.replace(/![\s\S]/g, '');
+  if(o.modo==='bema') corpo = corpo.replace(/![\s\S]/g, '').replace(/\x1DB[\s\S]/g, ''); // 10/12: e o GS B (invertido), que o ESC/Bema não tem
   return corpo + fichaFimDoPapel(c, o.modo, o.linhas);
 }
 function ticketLinesToEscPos(L, W, cfg){
@@ -286,7 +345,9 @@ function ticketLinesToEscPos(L, W, cfg){
     if(l0.sep){ out += l0.sep.repeat(W) + '\n'; return; }
     const l = semGs && l0.size>2 ? Object.assign({}, l0, { size:2 }) : l0; // sem GS !, 3x não existe
     const tallOn = l.tall && l.size<2 ? '\x1B!\x10' : '', tallOff = tallOn ? '\x1B!'+Z : ''; // ESC ! 0x10: só altura dupla
-    out += sizeOn(l.size) + tallOn + (l.bold ? boldOn : '') + fichaRows(l, W).join('\n') + (l.bold ? boldOff : '') + tallOff + sizeOff(l.size) + '\n';
+    // 10/12: invertida = GS B (branco no preto) só no texto, com um espaço de cada lado; o recuo do centro fica fora.
+    const rows = l.inv ? fichaRows(l, W).map(r=>{ const p = r.match(/^ */)[0]; return p+'\x1DB\x03 '+r.slice(p.length)+' \x1DB'+Z; }) : fichaRows(l, W);
+    out += sizeOn(l.size) + tallOn + (l.bold ? boldOn : '') + rows.join('\n') + (l.bold ? boldOff : '') + tallOff + sizeOff(l.size) + '\n';
   });
   // Sem driver no meio: texto sem acento (o code page da térmica é incerto) e corte no fim.
   // 04/12: o fim do papel é sempre o do Padrão; corteDaImpressora troca pelo da impressora (ficha própria ou corte dela).
@@ -298,6 +359,7 @@ function ticketLinesToHtml(L, W){
     if(l.sep) return `<div style="white-space:pre;overflow:hidden">${h(l.sep.repeat(W))}</div>`;
     const st = 'white-space:pre;line-height:1.15;'+(l.size>1 ? 'font-size:'+(l.size*100)+'%;' : '')+(l.bold ? 'font-weight:700;' : '');
     if(l.tall && l.size<2) return fichaRows(l, W).map(r=>`<div style="${st}height:2.3em"><span style="display:inline-block;white-space:pre;transform:scaleY(2);transform-origin:0 0">${h(r)||'&nbsp;'}</span></div>`).join('');
+    if(l.inv) return fichaRows(l, W).map(r=>{ const p = r.match(/^ */)[0]; return `<div style="${st}">${h(p)}<span style="background:#000;color:#fff">${h(' '+r.slice(p.length)+' ')}</span></div>`; }).join('');
     return fichaRows(l, W).map(r=>`<div style="${st}">${h(r)||'&nbsp;'}</div>`).join('');
   }).join('');
   return `<div style="font-family:Consolas,'Courier New',monospace;font-size:12px;width:${W}ch;max-width:100%;color:#111">${rows}</div>`;
@@ -352,6 +414,7 @@ function fichaEditorHtml(d, impressora){
     if(x.k==='produtos') return `<div class="fc-row fc-prod">
       <div class="fc-main"><b>Produtos</b> <span class="sub">(sempre sai)</span></div>
       <div class="fc-opts">
+        <label>Modelo <select onchange="fichaSet('layout',this.value)"><option value="destaque" ${d.layout!=='classico'?'selected':''}>Destaque (mesa, cliente e cota no topo; acompanhamentos em caixa)</option><option value="classico" ${d.layout==='classico'?'selected':''}>Clássico (lista de campos)</option></select></label>
         <label>Tamanho <select onchange="fichaSet('nomeProdutoTamanho',this.value)"><option value="normal" ${d.nomeProdutoTamanho==='normal'?'selected':''}>Normal</option><option value="grande" ${d.nomeProdutoTamanho==='grande'?'selected':''}>Grande (2x)</option><option value="extra" ${d.nomeProdutoTamanho==='extra'?'selected':''}>Extra grande (3x)</option></select></label>
         <label><input type="checkbox" ${d.mostrarAdicionais?'checked':''} onchange="fichaSet('mostrarAdicionais',this.checked)"> Adicionais</label>
         <label>Tamanho dos adicionais <select data-k="tamanhoAdicionais" ${d.mostrarAdicionais?'':'disabled'} onchange="fichaSet('tamanhoAdicionais',this.value)">${tam(d.tamanhoAdicionais)}</select></label>

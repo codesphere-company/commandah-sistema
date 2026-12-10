@@ -379,6 +379,7 @@ function gcRenderReview(){
         <label class="np-label" for="gcObs">Observação do pedido</label>
         <input id="gcObs" maxlength="200" placeholder="Ex: Sem cebola, ponto da carne..." value="${h(gcFlow.obs||'')}" oninput="gcFlow.obs=this.value">
       </div>
+      ${gcFichasHtml()}
       <div class="np-section">
         <div><label class="np-label" for="gcLocalBusca">Local de entrega${localEntregaObrigatorio()?' *':''}</label>${localBuscaHtml('gcLocal', gcFlow.avulso ? gcFlow.local : '')}</div>
       </div>
@@ -679,6 +680,19 @@ function gcCartChangeCopos(idx,delta){
   it.copos = Math.max(0, (it.copos||0)+delta);
   gcRenderReviewList();
 }
+/* 10/12 (pedido do dono): no app do garçom, escolher se o pedido imprime tudo junto numa ficha ou uma ficha por item
+   (cada unidade sai numa ficha, como o "Uma por item" do Novo pedido). Lembrada neste aparelho. A Cozinha continua
+   saindo item por item sempre (regra de 05/12 em printNovoPedidoTickets). */
+const GC_FICHA_MODO_KEY = 'commandah:fichaModoGarcom';
+function gcFichaModo(){ try{ return localStorage.getItem(GC_FICHA_MODO_KEY)==='unidade' ? 'unidade' : 'junto'; }catch(e){ return 'junto'; } }
+function gcSetFichaModo(v){
+  try{ localStorage.setItem(GC_FICHA_MODO_KEY, v==='unidade' ? 'unidade' : 'junto'); }catch(e){}
+  document.querySelectorAll('.gc-fichas [data-modo]').forEach(x=>{ const on = x.dataset.modo===gcFichaModo(); x.classList.toggle('active', on); x.setAttribute('aria-checked', on?'true':'false'); });
+}
+function gcFichasHtml(){
+  const u = gcFichaModo()==='unidade', b = (modo, txt, on)=>`<button type="button" role="radio" data-modo="${modo}" aria-checked="${on}" class="${on?'active':''}" onclick="gcSetFichaModo('${modo}')">${txt}</button>`;
+  return `<div class="np-section gc-fichas"><span class="np-label" id="gcFichasRot">Como imprimir as fichas</span><div class="seg-toggle" role="radiogroup" aria-labelledby="gcFichasRot">${b('junto','Tudo junto',!u)}${b('unidade','Uma por item',u)}</div></div>`;
+}
 async function gcConfirmOrder(){
   const s = state.sales.find(x=>x.id===gcFlow.saleId); if(!s) return;
   if(!comandaAcceptsOrders(s)) return;
@@ -691,7 +705,7 @@ async function gcConfirmOrder(){
   const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local:local||s.local||'', requesterId:gcRequester.id, requesterName:who, requesterType:gcRequester.type}));
   const gcMember = s.memberId ? state.members.find(m=>m.id===s.memberId) : null;
   // 03/12: mesma função do pedido do cardápio digital (lança e imprime igual).
-  if(!await enviarPedidoComanda(s, items, { who, cota:gcMember?gcMember.code:'', local, obsPedido, levarJunto:levarJunto.gc, origem })) return;
+  if(!await enviarPedidoComanda(s, items, { who, cota:gcMember?gcMember.code:'', local, obsPedido, levarJunto:levarJunto.gc, origem, fichaModo:gcFichaModo() })) return;
   logAction('Pedido registrado para '+who+(local?' — local: '+local:'')+' — origem: '+origemLabel(origem));
   toast('Pedido confirmado e enviado!');
   gcRenderHome();
