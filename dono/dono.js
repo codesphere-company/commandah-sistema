@@ -141,6 +141,28 @@
     document.getElementById('btAvSair').addEventListener('click', sair);
   }
 
+  // Conta sem estabelecimento (gerente removido, conta de escritório): pode ligar um com o código do dono.
+  // Revisão final (t-dono): antes era um beco sem saída.
+  function telaSemAcesso(){
+    telaForm('Esta conta não tem acesso à página do dono', 'Se um dono gerou um código para você, use-o aqui para ligar o estabelecimento.',
+      campo('saCodigo','Código','text','autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" required')+
+      campo('saNome','Seu nome','text','autocomplete="name" maxlength="60" required'),
+      'Ligar', async msg=>{
+        const { data, error } = await sb.rpc('dono_aceitar_convite', { p_codigo:val('saCodigo'), p_nome:val('saNome') });
+        if(error){ msg.textContent = erroConvite(error); return; }
+        tenant = data;
+        seguir();
+      }, '', '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btSairSa">Sair</button></p>');
+    document.getElementById('btSairSa').addEventListener('click', sair);
+  }
+  function erroConvite(error){
+    const m = String((error && error.message)||'');
+    return m.includes('CONVITE_INVALIDO') ? 'Código inválido, vencido ou já usado.'
+      : m.includes('CONTA_DE_ESTABELECIMENTO') ? 'Esta conta é de um estabelecimento e não pode ser usada como gerente.'
+      : m.includes('NOME_INVALIDO') ? 'Seu nome precisa ter de 2 a 60 caracteres.'
+      : semPermissao(error) ? 'Sessão sem o código do autenticador. Saia e entre de novo.' : SEM_REDE;
+  }
+
   function limparLocal(){
     try{ Object.keys(localStorage).filter(k=>k.startsWith(CHAVE_ULTIMO) || k===CHAVE_TENANT).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   }
@@ -171,9 +193,10 @@
     const { data, error } = await sb.rpc('dono_eu');
     if(error) return abrirSemRede();
     eu = data || { estabelecimentos:[] };
-    if(!eu.estabelecimentos.length) return telaAviso('Sem acesso', 'Esta conta não tem acesso à página do dono.');
+    if(!eu.estabelecimentos.length) return telaSemAcesso();
     let salvo = ''; try{ salvo = localStorage.getItem(CHAVE_TENANT) || ''; }catch(e){}
-    tenant = eu.estabelecimentos.some(e=>e.tenant===salvo) ? salvo : eu.estabelecimentos[0].tenant;
+    const quer = tenant || salvo;
+    tenant = eu.estabelecimentos.some(e=>e.tenant===quer) ? quer : eu.estabelecimentos[0].tenant;
     abrirPainel();
   }
   // Sem internet ao abrir: mostra os últimos números guardados, se houver.
@@ -395,13 +418,7 @@
       ev.preventDefault();
       const msg = document.getElementById('msgLigar'); msg.textContent = '';
       const { data, error } = await sb.rpc('dono_aceitar_convite', { p_codigo:val('lgCodigo') });
-      if(error){
-        const m = String(error.message||'');
-        msg.textContent = m.includes('CONVITE_INVALIDO') ? 'Código inválido, vencido ou já usado.'
-          : m.includes('CONTA_DE_ESTABELECIMENTO') ? 'Esta conta é de um estabelecimento e não pode ser usada como gerente.'
-          : semPermissao(error) ? 'Sessão sem o código do autenticador. Saia e entre de novo.' : SEM_REDE;
-        return;
-      }
+      if(error){ msg.textContent = erroConvite(error); return; }
       tenant = data;
       const r = await sb.rpc('dono_eu'); if(!r.error && r.data) eu = r.data;
       abrirPainel();

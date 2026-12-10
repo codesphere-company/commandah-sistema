@@ -332,8 +332,10 @@ $function$;
 revoke all on function public.dono_convite_valido(text) from public, anon, authenticated;
 grant execute on function public.dono_convite_valido(text) to service_role;
 
--- Gerente já logado (aal2) cola o código de outro estabelecimento. O nome é o que ele já usa.
-create or replace function public.dono_aceitar_convite(p_codigo text)
+-- Conta já logada (aal2) cola o código de um estabelecimento: gerente de outro, gerente removido ou conta
+-- de escritório (pode ser gerente também). Usa o nome que já tem como gerente; sem nenhum, p_nome.
+-- Revisão final (t-dono): antes recusava quem nunca foi gerente, e a página não tinha caminho para essas contas.
+create or replace function public.dono_aceitar_convite(p_codigo text, p_nome text default null)
 returns text
 language plpgsql
 security definer
@@ -349,20 +351,23 @@ begin
   select a.nome into v_nome from public.dono_acessos a where a.auth_uid = auth.uid()
    order by a.ativo desc, a.criado_em desc limit 1;
   if v_nome is null then
-    raise exception 'sem permissao';
+    v_nome := regexp_replace(trim(coalesce(p_nome, '')), '\s+', ' ', 'g');
+    if char_length(v_nome) < 2 or char_length(v_nome) > 60 then
+      raise exception 'NOME_INVALIDO: o nome precisa ter de 2 a 60 caracteres';
+    end if;
   end if;
   return public._dono_consumir(p_codigo, auth.uid(), v_nome);
 end;
 $function$;
-revoke all on function public.dono_aceitar_convite(text) from public, anon;
-grant execute on function public.dono_aceitar_convite(text) to authenticated;
+revoke all on function public.dono_aceitar_convite(text, text) from public, anon;
+grant execute on function public.dono_aceitar_convite(text, text) to authenticated;
 
 commit;
 
 -- =====================================================================
 -- ROLLBACK (manual; antes, tire a página /dono/ e apague a Edge Function "dono")
 -- =====================================================================
--- drop function if exists public.dono_aceitar_convite(text);
+-- drop function if exists public.dono_aceitar_convite(text, text);
 -- drop function if exists public.dono_convite_valido(text);
 -- drop function if exists public.dono_cadastrar(uuid, text, text);
 -- drop function if exists public.dono_virada_definir(text, int);
