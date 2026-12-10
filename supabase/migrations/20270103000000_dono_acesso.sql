@@ -6,10 +6,11 @@
 -- pelas de leitura (20270103010000_dono_resumo.sql), que começam por _dono_pode.
 --
 -- Regras (t-dono):
--- * Sessão aal2 SEMPRE, também para o dono sem fator (a página obriga cadastrar o
---   autenticador): os aparelhos do estabelecimento entram com o e-mail e a senha da conta
---   dona, então a equipe pode conhecer a senha. Por isso não usa dono_sessao_ok(), que
---   aceita aal1 quando o dono não tem fator.
+-- * Gerente: sessão aal2 SEMPRE (a página obriga cadastrar o autenticador).
+-- * Dono: dono_sessao_ok() (aal1 sem fator; com fator, aal2). Decisão do dono em 10/12
+--   (revisão final, C1, opção B): os aparelhos do estabelecimento entram com a conta dona;
+--   ligar o autenticador nela derrubaria os aparelhos. Custo aceito: quem sabe a senha dos
+--   aparelhos vê os números e gerencia os acessos.
 -- * Gerente entra como o escritório: código do dono (uso único, 7 dias; gerar outro apaga o
 --   pendente), conta própria criada pela Edge Function "dono", só leitura. Conta de
 --   estabelecimento (dono/colaborador) não vira gerente: current_tenant_id() resolveria
@@ -64,7 +65,7 @@ revoke all on public.dono_acessos, public.dono_convites, public.dono_config
 -- ---------------------------------------------------------------------
 -- Internas (sem grant)
 -- ---------------------------------------------------------------------
--- 'dono' ou 'gerente' do tenant, com a sessão em aal2; senão 'sem permissao'.
+-- 'dono' (dono_sessao_ok) ou 'gerente' (aal2) do tenant; senão 'sem permissao'.
 create or replace function public._dono_pode(p_tenant text)
 returns text
 language plpgsql
@@ -73,11 +74,17 @@ security definer
 set search_path to ''
 as $function$
 begin
-  if auth.uid() is null or coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+  if auth.uid() is null then
     raise exception 'sem permissao';
   end if;
   if exists (select 1 from public.tenant_owners o where o.tenant_id = p_tenant and o.user_id = auth.uid()) then
-    return 'dono';
+    if public.dono_sessao_ok() then
+      return 'dono';
+    end if;
+    raise exception 'sem permissao';
+  end if;
+  if coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+    raise exception 'sem permissao';
   end if;
   if exists (select 1 from public.dono_acessos a where a.tenant_id = p_tenant and a.auth_uid = auth.uid() and a.ativo) then
     return 'gerente';

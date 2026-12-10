@@ -1,7 +1,7 @@
 /* ============ PÁGINA DO DONO: MOTOR ============ */
 /* t-dono (10/12/2026). Spec: docs/superpowers/specs/2026-12-10-app-do-dono-design.md.
-   Entrada própria (sessão commandah-dono-auth, separada do sistema), autenticador obrigatório para o dono e para o
-   gerente. Os números vêm prontos de dono_resumo (o banco confere dono/gerente e aal2); a página só mostra.
+   Entrada própria (sessão commandah-dono-auth, separada do sistema), autenticador obrigatório para o gerente; o dono
+   entra sem (10/12: a conta dona é a dos aparelhos). Os números vêm prontos de dono_resumo (o banco confere); a página só mostra.
    Atualiza a cada 60 s com a página visível; sem internet mantém os últimos números com o aviso. */
 (function(){
   'use strict';
@@ -182,17 +182,21 @@
     let nivel = null;
     try{ ({ data:nivel } = await sb.auth.mfa.getAuthenticatorAssuranceLevel()); }catch(e){}
     if(!nivel) return abrirSemRede();
-    if(nivel.currentLevel !== 'aal2'){
-      if(nivel.nextLevel === 'aal2'){
-        const { data:lista } = await sb.auth.mfa.listFactors();
-        const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
-        if(f) return telaCodigo(f.id);
-      }
-      return telaAtivarAutenticador();
+    const aal2 = nivel.currentLevel === 'aal2';
+    if(!aal2 && nivel.nextLevel === 'aal2'){
+      const { data:lista } = await sb.auth.mfa.listFactors();
+      const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
+      if(f) return telaCodigo(f.id);
     }
     const { data, error } = await sb.rpc('dono_eu');
     if(error) return abrirSemRede();
     eu = data || { estabelecimentos:[] };
+    // Dono sem autenticador entra direto (decisão do dono, 10/12: ligar o autenticador na conta dona
+    // derrubaria os aparelhos). Gerente sempre com autenticador: sem aal2, só os estabelecimentos de dono.
+    if(!aal2){
+      eu.estabelecimentos = eu.estabelecimentos.filter(e=>e.papel==='dono');
+      if(!eu.estabelecimentos.length) return telaAtivarAutenticador();
+    }
     if(!eu.estabelecimentos.length) return telaSemAcesso();
     let salvo = ''; try{ salvo = localStorage.getItem(CHAVE_TENANT) || ''; }catch(e){}
     const quer = tenant || salvo;
