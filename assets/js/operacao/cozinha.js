@@ -378,7 +378,7 @@ async function enviarPedidoComanda(sale, items, opts){
   const grupos = {};
   items.forEach(i=>{ const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
   const jobs = Object.keys(grupos).map(estacao=>{ const pr = resolvePrinterFor(estacao, o.origem || 'app'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
-  printNovoPedidoTickets(o.who, o.cota || '', o.local, jobs, sale.orderNumber, o.doCardapio ? { doCardapio:true } : undefined);
+  printNovoPedidoTickets(o.who, o.cota || '', o.local, jobs, sale.orderNumber, o.doCardapio ? { doCardapio:true } : o.fichaModo ? { fichaModo:o.fichaModo } : undefined); // 10/12: garçom escolhe junto ou uma por item
   return true;
 }
 function obsPedidoDe(items){ return [...new Set((items||[]).filter(i=>!i.canceled).map(i=>String(i.obsPedido||'').trim()).filter(Boolean))].join(' · '); }
@@ -446,7 +446,11 @@ function renderCozinha(){
   const fechada = !cozinhaAberta();
   const temAtivos = fechada && state.orders.some(o=>(o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && (kitchenStationFilter==='todas'||itemStation(i)===kitchenStationFilter)));
   const prox = fechada ? proximaAberturaCozinha() : '';
-  const feedHtml = fechada && kitchenViewTab==='ativos' && !temAtivos
+  // 10/12 (dono): no Modo TV, com promoções cadastradas (promocoes/<estabelecimento>/), a cozinha fechada passa as
+  // promoções como o Monitor de Pedidos. A caixa é a mesma entre um desenho e outro (o carrossel não recomeça).
+  const kdsPromo = fechada && kitchenViewTab==='ativos' && !temAtivos && document.body.classList.contains('tv-mode') && monitorPromos && monitorPromos.slides && monitorPromos.slides.length;
+  const feedHtml = kdsPromo ? `<div class="kfeed"><div class="kds-promo-lugar"></div></div>`
+    : fechada && kitchenViewTab==='ativos' && !temAtivos
     ? `<div class="kfeed">${telaDescansoHtml(prox?'Abre '+prox:'', 'Cozinha fechada')}</div>`
     : (fechada && temAtivos ? `<div class="kfechada-faixa">Cozinha fechada${prox?' · abre '+h(prox):''}. Termine os pedidos que faltam.</div>` : '')
       + (kitchenViewTab==='prontos' ? renderKitchenReadyFeed() : renderKitchenActiveFeed());
@@ -455,7 +459,16 @@ function renderCozinha(){
     ${filterHtml}
     ${feedHtml}
   </div>${cozinhaDesfazerHtml()}`;
+  if(fechada && document.body.classList.contains('tv-mode')) monitorPromosCarregar();
+  const lugar = el.querySelector('.kds-promo-lugar');
+  if(lugar){
+    if(!kdsPromoBox){ kdsPromoBox = document.createElement('div'); kdsPromoBox.className = 'pn-fechada kds-promo'; }
+    lugar.replaceWith(kdsPromoBox);
+    const chave = monitorPromos.slides.join('|')+'#'+prox;
+    if(kdsPromoBox.dataset.html!==chave || !kdsPromoBox._promoTimer){ kdsPromoBox.dataset.html = chave; monitorPromosMontar(kdsPromoBox, monitorPromos.slides, prox); }
+  } else if(kdsPromoBox){ monitorPromosParar(kdsPromoBox); kdsPromoBox.dataset.html = ''; }
 }
+let kdsPromoBox = null;
 /* 03/12 (dono): "um botão para desfazer a última ação, pois quando clica errado e fecha o pedido dá para voltar".
    Guarda a última ação deste aparelho (Pronto ou Iniciar preparo) por 2 minutos; "Desfazer" desmarca os itens que
    ficaram prontos e volta a etapa. Se o pedido já mudou depois (outro aparelho, entregue), avisa e não mexe. */

@@ -32,6 +32,7 @@ function renderMonitorPedidos(){
   const d = monitorPedidosLista();
   monitorPedidos.sync(d);
   monitorPedidosFechada(el.querySelector('.pn-tv'), d);
+  monitorPromosCarregar();
 }
 /* 02/12 (pedido do dono): o Monitor fecha junto com a cozinha (Configurações › Horário da Cozinha). Fora do horário e
    sem pedido na fila ou em preparo, a TV mostra só o logo do estabelecimento e a próxima abertura ("Abre amanhã às
@@ -42,9 +43,61 @@ function monitorPedidosFechada(tv, d){
   tv.classList.toggle('pn-fechado', fechada);
   const box = tv.querySelector('.pn-fechada'); if(!box) return;
   box.hidden = !fechada;
-  if(!fechada) return;
-  const prox = proximaAberturaCozinha(), html = telaDescansoHtml(prox ? 'Abre '+prox : '');
-  if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; }
+  if(!fechada){ monitorPromosParar(box); box.dataset.html = ''; return; }
+  const prox = proximaAberturaCozinha();
+  const slides = monitorPromos && monitorPromos.slides || [];
+  if(!slides.length){
+    monitorPromosParar(box);
+    const html = telaDescansoHtml(prox ? 'Abre '+prox : '');
+    if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; box.classList.remove('pn-promo','pnp-cheia'); }
+    return;
+  }
+  const chave = slides.join('|')+'#'+prox;
+  if(box.dataset.html===chave) return;
+  box.dataset.html = chave;
+  monitorPromosMontar(box, slides, prox);
+}
+/* 10/12 (pedido do dono, prévia C aprovada): com a cozinha fechada a TV passa as promoções, uma imagem a cada 5 s, com a
+   faixa "Cozinha fechada" embaixo. Depois da última, a faixa cresce até a tela toda por 15 s e volta a ser faixa.
+   As imagens ficam no próprio site, em promocoes/<estabelecimento>/ (lista.json diz quais e os tempos): o dono manda as
+   artes e elas entram por PR. Sem lista, a TV mostra o logo e a próxima abertura, como antes. O logo vai numa placa clara
+   (logo escuro sumia no fundo preto). */
+let monitorPromos = null; // { slides:[url], slide:ms, cheia:ms } ou { slides:[] }
+async function monitorPromosCarregar(){
+  if(monitorPromos) return;
+  monitorPromos = { slides:[] };
+  const t = typeof storageApi==='object' && storageApi && storageApi.tenantId; if(!t) { monitorPromos = null; return; }
+  try{
+    const base = 'promocoes/'+encodeURIComponent(t)+'/';
+    const r = await fetch(base+'lista.json', { cache:'no-cache' }); if(!r.ok) return;
+    const j = await r.json(), seg = (v, d)=>{ const n = Number(v); return Number.isFinite(n) && n>=2 && n<=120 ? n*1000 : d; };
+    const slides = (Array.isArray(j.slides) ? j.slides : []).filter(s=>/^[\w.-]+\.(webp|jpe?g|png)$/i.test(String(s))).map(s=>base+s);
+    monitorPromos = { slides, slide:seg(j.segundosSlide, 5000), cheia:seg(j.segundosFechada, 15000) };
+  }catch(e){ /* sem lista: fica o logo */ }
+  if(!monitorPromos.slides.length) return;
+  const tv = document.querySelector('#view-monitor-pedidos .pn-tv');
+  if(tv) monitorPedidosFechada(tv, monitorPedidosLista());
+  if(typeof activeView!=='undefined' && activeView==='cozinha') renderCozinha();
+}
+function monitorPromosParar(box){ if(box && box._promoTimer){ clearTimeout(box._promoTimer); box._promoTimer = null; } }
+function monitorPromosMontar(box, slides, prox){
+  monitorPromosParar(box);
+  const s = state.settings||{}, logo = s.brandLogo || s.brandLogoDark || '';
+  const placa = logo ? `<span class="pnp-placa"><img src="${h(logo)}" alt=""></span>` : `<span class="pnp-placa">${ICN.brandmark(undefined,undefined,140)}</span>`;
+  box.classList.add('pn-promo'); box.classList.remove('pnp-cheia');
+  box.innerHTML = `<div class="pnp-slides">${slides.map(u=>`<div class="pnp-slide"><div class="pnp-fundo" style="background-image:url('${h(u)}')"></div><img src="${h(u)}" alt="Promoção"></div>`).join('')}</div>
+    <div class="pnp-aviso">${placa}<div class="pnp-tx">Cozinha fechada<small>Confira as nossas promoções</small></div>${prox ? `<span class="pnp-pilula">Abre ${h(prox)}</span>` : ''}</div>`;
+  const els = [...box.querySelectorAll('.pnp-slide')];
+  let k = -1;
+  const passo = ()=>{
+    if(!box.isConnected || box.hidden){ box._promoTimer = null; return; }
+    k = (k+1) % (els.length+1);
+    const cheia = k===els.length;
+    els.forEach((el, i)=>el.classList.toggle('on', i===k));
+    box.classList.toggle('pnp-cheia', cheia);
+    box._promoTimer = setTimeout(passo, cheia ? monitorPromos.cheia : monitorPromos.slide);
+  };
+  passo();
 }
 // O que o monitor mostra agora: só pedidos com item da estação Cozinha (02/12, pedido do dono; Churrasqueira e Bar ficam de
 // fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
