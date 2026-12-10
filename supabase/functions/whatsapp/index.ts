@@ -45,7 +45,7 @@
 // t-wameta (09/12/2026): motor Meta. POST/GET <função>?meta=<tenant> = webhook assinado da Meta (meta.ts); sem ?meta= nada muda.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
-import { webhookMeta } from "./meta.ts";
+import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, type NomeModelo, type Saida } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -444,13 +444,14 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   return json({ ok: true, jid, enviadas: r.enviadas });
 }
 
-async function midia(tenantId: string, body: { evo_id?: unknown }) {
+async function midia(tenantId: string, body: { evo_id?: unknown }, meta = false) {
   const evoId = typeof body.evo_id === "string" ? body.evo_id : "";
   if (!evoId) return json({ ok: false, erro: "Mensagem não encontrada." }, 404);
   const { data: msg, error } = await admin.from("whatsapp_mensagens").select("jid, direcao, mime")
     .eq("tenant_id", tenantId).eq("evo_id", evoId).maybeSingle();
   if (error) throw error;
   if (!msg) return json({ ok: false, erro: "Mensagem não encontrada." }, 404);
+  if (meta) return await midiaViaMeta(tenantId, evoId, msg as { direcao: string; mime: string | null });
   try {
     const r = await evolution("POST", `/chat/getBase64FromMediaMessage/${encodeURIComponent(tenantId)}`, {
       message: { key: { id: evoId, remoteJid: msg.jid, fromMe: msg.direcao === "saida" } }, convertToMp4: false,
@@ -465,6 +466,109 @@ async function midia(tenantId: string, body: { evo_id?: unknown }) {
     console.error("[whatsapp] midia:", e);
     return json({ ok: false, erro: FORA_DO_AR }, 503);
   }
+}
+
+// ---------- t-wameta (09/12/2026, tarefa 4): envio pelo motor Meta ----------
+// Janela de 24 h aberta (o cliente escreveu nas últimas 24 h): envio livre, como hoje; "modelo" é ignorado. Fechada: com
+// "modelo" sai a mensagem de modelo (paga); sem, 409 janela_fechada. Sem ritmo/fila (reservar): a Meta controla o limite.
+async function motorDe(tenantId: string): Promise<"evolution" | "meta"> {
+  const { data, error } = await admin.from("whatsapp_instancias").select("motor").eq("tenant_id", tenantId).maybeSingle();
+  if (error) throw error;
+  return data && data.motor === "meta" ? "meta" : "evolution";
+}
+const jidMeta = (jid: string) => /^\d{8,15}@s\.whatsapp\.net$/.test(jid);
+const deBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// Saída com erro -> resposta. 409 = o usuário precisa mudar algo (janela, modelo, limite); 400 = dados do modelo.
+function respostaErroMeta(r: Extract<Saida, { ok: false }>, extra: Record<string, unknown> = {}): Response {
+  if (r.erro === "dados") return json({ ok: false, erro: "Faltam dados para a mensagem pronta.", ...extra }, 400);
+  if (r.erro === "falha") return json({ ok: false, erro: FORA_DO_AR, ...extra }, 503);
+  return json({ ok: false, erro: r.erro, ...extra }, 409);
+}
+// "modelo" e "vars" do corpo. modelo inválido = Response 400; sem modelo = null.
+function lerModelo(body: Record<string, unknown>): { modelo: NomeModelo; vars: Record<string, string> } | null | Response {
+  if (body.modelo === undefined || body.modelo === null || body.modelo === "") return null;
+  if (!ehModelo(body.modelo)) return json({ ok: false, erro: "Mensagem pronta desconhecida." }, 400);
+  const vars: Record<string, string> = {};
+  const v = body.vars && typeof body.vars === "object" ? body.vars as Record<string, unknown> : {};
+  for (const k of Object.keys(v)) if (typeof v[k] === "string" || typeof v[k] === "number") vars[k] = String(v[k]);
+  return { modelo: body.modelo, vars };
+}
+
+async function enviarTextoViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  const txt = typeof body.texto === "string" ? body.texto.trim() : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  if (!txt || txt.length > 4096) return json({ ok: false, erro: "Escreva a mensagem (até 4096 caracteres)." }, 400);
+  const m = lerModelo(body);
+  if (m instanceof Response) return m;
+  let r: Saida;
+  if (await janelaAberta(tenantId, jid)) r = await enviarTextoMeta(tenantId, nome, jid, txt);
+  else if (m) r = await enviarModelo(tenantId, nome, jid, m.modelo, m.vars);
+  else r = { ok: false, erro: "janela_fechada" };
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid, mensagem: { evo_id: r.wamid, criada_em: r.quando } });
+}
+
+async function enviarArquivoViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  const mime = typeof body.mime === "string" ? body.mime : "";
+  const b64 = typeof body.base64 === "string" ? body.base64.replace(/^data:[^,]*,/, "") : "";
+  const arquivo = (typeof body.nome === "string" ? body.nome : "").replace(/[\\/:*?"<>|\x00-\x1F]/g, "_").slice(0, 120) || "arquivo";
+  const legenda = typeof body.legenda === "string" ? body.legenda.trim() : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  if (!ARQUIVO_MIMES.has(mime)) return json({ ok: false, erro: "Mande foto (PNG, JPG ou WebP) ou PDF." }, 400);
+  if (!b64 || b64.length > 7000000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json({ ok: false, erro: "Arquivo grande demais (até 5 MB) ou inválido." }, 400);
+  if (legenda.length > 1000) return json({ ok: false, erro: "Legenda grande demais (até 1000 letras)." }, 400);
+  // Arquivo solto não tem modelo: janela fechada = 409.
+  if (!(await janelaAberta(tenantId, jid))) return json({ ok: false, erro: "janela_fechada" }, 409);
+  const r = await enviarArquivoMeta(tenantId, nome, jid, deBase64(b64), mime, arquivo, legenda);
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid, mensagem: { evo_id: r.wamid, criada_em: r.quando } });
+}
+
+// Conta com a janela aberta: imagem da comanda com legenda (ou o texto), Pix copia e cola, QR (se não há imagem) e rodapé,
+// em ordem; para no primeiro erro, como a mandarConta da Evolution.
+async function mandarContaMeta(tenantId: string, nome: string, jid: string, d: DadosConta): Promise<{ ok: true; enviadas: number } | { ok: false; enviadas: number; erro: Extract<Saida, { ok: false }> }> {
+  const passos: { tipo: "texto" | "imagem"; conteudo: string; legenda?: string; arquivo?: string }[] = [
+    d.imagem ? { tipo: "imagem", conteudo: d.imagem, legenda: d.legendaImagem, arquivo: "comanda.png" } : { tipo: "texto", conteudo: d.texto }];
+  if (d.brcode) passos.push({ tipo: "texto", conteudo: d.brcode });
+  if (d.qr && !d.imagem) passos.push({ tipo: "imagem", conteudo: d.qr, legenda: "QR do Pix" + (Number.isFinite(d.valor) && d.valor > 0 ? " · " + brl(d.valor) : ""), arquivo: "pix.png" });
+  if (d.rodape) passos.push({ tipo: "texto", conteudo: d.rodape });
+  let enviadas = 0;
+  for (const p of passos) {
+    const r = p.tipo === "texto" ? await enviarTextoMeta(tenantId, nome, jid, p.conteudo)
+      : await enviarArquivoMeta(tenantId, nome, jid, deBase64(p.conteudo), "image/png", p.arquivo || "imagem.png", p.legenda || "");
+    if (!r.ok) return { ok: false, enviadas, erro: r };
+    enviadas++;
+  }
+  return { ok: true, enviadas };
+}
+
+async function enviarContaViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  const d = lerConta(body);
+  if (d instanceof Response) return d;
+  const m = lerModelo(body);
+  if (m instanceof Response) return m;
+  if (await janelaAberta(tenantId, jid)) {
+    const r = await mandarContaMeta(tenantId, nome, jid, d);
+    if (!r.ok) return respostaErroMeta(r.erro, { enviadas: r.enviadas });
+    return json({ ok: true, jid, enviadas: r.enviadas });
+  }
+  if (!m) return json({ ok: false, erro: "janela_fechada" }, 409);
+  // Os 3 modelos de cobrança usam nome, valor e Pix; o que o app não mandar sai do próprio pedido.
+  const vars = { ...(d.valor > 0 ? { valor: brl(d.valor) } : {}), ...(d.brcode ? { pix: d.brcode } : {}), ...m.vars };
+  const r = await enviarModelo(tenantId, nome, jid, m.modelo, vars, d.imagem ? deBase64(d.imagem) : undefined);
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid, enviadas: 1 });
+}
+
+async function midiaViaMeta(tenantId: string, evoId: string, msg: { direcao: string; mime: string | null }) {
+  // Só a mídia de ENTRADA tem media_id em evo_id; a de saída guarda o wamid e a Meta não a devolve.
+  const r = msg.direcao === "entrada" ? await midiaMeta(tenantId, evoId) : null;
+  if (!r) return json({ ok: false, erro: "Não deu para abrir o arquivo. Veja no celular da lanchonete." }, 404);
+  return json({ ok: true, base64: r.base64, mime: r.mime || msg.mime || "application/octet-stream" });
 }
 
 async function webhook(k: string, req: Request) {
@@ -701,6 +805,13 @@ Deno.serve(comCors(async (req) => {
     if (body.action === "situacao") return await situacao(quem.tenantId, quem.isAdmin);
     if (body.action === "enviar_texto" || body.action === "midia" || body.action === "enviar_conta" || body.action === "enviar_arquivo") {
       if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      // t-wameta: estabelecimento no motor Meta vai por outro caminho (janela, modelos, sem ritmo). Evolution: como sempre.
+      if (await motorDe(quem.tenantId) === "meta") {
+        const b = body as Record<string, unknown>;
+        if (body.action === "enviar_conta") return await enviarContaViaMeta(quem.tenantId, quem.nome, b);
+        if (body.action === "enviar_arquivo") return await enviarArquivoViaMeta(quem.tenantId, quem.nome, b);
+        return body.action === "enviar_texto" ? await enviarTextoViaMeta(quem.tenantId, quem.nome, b) : await midia(quem.tenantId, body, true);
+      }
       if (body.action === "enviar_conta") return await enviarConta(quem.tenantId, quem.nome, body as Record<string, unknown>);
       if (body.action === "enviar_arquivo") return await enviarArquivo(quem.tenantId, quem.nome, body as Record<string, unknown>);
       return body.action === "enviar_texto" ? await enviarTexto(quem.tenantId, quem.nome, body) : await midia(quem.tenantId, body);

@@ -134,3 +134,211 @@ export async function webhookMeta(tenant: string, req: Request): Promise<Respons
   await processar(tenant, cred, corpo);
   return resposta({ ok: true });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Envio pelo motor Meta (t-wameta, tarefa 4). O index.ts decide pela janela de 24 h; aqui ficam a Graph API, os modelos
+// (templates), o custo e a mídia. Token só no cabeçalho Authorization: nunca em log nem em resposta.
+// ---------------------------------------------------------------------------------------------------------------------
+export type NomeModelo = "conta_comanda" | "cobranca_fiado" | "cobranca_link" | "nota_fiscal" | "extrato_mes" | "cardapio_link"
+  | "pix_pagamento" | "consumo_liberado" | "pagamento_recebido" | "codigo_acesso";
+export type ErroEnvio = "janela_fechada" | "modelo_pendente" | "limite_meta" | "dados" | "falha";
+export type Saida = { ok: true; wamid: string; quando: string } | { ok: false; erro: ErroEnvio };
+
+const PRAZO_MS = 10000;
+const JANELA_MS = 24 * 3600 * 1000;
+const graphUrl = () => (Deno.env.get("META_GRAPH_URL") || "https://graph.facebook.com/v23.0").replace(/\/+$/, "");
+
+// Variáveis do corpo de cada modelo, na ordem em que a Meta numera ({{1}}, {{2}}...). "botao" = variável do botão de link.
+const VARIAVEIS: Record<NomeModelo, { corpo: string[]; botao?: string; categoria: "utility" | "authentication" }> = {
+  conta_comanda: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
+  cobranca_fiado: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
+  pix_pagamento: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
+  nota_fiscal: { corpo: ["data", "link"], categoria: "utility" },
+  extrato_mes: { corpo: ["nome", "mes", "compras", "total"], categoria: "utility" },
+  cardapio_link: { corpo: ["link"], categoria: "utility" },
+  cobranca_link: { corpo: ["valor"], botao: "link", categoria: "utility" },
+  consumo_liberado: { corpo: ["nome"], categoria: "utility" },
+  pagamento_recebido: { corpo: ["nome", "valor", "forma"], categoria: "utility" },
+  codigo_acesso: { corpo: ["codigo"], botao: "codigo", categoria: "authentication" },
+};
+export const MODELOS = Object.keys(VARIAVEIS) as NomeModelo[];
+export const ehModelo = (v: unknown): v is NomeModelo => typeof v === "string" && Object.prototype.hasOwnProperty.call(VARIAVEIS, v);
+
+// Texto que fica na conversa no lugar do modelo (a Meta não devolve o texto montado).
+const PREVIA: Record<NomeModelo, (v: Record<string, string>) => string> = {
+  conta_comanda: (v) => `Conta de ${v.nome}: ${v.valor}. Pix copia e cola: ${v.pix}`,
+  cobranca_fiado: (v) => `Cobrança de ${v.nome}: ${v.valor}. Pix copia e cola: ${v.pix}`,
+  pix_pagamento: (v) => `Pix de ${v.nome}: ${v.valor}. Copia e cola: ${v.pix}`,
+  nota_fiscal: (v) => `Nota fiscal de ${v.data}: ${v.link}`,
+  extrato_mes: (v) => `Extrato de ${v.mes} de ${v.nome}: ${v.compras} compras, total ${v.total}`,
+  cardapio_link: (v) => `Cardápio: ${v.link}`,
+  cobranca_link: (v) => `Cobrança de ${v.valor}. Pague pelo link.`,
+  consumo_liberado: (v) => `${v.nome}, seu consumo foi liberado.`,
+  pagamento_recebido: (v) => `Recebemos o pagamento de ${v.nome}: ${v.valor} (${v.forma}).`,
+  codigo_acesso: () => "Código de acesso enviado.",
+};
+
+type Graph = { ok: boolean; status: number; body: Item };
+async function graph(cred: Cred, method: string, caminho: string, corpo?: unknown): Promise<Graph> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${cred.token}` };
+  let body: BodyInit | undefined;
+  if (corpo instanceof FormData) body = corpo;
+  else if (corpo !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(corpo); }
+  try {
+    const r = await fetch(graphUrl() + caminho, { method, headers, body, signal: AbortSignal.timeout(PRAZO_MS) });
+    let b: unknown = {}; try { b = await r.json(); } catch { /* corpo vazio */ }
+    return { ok: r.ok, status: r.status, body: obj(b) };
+  } catch (e) {
+    console.error("[whatsapp] graph:", method, caminho.replace(/\/\d+\//, "/<id>/"), (e as Error).name);
+    return { ok: false, status: 0, body: {} };
+  }
+}
+// Erro da Graph -> erro nosso. 131047 = mais de 24 h sem o cliente escrever; 131056/130429 = limite da Meta.
+function erroGraph(r: Graph, o: string): ErroEnvio {
+  const code = Number(obj(r.body.error).code);
+  console.error(`[whatsapp] ${o}: Graph ${r.status} code ${Number.isFinite(code) ? code : "?"}`); // nunca o corpo: pode ecoar dados do cliente
+  if (code === 131047) return "janela_fechada";
+  if (code === 131056 || code === 130429) return "limite_meta";
+  return "falha";
+}
+
+export async function janelaAberta(tenant: string, jid: string): Promise<boolean> {
+  const { data, error } = await admin.from("whatsapp_conversas").select("ultima_entrada_em").eq("tenant_id", tenant).eq("jid", jid).maybeSingle();
+  if (error) throw error;
+  const t = data && data.ultima_entrada_em ? Date.parse(data.ultima_entrada_em as string) : NaN;
+  return Number.isFinite(t) && Date.now() - t < JANELA_MS;
+}
+
+const telefoneJid = (jid: string) => jid.split("@")[0].replace(/\D/g, "");
+
+async function gravarSaida(tenant: string, nome: string, jid: string, wamid: string, tipo: string, texto: string | null,
+  arquivo: string | null, mime: string | null): Promise<string> {
+  const quando = new Date().toISOString();
+  const { error } = await admin.rpc("whatsapp_registrar_mensagem", {
+    p_tenant: tenant, p_jid: jid, p_telefone: telefoneJid(jid), p_nome: null, p_evo_id: wamid, p_direcao: "saida",
+    p_tipo: tipo, p_texto: texto, p_arquivo: arquivo, p_mime: mime, p_enviada_por: nome, p_criada_em: quando,
+  });
+  if (error) throw error;
+  return quando;
+}
+
+const wamidDe = (r: Graph) => String(obj(lista(r.body.messages)[0]).id || "");
+const mensagem = (jid: string, resto: Item) => ({ messaging_product: "whatsapp", recipient_type: "individual", to: telefoneJid(jid), ...resto });
+
+export async function enviarTextoMeta(tenant: string, nome: string, jid: string, texto: string): Promise<Saida> {
+  const cred = await credenciais(tenant);
+  if (!cred) return { ok: false, erro: "falha" };
+  const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`, mensagem(jid, { type: "text", text: { body: texto, preview_url: false } }));
+  const wamid = r.ok ? wamidDe(r) : "";
+  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_texto") };
+  return { ok: true, wamid, quando: await gravarSaida(tenant, nome, jid, wamid, "texto", texto, null, null) };
+}
+
+// Sobe o arquivo em /media (multipart) e devolve o media id.
+async function subirMidia(cred: Cred, dados: Uint8Array, mime: string, nomeArq: string): Promise<string | null> {
+  const f = new FormData();
+  f.append("messaging_product", "whatsapp");
+  f.append("type", mime);
+  f.append("file", new Blob([dados as BlobPart], { type: mime }), nomeArq);
+  const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/media`, f);
+  const id = r.ok ? txt(r.body.id) : null;
+  if (!id) console.error("[whatsapp] subir mídia: Graph", r.status);
+  return id;
+}
+
+export async function enviarArquivoMeta(tenant: string, nome: string, jid: string, dados: Uint8Array, mime: string,
+  nomeArq: string, legenda = ""): Promise<Saida> {
+  const cred = await credenciais(tenant);
+  if (!cred) return { ok: false, erro: "falha" };
+  const id = await subirMidia(cred, dados, mime, nomeArq);
+  if (!id) return { ok: false, erro: "falha" };
+  const foto = mime.startsWith("image/");
+  const alvo = foto ? { id, ...(legenda ? { caption: legenda } : {}) } : { id, filename: nomeArq, ...(legenda ? { caption: legenda } : {}) };
+  const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`, mensagem(jid, { type: foto ? "image" : "document", [foto ? "image" : "document"]: alvo }));
+  const wamid = r.ok ? wamidDe(r) : "";
+  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_arquivo") };
+  return { ok: true, wamid, quando: await gravarSaida(tenant, nome, jid, wamid, foto ? "imagem" : "documento", legenda || null, foto ? null : nomeArq, mime) };
+}
+
+// Mídia de ENTRADA: evo_id guarda o media_id. GET /:media_id -> url (exige o token e expira) -> bytes -> base64.
+export async function midiaMeta(tenant: string, mediaId: string): Promise<{ base64: string; mime: string } | null> {
+  const cred = await credenciais(tenant);
+  if (!cred) return null;
+  const r = await graph(cred, "GET", `/${encodeURIComponent(mediaId)}`);
+  const url = r.ok ? txt(r.body.url) : null;
+  if (!url) return null;
+  try {
+    const d = await fetch(url, { headers: { Authorization: `Bearer ${cred.token}` }, signal: AbortSignal.timeout(PRAZO_MS) });
+    if (!d.ok) return null;
+    const dados = new Uint8Array(await d.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < dados.length; i += 0x8000) bin += String.fromCharCode(...dados.subarray(i, i + 0x8000));
+    return { base64: btoa(bin), mime: txt(r.body.mime_type) || d.headers.get("content-type") || "application/octet-stream" };
+  } catch (e) {
+    console.error("[whatsapp] baixar mídia:", (e as Error).name);
+    return null;
+  }
+}
+
+// Modelos aprovados: lista de message_templates da WABA, cache de 10 min. Modelo que ainda não está aprovado revalida
+// após 60 s (a aprovação sai em minutos e o dono não deve esperar 10 min).
+const MODELO_CACHE_MS = 600_000, MODELO_REVALIDA_MS = 60_000;
+const cacheModelos = new Map<string, { status: Map<string, string>; em: number }>();
+export async function modeloAprovado(tenant: string, modelo: string): Promise<boolean> {
+  let c = cacheModelos.get(tenant);
+  const idade = c ? Date.now() - c.em : Infinity;
+  if (!c || idade > MODELO_CACHE_MS || (c.status.get(modelo) !== "APPROVED" && idade > MODELO_REVALIDA_MS)) {
+    const cred = await credenciais(tenant);
+    if (!cred) return false;
+    const r = await graph(cred, "GET", `/${encodeURIComponent(cred.waba)}/message_templates?fields=name,status,language&limit=200`);
+    if (!r.ok) { console.error("[whatsapp] message_templates: Graph", r.status); return c?.status.get(modelo) === "APPROVED"; }
+    const status = new Map<string, string>();
+    for (const m of lista(r.body.data)) { const n = txt(m.name), s = txt(m.status); if (n && s) status.set(n, s.toUpperCase()); }
+    c = { status, em: Date.now() };
+    cacheModelos.set(tenant, c);
+  }
+  return c.status.get(modelo) === "APPROVED";
+}
+
+async function precoDe(categoria: string): Promise<number> {
+  const { data, error } = await admin.from("whatsapp_precos").select("preco").eq("categoria", categoria).maybeSingle();
+  if (error || !data) { console.error("[whatsapp] preço:", error?.message || "categoria sem preço"); return 0; }
+  return Number(data.preco) || 0;
+}
+
+// Mensagem de modelo (única que sai com a janela fechada). Grava a saída (prévia) e a cobrança: preço da categoria se a
+// janela estava fechada, 0 se aberta (modelo dentro da janela é grátis).
+export async function enviarModelo(tenant: string, nome: string, jid: string, modelo: NomeModelo, vars: Record<string, string>,
+  imagemPng?: Uint8Array): Promise<Saida> {
+  const def = VARIAVEIS[modelo];
+  if (!def) return { ok: false, erro: "dados" };
+  // Meta recusa variável vazia ou com quebra de linha/tabulação; tira o que é só formatação.
+  const v: Record<string, string> = {};
+  for (const k of [...def.corpo, ...(def.botao ? [def.botao] : [])]) {
+    const x = String(vars && vars[k] != null ? vars[k] : "").replace(/[\r\n\t]+/g, " ").replace(/ {4,}/g, "   ").trim();
+    if (!x) return { ok: false, erro: "dados" };
+    v[k] = x.slice(0, 1024);
+  }
+  const cred = await credenciais(tenant);
+  if (!cred) return { ok: false, erro: "falha" };
+  if (!(await modeloAprovado(tenant, modelo))) return { ok: false, erro: "modelo_pendente" };
+  const aberta = await janelaAberta(tenant, jid);
+  const components: Item[] = [];
+  if (imagemPng) {
+    const id = await subirMidia(cred, imagemPng, "image/png", "comanda.png");
+    if (!id) return { ok: false, erro: "falha" };
+    components.push({ type: "header", parameters: [{ type: "image", image: { id } }] });
+  }
+  components.push({ type: "body", parameters: def.corpo.map((k) => ({ type: "text", text: v[k] })) });
+  if (def.botao) components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: v[def.botao] }] });
+  const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`,
+    mensagem(jid, { type: "template", template: { name: modelo, language: { code: "pt_BR" }, components } }));
+  const wamid = r.ok ? wamidDe(r) : "";
+  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_modelo") };
+  const quando = await gravarSaida(tenant, nome, jid, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
+  const preco = aberta ? 0 : await precoDe(def.categoria);
+  // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).
+  const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid, modelo, categoria: def.categoria, preco });
+  if (error) console.error("[whatsapp] gravar cobrança:", error.message);
+  return { ok: true, wamid, quando };
+}
