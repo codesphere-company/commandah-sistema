@@ -2327,3 +2327,29 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .colab .sub{font-size:var(--fs-xs);color:var(--c-text-2)}
 /* 09/12 (revisão do #595): "Pode operar caixa" travado no perfil Caixa não parece clicável. */
 .colab-liga:has(input:disabled){cursor:default;opacity:.7}
+
+/* 10/12/2026 (dono, visual B da TV): monitor da cozinha com cartões retos de cor sólida pelo tempo do pedido
+   (cozinha.js kOrderAgeClass: azul novo, verde 5 min, laranja 10, vermelho 20) e, no Modo TV, fundo azul-noite. */
+body #view-cozinha .kcard.kc{border:0!important;border-radius:3px!important;color:#fff!important;box-shadow:0 10px 22px -12px rgba(0,0,0,.55)!important;overflow:hidden}
+body #view-cozinha .kcard.kc-azul{background:#1f4fa8!important}
+body #view-cozinha .kcard.kc-verde{background:#23863a!important}
+body #view-cozinha .kcard.kc-laranja{background:#c8680f!important}
+body #view-cozinha .kcard.kc-vermelho{background:#c2372a!important}
+body #view-cozinha .kcard.kc .kwho,body #view-cozinha .kcard.kc .ktime,body #view-cozinha .kcard.kc .klocal,body #view-cozinha .kcard.kc li,body #view-cozinha .kcard.kc .kextras{color:#fff!important}
+body #view-cozinha .kcard.kc .ktime{opacity:.85}
+body #view-cozinha .kcard.kc .klocal svg{stroke:#fff}
+body #view-cozinha .kcard.kc .kobs{color:#fff3b0!important}
+body #view-cozinha .kcard.kc .khead,body #view-cozinha .kcard.kc ul>li{border-color:rgba(255,255,255,.25)!important}
+body #view-cozinha .kcard.kc .kagebadge{background:rgba(0,0,0,.26)!important;color:#fff!important;border-radius:3px!important;font-weight:800}
+body #view-cozinha .kcard.kc .kacoes{border-top:1px solid rgba(255,255,255,.25)}
+body #view-cozinha .kcard.kc .kbtn-ready{background:rgba(0,0,0,.3)!important;color:#fff!important;border-left:1px solid rgba(255,255,255,.2)!important;border-radius:0!important}
+body #view-cozinha .kcard.kc .kbtn-start{background:rgba(255,255,255,.12)!important;color:#fff!important}
+body #view-cozinha .kcard.kc .kbtn-ready:hover,body #view-cozinha .kcard.kc .kbtn-start:hover{background:rgba(0,0,0,.45)!important;color:#fff!important}
+body #view-cozinha .kcard.kc .kbtn-start:disabled{opacity:.75}
+body.tv-mode:has(#view-cozinha.active),body.tv-mode:has(#view-cozinha.active) main,body.tv-mode #view-cozinha>.panel{background:#0b1426!important;border-color:#0b1426!important}
+body.tv-mode #view-cozinha>.panel>h2{color:#fff!important}
+body.tv-mode #view-cozinha .subtabs{background:transparent!important}
+body.tv-mode #view-cozinha .subtabs button{background:transparent!important;color:#c9d4ea!important;border:1px solid #2b3a5c!important}
+body.tv-mode #view-cozinha .subtabs button.active{background:#fff!important;color:#0b1426!important;border-color:#fff!important}
+body.tv-mode #view-cozinha .kcard-done{background:#17233d!important;border-color:#2b3a5c!important;color:#fff}
+body.tv-mode #view-cozinha .kcard-done .kwho,body.tv-mode #view-cozinha .kcard-done li,body.tv-mode #view-cozinha .kcard-done .ktime{color:#fff!important}

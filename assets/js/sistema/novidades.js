@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-10-kds-cores', data:'10/12/2026', itens:[
+    { titulo:'Monitor da cozinha com cartões coloridos pelo tempo', texto:'Cada pedido ganha a cor do tempo de espera: azul é novo (até 5 min), verde a partir de 5 min, laranja a partir de 10 e vermelho a partir de 20. Na TV, o fundo fica azul-escuro para ler de longe.', onde:'Pedidos › Monitor de Cozinha', perms:['cozinha'] }
+  ]},
   { id:'2026-12-10-sino', data:'10/12/2026', itens:[
     { titulo:'Novidades no sino, embaixo da logo', texto:'As novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra quantas você ainda não viu; toque nele para ler. Ao lado fica o seu nome: toque para bloquear ou trocar de usuário.', onde:'Menu lateral, embaixo da logo' }
   ]},

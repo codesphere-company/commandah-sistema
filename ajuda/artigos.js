@@ -511,7 +511,7 @@ window.AJUDA_ARTIGOS = [
   ver:['bloqueio-fiado','pagar-fiado-levar-mais'] },
 
 /* ---------- 08 COZINHA ---------- */
-{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'09/12/2026', titulo:'Como usar o Monitor de Cozinha?',
+{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'10/12/2026', titulo:'Como usar o Monitor de Cozinha?',
   perfis:['Cozinha'],
   intro:'O Monitor de Cozinha mostra os pedidos na tela, do mais antigo para o mais novo, com o tempo de espera. Ele mostra as escolhas do item igual à ficha (ex.: “1x CHAPA DE SUÍNO 1kg AO PONTO”).',
   onde:'[[Pedidos › Monitor de Cozinha]]',
@@ -522,7 +522,7 @@ window.AJUDA_ARTIGOS = [
     'Quando estiver pronto, toque em <b>Pronto</b>: fecha o pedido inteiro.'
   ],
   secoes:[{ h:'TV da cozinha que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: TV Cozinha), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> e salve.','Na TV, entre uma vez com esse PIN.','Quando o sistema atualiza, a TV recarrega e volta sozinha para o Monitor de Cozinha, sem pedir o PIN. Tocar em Sair pede o PIN de novo.'] }],
-  dicas:['Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
+  dicas:['A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos'] },
 
 { id:'monitor-pedidos', cat:'cozinha', atualizado:'09/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
