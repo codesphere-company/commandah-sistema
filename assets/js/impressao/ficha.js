@@ -225,10 +225,8 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
   // alta passava do papel e cortava a hora). Bematech em ESC/Bema não tem o invertido (GS B): lá a mesa vai numa caixa.
   const vazio = ()=>L.push({ label:'', value:'', size:1, bold:false });
   sep('=');
-  if(ligado('estacao')) L.push({ label:'', value:String(estacaoLabel(estacao)||estacao||'').toUpperCase(), size:2, bold:true, center:true });
-  const cab = [ligado('pedido') && orderNumber ? '#'+orderNumber : '', ligado('datahora') ? quando.slice(-5) : ''].filter(Boolean).join(' - ');
-  if(cab) L.push({ label:'', value:cab, size:1, bold:false, center:true });
-  sep('=');
+  // 10/12 noite (dono): estação menor no topo; número do pedido e hora saem lá embaixo, junto de quem lançou.
+  if(ligado('estacao')){ L.push({ label:'', value:String(estacaoLabel(estacao)||estacao||'').toUpperCase(), size:1, tall:true, bold:true, center:true }); sep('='); }
   if(ligado('praOnde')){ const m = f.praOnde.toUpperCase(); vazio(); L.push(c.bema ? { box:[m], size:2, bold:true, center:true } : { label:'', value:m, size:2, bold:true, center:true, inv:true }); }
   // 10/12 noite (dono): cliente e cota na mesma linha, sem a caixa em volta da cota. Letra alta (2x na altura) para
   // caber numa linha só com nome comprido.
@@ -254,7 +252,7 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
   // 10/12 noite (foto da Bematech): a observação do pedido saía pequena; na ficha Destaque ela sai no mínimo em 2x.
   fichaFimDosProdutos(Object.assign({}, c, { tamanhoObsPedido:'grande' }), items, L, sep);
   sep('-');
-  const rod = [ligado('lancadoPor') && f.lancadoPor ? f.lancadoPor : '', quando].filter(Boolean).join(' - ');
+  const rod = [ligado('lancadoPor') && f.lancadoPor ? f.lancadoPor : '', ligado('pedido') && orderNumber ? 'PEDIDO #'+orderNumber : '', ligado('datahora') ? quando : ''].filter(Boolean).join(' - ');
   L.push({ label:'', value:rod, size:1, bold:false });
   if(ligado('origem')){ const o = currentUser && currentUser.origem; if(o) L.push({ label:'Origem: ', value:origemLabel(o), size:1, bold:false }); }
   if(ligado('total') && showPrices) txt('TOTAL: ', fmt(total), c.campos.find(y=>y.k==='total'));
