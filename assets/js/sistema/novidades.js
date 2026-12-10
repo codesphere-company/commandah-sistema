@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-10-pin-cozinha-local', data:'10/12/2026', itens:[
+    { titulo:'Tirar item que já foi para a cozinha pede PIN de administrador', texto:'Cancelar ou diminuir a quantidade de um item já enviado para a cozinha agora pede o PIN de um administrador, na própria janela. Item ainda pendente sai como antes. O nome de quem autorizou fica no histórico.', onde:'Comandas › comanda aberta', perms:['comandas'] },
+    { titulo:'Ficha: local de entrega em branco, com busca', texto:'Na Ficha, o local de entrega vem em branco. Digite o começo do nome ou o número da mesa e toque no local na lista. Sem escolher, continua retirar no balcão.', onde:'Ficha', perms:['balcao'] }
+  ]},
   { id:'2026-12-11-wa-comprovante', data:'11/12/2026', itens:[
     { titulo:'Comprovante pelo WhatsApp: dar baixa e desbloquear', texto:'Quando um cliente com fiado manda foto ou PDF pela conversa, aparece uma faixa verde no topo com o botão Dar baixa e desbloquear. Confira o Pix no app do banco antes: o botão abre o pagamento do fiado já com o valor e o Pix, e pagando tudo o cliente fica liberado.', onde:'Clientes › WhatsApp', perms:['contas','receber-fiado'] }
   ]},

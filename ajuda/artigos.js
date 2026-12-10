@@ -335,7 +335,7 @@ window.AJUDA_ARTIGOS = [
 { id:'editar-item-enviado', cat:'comandas', titulo:'Como mudar a quantidade de um item já enviado?',
   perfis:['Caixa','Administrador'],
   intro:'Na comanda, o item já enviado tem o botão <b>Quantidade</b> (lápis).',
-  passos:['Abra a comanda e encontre o item no histórico.','Toque no lápis de <b>Quantidade</b>.','Aumentar manda só a diferença para a cozinha. Diminuir tira só a parte que sai, devolve o estoque e corrige o Monitor.'],
+  passos:['Abra a comanda e encontre o item no histórico.','Toque no lápis de <b>Quantidade</b>.','Aumentar manda só a diferença para a cozinha. Diminuir tira só a parte que sai, devolve o estoque e corrige o Monitor.','Para diminuir, um administrador escolhe o nome dele e digita o PIN na mesma janela.'],
   dicas:['Antes de enviar, use <b>Editar</b> no carrinho para trocar tamanho, sabores, adicionais ou observação.'],
   ver:['cancelar-item'] },
 
@@ -343,7 +343,7 @@ window.AJUDA_ARTIGOS = [
   perfis:['Caixa','Administrador'],
   intro:'O histórico da comanda mostra os itens agrupados por lançamento. Cada linha tem os ícones de Reimprimir, Repetir e Cancelar (pare o mouse em cima para ver o nome).',
   passos:['Abra a comanda.','No item errado, toque em <b>Cancelar</b>. O item fica riscado e o estoque volta.','Ficha que não saiu: toque em <b>Reimprimir</b>. O ícone do lançamento reimprime todos os itens dele.'],
-  atencao:['Cancelar item exige a permissão de cancelamento. O garçom não cancela: ele pede ao caixa.'] },
+  atencao:['Item que já foi para a cozinha só sai com o PIN de um administrador, digitado na janela de cancelar (vale também para diminuir a quantidade). Item ainda pendente sai sem PIN. O nome de quem autorizou fica no histórico.'], atualizado:'10/12/2026' },
 
 { id:'imprimir-comanda', cat:'comandas', titulo:'Como imprimir a comanda completa?',
   perfis:['Caixa','Garçom','Administrador'],
@@ -384,7 +384,7 @@ window.AJUDA_ARTIGOS = [
   passos:[
     'Toque na categoria e nos produtos (ou use a busca, ou bipe o código de barras).',
     'Digite o <b>nome para chamar</b> o cliente. Ele sai na ficha, no Monitor da cozinha e na TV do Monitor de Pedidos.',
-    'Escolha o <b>local de entrega</b>, se houver. Sem escolher, fica retirar no balcão.',
+    'No campo <b>Local de entrega</b> (vem em branco), digite o começo do nome ou o número da mesa e toque no local na lista. Sem escolher, fica retirar no balcão.',
     'Toque em cobrar, escolha a forma de pagamento e confirme.',
     'Depois de cobrar, a Ficha volta às categorias.'
   ],
