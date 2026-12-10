@@ -18,9 +18,12 @@
    Na instalação, a lista desses arquivos é lida do próprio index.html (fonte única) e
    guardada junto, para abrir sem internet já depois da primeira visita. Ao guardar uma
    versão nova de um arquivo, as cópias das versões antigas dele são apagadas. */
-const CACHE = 'commandah-app-v3'; // v3 (01/12): ícones da marca nova
-const SHELL = new URL('./', self.registration.scope).href;
-const PRECACHE = ['./', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png', 'assets/vendor/qrcode-1.0.0.min.js']; // 09/12: QR da comanda sem depender do cdnjs
+const CACHE = 'commandah-app-v4'; // v3 (01/12): ícones da marca nova; v4 (10/12): raiz de commandah.com.br = site de vendas
+// 10/12/2026: em commandah.com.br a raiz virou o site de vendas e o sistema antigo fica em /sistema (worker.js).
+// Lá a cópia para abrir sem internet é a de /sistema; a raiz (site) nunca é guardada como se fosse o sistema.
+const RAIZ_VENDAS = /^(www\.)?commandah\.com\.br$/i.test(self.location.hostname);
+const SHELL = new URL(RAIZ_VENDAS ? './sistema' : './', self.registration.scope).href;
+const PRECACHE = [RAIZ_VENDAS ? './sistema' : './', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png', 'assets/vendor/qrcode-1.0.0.min.js']; // 09/12: QR da comanda sem depender do cdnjs
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const APP_FILE = /\/assets\/(js|css)\//;
 
@@ -53,7 +56,7 @@ self.addEventListener('activate', event => {
 
 function pageFromNetwork(request){
   return fetch(request, { cache: 'no-store' }).then(res => {
-    if(res && res.ok){
+    if(res && res.ok && (!RAIZ_VENDAS || new URL(request.url).pathname === '/sistema')){
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(SHELL, copy)).catch(() => {});
     }

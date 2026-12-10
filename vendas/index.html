@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- 10/12/2026 (dono): commandah.com.br virou o site de vendas; o sistema fica em app.commandah.com.br.
+     Aparelho que ainda usava o sistema neste endereço (tem dados do sistema guardados) vai para /sistema, que é o
+     index.html do sistema: ele faz a mudança dos dados para app.commandah.com.br e segue para lá. ?site mostra o site. -->
+<script>try{if(!/[?&]site(=|&|$)/.test(location.search)){for(var i=0;i<localStorage.length;i++){if(/^(cantina2:|commandah:)/.test(localStorage.key(i)||'')){location.replace('/sistema'+location.search+location.hash);break;}}}}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commandah | Sistema para bar, restaurante e clube: garçom, cozinha, caixa e estoque</title>
+<meta name="description" content="Sistema de gestão para bares, restaurantes e clubes com sócios: app do garçom, monitor e impressão na cozinha, caixa com NFC-e, pedido pelo QR, cardápio digital e estoque com reposição. 14 dias grátis, sem cartão.">
+<meta name="keywords" content="sistema para bar, sistema para restaurante, sistema para clube, comanda eletrônica, app do garçom, KDS cozinha, NFC-e, cardápio digital QR code, controle de estoque restaurante, PDV restaurante">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="googlebot" content="index, follow">
+<link rel="canonical" href="https://commandah.com.br/">
+<link rel="alternate" hreflang="pt-BR" href="https://commandah.com.br/">
+<link rel="alternate" hreflang="x-default" href="https://commandah.com.br/">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<meta name="author" content="Commandah">
+<meta name="application-name" content="Commandah">
+<meta name="geo.region" content="BR">
+<meta name="geo.placename" content="Brasil">
+<meta name="language" content="pt-BR">
+<meta name="theme-color" content="#120A18">
+<meta name="format-detection" content="telephone=no">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Commandah">
+<meta property="og:title" content="Commandah: da mesa à recompra, sua operação inteira fluindo">
+<meta property="og:description" content="Garçom no celular, cozinha na TV, caixa com nota fiscal, sócio pedindo pelo QR e estoque que avisa a hora de comprar. 14 dias grátis.">
+<meta property="og:url" content="https://commandah.com.br/">
+<meta property="og:image" content="https://commandah.com.br/img/og-commandah.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bar cheio à noite, com clientes brindando no balcão iluminado.">
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Commandah: sistema para bar, restaurante e clube">
+<meta name="twitter:description" content="Garçom, cozinha, caixa, clube, cardápio digital e estoque no mesmo sistema. 14 dias grátis, sem cartão.">
+<meta name="twitter:image" content="https://commandah.com.br/img/og-commandah.jpg">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235B2A86'/%3E%3Cpath d='M10 7h12l-1.3 9.5a4.7 4.7 0 0 1-9.4 0z M16 21v5 M12 26h8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="img/bar.webp" fetchpriority="high">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://commandah.com.br/#org",
+      "name": "Commandah",
+      "url": "https://commandah.com.br/",
+      "logo": "https://commandah.com.br/img/logo-commandah.png",
+      "description": "Sistema de gestão para bares, restaurantes e clubes com sócios.",
+      "areaServed": { "@type": "Country", "name": "Brasil" },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "sales",
+        "telephone": "+55-44-99713-8363",
+        "url": "https://wa.me/5544997138363",
+        "availableLanguage": "pt-BR",
+        "areaServed": "BR"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://commandah.com.br/#site",
+      "url": "https://commandah.com.br/",
+      "name": "Commandah",
+      "inLanguage": "pt-BR",
+      "publisher": { "@id": "https://commandah.com.br/#org" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://commandah.com.br/#page",
+      "url": "https://commandah.com.br/",
+      "name": "Commandah | Sistema para bar, restaurante e clube",
+      "inLanguage": "pt-BR",
+      "isPartOf": { "@id": "https://commandah.com.br/#site" },
+      "about": { "@id": "https://commandah.com.br/#app" },
+      "primaryImageOfPage": { "@type": "ImageObject", "url": "https://commandah.com.br/img/og-commandah.jpg", "width": 1200, "height": 630 }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://commandah.com.br/#app",
+      "name": "Commandah",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "Sistema de gestão para bares, restaurantes e clubes",
+      "operatingSystem": "Web, Android, iOS",
+      "inLanguage": "pt-BR",
+      "url": "https://commandah.com.br/",
+      "image": "https://commandah.com.br/img/og-commandah.jpg",
+      "publisher": { "@id": "https://commandah.com.br/#org" },
+      "description": "Sistema para bares, restaurantes e clubes com sócios: app do garçom, monitor de cozinha (KDS) e impressão por praça, frente de caixa com NFC-e e maquininha integrada, pedido pelo QR code em quadras e piscina, cardápio digital e controle de estoque com reposição.",
+      "featureList": [
+        "App do garçom para lançar pedidos no celular ou tablet",
+        "Comandas por mesa, por pessoa ou por sócio",
+        "Monitor de cozinha (KDS) e impressão térmica por praça de preparo",
+        "Frente de caixa com divisão de conta e taxa de serviço",
+        "Emissão de NFC-e no fechamento da conta",
+        "Maquininha integrada (TEF)",
+        "Fiado e conta do cliente ou do sócio",
+        "Pedido pelo QR code em mesas, quadras, piscina e quiosques",
+        "Cardápio digital com fotos e adicionais",
+        "Baixa de estoque por ficha técnica",
+        "Estoque mínimo e lista de reposição",
+        "Entrada de nota de compra por XML"
+      ],
+      "offers": [
+        { "@type": "Offer", "name": "Balcão", "price": "149.00", "priceCurrency": "BRL", "url": "https://commandah.com.br/#planos", "description": "Caixa, ficha, cozinha, produtos, estoque, relatórios e cardápio digital." },
+        { "@type": "Offer", "name": "Salão", "price": "299.00", "priceCurrency": "BRL", "url": "https://commandah.com.br/#planos", "description": "Tudo do Balcão mais comandas, app do garçom, financeiro, fiado, delivery e NFC-e." },
+        { "@type": "Offer", "name": "Clube", "price": "499.00", "priceCurrency": "BRL", "url": "https://commandah.com.br/#planos", "description": "Tudo do Salão mais cobrança automática do fiado por Pix e WhatsApp incluso." }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://commandah.com.br/#faq",
+      "mainEntity": [
+        { "@type": "Question", "name": "O Commandah serve para bar, restaurante e clube?", "acceptedAnswer": { "@type": "Answer", "text": "Sim. O Commandah atende bares, restaurantes e clubes com sócios, com garçom no celular, cozinha, caixa com NFC-e, pedido pelo QR code e estoque no mesmo sistema." } },
+        { "@type": "Question", "name": "Como o sócio do clube faz o pedido?", "acceptedAnswer": { "@type": "Answer", "text": "Cada espaço do clube (quadra, piscina, quiosque ou mesa) tem um QR code em totem, placa ou adesivo. O sócio lê com a câmera do celular, escolhe no cardápio digital e o consumo entra na conta dele." } },
+        { "@type": "Question", "name": "O cliente precisa baixar aplicativo para usar o cardápio digital?", "acceptedAnswer": { "@type": "Answer", "text": "Não. O cardápio digital abre direto na câmera do celular, pelo QR code, e o pedido entra na comanda da mesa ou do sócio." } },
+        { "@type": "Question", "name": "Como funciona o controle de estoque?", "acceptedAnswer": { "@type": "Answer", "text": "Cada venda dá baixa automática pela ficha técnica. Quando um item chega no estoque mínimo, o sistema monta a lista de reposição, e a nota de compra entra pelo XML." } },
+        { "@type": "Question", "name": "Emite nota fiscal?", "acceptedAnswer": { "@type": "Answer", "text": "Sim, NFC-e. Está incluída no plano Salão ou pode ser contratada como adicional em qualquer plano." } },
+        { "@type": "Question", "name": "Preciso de cartão para testar?", "acceptedAnswer": { "@type": "Answer", "text": "Não. O teste de 14 dias é sem cartão e sem compromisso. Produtos, clientes e vendas ficam salvos se você decidir continuar." } }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#120A18;color:#F6F1FB;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto}
+a{color:#C8F169}a:hover{color:#E4FFA0}
+:focus-visible{outline:2px solid #C8F169;outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:#C8F169;color:#17200A;padding:12px 18px;border-radius:999px;font-weight:800;text-decoration:none}
+.skip:focus{top:12px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(200,241,105,.65)}100%{box-shadow:0 0 0 12px rgba(200,241,105,0)}}
+@keyframes run{from{left:0%}to{left:100%}}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.live{animation:pulse 1.6s ease-out infinite}
+.runner{animation:run 7s linear infinite}
+.ticker{animation:tick 40s linear infinite}
+.float{animation:float 5s ease-in-out infinite}
+.float2{animation:float 6s ease-in-out 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.live,.runner,.ticker,.float,.float2{animation:none}html{scroll-behavior:auto}}
+/* blocos novos */
+.shell{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.eyebrow{margin:0 0 14px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#B993D6}
+.sec-title{margin:0 0 14px;font-size:clamp(30px,3.6vw,46px);font-weight:800;line-height:1.04;letter-spacing:-.04em}
+.sec-lead{margin:0 0 36px;font-size:17px;color:#C7B9D6;max-width:56ch}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none}
+.btn-p{background:#C8F169;color:#17200A}.btn-p:hover{color:#17200A;background:#D6F78A}
+.btn-s{border:1px solid rgba(241,234,248,.25);color:#F6F1FB}.btn-s:hover{color:#F6F1FB;background:rgba(241,234,248,.06)}
+.plans{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.plan{position:relative;padding:30px 26px;border-radius:22px;background:#1A0F22;border:1px solid rgba(241,234,248,.1);display:flex;flex-direction:column;gap:14px}
+.plan.hot{border-color:#C8F169;background:#241330}
+.plan h3{margin:0;font-size:20px;font-weight:800}
+.plan .price{margin:0;font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1}
+.plan .price small{font-size:15px;font-weight:600;color:#A091B1;letter-spacing:0}
+.plan-d{margin:0;color:#C7B9D6;font-size:15px}
+.plan ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:9px;font-size:15px}
+.plan ul li{padding-left:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C8F169' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E") no-repeat 0 3px/17px}
+.plan .btn{margin-top:auto}
+.selo{position:absolute;top:-13px;left:26px;padding:5px 12px;border-radius:999px;background:#C8F169;color:#17200A;font-size:12px;font-weight:800}
+.faq-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(24px,4vw,56px)}
+.faq details{border-top:1px solid rgba(241,234,248,.12)}
+.faq details:last-child{border-bottom:1px solid rgba(241,234,248,.12)}
+.faq summary{cursor:pointer;list-style:none;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:800;font-size:17px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:24px;color:#B993D6;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0 0 20px;color:#C7B9D6;font-size:16px;line-height:1.6}
+/* simulação do cardápio */
+.phone{position:relative;width:340px;max-width:100%;height:680px;border-radius:44px;border:8px solid #2a1838;background:#FAF7F2;color:#1E1226;box-shadow:0 50px 100px -40px rgba(0,0,0,.95);overflow:hidden;display:flex;flex-direction:column}
+.m-tabs{display:flex;gap:8px;padding:14px 16px 6px}
+.m-tabs button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #D8CCE4;background:#fff;color:#54445F;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.m-tabs button[aria-selected=true]{background:#1E1226;border-color:#1E1226;color:#fff}
+.m-items{flex:1;overflow-y:auto;list-style:none;margin:0;padding:8px 16px;display:flex;flex-direction:column;gap:10px}
+.m-it{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:#fff;border:1px solid #ECE3F4}
+.m-ini{flex:none;width:54px;height:54px;border-radius:12px;background:#F1EAF8;display:grid;place-items:center;color:#5B2A86;font-weight:800;font-size:18px}
+.m-tx{flex:1;min-width:0;font-size:12px;color:#6B5A78}
+.m-tx b{display:block;font-size:14px;color:#1E1226;line-height:1.25}
+.m-tx strong{display:block;font-size:13px;color:#5B2A86;margin-top:2px}
+.m-q{display:flex;align-items:center;gap:4px}
+.m-q button{width:34px;height:34px;border-radius:50%;border:0;background:#5B2A86;color:#fff;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+.m-q button.rem{background:#fff;border:1px solid #D8CCE4;color:#1E1226}
+.m-q span{min-width:18px;text-align:center;font-size:14px;font-weight:800}
+.m-foot{padding:14px 16px 22px;border-top:1px solid #ECE3F4;background:#fff}
+.m-ok{margin:0 0 10px;padding:12px;border-radius:14px;background:#EEF8D9;color:#2F4207;font-size:13px}
+.m-send{width:100%;min-height:52px;border-radius:999px;border:0;background:#C8F169;color:#17200A;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.m-send:disabled{background:#E7E1EC;color:#6B5A78;cursor:default}
+/* responsivo */
+@media (max-width:900px){
+ .plans{grid-template-columns:minmax(0,1fr);max-width:520px}
+ .faq-grid{grid-template-columns:minmax(0,1fr)}
+ .club-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media (max-width:760px){
+ .flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:28px!important}
+ .flow-line{display:none}
+ .hero-stage{min-height:380px!important}
+ .hero-chips{left:0!important;width:240px!important}
+}
+@media (max-width:560px){
+ .club-grid{grid-template-columns:minmax(0,1fr)!important}
+ .club-grid>*{grid-column:auto!important;grid-row:auto!important}
+ .club-grid img{min-height:0!important;aspect-ratio:4/3}
+ .num{font-size:72px!important}
+ header nav{display:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #120A18; color: #F6F1FB; overflow: hidden; line-height: 1.55">
+
+<!-- TOPO -->
+<header style="position: relative; z-index: 5; border-bottom: 1px solid rgba(241,234,248,.08)">
+<div style="max-width: 1240px; margin: 0 auto; padding: 18px clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px">
+<a href="#topo" aria-label="Commandah, início" style="display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.03em; color: #F6F1FB; text-decoration: none; min-height: 44px">
+<span style="width: 32px; height: 32px; border-radius: 10px; background: #5B2A86; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-1 8a4 4 0 0 1-8 0z"></path><path d="M12 15v6M8 21h8"></path></svg></span>Commandah</a>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto">
+<a href="#salao" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Salão</a>
+<a href="#cozinha" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Cozinha</a>
+<a href="#caixa" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Caixa</a>
+<a href="#clube" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Clube</a>
+<a href="#cardapio" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Cardápio</a>
+<a href="#estoque" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Estoque</a>
+<a href="#planos" style="color: #C7B9D6; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 12px">Planos</a>
+</nav>
+<a href="https://app.commandah.com.br/?teste" style="display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; border-radius: 999px; background: #C8F169; color: #17200A; font-weight: 800; font-size: 15px; text-decoration: none">Teste grátis</a>
+</div>
+</header>
+
+<main id="conteudo">
+<!-- HERO -->
+<section id="topo" aria-labelledby="h1" style="position: relative; min-height: 780px; display: flex; align-items: center; padding: 72px 0 96px">
+<img src="img/bar.webp" width="2000" height="1129" alt="Bar brasileiro cheio à noite, clientes brindando com chope no balcão iluminado" fetchpriority="high" decoding="async" style="position: absolute; inset: 0; width: 100%; height: 100%; background: #241330; display: block; object-fit: cover">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, #120A18 0%, rgba(18,10,24,.92) 42%, rgba(18,10,24,.55) 75%, rgba(18,10,24,.35) 100%); pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: linear-gradient(rgba(241,234,248,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(241,234,248,.045) 1px, transparent 1px); background-size: 64px 64px; pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(180deg, transparent, #120A18); pointer-events: none"></div>
+
+<div style="position: relative; max-width: 1240px; width: 100%; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 1 1 460px">
+<p style="display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(200,241,105,.35); background: rgba(200,241,105,.08); font-size: 13px; font-weight: 700; color: #C8F169"><span class="live" style="width: 8px; height: 8px; border-radius: 50%; background: #C8F169"></span>Bares · Restaurantes · Clubes com sócios</p>
+<h1 id="h1" style="margin: 0 0 22px; font-size: clamp(44px, 6vw, 76px); font-weight: 800; line-height: 0.98; letter-spacing: -0.045em">Da mesa à recompra. Sua operação inteira, <span style="color: #C8F169">fluindo.</span></h1>
+<p style="margin: 0 0 32px; max-width: 54ch; font-size: 18px; color: #C7B9D6">Garçom lançando no celular, cozinha acompanhando na TV, caixa emitindo nota, sócio pedindo pelo QR na beira da piscina e estoque avisando a hora de comprar. Tudo no mesmo sistema, ao mesmo tempo.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="https://app.commandah.com.br/?teste" style="display: inline-flex; align-items: center; min-height: 58px; padding: 0 30px; border-radius: 999px; background: #C8F169; color: #17200A; font-weight: 800; font-size: 16px; text-decoration: none">Começar teste grátis</a>
+<a href="#fluxo" style="display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 28px; border-radius: 999px; border: 1px solid rgba(241,234,248,.2); background: rgba(241,234,248,.05); color: #F6F1FB; font-weight: 700; font-size: 16px; text-decoration: none">Ver a operação rodando</a>
+</div>
+<p style="margin: 16px 0 0; font-size: 14px; color: #A091B1">14 dias grátis, sem cartão e sem instalação.</p>
+</div>
+
+<div class="hero-stage" style="flex: 1.15 1 480px; position: relative; min-height: 470px">
+<div style="position: absolute; left: 0; top: 30px; width: 84%; border-radius: 16px; border: 1px solid rgba(241,234,248,.16); background: #1A0F22; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #241330; font-size: 11px; font-weight: 700; color: #C7B9D6"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="margin-left: 8px">Painel geral</span></div>
+<img data-tela-real src="img/tela-painel.webp" width="1600" height="1000" alt="Tela real do Commandah: painel geral com as mesas e comandas abertas" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div class="float" style="position: absolute; right: 0; bottom: 0; width: 30%; border-radius: 30px; border: 5px solid #2a1838; background: #0d0711; box-shadow: 0 40px 80px -30px rgba(0,0,0,.95); overflow: hidden">
+<img data-tela-real src="img/tela-garcom.webp" width="600" height="1266" alt="Tela real do Commandah: app do garçom no celular com as comandas em andamento" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 9 / 19; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div class="float2 hero-chips" style="position: absolute; left: -12px; bottom: 30px; display: flex; flex-direction: column; gap: 10px; width: 280px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(26,15,34,.92); border: 1px solid rgba(241,234,248,.14); box-shadow: 0 20px 40px -18px rgba(0,0,0,.9)"><span class="live" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #C8F169"></span><span style="font-size: 13px"><b>Mesa 12</b> enviou 3 itens<br><span style="color: #A091B1">para Cozinha e Bar · agora</span></span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(26,15,34,.92); border: 1px solid rgba(241,234,248,.14); box-shadow: 0 20px 40px -18px rgba(0,0,0,.9)"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #E9C46A"></span><span style="font-size: 13px"><b>Piscina · Sócio 0418</b><br><span style="color: #A091B1">pedido pelo QR · há 1 min</span></span></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- TICKER -->
+<div aria-hidden="true" style="border-top: 1px solid rgba(241,234,248,.08); border-bottom: 1px solid rgba(241,234,248,.08); background: #1A0F22; overflow: hidden; padding: 16px 0">
+<div class="ticker" style="display: flex; gap: 48px; width: max-content; white-space: nowrap; font-size: 14px; font-weight: 600; color: #C7B9D6">
+<span><b style="color: #C8F169">21:14</b> Mesa 12 lançou 2× Chope, 1× Fritas</span><span><b style="color: #C8F169">21:14</b> Impresso na praça Chapa</span><span><b style="color: #C8F169">21:16</b> Quadra de saibro 2 pediu pelo QR</span><span><b style="color: #C8F169">21:19</b> Fritas pronta, garçom avisado</span><span><b style="color: #C8F169">21:31</b> NFC-e autorizada · Mesa 07</span><span><b style="color: #EF7C6B">21:32</b> Chope Pilsen chegou no estoque mínimo</span><span><b style="color: #C8F169">21:32</b> Lista de reposição atualizada</span>
+<span><b style="color: #C8F169">21:14</b> Mesa 12 lançou 2× Chope, 1× Fritas</span><span><b style="color: #C8F169">21:14</b> Impresso na praça Chapa</span><span><b style="color: #C8F169">21:16</b> Quadra de saibro 2 pediu pelo QR</span><span><b style="color: #C8F169">21:19</b> Fritas pronta, garçom avisado</span><span><b style="color: #C8F169">21:31</b> NFC-e autorizada · Mesa 07</span><span><b style="color: #EF7C6B">21:32</b> Chope Pilsen chegou no estoque mínimo</span><span><b style="color: #C8F169">21:32</b> Lista de reposição atualizada</span>
+</div>
+</div>
+
+<!-- FLUXO -->
+<section id="fluxo" style="padding: 104px 0 72px">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px)">
+<p style="margin: 0 0 14px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Uma operação, seis frentes</p>
+<h2 style="margin: 0 0 48px; max-width: 18ch; font-size: clamp(32px, 4vw, 52px); font-weight: 800; line-height: 1.02; letter-spacing: -0.04em">Cada pedido passa por todas. Nenhum se perde no caminho.</h2>
+<div style="position: relative">
+<div class="flow-line" aria-hidden="true" style="position: absolute; left: 4%; right: 4%; top: 31px; height: 2px; background: repeating-linear-gradient(90deg, rgba(185,147,214,.45) 0 8px, transparent 8px 16px)"><span class="runner" style="position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #C8F169; box-shadow: 0 0 18px #C8F169"></span></div>
+<div class="flow-grid" style="position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
+<a href="#salao" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #5B2A86; border: 1px solid #8B5CB4; display: grid; place-items: center; font-weight: 800; font-size: 18px">01</span><span style="font-weight: 800; font-size: 15px">Salão</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">Garçom no celular</span></a>
+<a href="#cozinha" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #241330; border: 1px solid #8B5CB4; display: grid; place-items: center; font-weight: 800; font-size: 18px">02</span><span style="font-weight: 800; font-size: 15px">Cozinha</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">TV e impressora</span></a>
+<a href="#caixa" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #241330; border: 1px solid #8B5CB4; display: grid; place-items: center; font-weight: 800; font-size: 18px">03</span><span style="font-weight: 800; font-size: 15px">Caixa</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">Pagamento e NFC-e</span></a>
+<a href="#clube" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #241330; border: 1px solid #8B5CB4; display: grid; place-items: center; font-weight: 800; font-size: 18px">04</span><span style="font-weight: 800; font-size: 15px">Clube</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">QR em cada espaço</span></a>
+<a href="#cardapio" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #241330; border: 1px solid #8B5CB4; display: grid; place-items: center; font-weight: 800; font-size: 18px">05</span><span style="font-weight: 800; font-size: 15px">Cardápio</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">Pedido pelo cliente</span></a>
+<a href="#estoque" style="text-decoration: none; color: #F6F1FB; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px"><span style="width: 64px; height: 64px; border-radius: 20px; background: #C8F169; color: #17200A; display: grid; place-items: center; font-weight: 800; font-size: 18px">06</span><span style="font-weight: 800; font-size: 15px">Estoque</span><span style="font-size: 13px; color: #A091B1; line-height: 1.4">Baixa e recompra</span></a>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 01 SALÃO -->
+<section id="salao" style="padding: 72px 0">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 64px">
+<div style="flex: 1 1 400px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">01</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Salão · App do garçom</p>
+<h2 style="margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">O pedido sai da mesa e já chega na cozinha.</h2>
+<p style="margin: 0 0 26px; font-size: 17px; color: #C7B9D6; max-width: 48ch">O garçom anota no celular ou no tablet, direto na comanda da mesa. Sem caminhar até o caixa, sem papel, sem pedido repetido.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Comanda por mesa, por pessoa ou por sócio</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Observação no item: sem cebola, ao ponto, gelo à parte</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Transferir, juntar e dividir mesas em dois toques</li>
+</ul>
+</div>
+<div style="flex: 1.2 1 460px; position: relative; padding: 0 0 40px">
+<img src="img/garcom.webp" width="1400" height="1124" alt="Garçom anotando o pedido de um grupo de amigos no celular, em mesa de bar" loading="lazy" decoding="async" style="width: 88%; aspect-ratio: 5 / 4; border-radius: 26px; background: #241330; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div class="float" style="position: absolute; right: 0; bottom: 0; width: 34%; border-radius: 30px; border: 5px solid #2a1838; background: #0d0711; box-shadow: 0 40px 80px -30px rgba(0,0,0,.95); overflow: hidden">
+<img data-tela-real src="img/tela-lancar.webp" width="600" height="1266" alt="Tela real do Commandah: garçom lançando chope e cerveja na comanda da Mesa 12" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 9 / 19; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div class="float2" style="position: absolute; left: 24px; bottom: 64px; padding: 14px 16px; border-radius: 16px; background: rgba(26,15,34,.94); border: 1px solid rgba(200,241,105,.35); box-shadow: 0 20px 40px -18px rgba(0,0,0,.9); font-size: 13px; display: flex; gap: 12px; align-items: center"><span class="live" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #C8F169"></span><span><b>Mesa 12 · Lucas</b><br><span style="color: #C7B9D6">2× Chope · 1× Fritas → enviado</span></span></div>
+</div>
+</div>
+</section>
+
+<!-- 02 COZINHA -->
+<section id="cozinha" style="padding: 72px 0">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 64px">
+<div style="flex: 1.2 1 460px; position: relative; padding: 0 0 40px">
+<img src="img/cozinha.webp" width="1400" height="933" alt="Cozinha de restaurante em produção, com TV de pedidos na parede e impressora térmica" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 16 / 11; border-radius: 26px; background: #241330; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="position: absolute; left: 6%; bottom: 0; width: 58%">
+<div style="border-radius: 12px; border: 6px solid #0b0610; background: #0b0610; box-shadow: 0 40px 80px -30px rgba(0,0,0,.95); overflow: hidden">
+<img data-tela-real src="img/tela-kds.webp" width="1600" height="900" alt="Tela real do Commandah: monitor da cozinha com os pedidos em preparo" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div aria-hidden="true" style="width: 18%; height: 14px; margin: 0 auto; background: #0b0610"></div>
+</div>
+<div class="float" style="position: absolute; right: 4%; bottom: 20px; width: 170px; padding: 16px 16px 20px; background: #FBF8F3; color: #1E1226; border-radius: 4px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.9); font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.5; transform: rotate(3deg)">
+<div style="font-weight: 800; border-bottom: 1px dashed #6B5A78; padding-bottom: 6px; margin-bottom: 6px">PRAÇA: CHAPA</div>
+<div>Mesa 12 · Lucas</div><div>21:14</div>
+<div style="margin-top: 6px; font-weight: 800">1× Fritas</div><div>obs: sem sal</div>
+<div style="margin-top: 6px; font-weight: 800">1× Isca de tilápia</div>
+</div>
+</div>
+<div style="flex: 1 1 400px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">02</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Cozinha · KDS e impressão</p>
+<h2 style="margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">A cozinha vê, prepara e avisa. Tudo na TV.</h2>
+<p style="margin: 0 0 26px; font-size: 17px; color: #C7B9D6; max-width: 48ch">Cada pedido aparece no monitor da cozinha e imprime na térmica da praça certa: chapa, bar ou sobremesa. O cronômetro mostra o que está atrasando.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Impressão separada por praça de preparo</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Tempo de cada pedido em destaque na tela</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Marcou pronto, o garçom recebe o aviso</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- 03 CAIXA -->
+<section id="caixa" style="padding: 72px 0">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 64px">
+<div style="flex: 1 1 400px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">03</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Frente de caixa · Pagamento e NFC-e</p>
+<h2 style="margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">Conta fechada, nota emitida, fila andando.</h2>
+<p style="margin: 0 0 26px; font-size: 17px; color: #C7B9D6; max-width: 48ch">O consumo da mesa já chega pronto para receber. Divida a conta, aplique a taxa de serviço, receba em Pix, cartão ou dinheiro e emita a NFC-e na hora.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Maquininha integrada: o valor cai direto na venda</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Divisão por pessoa ou por item</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Fiado no nome do cliente ou do sócio, com saldo e histórico</li>
+</ul>
+</div>
+<div style="flex: 1.2 1 460px; position: relative; padding: 0 0 40px">
+<img src="img/caixa.webp" width="1400" height="933" alt="Frente de caixa de restaurante com computador e cliente pagando por aproximação" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 16 / 11; border-radius: 26px; background: #241330; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="position: absolute; right: 5%; bottom: 0; width: 64%; border-radius: 14px; border: 1px solid rgba(241,234,248,.16); background: #1A0F22; box-shadow: 0 40px 80px -30px rgba(0,0,0,.95); overflow: hidden">
+<div style="display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #241330; font-size: 11px; font-weight: 700; color: #C7B9D6"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F1D5E"></span><span style="margin-left: 8px">Caixa</span></div>
+<img data-tela-real src="img/tela-pagamento.webp" width="1600" height="950" alt="Tela real do Commandah: tela de pagamento da comanda com Dinheiro, Crédito, Débito, Pix, Vale e Fiado" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 16 / 9.5; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div class="float2" style="position: absolute; left: 4%; bottom: 36px; padding: 14px 16px; border-radius: 16px; background: rgba(26,15,34,.94); border: 1px solid rgba(200,241,105,.35); box-shadow: 0 20px 40px -18px rgba(0,0,0,.9); font-size: 13px; display: flex; gap: 12px; align-items: center"><span style="flex: none; width: 30px; height: 30px; border-radius: 50%; background: #C8F169; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17200A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg></span><span><b>NFC-e autorizada</b><br><span style="color: #C7B9D6">Mesa 12 · Pix · enviada no WhatsApp</span></span></div>
+</div>
+</div>
+</section>
+
+<!-- 04 CLUBE -->
+<section id="clube" style="padding: 96px 0; margin-top: 24px; background: #1A0F22; border-top: 1px solid rgba(241,234,248,.08); border-bottom: 1px solid rgba(241,234,248,.08); position: relative">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: linear-gradient(rgba(241,234,248,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(241,234,248,.04) 1px, transparent 1px); background-size: 64px 64px; pointer-events: none"></div>
+<div style="position: relative; max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px)">
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-end; margin-bottom: 44px">
+<div style="flex: 1 1 460px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">04</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Clube com sócios · Pedido pelo QR</p>
+<h2 style="margin: 0; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">O pedido vai até o sócio, onde ele estiver.</h2>
+</div>
+<p style="flex: 1 1 380px; margin: 0; font-size: 17px; color: #C7B9D6">Na quadra de saibro, no futsal ou em volta da piscina, o sócio aponta a câmera para o QR do totem, escolhe e recebe no local. O consumo cai direto na conta dele.</p>
+</div>
+<div class="club-grid" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<div style="grid-column: span 2; grid-row: span 2; position: relative">
+<img src="img/piscina.webp" width="1124" height="1400" alt="Piscina olímpica de clube com sócios em espreguiçadeiras e garçom servindo bebidas" loading="lazy" decoding="async" style="width: 100%; height: 100%; min-height: 440px; border-radius: 24px; background: #2a1838; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div class="float2" style="position: absolute; left: 20px; bottom: 20px; right: 20px; max-width: 330px; padding: 14px 16px; border-radius: 16px; background: rgba(18,10,24,.92); border: 1px solid rgba(233,196,106,.4); font-size: 13px; display: flex; gap: 12px; align-items: center"><span class="live" style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #E9C46A"></span><span><b>Piscina · Guarda-sol 6 · Sócio 0418</b><br><span style="color: #C7B9D6">2× Água, 1× Açaí · na conta do sócio</span></span></div>
+</div>
+<img src="img/saibro.webp" width="1400" height="1055" alt="Quadra de tênis de saibro de clube com totem de QR code ao lado" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 4 / 3; border-radius: 24px; background: #2a1838; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<img src="img/futsal.webp" width="1400" height="1055" alt="Partida de futsal em quadra coberta de clube com sócios na arquibancada" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 4 / 3; border-radius: 24px; background: #2a1838; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="grid-column: span 2; border-radius: 24px; background: #120A18; border: 1px solid rgba(241,234,248,.12); padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<img src="img/totem.webp" width="1400" height="1400" alt="Sócio lendo o QR code de um totem à beira da piscina para fazer o pedido" loading="lazy" decoding="async" style="flex: none; width: 180px; aspect-ratio: 1 / 1; border-radius: 18px; background: #2a1838; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="flex: 1 1 220px">
+<h3 style="margin: 0 0 12px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em">Um QR para cada espaço do clube</h3>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: #C7B9D6">
+<li>Totem, placa ou adesivo: quadra, piscina, quiosque, mesa</li>
+<li>Pedido identificado pelo número do sócio</li>
+<li>Cobrança do consumo por Pix e WhatsApp no plano Clube</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 05 CARDÁPIO DIGITAL -->
+<section id="cardapio" style="padding: 104px 0 72px">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 64px">
+<div style="flex: 1 1 400px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">05</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Cardápio digital · Simulação</p>
+<h2 style="margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">Faça um pedido como o seu cliente faria.</h2>
+<p style="margin: 0 0 26px; font-size: 17px; color: #C7B9D6; max-width: 48ch">Use o celular ao lado: escolha a categoria, adicione itens e envie. Na operação real, o pedido entra na comanda da mesa ou do sócio e sai na cozinha, sem passar por ninguém.</p>
+<img src="img/cardapio.webp" width="1124" height="1400" alt="Cliente fazendo pedido no cardápio digital pelo celular, com QR code na mesa" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 16 / 9; margin-bottom: 20px; border-radius: 22px; background: #241330; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+<div style="flex: 0 0 150px; border-radius: 22px; border: 4px solid #2a1838; background: #0d0711; overflow: hidden">
+<img data-tela-real src="img/tela-cardapio.webp" width="600" height="1266" alt="Tela real do Commandah: cardápio digital no celular escolhendo quantos copos de chope" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 9 / 19; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #C7B9D6; justify-content: center">
+<span><b style="color: #F6F1FB">Com foto e adicionais</b><br>Cada item com descrição, foto e opções.</span>
+<span><b style="color: #F6F1FB">Sem app para baixar</b><br>Abre na câmera do celular, pelo QR.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 420px; display: flex; justify-content: center; position: relative">
+<div aria-hidden="true" style="position: absolute; width: 420px; height: 420px; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(91,42,134,.6), transparent 68%); pointer-events: none"></div>
+<div class="phone" role="group" aria-label="Simulação do cardápio digital">
+<div style="padding: 22px 20px 14px; background: #5B2A86; color: #fff">
+<span style="font-size: 12px; font-weight: 700; color: #E3D3F2">Mesa 08 · Varanda</span>
+<span style="display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Cardápio</span>
+</div>
+<div class="m-tabs" role="tablist" aria-label="Categorias">
+<button type="button" role="tab" aria-selected="true" data-cat="bebidas">Bebidas</button>
+<button type="button" role="tab" aria-selected="false" data-cat="porcoes">Porções</button>
+</div>
+<ul class="m-items" id="mItems" aria-live="polite"></ul>
+<div class="m-foot">
+<p class="m-ok" id="mOk" hidden></p>
+<button type="button" class="m-send" id="mSend" disabled>Adicione itens ao pedido</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 06 ESTOQUE -->
+<section id="estoque" style="padding: 72px 0 104px">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; align-items: center; gap: 64px">
+<div style="flex: 1.2 1 460px; position: relative; padding: 0 0 40px">
+<img src="img/estoque.webp" width="1400" height="1055" alt="Estoque de cozinha organizado com funcionária conferindo itens no tablet" loading="lazy" decoding="async" style="width: 82%; aspect-ratio: 4 / 3.4; border-radius: 26px; background: #241330; border: 1px solid rgba(241,234,248,.1); display: block; object-fit: cover">
+<div style="position: absolute; right: 0; bottom: 0; width: 56%; padding: 20px; border-radius: 20px; background: #1A0F22; border: 1px solid rgba(241,234,248,.16); box-shadow: 0 40px 80px -30px rgba(0,0,0,.95); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 15px">Reposição</b><span style="font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(239,124,107,.16); color: #EF7C6B">2 abaixo do mínimo</span></div>
+<div style="display: flex; flex-direction: column; gap: 5px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>Chope Pilsen · barril 30 L</span><b style="color: #EF7C6B">1 / mín. 3</b></div><div style="height: 6px; border-radius: 3px; background: rgba(241,234,248,.08)"><div style="width: 22%; height: 100%; border-radius: 3px; background: #EF7C6B"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 5px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>Batata congelada · cx 10 kg</span><b style="color: #EF7C6B">2 / mín. 4</b></div><div style="height: 6px; border-radius: 3px; background: rgba(241,234,248,.08)"><div style="width: 34%; height: 100%; border-radius: 3px; background: #EF7C6B"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 5px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>Filé de tilápia · kg</span><b style="color: #E9C46A">6 / mín. 5</b></div><div style="height: 6px; border-radius: 3px; background: rgba(241,234,248,.08)"><div style="width: 55%; height: 100%; border-radius: 3px; background: #E9C46A"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 5px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>Limão tahiti · kg</span><b style="color: #C8F169">14 / mín. 5</b></div><div style="height: 6px; border-radius: 3px; background: rgba(241,234,248,.08)"><div style="width: 88%; height: 100%; border-radius: 3px; background: #C8F169"></div></div></div>
+<a href="#comecar" style="display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 999px; background: #C8F169; color: #17200A; font-weight: 800; font-size: 14px; text-decoration: none">Gerar pedido de compra</a>
+</div>
+<div class="float2" style="position: absolute; left: 4%; top: 24px; width: 34%; border-radius: 12px; border: 1px solid rgba(241,234,248,.16); background: #1A0F22; box-shadow: 0 30px 60px -24px rgba(0,0,0,.95); overflow: hidden">
+<img data-tela-real src="img/tela-estoque.webp" width="1600" height="1000" alt="Tela real do Commandah: controle de estoque com insumos e aviso de estoque baixo" loading="lazy" decoding="async" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; background: #F1EAF8">
+</div>
+</div>
+<div style="flex: 1 1 400px">
+<div class="num" aria-hidden="true" style="font-size: 104px; font-weight: 800; line-height: .9; letter-spacing: -0.05em; color: transparent; -webkit-text-stroke: 1.5px rgba(185,147,214,.45)">06</div>
+<p style="margin: 18px 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #B993D6">Gestão de estoque · Reposição</p>
+<h2 style="margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em">O estoque avisa antes de faltar.</h2>
+<p style="margin: 0 0 26px; font-size: 17px; color: #C7B9D6; max-width: 48ch">Cada venda dá baixa pela ficha técnica. Quando um item chega no mínimo, o sistema monta a lista de reposição, e a nota de compra entra pelo XML, sem digitar.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 16px">
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Baixa automática por ficha técnica a cada venda</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Estoque mínimo por item e lista de compra pronta</li>
+<li style="display: flex; gap: 12px"><svg style="flex: none; margin-top: 3px" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8F169" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Entrada de nota de compra pelo XML</li>
+</ul>
+</div>
+</div>
+</section>
+
+
+<!-- PLANOS -->
+<section id="planos" aria-labelledby="h-planos" style="padding: 24px 0 96px">
+<div class="shell">
+<p class="eyebrow">Planos</p>
+<h2 id="h-planos" class="sec-title">Escolha o tamanho da sua operação</h2>
+<p class="sec-lead">Todos começam com 14 dias grátis e sem cartão. Você pode mudar de plano depois.</p>
+<ul class="plans">
+<li class="plan">
+<h3>Balcão</h3>
+<p class="price">R$ 149<small>/mês</small></p>
+<p class="plan-d">Para quem vende no balcão e na cozinha.</p>
+<ul><li>Caixa e ficha</li><li>Cozinha (KDS e impressão)</li><li>Produtos e estoque</li><li>Relatórios</li><li>Cardápio digital</li></ul>
+<a class="btn btn-s" href="https://app.commandah.com.br/?teste">Começar teste grátis</a>
+</li>
+<li class="plan hot">
+<span class="selo">Mais escolhido</span>
+<h3>Salão</h3>
+<p class="price">R$ 299<small>/mês</small></p>
+<p class="plan-d">Para quem tem mesa, garçom e conta para fechar.</p>
+<ul><li>Tudo do Balcão</li><li>Mesas e comandas</li><li>App do garçom</li><li>Financeiro com DRE</li><li>Fiado e conta do cliente</li><li>Delivery</li><li>NFC-e</li></ul>
+<a class="btn btn-p" href="https://app.commandah.com.br/?teste">Começar teste grátis</a>
+</li>
+<li class="plan">
+<h3>Clube</h3>
+<p class="price">R$ 499<small>/mês</small></p>
+<p class="plan-d">Para clube com sócio, fiado e cobrança recorrente.</p>
+<ul><li>Tudo do Salão</li><li>Pedido pelo QR em quadras e piscina</li><li>Cobrança automática do fiado por Pix</li><li>WhatsApp incluso</li></ul>
+<a class="btn btn-s" href="https://app.commandah.com.br/?teste">Começar teste grátis</a>
+</li>
+</ul>
+</div>
+</section>
+
+<!-- FAQ -->
+<section id="duvidas" aria-labelledby="h-faq" style="padding: 0 0 96px">
+<div class="shell faq-grid">
+<div>
+<p class="eyebrow">Dúvidas</p>
+<h2 id="h-faq" class="sec-title">Perguntas frequentes</h2>
+<p class="sec-lead">Ficou alguma dúvida? Chame no <a href="https://wa.me/5544997138363">WhatsApp</a>. Quem responde entende de bar.</p>
+</div>
+<div class="faq">
+<details open><summary>O Commandah serve para bar, restaurante e clube?</summary><p>Sim. O Commandah atende bares, restaurantes e clubes com sócios, com garçom no celular, cozinha, caixa com NFC-e, pedido pelo QR code e estoque no mesmo sistema.</p></details>
+<details><summary>Como o sócio do clube faz o pedido?</summary><p>Cada espaço do clube (quadra, piscina, quiosque ou mesa) tem um QR code em totem, placa ou adesivo. O sócio lê com a câmera do celular, escolhe no cardápio digital e o consumo entra na conta dele.</p></details>
+<details><summary>O cliente precisa baixar aplicativo para usar o cardápio digital?</summary><p>Não. O cardápio digital abre direto na câmera do celular, pelo QR code, e o pedido entra na comanda da mesa ou do sócio.</p></details>
+<details><summary>Como funciona o controle de estoque?</summary><p>Cada venda dá baixa automática pela ficha técnica. Quando um item chega no estoque mínimo, o sistema monta a lista de reposição, e a nota de compra entra pelo XML.</p></details>
+<details><summary>Emite nota fiscal?</summary><p>Sim, NFC-e. Está incluída no plano Salão ou pode ser contratada como adicional em qualquer plano.</p></details>
+<details><summary>Preciso de cartão para testar?</summary><p>Não. O teste de 14 dias é sem cartão e sem compromisso. Produtos, clientes e vendas ficam salvos se você decidir continuar.</p></details>
+</div>
+</div>
+</section>
+
+<!-- CTA FINAL -->
+<section id="comecar" style="padding: 0 0 96px">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px,5vw,56px)">
+<div style="position: relative; overflow: hidden; border-radius: 32px; padding: clamp(32px, 6vw, 72px); background: #3F1D5E; border: 1px solid #8B5CB4; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
+<div aria-hidden="true" style="position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; border-radius: 50%; border: 1px dashed rgba(200,241,105,.35)"></div>
+<div aria-hidden="true" style="position: absolute; right: -40px; top: -40px; width: 260px; height: 260px; border-radius: 50%; border: 1px solid rgba(241,234,248,.18)"></div>
+<div style="position: relative; flex: 1.4 1 420px">
+<p style="margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700"><span style="padding: 6px 12px; border-radius: 999px; background: rgba(18,10,24,.4)">Pedido</span><span style="padding: 6px 12px; border-radius: 999px; background: rgba(18,10,24,.4)">Preparo</span><span style="padding: 6px 12px; border-radius: 999px; background: rgba(18,10,24,.4)">Pagamento</span><span style="padding: 6px 12px; border-radius: 999px; background: rgba(18,10,24,.4)">Baixa</span><span style="padding: 6px 12px; border-radius: 999px; background: #C8F169; color: #17200A">Recompra</span></p>
+<h2 style="margin: 0 0 14px; font-size: clamp(32px, 4vw, 52px); font-weight: 800; line-height: 1.02; letter-spacing: -0.04em">Veja a sua casa rodando assim ainda esta semana.</h2>
+<p style="margin: 0; font-size: 17px; color: #E3D3F2; max-width: 52ch">14 dias grátis, sem cartão. Você cria a conta, cadastra os produtos e lança a primeira venda no mesmo dia.</p>
+</div>
+<div style="position: relative; flex: 1 1 260px; display: flex; flex-direction: column; gap: 12px">
+<a href="https://app.commandah.com.br/?teste" style="display: flex; align-items: center; justify-content: center; min-height: 60px; border-radius: 999px; background: #C8F169; color: #17200A; font-weight: 800; font-size: 17px; text-decoration: none">Começar teste grátis</a>
+<a href="https://wa.me/5544997138363" style="display: flex; align-items: center; justify-content: center; min-height: 60px; border-radius: 999px; border: 1px solid rgba(241,234,248,.35); color: #F6F1FB; font-weight: 700; font-size: 16px; text-decoration: none">Falar no WhatsApp</a>
+</div>
+</div>
+</div>
+</section>
+
+</main>
+<footer style="border-top: 1px solid rgba(241,234,248,.08)">
+<div style="max-width: 1240px; margin: 0 auto; padding: 28px clamp(20px,5vw,56px); display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-size: 14px; color: #A091B1">
+<span><b style="color: #F6F1FB">Commandah</b> · Sistema para bares, restaurantes e clubes</span>
+<span>CNPJ 56.921.134/0001-08 · Maringá/PR</span>
+<span>© 2026 Commandah · <a href="https://wa.me/5544997138363">WhatsApp</a></span>
+</div>
+</footer>
+</div>
+<script>
+(function () {
+  var ITEMS = [
+    { id: 'chope', cat: 'bebidas', ini: 'CH', nome: 'Chope Pilsen 300 ml', desc: 'Tirado na hora', preco: 12 },
+    { id: 'caipi', cat: 'bebidas', ini: 'CA', nome: 'Caipirinha de limão', desc: 'Cachaça artesanal', preco: 22 },
+    { id: 'agua', cat: 'bebidas', ini: 'AG', nome: 'Água com gás', desc: '500 ml', preco: 6 },
+    { id: 'fritas', cat: 'porcoes', ini: 'FR', nome: 'Porção de fritas', desc: 'Com cheddar e bacon', preco: 32 },
+    { id: 'isca', cat: 'porcoes', ini: 'IS', nome: 'Isca de tilápia', desc: 'Com molho tártaro', preco: 48 },
+    { id: 'cala', cat: 'porcoes', ini: 'CL', nome: 'Calabresa acebolada', desc: 'Com pão', preco: 36 }
+  ];
+  var cat = 'bebidas', cart = {}, num = 231;
+  var list = document.getElementById('mItems'), send = document.getElementById('mSend'), ok = document.getElementById('mOk');
+  if (!list) return;
+  var fmt = function (v) { return 'R$ ' + v.toFixed(2).replace('.', ','); };
+  function totals() {
+    var c = 0, t = 0;
+    ITEMS.forEach(function (i) { var q = cart[i.id] || 0; c += q; t += q * i.preco; });
+    return { c: c, t: t, txt: c + (c === 1 ? ' item · ' : ' itens · ') + fmt(t) };
+  }
+  function render() {
+    list.innerHTML = ITEMS.filter(function (i) { return i.cat === cat; }).map(function (i) {
+      var q = cart[i.id] || 0;
+      return '<li class="m-it"><span class="m-ini" aria-hidden="true">' + i.ini + '</span>' +
+        '<span class="m-tx"><b>' + i.nome + '</b>' + i.desc + '<strong>' + fmt(i.preco) + '</strong></span>' +
+        '<span class="m-q">' + (q ? '<button type="button" class="rem" data-rem="' + i.id + '" aria-label="Remover ' + i.nome + '">−</button><span>' + q + '</span>' : '') +
+        '<button type="button" data-add="' + i.id + '" aria-label="Adicionar ' + i.nome + '">+</button></span></li>';
+    }).join('');
+    var t = totals();
+    send.disabled = !t.c;
+    send.textContent = t.c ? 'Enviar pedido · ' + t.txt : 'Adicione itens ao pedido';
+  }
+  list.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-add]'), r = e.target.closest('[data-rem]');
+    if (a) { cart[a.dataset.add] = (cart[a.dataset.add] || 0) + 1; ok.hidden = true; }
+    if (r) { var k = r.dataset.rem; cart[k]--; if (!cart[k]) delete cart[k]; }
+    if (a || r) render();
+  });
+  document.querySelectorAll('.m-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cat = b.dataset.cat;
+      document.querySelectorAll('.m-tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      render();
+    });
+  });
+  send.addEventListener('click', function () {
+    var t = totals(); if (!t.c) return;
+    num++; ok.innerHTML = '<b>Pedido #' + num + ' enviado</b><br>' + t.txt + ' · já na cozinha';
+    ok.hidden = false; cart = {}; render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

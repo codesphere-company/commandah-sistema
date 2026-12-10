@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://commandah.com.br/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image><image:loc>https://commandah.com.br/img/bar.webp</image:loc><image:title>Bar cheio à noite</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/garcom.webp</image:loc><image:title>Garçom lançando pedido no celular</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/cozinha.webp</image:loc><image:title>Cozinha com monitor de pedidos e impressora térmica</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/caixa.webp</image:loc><image:title>Frente de caixa com pagamento por aproximação</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/piscina.webp</image:loc><image:title>Piscina de clube com sócios</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/totem.webp</image:loc><image:title>Totem com QR code para pedido no clube</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/cardapio.webp</image:loc><image:title>Cardápio digital pelo QR code</image:title></image:image>
+    <image:image><image:loc>https://commandah.com.br/img/estoque.webp</image:loc><image:title>Controle de estoque da cozinha</image:title></image:image>
+  </url>
+</urlset>
