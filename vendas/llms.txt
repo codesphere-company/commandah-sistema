@@ -1,0 +1,21 @@
+# Commandah
+
+> Sistema de gestão para bares, restaurantes e clubes com sócios, feito no Brasil. Liga salão, cozinha, caixa, clube, cardápio digital e estoque no mesmo sistema, em PC, tablet e celular. Teste grátis de 14 dias, sem cartão.
+
+## O que o Commandah faz
+- Salão: app do garçom para lançar pedidos no celular ou tablet; comanda por mesa, por pessoa ou por sócio; observações no item; transferir, juntar e dividir mesas.
+- Cozinha: monitor de pedidos (KDS) na TV e impressão térmica separada por praça (chapa, bar, sobremesa); tempo de cada pedido; aviso de pronto para o garçom.
+- Caixa: fechamento de conta, divisão por pessoa ou item, taxa de serviço, Pix, cartão e dinheiro; maquininha integrada (TEF); emissão de NFC-e; fiado no nome do cliente ou do sócio.
+- Clube com sócios: QR code em totem, placa ou adesivo em quadras, piscina, quiosques e mesas; pedido identificado pelo número do sócio; consumo na conta do sócio; cobrança por Pix e WhatsApp no plano Clube.
+- Cardápio digital: com fotos e adicionais, abre pela câmera do celular, sem aplicativo; o pedido entra direto na comanda.
+- Estoque: baixa automática por ficha técnica, estoque mínimo, lista de reposição e entrada de nota de compra por XML.
+
+## Planos (por mês)
+- Balcão — R$ 149: caixa e ficha, cozinha, produtos e estoque, relatórios, cardápio digital.
+- Salão — R$ 299: tudo do Balcão + mesas e comandas, app do garçom, financeiro com DRE, fiado, delivery, NFC-e.
+- Clube — R$ 499: tudo do Salão + cobrança automática do fiado por Pix e WhatsApp incluso.
+
+## Links
+- Site: https://commandah.com.br/
+- Teste grátis: https://commandah.com.br/?teste
+- WhatsApp comercial: https://wa.me/5544997138363
