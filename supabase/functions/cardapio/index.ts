@@ -18,6 +18,9 @@ import { comCors } from "../_shared/cors.ts";
 import { imagemDeDataUrl, montarCardapio } from "./montar.ts";
 import { assinarSessao, ate4h, bloqueadoPorFiado, conferirItens, DIGITOS_CODIGO, hashCodigo, jidDoTelefone, lerSessao, novoCodigo } from "./pedido.ts";
 import { comandasEmAberto } from "./aberto.ts";
+// t-wameta (tarefa 6): motor Meta manda o código por modelo (codigo_acesso). Reaproveita o envio da função whatsapp (janela,
+// trava do mês, custo) em vez de repetir a Graph API aqui.
+import { enviarModelo } from "../whatsapp/meta.ts";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const SEGREDO = Deno.env.get("CARDAPIO_SEGREDO") || "";
@@ -71,11 +74,17 @@ async function motivoDoSocio(tenant: string, m: Obj): Promise<string> {
   if (bloqueadoPorFiado(m, (data || []) as Obj[])) return "Esta cota tem conta em aberto. Fale com o caixa para liberar.";
   return "";
 }
+async function motorMeta(tenant: string): Promise<boolean> {
+  const { data, error } = await admin.from("whatsapp_instancias").select("motor").eq("tenant_id", tenant).maybeSingle();
+  if (error) throw error;
+  return !!data && data.motor === "meta";
+}
 async function destinoWhatsapp(tenant: string, m: Obj): Promise<string | null> {
   const { data } = await admin.from("whatsapp_conversas").select("jid, ultima_em").eq("tenant_id", tenant).eq("member_id", m.id).order("ultima_em", { ascending: false }).limit(1);
   if (data && data[0] && typeof data[0].jid === "string") return data[0].jid as string;
   const jid = jidDoTelefone(m.phone);
-  return jid ? await jidRegistrado(tenant, jid) : null;
+  // Meta: o número vai como está (a Evolution é que confere o jid registrado).
+  return jid ? (await motorMeta(tenant) ? jid : await jidRegistrado(tenant, jid)) : null;
 }
 // 03/12/2026: o WhatsApp registra muitos celulares do Brasil SEM o 9; o jid montado do cadastro (com o 9) não
 // recebia o código. Pergunta à Evolution o jid registrado (mesma regra da função whatsapp). null = sem WhatsApp;
@@ -137,9 +146,13 @@ async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj, ip: s
   if (!jid) return erro(SEM_CODIGO);
   const codigo = novoCodigo();
   const clube = String(t.settings.clubName || "o clube");
-  if (!await mandarWhatsapp(t.tenant, jid, `${codigo} é o seu código para pedir pelo cardápio de ${clube}. Se não foi você, ignore esta mensagem.`)) {
-    return erro("Não conseguimos mandar o código agora. Chame o garçom.");
-  }
+  let enviado: boolean;
+  try {
+    enviado = await motorMeta(t.tenant)
+      ? (await enviarModelo(t.tenant, "Cardápio", jid, "codigo_acesso", { codigo })).ok
+      : await mandarWhatsapp(t.tenant, jid, `${codigo} é o seu código para pedir pelo cardápio de ${clube}. Se não foi você, ignore esta mensagem.`);
+  } catch (e) { console.error("[cardapio] código:", (e as Error).name); enviado = false; }
+  if (!enviado) return erro("Não conseguimos mandar o código agora. Chame o garçom.");
   await admin.from("cardapio_codigos").insert({ tenant_id: t.tenant, member_id: m.id, codigo_hash: await hashCodigo(SEGREDO, String(m.id), codigo), expira_em: new Date(Date.now() + 10 * 60_000).toISOString() });
   // SEG-0412-2: não devolve mais os 4 finais do celular (o celular mostra só "o WhatsApp da cota").
   return json({ ok: true });

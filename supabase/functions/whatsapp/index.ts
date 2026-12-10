@@ -762,12 +762,73 @@ async function alertasEnviar() {
 }
 
 // ---------- Recebimentos etapa 2: fila de mensagens das cobranças ----------
+// t-wameta (tarefa 6): uma mensagem da fila no motor Meta. 'cliente' = pagamento_recebido; 'lote' = cobranca_link (botão com o
+// token público); 'admin' = não sai (aviso fica no sistema, lido por cobranca_avisos_admin). Limite do dia da Meta ou do mês:
+// não gasta tentativa e volta amanhã 08:00 (Brasília); o resto do mesmo estabelecimento nesta rodada também espera
+// (nada conta como enviado). Devolve "ok" | "falha" | "ignorada" (sem efeito nos contadores).
+const amanha8h = () => {
+  const dia = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return new Date(`${dia}T08:00:00-03:00`).toISOString();
+};
+async function entregarCobrancaMeta(m: { id: number; tenant_id: string; cobranca_id: string | null; tipo: string; texto: string },
+  numero: string, limiteHit: Map<string, string>): Promise<"ok" | "falha" | "ignorada"> {
+  const resultado = async (ok: boolean, falha: string | null, conta = true) => {
+    const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
+    if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
+  };
+  const adiar = async (motivo: string) => {
+    const { error: e } = await admin.from("cobranca_mensagens").update({ falha: motivo, proxima_em: amanha8h() }).eq("id", m.id);
+    if (e) { console.error("[whatsapp] mensagens_cobranca adiar:", e.message); await resultado(false, motivo, false); }
+  };
+  if (m.tipo === "admin") {
+    const { error: e } = await admin.from("cobranca_mensagens").update({ enviada_em: new Date().toISOString(), falha: "no_sistema" }).eq("id", m.id);
+    if (e) console.error("[whatsapp] mensagens_cobranca admin:", e.message);
+    return "ignorada";
+  }
+  const parado = limiteHit.get(m.tenant_id);
+  if (parado) { await adiar(parado); return "falha"; }
+  const { data: c, error: ec } = m.cobranca_id
+    ? await admin.from("cobrancas").select("valor_centavos, valor_pago_centavos, token_publico, origem, origem_id").eq("id", m.cobranca_id).eq("tenant_id", m.tenant_id).maybeSingle()
+    : { data: null, error: null };
+  if (ec) { console.error("[whatsapp] mensagens_cobranca cobrança:", ec.message); await resultado(false, "Banco", false); return "falha"; }
+  if (!c) { await resultado(false, "Cobrança não encontrada"); return "falha"; }
+  const centavos = m.tipo === "cliente" ? Number(c.valor_pago_centavos ?? c.valor_centavos) : Number(c.valor_centavos);
+  const { data: valor, error: ev } = await admin.rpc("cobranca_reais", { p_centavos: centavos });
+  if (ev || typeof valor !== "string") { console.error("[whatsapp] mensagens_cobranca valor:", ev && ev.message); await resultado(false, "Banco", false); return "falha"; }
+  const jid = numero + "@s.whatsapp.net";
+  let s: Saida;
+  try {
+    if (m.tipo === "lote") {
+      if (!c.token_publico) { await resultado(false, "Sem link de pagamento"); return "falha"; }
+      s = await enviarModelo(m.tenant_id, "Cobrança", jid, "cobranca_link", { valor, link: String(c.token_publico) });
+    } else {
+      let nome = "cliente";
+      if (c.origem === "fiado") {
+        const { data: mb } = await admin.from("members").select("name").eq("id", c.origem_id).eq("tenant_id", m.tenant_id).maybeSingle();
+        if (mb && mb.name) nome = String(mb.name).split(" ")[0];
+      }
+      s = await enviarModelo(m.tenant_id, "Cobrança", jid, "pagamento_recebido", { nome, valor, forma: "Pix" });
+    }
+  } catch (e) { console.error("[whatsapp] mensagens_cobranca meta:", (e as Error).name); await resultado(false, "Meta sem resposta"); return "falha"; }
+  if (s.ok) { await resultado(true, null); return "ok"; }
+  if (s.erro === "limite_meta" || s.erro === "limite_mes") {
+    const motivo = s.erro === "limite_meta" ? "Limite diário da Meta: volta amanhã às 8h" : "Limite do mês do WhatsApp: volta amanhã às 8h";
+    limiteHit.set(m.tenant_id, motivo);
+    await adiar(motivo);
+  } else if (s.erro === "modelo_pendente") await resultado(false, "Modelo do WhatsApp ainda em análise na Meta", false); // sem gastar tentativa; volta em 30 min
+  else await resultado(false, "Meta: " + s.erro);
+  return "falha";
+}
+
 async function mensagensCobranca() {
   const { data, error } = await admin.rpc("cobranca_mensagens_pendentes", { p_limite: 50 });
   if (error) throw error;
   let enviadas = 0, falhas = 0;
   const pro = new Map<string, boolean>();
-  for (const m of (data || []) as { id: number; tenant_id: string; destino: string; texto: string }[]) {
+  const motores = new Map<string, "evolution" | "meta">();
+  // Meta: tenant que bateu no limite (do dia da Meta ou do mês) nesta rodada: o resto dele nem é tentado.
+  const limiteHit = new Map<string, string>();
+  for (const m of (data || []) as { id: number; tenant_id: string; cobranca_id: string | null; tipo: string; destino: string; texto: string }[]) {
     const resultado = async (ok: boolean, falha: string | null, conta = true) => {
       const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
       if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
@@ -777,6 +838,13 @@ async function mensagensCobranca() {
     if (!pro.get(m.tenant_id)) { falhas++; await resultado(false, "Sem o plano Pro do WhatsApp", false); continue; }
     const digitos = String(m.destino || "").replace(/\D/g, "");
     const numero = digitos.length <= 11 ? "55" + digitos : digitos;
+    // t-wameta (tarefa 6): motor Meta entrega por modelo (sem ritmo da Evolution: a Meta controla o limite).
+    if (!motores.has(m.tenant_id)) motores.set(m.tenant_id, await motorDe(m.tenant_id).catch(() => "evolution" as const));
+    if (motores.get(m.tenant_id) === "meta") {
+      const r = await entregarCobrancaMeta(m, numero, limiteHit);
+      if (r === "ok") enviadas++; else if (r === "falha") falhas++;
+      continue;
+    }
     // Reforço 06/12: contato frio além do ritmo espera a vez (não gasta tentativa; volta em 30 min).
     const vez = await reservar(m.tenant_id, [numero + "@s.whatsapp.net"], numero, false);
     // 06/12 (Cobrar todos pela fila): volta exatamente na vez (antes, 30 min: com várias na espera saía só 1 a cada 30 min).
