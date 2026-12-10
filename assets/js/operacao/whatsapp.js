@@ -648,7 +648,11 @@ function waDesenharCusto(){
     <div class="wa-custo-num"><span>Mais caro do mês</span><b class="wa-custo-top">${h(WA_MODELO_NOME[c.top_modelo] || '—')}</b><button type="button" class="wa-custo-link" onclick="waCustoDetalhe()">Ver por modelo e por dia</button></div>`;
   box.querySelector('.wa-custo-barra span').style.width = pct.toFixed(1) + '%';
 }
-function waDestravar(){
+// t-wameta (tarefa 8): quando o destravar sai da tela Configurar WhatsApp, ao concluir volta para ela (waDestravarVolta).
+let waDestravarVolta = false;
+function waVoltarConfig(){ if(!waDestravarVolta) return; waDestravarVolta = false; if(typeof openWhatsAppSettings==='function') openWhatsAppSettings(); }
+function waDestravar(voltar){
+  waDestravarVolta = voltar === true;
   const c = waCusto || {}, gasto = Number(c.gasto) || 0, lim = c.limite == null ? null : Number(c.limite);
   const sugestao = Math.max(100, Math.ceil((Math.max(gasto, lim || 0) * 1.5) / 10) * 10);
   openModal('Destravar o WhatsApp', `<div class="wa-destravar">
@@ -664,7 +668,7 @@ const waDestravarMes = singleFlight('wa-destravar', async function(){
   const r = await waInvocar({ action:'limite_salvar', destravar_mes:true });
   if(!r.ok){ if(err) err.textContent = r.erro || WA_FALHA; return; }
   logAction('WhatsApp: limite destravado até o fim do mês (gasto ' + fmt(Number(c.gasto) || 0) + (c.limite != null ? ' de ' + fmt(Number(c.limite)) : '') + ')');
-  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Mensagens prontas liberadas até o fim do mês.');
+  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Mensagens prontas liberadas até o fim do mês.'); waVoltarConfig();
 });
 const waAumentarLimite = singleFlight('wa-limite', async function(){
   const c = waCusto || {}, err = document.getElementById('waDestravarErro'), el = document.getElementById('waNovoLimite');
@@ -673,7 +677,7 @@ const waAumentarLimite = singleFlight('wa-limite', async function(){
   const r = await waInvocar({ action:'limite_salvar', limite:v });
   if(!r.ok){ if(err) err.textContent = r.erro || WA_FALHA; return; }
   logAction('WhatsApp: limite destravado — limite do mês de ' + (c.limite != null ? fmt(Number(c.limite)) : 'sem limite') + ' para ' + fmt(v));
-  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Limite do mês do WhatsApp: ' + fmt(v) + '.');
+  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Limite do mês do WhatsApp: ' + fmt(v) + '.'); waVoltarConfig();
 });
 // Gasto por modelo e por dia (tabelas do molde das listas: no celular viram cartões).
 async function waCustoDetalhe(){

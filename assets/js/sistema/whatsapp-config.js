@@ -51,6 +51,7 @@ function waDesenhar(s, erro){
       <p class="sub">Para ligar, fale com a equipe do Commandah.</p>`;
     return;
   }
+  if(s.motor==='meta'){ waDesenharMeta(s, erro); return; }
   const chip = s.situacao==='conectado'
     ? `<span class="tag tag-green">Conectado${s.numero?' · '+h(waFormatarNumero(s.numero)):''}</span>`
     : s.situacao==='aguardando_qr' ? `<span class="tag tag-amber">Aguardando leitura do QR</span>` : `<span class="tag tag-gray">Desconectado</span>`;
@@ -105,4 +106,44 @@ async function waDesconectar(){
   if(!r.ok){ const s = await waChamar('situacao'); waDesenhar(s, r.erro); return; }
   logAction('WhatsApp: número desconectado');
   waAtualizar();
+}
+
+/* ---------- t-wameta (09/12/2026, tarefa 8): motor Meta (API oficial) ----------
+   Sem QR e sem Conectar: o número entra pela virada (scripts/whatsapp-meta-virar.md). Mostra o número, a qualidade, o limite diário,
+   a situação das 10 mensagens prontas e o limite do mês (administrador edita e destrava; caixa só vê a situação). */
+const WA_QUALIDADE = { GREEN:['Alta','tag-green'], YELLOW:['Média','tag-amber'], RED:['Baixa','tag-red'] };
+const WA_SIT_MODELO = { aprovado:['Aprovado','tag-green'], em_analise:['Em análise','tag-amber'], recusado:['Recusado','tag-red'], nao_criado:['Não criado','tag-gray'], outro:['Outra situação','tag-gray'] };
+function waLimiteDiarioTxt(v){
+  const t = String(v||'').toUpperCase(), m = /^TIER_(\d+)(K?)$/.exec(t);
+  if(m) return waFmtNum(Number(m[1]) * (m[2] ? 1000 : 1)) + ' contatos por dia';
+  if(t==='TIER_UNLIMITED') return 'Sem limite';
+  return t ? h(String(v)) : 'Ainda não informado';
+}
+function waFmtNum(n){ return Number(n).toLocaleString('pt-BR'); }
+function waDesenharMeta(s, erro){
+  const box = document.getElementById('waBox'); if(!box) return;
+  const q = WA_QUALIDADE[String(s.qualidade||'').toUpperCase()] || ['Sem avaliação','tag-gray'];
+  const aviso = erro ? `<p class="wa-erro" role="alert">${h(erro)}</p>` : '';
+  const linhas = (s.modelos||[]).map(m=>{ const t = WA_SIT_MODELO[m.situacao] || WA_SIT_MODELO.outro; return `<div class="wa-modelo-lin"><span>${h(WA_MODELO_NOME[m.nome] || m.nome)}</span><span class="tag ${t[1]}">${t[0]}</span></div>`; }).join('');
+  const pendentes = (s.modelos||[]).filter(m=>m.situacao!=='aprovado').length;
+  const c = s.custo || {};
+  let limite;
+  if(s.pode_conectar && c.gasto!==undefined){
+    waCusto = c; // o destravar (whatsapp.js) lê o gasto e o limite daqui
+    const lim = c.limite==null ? null : Number(c.limite), gasto = Number(c.gasto)||0;
+    limite = `<div class="wa-limite-cfg"><div class="wa-limite-linha"><span>Gasto com a Meta neste mês</span><b>${h(fmt(gasto))}${lim!=null ? ' de ' + h(fmt(lim)) : ' · sem limite'}</b></div>
+      ${c.travado ? `<div class="wa-custo-trava"><span><b>Limite do mês atingido</b> · só respostas grátis</span><button type="button" class="op-btn primary" onclick="waDestravar(true)">Destravar</button></div>`
+        : `<p class="sub">${c.destravado ? 'Liberado até o fim do mês pelo administrador.' : 'Perto do limite o dono recebe aviso; no limite só saem respostas grátis.'}</p>`}
+      <div class="wa-destravar-limite"><input id="waNovoLimite" type="text" inputmode="decimal" value="${lim!=null ? h(String(lim).replace('.', ',')) : ''}" aria-label="Limite do mês em reais"><button type="button" class="op-btn" id="waSalvarLimite" onclick="waDestravarVolta=true;waAumentarLimite()">Salvar limite</button></div>
+      <p class="wa-erro" id="waDestravarErro" role="alert"></p></div>`;
+  } else {
+    limite = `<div class="wa-limite-cfg">${c.travado ? `<p class="wa-erro" role="alert">Limite do mês atingido: só saem respostas grátis até o administrador liberar.</p>` : `<p class="sub">O limite do mês é definido pelo administrador.</p>`}</div>`;
+  }
+  box.innerHTML = `<div class="wa-meta-cfg"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="flex:1">API oficial do WhatsApp</b><span class="tag tag-green">Conectado · API oficial</span></div>${aviso}
+    <dl class="wa-meta-dados"><div><dt>Número</dt><dd>${s.numero ? h(waFormatarNumero(s.numero)) : '—'}</dd></div><div><dt>Nome exibido</dt><dd>${s.nome ? h(s.nome) : '—'}</dd></div>
+      <div><dt>Qualidade</dt><dd><span class="tag ${q[1]}">${q[0]}</span></dd></div><div><dt>Limite diário da Meta</dt><dd>${waLimiteDiarioTxt(s.limite_diario)}</dd></div></dl>
+    <h4 class="wa-meta-sub">Mensagens prontas</h4>${linhas || '<p class="sub">Nenhuma mensagem pronta encontrada.</p>'}
+    ${pendentes ? `<p class="sub">${pendentes} ${pendentes===1 ? 'mensagem pronta ainda não está aprovada' : 'mensagens prontas ainda não estão aprovadas'}: essas não saem com a janela de 24 h fechada.</p>` : ''}
+    <h4 class="wa-meta-sub">Limite do mês</h4>${limite}</div>${waFiadoAutoHtml(s)}
+    <p class="sub" style="margin-top:14px">Conexão feita com a API oficial da Meta. Não precisa ler QR.</p>`;
 }

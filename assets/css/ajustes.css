@@ -1556,6 +1556,16 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .wa-fiado-auto input{margin-top:3px;flex:none}
 .wa-fiado-auto small{display:block;margin-top:4px}
 p.wa-fiado-auto{cursor:default}
+/* t-wameta (tarefa 8): Configurar WhatsApp no motor Meta */
+.wa-meta-dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin:0 0 var(--sp-3)}
+.wa-meta-dados dt{font-size:var(--fs-sm);color:var(--c-text-3)}
+.wa-meta-dados dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.wa-meta-sub{margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-md)}
+.wa-modelo-lin{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);padding:var(--sp-2) 0;border-bottom:1px solid var(--c-border)}
+.wa-limite-cfg{display:flex;flex-direction:column;gap:var(--sp-2)}
+.wa-limite-linha{display:flex;justify-content:space-between;gap:var(--sp-2)}
+.wa-limite-linha b{white-space:nowrap}
+@media (max-width:520px){.wa-meta-dados{grid-template-columns:1fr}}
 .wa-filtros{flex-wrap:wrap}
 .wa-filtro-num{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--c-danger);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 .wa-envio{display:flex;flex-direction:column;gap:4px;padding:12px;border-bottom:1px solid var(--c-border)}
