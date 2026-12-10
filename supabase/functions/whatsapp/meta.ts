@@ -306,10 +306,12 @@ export async function modeloAprovado(tenant: string, modelo: string): Promise<bo
   return !!st && st.get(modelo) === "APPROVED";
 }
 
-async function precoDe(categoria: string): Promise<number> {
+// null = não deu para saber o preço (erro do banco ou categoria sem linha): quem usa para travar não pode tratar como 0.
+async function precoDe(categoria: string): Promise<number | null> {
   const { data, error } = await admin.from("whatsapp_precos").select("preco").eq("categoria", categoria).maybeSingle();
-  if (error || !data) { console.error("[whatsapp] preço:", error?.message || "categoria sem preço"); return 0; }
-  return Number(data.preco) || 0;
+  if (error || !data) { console.error("[whatsapp] preço:", error?.message || "categoria sem preço"); return null; }
+  const p = Number(data.preco);
+  return Number.isFinite(p) ? p : null;
 }
 
 // Custo do mês corrente (fuso de Brasília; ver whatsapp_custo_mes). Erro do banco lança: sem saber o gasto, nada de pago sai.
@@ -354,7 +356,11 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   const aberta = await janelaAberta(tenant, jid);
   // Trava do mês (t-wameta, tarefa 5): vem ANTES de qualquer chamada à Meta (lista de modelos, upload, envio). Só a janela
   // fechada custa; gasto + preço acima do limite (e sem destrava válida neste mês) = nada sai.
-  const preco = aberta ? 0 : await precoDe(def.categoria);
+  // Dois envios simultâneos podem passar juntos pela trava e estourar o limite por alguns centavos (aceito, t-wameta).
+  // Sem saber o preço, a trava não vale nada: janela fechada sem preço = falha antes de qualquer chamada à Meta.
+  const precoLido = aberta ? 0 : await precoDe(def.categoria);
+  if (precoLido === null) return { ok: false, erro: "falha" };
+  const preco = precoLido;
   if (!aberta) {
     const c = await custoMes(tenant);
     if (c.limite != null && !c.destravado && c.gasto + preco > c.limite) return { ok: false, erro: "limite_mes" };
