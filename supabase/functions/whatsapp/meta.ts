@@ -112,6 +112,16 @@ async function processar(tenant: string, cred: Cred, corpo: Item) {
         if (!wamid || !sit) continue;
         const { error } = await admin.rpc("whatsapp_atualizar_situacao", { p_tenant: tenant, p_evo_id: wamid, p_situacao: sit });
         if (error) throw error;
+        // Revisão final I6 (spec 6.2): "failed" guarda o código e o título do erro da Meta; a bolha "não enviada" mostra o motivo.
+        if (sit === "erro") {
+          const e0 = obj(lista(s.errors)[0]);
+          const code = Number(e0.code), titulo = txt(e0.title) || txt(e0.message);
+          const motivo = [Number.isFinite(code) && code > 0 ? String(code) : null, titulo].filter(Boolean).join(" · ").slice(0, 200);
+          if (motivo) {
+            const { error: e2 } = await admin.from("whatsapp_mensagens").update({ erro_motivo: motivo }).eq("tenant_id", tenant).eq("evo_id", wamid);
+            if (e2) console.error("[whatsapp] motivo do erro:", e2.message);
+          }
+        }
       }
     }
   }
@@ -142,7 +152,8 @@ export async function webhookMeta(tenant: string, req: Request): Promise<Respons
 export type NomeModelo = "conta_comanda" | "cobranca_fiado" | "cobranca_link" | "nota_fiscal" | "extrato_mes" | "cardapio_link"
   | "pix_pagamento" | "consumo_liberado" | "pagamento_recebido" | "codigo_acesso";
 export type ErroEnvio = "janela_fechada" | "modelo_pendente" | "limite_meta" | "limite_mes" | "dados" | "falha";
-export type Saida = { ok: true; wamid: string; quando: string } | { ok: false; erro: ErroEnvio };
+// jid = o do WhatsApp (contacts[0].wa_id da resposta da Graph: pode vir sem o 9), onde a saída ficou gravada.
+export type Saida = { ok: true; wamid: string; quando: string; jid: string } | { ok: false; erro: ErroEnvio };
 
 const PRAZO_MS = 10000;
 const JANELA_MS = 24 * 3600 * 1000;
@@ -193,7 +204,8 @@ async function graph(cred: Cred, method: string, caminho: string, corpo?: unknow
     return { ok: false, status: 0, body: {} };
   }
 }
-// Erro da Graph -> erro nosso. 131047 = mais de 24 h sem o cliente escrever; 131056/130429 = limite da Meta.
+// Erro da Graph -> erro nosso. 131047 = mais de 24 h sem o cliente escrever; 131056 (par empresa/cliente) e 130429 (vazão)
+// = a Meta pediu para esperar (revisão final I4: nova tentativa curta, não "amanhã").
 function erroGraph(r: Graph, o: string): ErroEnvio {
   const code = Number(obj(r.body.error).code);
   console.error(`[whatsapp] ${o}: Graph ${r.status} code ${Number.isFinite(code) ? code : "?"}`); // nunca o corpo: pode ecoar dados do cliente
@@ -202,14 +214,27 @@ function erroGraph(r: Graph, o: string): ErroEnvio {
   return "falha";
 }
 
+// Revisão final I2: a janela é procurada pela chave do telefone (DDD + 8 dígitos): a entrada da Meta vem pelo wa_id (muitos
+// celulares sem o 9) e a fila/cardápio montam o jid do cadastro (com o 9). whatsapp_meta_janela = maior ultima_entrada_em.
 export async function janelaAberta(tenant: string, jid: string): Promise<boolean> {
-  const { data, error } = await admin.from("whatsapp_conversas").select("ultima_entrada_em").eq("tenant_id", tenant).eq("jid", jid).maybeSingle();
+  const { data, error } = await admin.rpc("whatsapp_meta_janela", { p_tenant: tenant, p_jid: jid });
   if (error) throw error;
-  const t = data && data.ultima_entrada_em ? Date.parse(data.ultima_entrada_em as string) : NaN;
+  const t = typeof data === "string" && data ? Date.parse(data) : NaN;
   return Number.isFinite(t) && Date.now() - t < JANELA_MS;
+}
+// Revisão final I3: a Meta respondeu 131047 para uma conversa que o banco achava aberta: fecha a janela no banco (o modelo que
+// sai em seguida é cobrado e a tela mostra fechada).
+async function fecharJanela(tenant: string, jid: string) {
+  const { error } = await admin.rpc("whatsapp_meta_fechar_janela", { p_tenant: tenant, p_jid: jid });
+  if (error) console.error("[whatsapp] fechar janela:", error.message);
 }
 
 const telefoneJid = (jid: string) => jid.split("@")[0].replace(/\D/g, "");
+// jid do WhatsApp pela resposta da Graph (contacts[0].wa_id); sem ele, o jid pedido.
+const jidDaResposta = (r: Graph, jid: string) => {
+  const w = String(obj(lista(r.body.contacts)[0]).wa_id || "").replace(/\D/g, "");
+  return /^\d{8,15}$/.test(w) ? `${w}@s.whatsapp.net` : jid;
+};
 
 async function gravarSaida(tenant: string, nome: string, jid: string, wamid: string, tipo: string, texto: string | null,
   arquivo: string | null, mime: string | null): Promise<string> {
@@ -232,8 +257,13 @@ export async function enviarTextoMeta(tenant: string, nome: string, jid: string,
   if (!cred) return { ok: false, erro: "falha" };
   const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`, mensagem(jid, { type: "text", text: { body: texto, preview_url: false } }));
   const wamid = r.ok ? wamidDe(r) : "";
-  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_texto") };
-  return { ok: true, wamid, quando: await gravarSaida(tenant, nome, jid, wamid, "texto", texto, null, null) };
+  if (!wamid) {
+    const erro = erroGraph(r, "enviar_texto");
+    if (erro === "janela_fechada") await fecharJanela(tenant, jid);
+    return { ok: false, erro };
+  }
+  const para = jidDaResposta(r, jid);
+  return { ok: true, wamid, jid: para, quando: await gravarSaida(tenant, nome, para, wamid, "texto", texto, null, null) };
 }
 
 // Sobe o arquivo em /media (multipart) e devolve o media id.
@@ -258,8 +288,13 @@ export async function enviarArquivoMeta(tenant: string, nome: string, jid: strin
   const alvo = foto ? { id, ...(legenda ? { caption: legenda } : {}) } : { id, filename: nomeArq, ...(legenda ? { caption: legenda } : {}) };
   const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`, mensagem(jid, { type: foto ? "image" : "document", [foto ? "image" : "document"]: alvo }));
   const wamid = r.ok ? wamidDe(r) : "";
-  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_arquivo") };
-  return { ok: true, wamid, quando: await gravarSaida(tenant, nome, jid, wamid, foto ? "imagem" : "documento", legenda || null, foto ? null : nomeArq, mime) };
+  if (!wamid) {
+    const erro = erroGraph(r, "enviar_arquivo");
+    if (erro === "janela_fechada") await fecharJanela(tenant, jid);
+    return { ok: false, erro };
+  }
+  const para = jidDaResposta(r, jid);
+  return { ok: true, wamid, jid: para, quando: await gravarSaida(tenant, nome, para, wamid, foto ? "imagem" : "documento", legenda || null, foto ? null : nomeArq, mime) };
 }
 
 // Mídia de ENTRADA: evo_id guarda o media_id. GET /:media_id -> url (exige o token e expira) -> bytes -> base64.
@@ -339,7 +374,7 @@ export async function situacaoModelos(tenant: string): Promise<{ nome: string; s
 }
 
 // Mensagem de modelo (única que sai com a janela fechada). Grava a saída (prévia) e a cobrança: preço da categoria se a
-// janela estava fechada, 0 se aberta (modelo dentro da janela é grátis).
+// janela estava fechada, 0 se aberta (modelo dentro da janela é grátis). authentication: sempre o preço (revisão final I5).
 export async function enviarModelo(tenant: string, nome: string, jid: string, modelo: NomeModelo, vars: Record<string, string>,
   imagemPng?: Uint8Array): Promise<Saida> {
   const def = VARIAVEIS[modelo];
@@ -353,7 +388,8 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   }
   const cred = await credenciais(tenant);
   if (!cred) return { ok: false, erro: "falha" };
-  const aberta = await janelaAberta(tenant, jid);
+  // Revisão final I5: authentication (código do cardápio) a Meta cobra mesmo com a janela aberta: preço cheio e trava sempre.
+  const aberta = def.categoria !== "authentication" && await janelaAberta(tenant, jid);
   // Trava do mês (t-wameta, tarefa 5): vem ANTES de qualquer chamada à Meta (lista de modelos, upload, envio). Só a janela
   // fechada custa; gasto + preço acima do limite (e sem destrava válida neste mês) = nada sai.
   // Dois envios simultâneos podem passar juntos pela trava e estourar o limite por alguns centavos (aceito, t-wameta).
@@ -378,11 +414,12 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
     mensagem(jid, { type: "template", template: { name: modelo, language: { code: "pt_BR" }, components } }));
   const wamid = r.ok ? wamidDe(r) : "";
   if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_modelo") };
-  const quando = await gravarSaida(tenant, nome, jid, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
+  const para = jidDaResposta(r, jid);
+  const quando = await gravarSaida(tenant, nome, para, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
   // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).
-  const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid, modelo, categoria: def.categoria, preco });
+  const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid: para, modelo, categoria: def.categoria, preco });
   if (error) console.error("[whatsapp] gravar cobrança:", error.message);
-  return { ok: true, wamid, quando };
+  return { ok: true, wamid, quando, jid: para };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -391,10 +428,16 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
 // vale no lugar da soma estimada daquele dia. Falha de um estabelecimento (Meta fora, token inválido) não para os outros e
 // não grava nada por cima; o log leva só o código HTTP, nunca token nem corpo.
 // ---------------------------------------------------------------------------------------------------------------------
+// Revisão final I1: (a) dia sem data_point na Meta (dado ainda não fechado) não grava nada: o estimado continua valendo;
+// (b) só grava com a moeda da conta (campo currency da WABA) em BRL: o limite é em reais; (c) reconfere os últimos 3 dias
+// (upsert), porque a Meta fecha o dia com atraso. O corte do dia da Meta pode ser UTC (3 h de diferença): conferir na virada
+// (scripts/whatsapp-meta-virar.md); aqui cada data_point vale para o dia de Brasília do seu "start".
 const diaBRT = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const DIAS_CONFERIR = 3;
 export async function conferirCustoOntem(): Promise<{ conferidos: number; falhas: number; dia: string }> {
   const dia = diaBRT(new Date(Date.now() - 24 * 3600 * 1000));
-  const ini = Math.floor(Date.parse(`${dia}T00:00:00-03:00`) / 1000), fim = ini + 86399;
+  const primeiro = diaBRT(new Date(Date.now() - DIAS_CONFERIR * 24 * 3600 * 1000));
+  const ini = Math.floor(Date.parse(`${primeiro}T00:00:00-03:00`) / 1000), fim = Math.floor(Date.parse(`${dia}T00:00:00-03:00`) / 1000) + 86399;
   const { data, error } = await admin.from("whatsapp_instancias").select("tenant_id").eq("motor", "meta").order("tenant_id");
   if (error) throw error;
   let conferidos = 0, falhas = 0;
@@ -402,13 +445,21 @@ export async function conferirCustoOntem(): Promise<{ conferidos: number; falhas
     try {
       const cred = await credenciais(t.tenant_id);
       if (!cred || !cred.waba) continue; // sem credenciais no Vault: nada a conferir
-      const r = await graph(cred, "GET", `/${encodeURIComponent(cred.waba)}?fields=${encodeURIComponent(`pricing_analytics.start(${ini}).end(${fim}).granularity(DAILY)`)}`);
+      const r = await graph(cred, "GET", `/${encodeURIComponent(cred.waba)}?fields=${encodeURIComponent(`currency,pricing_analytics.start(${ini}).end(${fim}).granularity(DAILY)`)}`);
       const pa = obj(r.body.pricing_analytics);
       if (!r.ok || !Array.isArray(pa.data)) { console.error("[whatsapp] conferir custo: Graph", r.status); falhas++; continue; }
-      let valor = 0;
-      for (const bloco of lista(pa.data)) for (const p of lista(bloco.data_points)) valor += Number(p.cost) || 0;
-      const { error: e2 } = await admin.from("whatsapp_custo_dia").upsert({ tenant_id: t.tenant_id, dia, valor_real: Math.round(valor * 100) / 100 }, { onConflict: "tenant_id,dia" });
-      if (e2) throw e2;
+      if (String(r.body.currency || "").toUpperCase() !== "BRL") { console.error("[whatsapp] conferir custo: moeda da conta não é BRL"); falhas++; continue; }
+      const porDia = new Map<string, number>();
+      for (const bloco of lista(pa.data)) for (const p of lista(bloco.data_points)) {
+        const s = Number(p.start);
+        if (!Number.isFinite(s) || s < ini || s > fim) continue;
+        const d = diaBRT(new Date(s * 1000));
+        porDia.set(d, (porDia.get(d) || 0) + (Number(p.cost) || 0));
+      }
+      for (const [d, valor] of porDia) {
+        const { error: e2 } = await admin.from("whatsapp_custo_dia").upsert({ tenant_id: t.tenant_id, dia: d, valor_real: Math.round(valor * 100) / 100 }, { onConflict: "tenant_id,dia" });
+        if (e2) throw e2;
+      }
       conferidos++;
     } catch (e) {
       console.error("[whatsapp] conferir custo:", (e as Error).name, (e as Error).message);

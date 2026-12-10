@@ -76,7 +76,11 @@ async function motivoDoSocio(tenant: string, m: Obj): Promise<string> {
 }
 async function motorMeta(tenant: string): Promise<boolean> {
   const { data, error } = await admin.from("whatsapp_instancias").select("motor").eq("tenant_id", tenant).maybeSingle();
-  if (error) throw error;
+  if (error) {
+    // t-wameta (revisão final I8): banco ainda sem a coluna motor (função publicada antes da migration) = Evolution.
+    if (String((error as { code?: string }).code || "") === "42703") return false;
+    throw error;
+  }
   return !!data && data.motor === "meta";
 }
 async function destinoWhatsapp(tenant: string, m: Obj): Promise<string | null> {
@@ -133,6 +137,11 @@ const SEM_CODIGO = "Não conseguimos mandar o código para esta cota. Confira o 
 async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj, ip: string) {
   if (!await cabe(`codigo:ip:${ip}`, 3600, 30)) return erro(MUITOS_PEDIDOS);
   if (!await cabe(`codigo:t:${t.tenant}`, 3600, 120)) return erro(MUITOS_PEDIDOS);
+  // t-wameta (revisão final I5): no motor Meta cada código é um modelo authentication, pago mesmo com a janela aberta. A rota é
+  // pública: teto de 20 códigos por hora por estabelecimento (120/h gastaria o limite do mês em poucos dias).
+  let meta: boolean;
+  try { meta = await motorMeta(t.tenant); } catch { return erro("Não conseguimos mandar o código agora. Chame o garçom."); }
+  if (meta && !await cabe(`codigo:meta:t:${t.tenant}`, 3600, 20)) return erro(MUITOS_PEDIDOS);
   const m = await socioDaCota(t.tenant, body.cota);
   if (!m) return erro(SEM_CODIGO);
   // 03/12 (passo a passo): sócio devendo também recebe o código, para ver o que deve (tela "acertar a conta");
@@ -148,7 +157,7 @@ async function acaoCodigo(t: { tenant: string; settings: Obj }, body: Obj, ip: s
   const clube = String(t.settings.clubName || "o clube");
   let enviado: boolean;
   try {
-    enviado = await motorMeta(t.tenant)
+    enviado = meta
       ? (await enviarModelo(t.tenant, "Cardápio", jid, "codigo_acesso", { codigo })).ok
       : await mandarWhatsapp(t.tenant, jid, `${codigo} é o seu código para pedir pelo cardápio de ${clube}. Se não foi você, ignore esta mensagem.`);
   } catch (e) { console.error("[cardapio] código:", (e as Error).name); enviado = false; }
