@@ -218,7 +218,9 @@ async function gravarSaida(tenant: string, nome: string, jid: string, wamid: str
     p_tenant: tenant, p_jid: jid, p_telefone: telefoneJid(jid), p_nome: null, p_evo_id: wamid, p_direcao: "saida",
     p_tipo: tipo, p_texto: texto, p_arquivo: arquivo, p_mime: mime, p_enviada_por: nome, p_criada_em: quando,
   });
-  if (error) throw error;
+  // A mensagem já saiu na Meta: falha ao gravar na conversa só vai para o log. Lançar daria 500 ("não enviou") e o pedido
+  // repetido mandaria em dobro (e, no modelo, perderia a linha de custo).
+  if (error) console.error("[whatsapp] gravar saída:", error.message);
   return quando;
 }
 
