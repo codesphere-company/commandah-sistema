@@ -141,7 +141,7 @@ export async function webhookMeta(tenant: string, req: Request): Promise<Respons
 // ---------------------------------------------------------------------------------------------------------------------
 export type NomeModelo = "conta_comanda" | "cobranca_fiado" | "cobranca_link" | "nota_fiscal" | "extrato_mes" | "cardapio_link"
   | "pix_pagamento" | "consumo_liberado" | "pagamento_recebido" | "codigo_acesso";
-export type ErroEnvio = "janela_fechada" | "modelo_pendente" | "limite_meta" | "dados" | "falha";
+export type ErroEnvio = "janela_fechada" | "modelo_pendente" | "limite_meta" | "limite_mes" | "dados" | "falha";
 export type Saida = { ok: true; wamid: string; quando: string } | { ok: false; erro: ErroEnvio };
 
 const PRAZO_MS = 10000;
@@ -282,30 +282,58 @@ export async function midiaMeta(tenant: string, mediaId: string): Promise<{ base
   }
 }
 
-// Modelos aprovados: lista de message_templates da WABA, cache de 10 min. Modelo que ainda não está aprovado revalida
+// Modelos da WABA: lista de message_templates, cache de 10 min. Modelo que ainda não está aprovado revalida
 // após 60 s (a aprovação sai em minutos e o dono não deve esperar 10 min).
 const MODELO_CACHE_MS = 600_000, MODELO_REVALIDA_MS = 60_000;
 const cacheModelos = new Map<string, { status: Map<string, string>; em: number }>();
-export async function modeloAprovado(tenant: string, modelo: string): Promise<boolean> {
+async function statusModelos(tenant: string, modelo: string): Promise<Map<string, string> | null> {
   let c = cacheModelos.get(tenant);
   const idade = c ? Date.now() - c.em : Infinity;
-  if (!c || idade > MODELO_CACHE_MS || (c.status.get(modelo) !== "APPROVED" && idade > MODELO_REVALIDA_MS)) {
+  if (!c || idade > MODELO_CACHE_MS || (modelo && c.status.get(modelo) !== "APPROVED" && idade > MODELO_REVALIDA_MS)) {
     const cred = await credenciais(tenant);
-    if (!cred) return false;
+    if (!cred) return null;
     const r = await graph(cred, "GET", `/${encodeURIComponent(cred.waba)}/message_templates?fields=name,status,language&limit=200`);
-    if (!r.ok) { console.error("[whatsapp] message_templates: Graph", r.status); return c?.status.get(modelo) === "APPROVED"; }
+    if (!r.ok) { console.error("[whatsapp] message_templates: Graph", r.status); return c ? c.status : null; }
     const status = new Map<string, string>();
     for (const m of lista(r.body.data)) { const n = txt(m.name), s = txt(m.status); if (n && s) status.set(n, s.toUpperCase()); }
     c = { status, em: Date.now() };
     cacheModelos.set(tenant, c);
   }
-  return c.status.get(modelo) === "APPROVED";
+  return c.status;
+}
+export async function modeloAprovado(tenant: string, modelo: string): Promise<boolean> {
+  const st = await statusModelos(tenant, modelo);
+  return !!st && st.get(modelo) === "APPROVED";
 }
 
 async function precoDe(categoria: string): Promise<number> {
   const { data, error } = await admin.from("whatsapp_precos").select("preco").eq("categoria", categoria).maybeSingle();
   if (error || !data) { console.error("[whatsapp] preço:", error?.message || "categoria sem preço"); return 0; }
   return Number(data.preco) || 0;
+}
+
+// Custo do mês corrente (fuso de Brasília; ver whatsapp_custo_mes). Erro do banco lança: sem saber o gasto, nada de pago sai.
+export type Custo = { gasto: number; pagos: number; gratis: number; top_modelo: string | null; limite: number | null; destravado: boolean; travado: boolean; perto: boolean };
+export async function custoMes(tenant: string): Promise<Custo> {
+  const { data, error } = await admin.rpc("whatsapp_custo_mes", { p_tenant: tenant });
+  if (error) throw error;
+  return data as Custo;
+}
+// Custo + gasto por modelo e por dia do mês (whatsapp_custo_detalhe).
+export async function custoDetalhe(tenant: string): Promise<Custo & { por_modelo: unknown[]; por_dia: unknown[] }> {
+  const c = await custoMes(tenant);
+  const { data, error } = await admin.rpc("whatsapp_custo_detalhe", { p_tenant: tenant });
+  if (error) throw error;
+  const d = (data || {}) as { por_modelo?: unknown[]; por_dia?: unknown[] };
+  return { ...c, por_modelo: d.por_modelo || [], por_dia: d.por_dia || [] };
+}
+
+// Situação dos modelos na Meta para a tela: aprovado, em_analise, recusado, outro, ou nao_criado (a Meta não tem).
+const SIT_MODELO: Record<string, string> = { APPROVED: "aprovado", PENDING: "em_analise", IN_APPEAL: "em_analise", REJECTED: "recusado" };
+export async function situacaoModelos(tenant: string): Promise<{ nome: string; situacao: string }[]> {
+  let st: Map<string, string> | null = null;
+  try { st = await statusModelos(tenant, ""); } catch (e) { console.error("[whatsapp] situação dos modelos:", (e as Error).name); }
+  return MODELOS.map((nome) => ({ nome, situacao: st && st.has(nome) ? (SIT_MODELO[st.get(nome)!] || "outro") : "nao_criado" }));
 }
 
 // Mensagem de modelo (única que sai com a janela fechada). Grava a saída (prévia) e a cobrança: preço da categoria se a
@@ -323,8 +351,15 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   }
   const cred = await credenciais(tenant);
   if (!cred) return { ok: false, erro: "falha" };
-  if (!(await modeloAprovado(tenant, modelo))) return { ok: false, erro: "modelo_pendente" };
   const aberta = await janelaAberta(tenant, jid);
+  // Trava do mês (t-wameta, tarefa 5): vem ANTES de qualquer chamada à Meta (lista de modelos, upload, envio). Só a janela
+  // fechada custa; gasto + preço acima do limite (e sem destrava válida neste mês) = nada sai.
+  const preco = aberta ? 0 : await precoDe(def.categoria);
+  if (!aberta) {
+    const c = await custoMes(tenant);
+    if (c.limite != null && !c.destravado && c.gasto + preco > c.limite) return { ok: false, erro: "limite_mes" };
+  }
+  if (!(await modeloAprovado(tenant, modelo))) return { ok: false, erro: "modelo_pendente" };
   const components: Item[] = [];
   if (imagemPng) {
     const id = await subirMidia(cred, imagemPng, "image/png", "comanda.png");
@@ -338,9 +373,41 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   const wamid = r.ok ? wamidDe(r) : "";
   if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_modelo") };
   const quando = await gravarSaida(tenant, nome, jid, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
-  const preco = aberta ? 0 : await precoDe(def.categoria);
   // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).
   const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid, modelo, categoria: def.categoria, preco });
   if (error) console.error("[whatsapp] gravar cobrança:", error.message);
   return { ok: true, wamid, quando };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Conferência diária do custo (t-wameta, tarefa 5). Chamada pelo agendamento (whatsapp-custo-conferir): para cada
+// estabelecimento no motor Meta busca o custo de ONTEM (dia de Brasília) na Meta e grava whatsapp_custo_dia.valor_real, que
+// vale no lugar da soma estimada daquele dia. Falha de um estabelecimento (Meta fora, token inválido) não para os outros e
+// não grava nada por cima; o log leva só o código HTTP, nunca token nem corpo.
+// ---------------------------------------------------------------------------------------------------------------------
+const diaBRT = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+export async function conferirCustoOntem(): Promise<{ conferidos: number; falhas: number; dia: string }> {
+  const dia = diaBRT(new Date(Date.now() - 24 * 3600 * 1000));
+  const ini = Math.floor(Date.parse(`${dia}T00:00:00-03:00`) / 1000), fim = ini + 86399;
+  const { data, error } = await admin.from("whatsapp_instancias").select("tenant_id").eq("motor", "meta").order("tenant_id");
+  if (error) throw error;
+  let conferidos = 0, falhas = 0;
+  for (const t of (data || []) as { tenant_id: string }[]) {
+    try {
+      const cred = await credenciais(t.tenant_id);
+      if (!cred || !cred.waba) continue; // sem credenciais no Vault: nada a conferir
+      const r = await graph(cred, "GET", `/${encodeURIComponent(cred.waba)}?fields=${encodeURIComponent(`pricing_analytics.start(${ini}).end(${fim}).granularity(DAILY)`)}`);
+      const pa = obj(r.body.pricing_analytics);
+      if (!r.ok || !Array.isArray(pa.data)) { console.error("[whatsapp] conferir custo: Graph", r.status); falhas++; continue; }
+      let valor = 0;
+      for (const bloco of lista(pa.data)) for (const p of lista(bloco.data_points)) valor += Number(p.cost) || 0;
+      const { error: e2 } = await admin.from("whatsapp_custo_dia").upsert({ tenant_id: t.tenant_id, dia, valor_real: Math.round(valor * 100) / 100 }, { onConflict: "tenant_id,dia" });
+      if (e2) throw e2;
+      conferidos++;
+    } catch (e) {
+      console.error("[whatsapp] conferir custo:", (e as Error).name, (e as Error).message);
+      falhas++;
+    }
+  }
+  return { conferidos, falhas, dia };
 }

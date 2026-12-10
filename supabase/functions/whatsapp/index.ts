@@ -43,9 +43,13 @@
 //          (a Evolution mostra "digitando..." antes). Saída não pedida (logout pelo celular, banimento) grava
 //          whatsapp_instancias.caiu_em, e o sistema mostra o aviso (whatsapp_queda).
 // t-wameta (09/12/2026): motor Meta. POST/GET <função>?meta=<tenant> = webhook assinado da Meta (meta.ts); sem ?meta= nada muda.
+//          Tarefa 5: limite do mês (padrão R$ 100; aviso a 80% = custo.perto; trava a 100% antes de chamar a Meta, erro 409 limite_mes).
+//          POST { action: "custo" } e { action: "limite_salvar", limite?, destravar_mes? } só dono/administrador (destrava vai ao audit_log);
+//          situacao no motor Meta traz número, qualidade, modelos e custo (caixa: só { travado, perto });
+//          { action: "custo_conferir" } com x-segredo = COBRANCA_SEGREDO (pg_cron whatsapp-custo-conferir) grava o custo real de ontem.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
-import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, type NomeModelo, type Saida } from "./meta.ts";
+import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, custoMes, custoDetalhe, situacaoModelos, conferirCustoOntem, type NomeModelo, type Saida } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -605,6 +609,7 @@ async function webhook(k: string, req: Request) {
 
 async function situacao(tenantId: string, isAdmin: boolean) {
   if (!(await planoPro(tenantId))) return json({ ok: true, plano_pro: false });
+  if (await motorDe(tenantId) === "meta") return await situacaoMeta(tenantId, isAdmin);
   let linha = await lerLinha(tenantId);
   let aviso: string | undefined;
   if (linha && linha.situacao !== "desconectado") {
@@ -632,6 +637,58 @@ async function situacao(tenantId: string, isAdmin: boolean) {
     qr: linha && linha.situacao === "aguardando_qr" ? linha.qr : null,
     ...(aviso ? { aviso } : {}),
   });
+}
+
+// ---------- t-wameta (09/12/2026, tarefa 5): situação do número da Meta, custo do mês e limite ----------
+// Situação no motor Meta: número, nome, qualidade, limite diário e modelos. Administrador/dono recebem o custo completo; o caixa
+// só { travado, perto } (o valor do gasto e do limite é assunto do administrador).
+async function situacaoMeta(tenantId: string, isAdmin: boolean) {
+  const { data, error } = await admin.from("whatsapp_instancias")
+    .select("meta_numero_exibido, meta_nome_exibido, meta_qualidade, meta_limite_diario").eq("tenant_id", tenantId).maybeSingle();
+  if (error) throw error;
+  const c = await custoMes(tenantId);
+  return json({
+    ok: true, plano_pro: true, pode_conectar: isAdmin, motor: "meta", situacao: "conectado",
+    numero: data?.meta_numero_exibido ?? null, nome: data?.meta_nome_exibido ?? null,
+    qualidade: data?.meta_qualidade ?? null, limite_diario: data?.meta_limite_diario ?? null,
+    modelos: await situacaoModelos(tenantId),
+    custo: isAdmin ? c : { travado: c.travado, perto: c.perto },
+  });
+}
+
+// Último dia do mês corrente em Brasília (AAAA-MM-DD): vale até o fim desse dia.
+function ultimoDiaDoMes(): string {
+  const [a, m] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
+  return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+}
+
+// { limite?: número >= 0 | null (sem limite), destravar_mes?: true }. Cada mudança entra no audit_log (quem, o quê).
+async function limiteSalvar(tenantId: string, nome: string, body: Record<string, unknown>) {
+  if (await motorDe(tenantId) !== "meta") return json({ ok: false, erro: "O limite vale só para o WhatsApp oficial (Meta)." }, 409);
+  const temLimite = Object.prototype.hasOwnProperty.call(body, "limite");
+  const destravar = body.destravar_mes === true;
+  if (!temLimite && !destravar) return json({ ok: false, erro: "Informe o limite ou destrave o mês." }, 400);
+  const mudar: Record<string, unknown> = {};
+  let limite: number | null | undefined;
+  if (temLimite) {
+    const v = body.limite;
+    if (v === null) limite = null;
+    else if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100000) limite = Math.round(v * 100) / 100;
+    else return json({ ok: false, erro: "Limite inválido (um valor de 0 a 100000, ou vazio para sem limite)." }, 400);
+    mudar.limite_mes = limite;
+  }
+  if (destravar) mudar.destravado_ate = ultimoDiaDoMes();
+  const { error } = await admin.from("whatsapp_instancias").update(mudar).eq("tenant_id", tenantId);
+  if (error) throw error;
+  const acoes: string[] = [];
+  if (temLimite) acoes.push(limite === null ? "limite do mês removido" : `limite do mês alterado para R$ ${limite!.toFixed(2).replace(".", ",")}`);
+  if (destravar) acoes.push(`mês destravado até ${mudar.destravado_ate}`);
+  const { error: e2 } = await admin.from("audit_log").insert({
+    tenant_id: tenantId, actor_name: nome, entity: "whatsapp", entity_id: null,
+    action: "WhatsApp oficial: " + acoes.join("; "), meta: { limite: temLimite ? limite : undefined, destravar_mes: destravar || undefined },
+  });
+  if (e2) console.error("[whatsapp] audit_log limite:", e2.message);
+  return json({ ok: true, custo: await custoDetalhe(tenantId) });
 }
 
 async function conectar(tenantId: string) {
@@ -790,6 +847,11 @@ Deno.serve(comCors(async (req) => {
       let b: { action?: string } = {};
       try { b = await req.json(); } catch { /* corpo vazio */ }
       // t-rec2: cada agendamento tem o seu segredo; o do controle não abre a fila das cobranças.
+      // t-wameta: conferência diária do custo na Meta (pg_cron whatsapp-custo-conferir), mesmo segredo das cobranças.
+      if (b.action === "custo_conferir") {
+        if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
+        return json({ ok: true, ...(await conferirCustoOntem()) });
+      }
       if (b.action === "mensagens_cobranca") {
         if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
         return await mensagensCobranca();
@@ -815,6 +877,11 @@ Deno.serve(comCors(async (req) => {
       if (body.action === "enviar_conta") return await enviarConta(quem.tenantId, quem.nome, body as Record<string, unknown>);
       if (body.action === "enviar_arquivo") return await enviarArquivo(quem.tenantId, quem.nome, body as Record<string, unknown>);
       return body.action === "enviar_texto" ? await enviarTexto(quem.tenantId, quem.nome, body) : await midia(quem.tenantId, body);
+    }
+    if (body.action === "custo" || body.action === "limite_salvar") {
+      if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador vê o custo e muda o limite do WhatsApp." }, 403);
+      if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      return body.action === "custo" ? json({ ok: true, ...(await custoDetalhe(quem.tenantId)) }) : await limiteSalvar(quem.tenantId, quem.nome, body as Record<string, unknown>);
     }
     if (body.action === "conectar" || body.action === "desconectar") {
       if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador conecta ou desconecta o WhatsApp." }, 403);
