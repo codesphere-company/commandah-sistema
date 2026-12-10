@@ -22,6 +22,8 @@ language sql
 security definer
 set search_path = ''
 as $$
+  -- O update não devolve em ordem: a CTE ordena por id (a fila sai na ordem em que entrou, como em cobranca_mensagens_pendentes).
+  with r as (
   update public.cobranca_mensagens m
      set proxima_em = now() + interval '5 minutes'
    where m.id in (select x.id from public.cobranca_mensagens x
@@ -31,7 +33,8 @@ as $$
                    order by x.id
                    limit greatest(1, least(coalesce(p_limite, 50), 200))
                    for update skip locked)
-  returning m.*;
+  returning m.*)
+  select * from r order by r.id;
 $$;
 revoke all on function public.cobranca_mensagens_reservar(integer) from public, anon, authenticated;
 grant execute on function public.cobranca_mensagens_reservar(integer) to service_role;
