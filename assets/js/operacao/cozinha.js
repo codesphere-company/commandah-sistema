@@ -319,7 +319,10 @@ async function sendItemsToKitchen(saleId, items, who, source, local, opts){
   return true;
 }
 function kOrderAgeMin(createdAt){ return Math.max(0, Math.floor((Date.now()-new Date(createdAt).getTime())/60000)); }
-function kOrderAgeClass(mins){ return mins>=20?'kage-red':mins>=15?'kage-yellow':'kage-green'; }
+// 10/12 (dono, visual B da TV): cartão de cor sólida pelo tempo do pedido. Azul = novo (até 5 min),
+// verde a partir de 5, laranja a partir de 10, vermelho a partir de 20. A tela já se redesenha sozinha a cada poucos segundos.
+const KDS_CORES_MIN = { verde:5, laranja:10, vermelho:20 };
+function kOrderAgeClass(mins){ const c=KDS_CORES_MIN; return 'kc '+(mins>=c.vermelho?'kc-vermelho':mins>=c.laranja?'kc-laranja':mins>=c.verde?'kc-verde':'kc-azul'); }
 function fmtOpenDuration(mins){ if(mins<60) return mins+' min'; if(mins<1440){ const hrs=Math.floor(mins/60), rest=mins%60; return hrs+'h'+(rest?String(rest).padStart(2,'0')+'min':''); } const days=Math.floor(mins/1440), hrs=Math.floor((mins%1440)/60); return days+'d'+(hrs?' '+hrs+'h':''); }
 function comandaAgeClass(mins){ return mins>=120?'ctime-red':mins>=60?'ctime-yellow':'ctime-green'; }
 // Quantidade de copos (pedido do dono, 10/10): vale para toda bebida, não só para produto da
