@@ -249,6 +249,24 @@ async function checarTabela(esq, t) {
   }
 }
 
+// ---------- 4: página do escritório (t-esc-equipe, 10/12/2026) ----------
+// Só membro de escritório ligado ou a equipe Commandah leem pelas funções do escritório.
+// Dono de B, admin de B, conta sem estabelecimento e anon não leem A por elas.
+async function checarEscritorio() {
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await comoAtor(ator);
+      const v = await q(`select public.escritorio_vendas('t-a', date_trunc('month', now())::date)`);
+      check(`${ator} não lê vendas de A pela página do escritório`, !v.ok, 'leu');
+      const t = await q('select public.escritorio_tenants()::text r');
+      check(`${ator} não vê A na lista do escritório`, !t.ok || !t.rows[0].r.includes('"t-a"'), 'viu');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -260,6 +278,7 @@ async function main() {
   const esq = await carregarEsquema();
   const { semeadas, erros } = await semear(esq);
   await client.query('commit'); // semente fica gravada; o banco é descartável
+  await checarEscritorio();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);

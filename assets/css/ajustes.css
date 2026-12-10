@@ -1612,6 +1612,8 @@ body.esc-aberto{overflow:hidden}
 .esc-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
 .esc-topo h1{margin:0;font-size:var(--fs-2xl);font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
 .esc-sub{margin:4px 0 0;font-size:var(--fs-md);color:var(--c-text-2)}
+/* t-esc-equipe: faixa do modo equipe Commandah na página do escritório. */
+.esc-faixa-equipe{margin:0 0 16px;padding:10px 14px;border-radius:var(--r-md,8px);background:var(--c-info-soft);color:var(--c-text);font-size:var(--fs-md);font-weight:600}
 .esc-linha-campo{display:flex;flex-wrap:wrap;gap:8px}
 .esc-linha-campo input{flex:1 1 220px;max-width:320px}
 .esc-vazio{margin:0 0 8px;color:var(--c-text-2);font-size:var(--fs-md)}

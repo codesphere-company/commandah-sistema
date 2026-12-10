@@ -55,10 +55,13 @@ async function escritorioDecidir(msgEntrada){
   if(!session){ escritorioTelaEntrar(msgEntrada); return; }
   const { data: eu, error } = await supabaseClient.rpc('escritorio_eu');
   if(error || !eu){ escritorioTelaFalha(); return; }
-  if(!eu.membro){ escritorioTelaNaoE(); return; }
+  // t-esc-equipe (10/12/2026): a equipe Commandah (equipe_commandah) também entra, só leitura, com o mesmo código.
+  if(!eu.membro && !eu.equipe){ escritorioTelaNaoE(); return; }
   if(eu.aal2){ await escritorioMostrarPainel(eu); return; }
   let fator = null;
   try{ const { data } = await supabaseClient.auth.mfa.listFactors(); fator = data && data.totp && data.totp[0]; }catch(e){}
+  // t-esc-equipe (revisão do #607): a equipe usa o código já ligado no painel da equipe; não cadastra outro aqui.
+  if(!fator && !eu.membro){ escritorioTelaNaoE(); return; }
   if(!fator){ await escritorioCadastrarTotp(); return; }
   escCaixa(`<p class="sub">Aguardando o código do aplicativo autenticador…</p>`);
   // Cancelar no pedido do código já encerra a sessão (pedirCodigoDoDono sem semSair).
@@ -253,12 +256,20 @@ async function escritorioMostrarPainel(eu){
     escritorioTelaFalha(); return;
   }
   escTenants = Array.isArray(data) ? data : [];
+  // t-esc-equipe: membro tem prioridade; modo equipe só para quem não é de escritório.
+  const equipe = !!(eu && eu.equipe && !eu.membro);
+  // ?escritorio&cliente=<tenant> escolhe o cliente na primeira abertura, só se estiver na lista.
+  if(!escEstado.tenant){
+    let pedido = '';
+    try{ pedido = new URLSearchParams(location.search).get('cliente') || ''; }catch(e){}
+    if(escTenants.some(t => t.tenant === pedido)) escEstado.tenant = pedido;
+  }
   if(!escTenants.some(t => t.tenant === escEstado.tenant)) escEstado.tenant = escTenants.length ? escTenants[0].tenant : '';
   if(!escEstado.mes) escEstado.mes = escMesPadrao();
   const el = escCamada();
   const opcoes = escTenants.map(t => `<option value="${h(t.tenant)}"${t.tenant === escEstado.tenant ? ' selected' : ''}>${h(t.nome || t.tenant)}</option>`).join('');
   // Seletor só com 2+ clientes; com 1, o nome aparece e o select fica escondido (mesmo id para quem procura o cliente).
-  const cliente = escTenants.length > 1
+  const cliente = escTenants.length > 1 || (equipe && escTenants.length)
     ? `<div class="field"><label for="escCliente">Cliente</label><select id="escCliente" onchange="escTrocarCliente(this.value)">${opcoes}</select></div>`
     : escTenants.length === 1
       ? `<div class="field"><span class="hub-rotulo">Cliente</span><strong class="esc-cliente-nome">${h(escTenants[0].nome || escTenants[0].tenant)}</strong><select id="escCliente" hidden>${opcoes}</select></div>`
@@ -267,21 +278,23 @@ async function escritorioMostrarPainel(eu){
     ? `<nav id="escAbas" class="esc-abas" role="tablist" aria-label="Seções do mês">${ESC_ABAS.map(([id, nome]) =>
         `<button type="button" role="tab" class="esc-aba" data-aba="${id}" aria-selected="${id === escEstado.aba}" onclick="escAbrirAba(${jsArg(id)})">${h(nome)}</button>`).join('')}</nav>`
     : '';
+  const novo = equipe ? '' : `<div class="field esc-novo"><label for="escCodigoNovo">Código de um cliente novo</label>
+        <div class="esc-linha-campo"><input id="escCodigoNovo" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+        <button type="button" class="btn" id="escColarBtn" onclick="escritorioColarCodigo()">Ligar cliente</button></div>
+        <p id="escColarErro" class="dono-erro" role="alert"></p></div>`;
   el.innerHTML = `<div class="esc-painel">
+    ${equipe ? '<div class="esc-faixa-equipe" role="status">Vendo como o escritório (equipe Commandah) · só leitura</div>' : ''}
     <header class="esc-topo">
-      <div><h1>${h((eu && eu.escritorio) || 'Escritório de contabilidade')}</h1><p class="esc-sub">${h((eu && eu.nome) || '')}${eu && eu.nome ? ' · ' : ''}só leitura</p></div>
+      <div><h1>${h(equipe ? 'Equipe Commandah' : ((eu && eu.escritorio) || 'Escritório de contabilidade'))}</h1><p class="esc-sub">${h((eu && eu.nome) || '')}${eu && eu.nome ? ' · ' : ''}só leitura</p></div>
       <button type="button" class="btn" data-esc="sair" onclick="escritorioSair()">Sair</button>
     </header>
     <section class="hub-status esc-filtros">
       ${cliente}
       ${escTenants.length ? `<div class="field"><label for="escMes">Mês</label><input id="escMes" type="month" value="${h(escEstado.mes)}" onchange="escTrocarMes(this)"></div>` : ''}
-      <div class="field esc-novo"><label for="escCodigoNovo">Código de um cliente novo</label>
-        <div class="esc-linha-campo"><input id="escCodigoNovo" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
-        <button type="button" class="btn" id="escColarBtn" onclick="escritorioColarCodigo()">Ligar cliente</button></div>
-        <p id="escColarErro" class="dono-erro" role="alert"></p></div>
+      ${novo}
     </section>
     ${abas}
-    <section id="escConteudo" class="hub-corpo esc-conteudo" aria-live="polite">${escTenants.length ? '' : `<p class="esc-vazio">Nenhum cliente ligado. Digite acima o código que o estabelecimento mandou.</p>`}</section>
+    <section id="escConteudo" class="hub-corpo esc-conteudo" aria-live="polite">${escTenants.length ? '' : `<p class="esc-vazio">${equipe ? 'Nenhum estabelecimento cadastrado.' : 'Nenhum cliente ligado. Digite acima o código que o estabelecimento mandou.'}</p>`}</section>
   </div>`;
   el.scrollTop = 0;
   const cod = document.getElementById('escCodigoNovo');

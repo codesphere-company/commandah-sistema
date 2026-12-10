@@ -1105,7 +1105,8 @@ window.AJUDA_ARTIGOS = [
   intro:'O escritório ganha acesso só de leitura ao dia a dia, compras, contas, vendas e notas fiscais. Ele nunca altera nada.',
   onde:'[[Tela do PIN › Escritório de contabilidade]] (só com a conta dona)',
   passos:['Toque em <b>Escritório de contabilidade</b> e gere o código (uso único, vale 7 dias).','Mande o código ao escritório.','O escritório abre <b>app.commandah.com.br/?escritorio</b>, cria a conta e usa o código.'],
-  dicas:['No mesmo botão você vê os escritórios ligados e remove o acesso a qualquer hora.'],
+  dicas:['No mesmo botão você vê os escritórios ligados e remove o acesso a qualquer hora.','A equipe Commandah também pode abrir essa página, só para leitura, para ajudar no suporte.'],
+  atualizado:'10/12/2026',
   ver:['escritorio-xml'] },
 
 { id:'escritorio-xml', cat:'escritorio', titulo:'Como o escritório baixa os XML das notas?',
