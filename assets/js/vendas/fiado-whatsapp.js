@@ -41,7 +41,9 @@ async function fiadoWaMandar(m, tipo){
     const c = await cobrancaConteudo(m, await cobrancaPixDoFiado(m, valor));
     ({ texto, legenda, imagem, brcode, qr, rodape } = c);
   } else texto = liberacaoWhatsappTexto(m);
-  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda, member_id:m.id, envio_tipo:tipo });
+  // t-wameta: com a janela fechada no motor Meta sai a mensagem pronta (cobrança do fiado ou consumo liberado).
+  const modelo = typeof waModeloCorpo==='function' ? waModeloCorpo(tipo==='cobranca' ? 'cobranca_fiado' : 'consumo_liberado', { nome:waNomeModelo(m) }) : {};
+  const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto, brcode, qr_png:qr, rodape, valor, imagem_png:imagem, legenda, member_id:m.id, envio_tipo:tipo, ...modelo });
   if(!r || !r.ok){
     const parte = r && r.enviadas ? ` Parte já foi (${r.enviadas} ${r.enviadas>1?'mensagens':'mensagem'}): confira a conversa antes de reenviar.` : '';
     return { ok:false, erro:((r && r.erro) || WA_FALHA) + parte };

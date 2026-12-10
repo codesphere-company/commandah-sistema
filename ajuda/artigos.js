@@ -1016,6 +1016,22 @@ window.AJUDA_ARTIGOS = [
   atencao:'Se o WhatsApp estiver desconectado, nada sai: conecte de novo antes de mandar.',
   ver:['whatsapp-conectar','mandar-conta-whatsapp'] },
 
+{ id:'whatsapp-oficial', cat:'whatsapp', atualizado:'09/12/2026', titulo:'Como funciona o WhatsApp oficial (API da Meta): janela de 24 h, mensagens prontas e custo?',
+  perfis:['Caixa','Administrador'],
+  intro:'No WhatsApp oficial, a Meta deixa mandar texto livre, de graça, só até 24 horas depois da última mensagem do cliente. Passou disso, só sai <b>mensagem pronta</b> aprovada pela Meta, e cada uma tem custo (cerca de R$ 0,04).',
+  onde:'[[Clientes › WhatsApp]]',
+  secoes:[
+    { h:'A janela de 24 horas na lista', p:'Cada conversa tem uma faixa colorida e o tempo que falta:', lista:['<b>Verde</b> (ex.: 21 h): texto livre, grátis.','<b>Laranja</b> (ex.: 2 h 15): a janela acaba em menos de 3 horas.','<b>Cinza</b> (só modelo): o cliente não escreve há mais de 24 h. Só mensagem pronta.'] },
+    { h:'Conversa com a janela fechada', numerada:true, lista:['No alto da conversa aparece “Janela fechada há N dias” e o aviso laranja.','A caixa de texto fica fechada. Toque em <b>Escolher modelo</b>.','Escolha a mensagem pronta (conta da comanda, fiado, nota, extrato ou cardápio), veja a prévia e o custo e toque para mandar.','Quando o cliente responder, o texto livre volta.'] },
+    { h:'Painel “Enviar para o cliente”', p:'Com a janela fechada, cada linha mostra o custo (~R$ 0,04) e o botão já manda a mensagem pronta certa. Com a janela aberta, sai como sempre, grátis. Foto ou arquivo do computador só com a janela aberta.' },
+    { h:'Gasto do mês (dono e administrador)', lista:['A faixa no alto mostra o gasto com a Meta no mês, o limite (padrão R$ 100,00), as mensagens prontas, as respostas grátis e a mensagem que mais gastou. <b>Ver por modelo e por dia</b> abre o detalhe.','Com 80% do limite a faixa fica amarela.','No limite, aparece <b>Limite do mês atingido</b>: só saem respostas grátis. Toque em <b>Destravar</b> e escolha <b>Liberar até o fim do mês</b> ou <b>Aumentar o limite</b>. Fica registrado em [[Relatórios › Auditoria]].'] },
+    { h:'Avisos de recebimento (administrador)', p:'O aviso de cobrança paga com valor diferente não vai mais pelo WhatsApp: fica no botão <b>Avisos de recebimento</b>, no alto da tela, com os últimos 7 dias.' },
+  ],
+  dicas:['O caixa não vê o gasto nem o limite, só os avisos quando uma mensagem não sai.'],
+  atencao:'Mensagens que podem aparecer ao mandar: “O cliente não escreve há mais de 24 h: use uma mensagem pronta.”, “Limite do mês do WhatsApp atingido.”, “Limite diário da Meta atingido. O resto sai amanhã.” e “Mensagem pronta aguardando aprovação da Meta.”',
+  tags:['meta','api oficial','janela','24 horas','modelo','mensagem pronta','custo','limite','destravar'],
+  ver:['whatsapp-conversas','whatsapp-enviar-cliente'] },
+
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],
   intro:'Com “No fiado, mandar sozinho” ligado, a conta vai pelo WhatsApp quando a comanda fecha no fiado, e o aviso de consumo liberado vai quando o pagamento zera a conta.',

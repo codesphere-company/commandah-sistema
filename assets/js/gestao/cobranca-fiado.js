@@ -138,7 +138,8 @@ const cobFiadoMandar = singleFlight('cob-fiado-mandar', async function(){
     if(!destino){ if(err) err.textContent = 'O cadastro do cliente não tem um telefone que dê para usar.'; return; }
     const valor = Math.max(0, arredondaCentavos(Number(m.debt)||0));
     const c = await cobrancaConteudo(m, a.copia ? { brcode:a.copia, mp:true } : { link:a.link });
-    const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto:c.texto, brcode:c.brcode, qr_png:c.qr, rodape:c.rodape, valor, imagem_png:c.imagem, legenda:c.legenda, member_id:m.id });
+    const r = await waInvocar({ action:'enviar_conta', jid:destino.jid, texto:c.texto, brcode:c.brcode, qr_png:c.qr, rodape:c.rodape, valor, imagem_png:c.imagem, legenda:c.legenda, member_id:m.id,
+      ...(typeof waModeloCorpo==='function' ? waModeloCorpo('cobranca_fiado', { nome:waNomeModelo(m) }) : {}) }); // t-wameta: janela fechada = mensagem pronta
     if(r && r.ok){ toast(r.na_fila && typeof waFilaTexto==='function' ? waFilaTexto(r.espera_s) : 'Cobrança enviada pelo WhatsApp.'); if(typeof logAction==='function') logAction('Cobrança do fiado com Pix do Mercado Pago enviada pelo WhatsApp para '+m.name); return; }
     if(err) err.textContent = (r && r.erro) || 'Não foi possível enviar pelo WhatsApp.';
     return;

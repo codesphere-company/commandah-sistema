@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-09-whatsapp-oficial', data:'09/12/2026', itens:[
+    { titulo:'WhatsApp oficial: janela de 24 h, mensagens prontas e custo', texto:'No WhatsApp oficial (API da Meta), cada conversa mostra quanto tempo falta da janela de 24 h (verde, laranja ou cinza). Com a janela fechada, a caixa de texto dá lugar a Escolher modelo, e cada botão de Enviar para o cliente mostra o custo antes. O dono e o administrador veem o gasto do mês com a Meta, destravam o limite e leem os avisos de recebimento.', onde:'Clientes › WhatsApp', perms:['whatsapp'] }
+  ]},
   { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[
     { titulo:'O sistema mudou para app.commandah.com.br', texto:'O endereço do sistema agora é app.commandah.com.br. Cada aparelho muda sozinho e leva o que já estava configurado (caixa deste computador, TV, impressora e quem entrou por último). Troque o atalho dos favoritos e da tela inicial do celular.', onde:'Todos os aparelhos' }
   ]},
