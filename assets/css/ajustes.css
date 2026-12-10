@@ -27,6 +27,8 @@
 .pn-fechada .tela-descanso-logo{max-width:46cqw;max-height:52cqh;filter:drop-shadow(0 6px 24px rgba(0,0,0,.45))}
 .pn-fechada .tela-descanso-nome{color:#fff;font-size:9cqh}
 .pn-fechada .tela-descanso-logo{background:#fff;border-radius:3cqh;padding:3cqh 4cqh;box-sizing:content-box;max-width:40cqw;max-height:40cqh} /* 10/12: placa clara (logo escuro sumia no preto) */
+/* 10/12: 1/2, 2/2 antes do nome (vários pedidos da mesma comanda ou mesa) */
+.kfrac{display:inline-block;background:#fff;color:#111;border-radius:6px;padding:0 .35em;margin-right:.25em;font-weight:800;font-variant-numeric:tabular-nums}
 /* 10/12: promoções com a cozinha fechada (prévia C aprovada) */
 .kds-promo{position:relative;inset:auto;grid-column:1/-1;justify-self:center;width:min(100%,calc((100dvh - 170px)*16/9));aspect-ratio:16/9;margin:0 auto;container-type:size;overflow:hidden;border-radius:var(--r-md)}
 .pn-promo{display:block;background:#14081f}

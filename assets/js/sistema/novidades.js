@@ -8,6 +8,7 @@ const NOVIDADES = [
   { id:'2026-12-11-ficha-tv', data:'11/12/2026', itens:[
     { titulo:'Ficha nova: mesa, cliente e cota em destaque', texto:'A ficha das estações agora traz a mesa em letra grande no topo, o nome do cliente e a cota numa caixa. Os acompanhamentos, os copos e a observação de cada item vêm juntos numa caixa embaixo dele, e o “0 copos” saiu. O jeito antigo continua em Modelo da ficha › Produtos › Modelo › Clássico.', onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
     { titulo:'Garçom escolhe: fichas tudo junto ou uma por item', texto:'No app do garçom, ao revisar o pedido, escolha como as fichas saem: tudo junto numa ficha ou uma ficha por item. A escolha fica guardada no celular. Na cozinha, cada item continua saindo numa ficha.', onde:'App do garçom › Revisar' },
+    { titulo:'Monitor da cozinha numera pedidos da mesma mesa', texto:'Quando há mais de um pedido da mesma comanda ou da mesma mesa na tela, cada cartão mostra 1/2, 2/2 e assim por diante antes do nome, na ordem em que chegaram.', onde:'Pedidos › Monitor de Cozinha' },
     { titulo:'TV com promoções quando a cozinha fecha', texto:'Com a cozinha fechada, a TV passa as promoções do clube, uma a cada 5 segundos, com a faixa “Cozinha fechada” embaixo. Depois da última, o aviso ocupa a tela toda por 15 segundos. O logo agora aparece inteiro, numa placa clara.', onde:'Monitor de Pedidos e Monitor de Cozinha no Modo TV' }
   ]},
   { id:'2026-12-10-kds-cores', data:'10/12/2026', itens:[

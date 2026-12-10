@@ -506,6 +506,12 @@ function renderKitchenActiveFeed(){
     const items = o.items.map((item,idx)=>({item,idx})).filter(({item})=>!item.ready && (kitchenStationFilter==='todas' || itemStation(item)===kitchenStationFilter));
     return {o, items};
   }).filter(x=>x.items.length);
+  // 10/12 (dono): vários pedidos da mesma comanda (cota) ou da mesma mesa na tela ganham "1/2", "2/2"... antes do nome,
+  // na ordem em que chegaram. A chave é a comanda; pedido sem comanda usa o local.
+  const fracKey = o=>o.saleId ? 's:'+o.saleId : (String(o.local||'').trim() ? 'l:'+String(o.local).trim().toLowerCase() : '');
+  const fracTot = {}, fracPos = new Map();
+  orders.forEach(({o})=>{ const k = fracKey(o); if(k){ fracTot[k] = (fracTot[k]||0)+1; fracPos.set(o.id, fracTot[k]); } });
+  const fracHtml = o=>{ const k = fracKey(o); return k && fracTot[k]>1 ? `<span class="kfrac">${fracPos.get(o.id)}/${fracTot[k]}</span> ` : ''; };
   return `<div class="kfeed">${orders.length? orders.map(({o,items})=>{
     const ageMin = kOrderAgeMin(o.createdAt);
     // 30/11: pedido novo mostra só "Iniciar preparo"; depois de iniciado o botão vira "Pronto".
@@ -516,7 +522,7 @@ function renderKitchenActiveFeed(){
       <div class="kbody">
         <div class="khead">
           <div class="khead-left">
-            <div class="kwho">${h(o.who)}</div>
+            <div class="kwho">${fracHtml(o)}${h(o.who)}</div>
             ${o.local?`<div class="klocal"><span class="icn">${ICN.mapPin}</span>${h(o.local)}</div>`:''}
           </div>
           <div class="khead-right">
