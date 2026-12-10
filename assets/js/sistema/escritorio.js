@@ -60,6 +60,8 @@ async function escritorioDecidir(msgEntrada){
   if(eu.aal2){ await escritorioMostrarPainel(eu); return; }
   let fator = null;
   try{ const { data } = await supabaseClient.auth.mfa.listFactors(); fator = data && data.totp && data.totp[0]; }catch(e){}
+  // t-esc-equipe (revisão do #607): a equipe usa o código já ligado no painel da equipe; não cadastra outro aqui.
+  if(!fator && !eu.membro){ escritorioTelaNaoE(); return; }
   if(!fator){ await escritorioCadastrarTotp(); return; }
   escCaixa(`<p class="sub">Aguardando o código do aplicativo autenticador…</p>`);
   // Cancelar no pedido do código já encerra a sessão (pedirCodigoDoDono sem semSair).

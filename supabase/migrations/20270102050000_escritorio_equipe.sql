@@ -69,8 +69,11 @@ security definer
 set search_path = ''
 as $function$
 begin
-  -- t-esc-equipe: equipe Commandah (aal2) lê qualquer estabelecimento que exista.
-  if public.sou_equipe() and exists (select 1 from public.tenant_owners o where o.tenant_id = p_tenant) then
+  -- t-esc-equipe: equipe Commandah (aal2) lê qualquer estabelecimento que exista. Membro ativo de
+  -- escritório segue só a regra do escritório (a lista dele é a dos clientes ligados).
+  if public.sou_equipe()
+     and not exists (select 1 from public.escritorio_membros m where m.auth_uid = auth.uid() and m.ativo)
+     and exists (select 1 from public.tenant_owners o where o.tenant_id = p_tenant) then
     return;
   end if;
   if not public.escritorio_sessao_ok()
