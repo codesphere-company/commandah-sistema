@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-10-pin-comanda-local', data:'10/12/2026', itens:[
+    { titulo:'Cancelar comanda com item na cozinha pede PIN de administrador', texto:'Cancelar a comanda inteira, quando algum item já foi para a cozinha, agora pede o PIN de um administrador, como o cancelar item. Sem nada enviado, cancela como antes.', onde:'Comandas › Mais Opções › Cancelar comanda', perms:['comandas'] },
+    { titulo:'Mesa / Local com busca em todo lugar', texto:'O campo Mesa / Local da comanda e o local do Delivery agora vêm em branco: digite o começo do nome ou o número da mesa e toque no local na lista.', onde:'Comandas e Delivery', perms:['comandas'] }
+  ]},
   { id:'2026-12-10-pin-cozinha-local', data:'10/12/2026', itens:[
     { titulo:'Tirar item que já foi para a cozinha pede PIN de administrador', texto:'Cancelar ou diminuir a quantidade de um item já enviado para a cozinha agora pede o PIN de um administrador, na própria janela. Item ainda pendente sai como antes. O nome de quem autorizou fica no histórico.', onde:'Comandas › comanda aberta', perms:['comandas'] },
     { titulo:'Ficha: local de entrega em branco, com busca', texto:'Na Ficha, o local de entrega vem em branco. Digite o começo do nome ou o número da mesa e toque no local na lista. Sem escolher, continua retirar no balcão.', onde:'Ficha', perms:['balcao'] }

@@ -343,7 +343,7 @@ window.AJUDA_ARTIGOS = [
   perfis:['Caixa','Administrador'],
   intro:'O histórico da comanda mostra os itens agrupados por lançamento. Cada linha tem os ícones de Reimprimir, Repetir e Cancelar (pare o mouse em cima para ver o nome).',
   passos:['Abra a comanda.','No item errado, toque em <b>Cancelar</b>. O item fica riscado e o estoque volta.','Ficha que não saiu: toque em <b>Reimprimir</b>. O ícone do lançamento reimprime todos os itens dele.'],
-  atencao:['Item que já foi para a cozinha só sai com o PIN de um administrador, digitado na janela de cancelar (vale também para diminuir a quantidade). Item ainda pendente sai sem PIN. O nome de quem autorizou fica no histórico.'], atualizado:'10/12/2026' },
+  atencao:['Item que já foi para a cozinha só sai com o PIN de um administrador, digitado na janela de cancelar (vale também para diminuir a quantidade). Item ainda pendente sai sem PIN. O nome de quem autorizou fica no histórico.','<b>Cancelar comanda</b> (Mais Opções) segue a mesma regra: com algum item já enviado para a cozinha, pede o PIN de um administrador; sem nada enviado, cancela como antes.'], atualizado:'10/12/2026' },
 
 { id:'imprimir-comanda', cat:'comandas', titulo:'Como imprimir a comanda completa?',
   perfis:['Caixa','Garçom','Administrador'],
