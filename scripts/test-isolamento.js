@@ -272,6 +272,9 @@ async function checarEscritorio() {
 // Dono de B, admin de B, conta sem estabelecimento e anon não leem A por elas.
 const LEITURAS_DONO = [
   `select public.dono_acessos_listar('t-a')`,
+  `select public.dono_resumo('t-a')`,
+  `select public.dono_mais_vendidos('t-a')`,
+  `select public.dono_convite_gerar('t-a')`,
 ];
 async function checarDono() {
   for (const ator of ATORES) {
