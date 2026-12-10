@@ -96,6 +96,8 @@ function fichaConfig(raw){
     // 10/12 (dono, modelo C aprovado): "destaque" = mesa invertida, cliente e cota no topo e os acompanhamentos de cada
     // item numa caixa. "classico" = a lista de campos de antes. O comprovante do caixa sai sempre no clássico.
     layout: c.layout==='classico' ? 'classico' : 'destaque',
+    // 10/12: impressora em ESC/Bema (Bematech da cozinha). Não é gravado: fichaConfigDaImpressora marca pelo corte dela.
+    bema: !!c.bema,
     corteLinhas: fichaLinhasCorte(c.corteLinhas),
     // Ficha própria de cada impressora (chave = chaveCorteImpressora). Só o Padrão guarda; sem entrada, usa o Padrão.
     porImpressora: raw ? {} : fichaPorImpressoraValidos(c.porImpressora)
@@ -112,7 +114,10 @@ function fichaConfigDaImpressora(imp){
   const padrao = fichaConfig();
   const k = imp ? chaveCorteImpressora(imp.ip, imp.osName) : '';
   const proprio = k && padrao.porImpressora[k];
-  return proprio ? fichaConfig(proprio) : padrao;
+  const cfg = proprio ? fichaConfig(proprio) : padrao;
+  // 10/12: corte ESC/Bema = Bematech em modo de fábrica; a ficha Destaque troca o invertido da mesa por uma caixa.
+  const modo = proprio ? cfg.corte : ((padrao.cortePorImpressora[k]||{}).modo || padrao.corte);
+  return modo==='bema' ? Object.assign({}, cfg, { bema:true }) : cfg;
 }
 /* Escolha junto do nome (pedido do dono em 15/11): a escolha entra no nome grande
    ("1x AGUA COM GAS - 1 copo") e sai da lista de adicionais. Quem decide é opcoesJuntoDoNome
@@ -215,13 +220,19 @@ function fichaFimDosProdutos(c, items, L, sep){
    Os liga/desliga dos campos continuam valendo; ordem e tamanho dos campos de cima são os do modelo. */
 function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPrices, total, prodSize, L, sep, txt){
   const ligado = k=>{ const x = c.campos.find(y=>y.k===k); return !x || x.on; };
+  // 10/12 noite (dono, fotos das 3 fichas): a estação sobe para o topo, antes da mesa; mesa, nome e cota maiores e com
+  // uma linha em branco entre eles. Estação e número em linhas próprias (sem alinhar à direita: na Bematech a linha
+  // alta passava do papel e cortava a hora). Bematech em ESC/Bema não tem o invertido (GS B): lá a mesa vai numa caixa.
+  const vazio = ()=>L.push({ label:'', value:'', size:1, bold:false });
   sep('=');
-  if(ligado('praOnde')) L.push({ label:'', value:f.praOnde.toUpperCase(), size:2, bold:true, center:true, inv:true });
-  if(ligado('nome')) L.push({ label:'', value:f.nome.toUpperCase(), size:1, tall:true, bold:true, center:true });
-  if(ligado('cota')) L.push({ box:[/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota], size:1, tall:true, bold:true, center:true });
-  sep('=');
+  if(ligado('estacao')) L.push({ label:'', value:String(estacaoLabel(estacao)||estacao||'').toUpperCase(), size:2, bold:true, center:true });
   const cab = [ligado('pedido') && orderNumber ? '#'+orderNumber : '', ligado('datahora') ? quando.slice(-5) : ''].filter(Boolean).join(' - ');
-  if(ligado('estacao') || cab) L.push({ label:'', value: ligado('estacao') ? String(estacaoLabel(estacao)||estacao||'').toUpperCase() : '', size:1, tall:true, bold:true, right:cab });
+  if(cab) L.push({ label:'', value:cab, size:1, bold:false, center:true });
+  sep('=');
+  if(ligado('praOnde')){ const m = f.praOnde.toUpperCase(); vazio(); L.push(c.bema ? { box:[m], size:2, bold:true, center:true } : { label:'', value:m, size:2, bold:true, center:true, inv:true }); }
+  if(ligado('nome')){ vazio(); L.push({ label:'', value:f.nome.toUpperCase(), size:2, bold:true, center:true }); }
+  if(ligado('cota')){ vazio(); L.push({ box:[/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota], size:2, bold:true, center:true }); }
+  vazio();
   sep('-');
   const addSize = c.tamanhoAdicionais==='grande' ? 2 : 1, addTall = c.tamanhoAdicionais==='alto';
   (items||[]).forEach((it, idx)=>{
@@ -323,7 +334,7 @@ function corteDaImpressora(texto, ip, osName){
   if(!t.endsWith(geral)) return t;
   let corpo = t.slice(0, -geral.length);
   // 01/12: a Bematech em ESC/Bema imprime o "!" do GS ! (letra grande); para ela só vai o ESC ! (que ela entende).
-  if(o.modo==='bema') corpo = corpo.replace(/![\s\S]/g, '').replace(/\x1DB[\s\S]/g, ''); // 10/12: e o GS B (invertido), que o ESC/Bema não tem
+  if(o.modo==='bema') corpo = corpo.replace(/![\s\S]/g, '').replace(/\x1DB[\s\S]/g, '').replace(/^\x1B@\x1BM[\s\S]/, '\x1B@'); // 10/12: e o GS B (invertido), que o ESC/Bema não tem, e o ESC M (fonte A), que a Bematech imprimia como um M solto no topo
   return corpo + fichaFimDoPapel(c, o.modo, o.linhas);
 }
 function ticketLinesToEscPos(L, W, cfg){
