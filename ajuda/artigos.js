@@ -89,10 +89,16 @@ window.AJUDA_ARTIGOS = [
   passos:['Entre com o PIN atual.','Na janela que aparece, digite um PIN novo que não seja sequência nem número repetido.','Confirme. A partir daí use o PIN novo.'],
   dicas:['Administrador usa PIN de 6 dígitos.'] },
 
+{ id:'sino-novidades', cat:'primeiros-passos', titulo:'Sino das novidades e troca de usuário',
+  perfis:['Todos'],
+  intro:'Embaixo da logo ficam o nome de quem está usando o sistema e um sino. O número vermelho no sino é quanto há de novidade que você ainda não viu neste aparelho.',
+  passos:['Toque no sino para ler as novidades. O número some depois de abrir.','Para sair, trocar de pessoa ou bloquear o aparelho, toque no seu nome, ao lado do sino.'],
+  dicas:['As novidades não abrem mais sozinhas ao entrar: elas esperam no sino.','No celular aparecem só o círculo com a inicial e o sino, no topo.'], atualizado:'10/12/2026' },
+
 { id:'versao-nova', cat:'primeiros-passos', titulo:'Por que o aparelho voltou para a tela do PIN sozinho?',
   perfis:['Todos'],
   intro:'Quando sai uma atualização do Commandah, todos os aparelhos reiniciam sozinhos e voltam para a tela do PIN. Assim ninguém fica trabalhando numa versão velha.',
-  passos:['Entre de novo com o seu PIN.','Pronto: você já está na versão nova. As novidades aparecem na janela de novidades do sistema.'],
+  passos:['Entre de novo com o seu PIN.','Pronto: você já está na versão nova. O sino embaixo da logo mostra quantas novidades você ainda não viu: toque nele para ler.'],
   dicas:['Quem estiver no meio de um pedido, com uma janela aberta ou esperando a maquininha termina antes: o aparelho só reinicia depois.'],
   ver:['sessao-unica'] },
 

@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-10-sino', data:'10/12/2026', itens:[
+    { titulo:'Novidades no sino, embaixo da logo', texto:'As novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra quantas você ainda não viu; toque nele para ler. Ao lado fica o seu nome: toque para bloquear ou trocar de usuário.', onde:'Menu lateral, embaixo da logo' }
+  ]},
   { id:'2026-12-10-pin-comanda-local', data:'10/12/2026', itens:[
     { titulo:'Cancelar comanda com item na cozinha pede PIN de administrador', texto:'Cancelar a comanda inteira, quando algum item já foi para a cozinha, agora pede o PIN de um administrador, como o cancelar item. Sem nada enviado, cancela como antes.', onde:'Comandas › Mais Opções › Cancelar comanda', perms:['comandas'] },
     { titulo:'Mesa / Local com busca em todo lugar', texto:'O campo Mesa / Local da comanda e o local do Delivery agora vêm em branco: digite o começo do nome ou o número da mesa e toque no local na lista.', onde:'Comandas e Delivery', perms:['comandas'] }
@@ -1152,21 +1155,30 @@ function htmlNovidades(lista){
   return `<div class="novidades">${lista.map(n=>`<section class="novidades-dia"><div class="novidades-data">Atualizações de ${h(n.data)}</div>${n.itens.map(it=>`
     <article class="novidades-item"><b>${h(it.titulo)}</b><p>${h(it.texto)}</p><div class="novidades-onde">Onde: ${h(it.onde)}</div></article>`).join('')}</section>`).join('')}</div>`;
 }
-// Ao entrar: só as novidades ainda não vistas por esta pessoa neste aparelho.
-function mostrarNovidadesAoEntrar(){
-  if(!currentUser) return;
+// 10/12 (dono, visual C): as novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra
+// quantas atualizações esta pessoa ainda não viu neste aparelho; tocar no sino abre a lista e zera o número.
+function novidadesNaoVistas(){
   const vistas = new Set(novidadesVistas());
-  const novas = novidadesDoUsuario().filter(n=>!vistas.has(n.id));
-  if(!novas.length) return;
-  marcarNovidadesVistas(novas.map(n=>n.id));
-  openModal('Novidades', htmlNovidades(novas));
-  document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
+  return novidadesDoUsuario().filter(n=>!vistas.has(n.id)).reduce((t,n)=>t+n.itens.length, 0);
 }
+function novidadesSinoAtualizar(){
+  const n = currentUser ? novidadesNaoVistas() : 0, el = document.getElementById('wbSinoN');
+  if(el){ el.hidden = !n; el.textContent = n>9 ? '9+' : String(n); }
+  const sino = document.getElementById('btnNovidades');
+  if(sino) sino.setAttribute('aria-label', n ? 'Novidades: '+n+' nova'+(n>1?'s':'') : 'Novidades');
+  const nome = currentUser ? String(currentUser.name||currentUser.username||'').trim() : '';
+  const qn = document.getElementById('wbQuemNome'), av = document.getElementById('wbAv');
+  if(qn) qn.textContent = nome || 'Usuário';
+  if(av) av.textContent = (nome||'?').charAt(0).toUpperCase();
+}
+// Ao entrar: só atualiza o sino (antes abria a janela com as novidades não vistas).
+function mostrarNovidadesAoEntrar(){ novidadesSinoAtualizar(); }
 // Ajuda › Novidades: todo o histórico que a pessoa pode ver.
 function abrirNovidades(){
   const lista = novidadesDoUsuario();
   if(!lista.length){ toast('Nenhuma novidade para o seu perfil.'); return; }
   marcarNovidadesVistas(lista.map(n=>n.id));
+  novidadesSinoAtualizar();
   openModal('Novidades', htmlNovidades(lista));
   document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
 }
