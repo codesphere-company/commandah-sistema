@@ -171,7 +171,7 @@ async function waEntrar(){
   const mt = p.meta || null, adm = waEhAdminMeta();
   const tela = `<div class="wa-tela${mt ? ' is-meta' : ''}">
     <aside class="wa-lista" aria-label="Conversas">
-      ${hasPerm('whatsapp')?`<button type="button" class="op-btn wa-config" onclick="openWhatsAppSettings()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar WhatsApp</button>`:''}<!-- 05/12: a configuração saiu de Configurações e fica aqui -->
+      ${hasPerm('whatsapp') && (!mt || adm)?`<button type="button" class="op-btn wa-config" onclick="openWhatsAppSettings()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar WhatsApp</button>`:''}<!-- 05/12: a configuração saiu de Configurações e fica aqui; 10/12 (dono): na API oficial só dono/admin vê o botão -->
       ${p.conectado===null || mt ? '' : `<span class="wa-status ${p.conectado?'is-ok':'is-off'}">${p.conectado ? '● Conectado' : '● Desconectado'}</span>`}<!-- 08/12 (visual C): conexão sempre à vista -->
       <input id="waPesquisa" type="search" placeholder="Pesquisar conversa" aria-label="Pesquisar conversa" oninput="waBuscaTxt=this.value;waDesenharLista()">
       <div class="wa-filtros" role="group" aria-label="Filtro"><button type="button" class="wa-filtro ativo" data-f="todas" onclick="waTrocarFiltro('todas')">Todas</button><button type="button" class="wa-filtro" data-f="nao" onclick="waTrocarFiltro('nao')">Não lidas</button><button type="button" class="wa-filtro" data-f="conta" onclick="waTrocarFiltro('conta')">Conta enviada</button><button type="button" class="wa-filtro" data-f="falhas" onclick="waTrocarFiltro('falhas')">Não enviadas <span class="wa-filtro-num" hidden></span></button></div>
