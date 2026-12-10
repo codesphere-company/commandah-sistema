@@ -50,9 +50,13 @@ async function boot(){
     return;
   }
   if(bootRetryTimer!==null) hideBootNetworkError();
-  if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const escAberto = typeof escritorioQuerAbrir==='function' && escritorioQuerAbrir();
+  // t-esc-equipe (10/12): a página do escritório guarda o login à parte (como o painel/). Antes, no navegador que já
+  // estava logado no sistema, ela abria com a conta do estabelecimento ("não é escritório") e o Sair dela deslogava o sistema.
+  if(!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+    escAberto ? { auth:{ storageKey:'commandah-escritorio-auth' } } : undefined);
   // Escritório contábil (t-escritorio, 30/11): ?escritorio abre a página do escritório e nunca chega ao PIN.
-  if(typeof escritorioQuerAbrir==='function' && escritorioQuerAbrir()){ abrirEscritorio(); return; }
+  if(escAberto){ abrirEscritorio(); return; }
   // Venda sem internet (PR 2, 08/12): aparelho sem rede que já abriu com internet nos últimos 3 dias abre com a
   // cópia local (core/sem-internet.js) em vez da tela de erro.
   if(navigator.onLine===false && abrirSemInternet()) return;
