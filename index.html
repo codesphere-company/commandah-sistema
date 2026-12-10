@@ -55,10 +55,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('cantina2:theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <!-- Estilos: a ORDEM importa (cascata). Ao mudar qualquer CSS/JS de assets/, troque o ?v= em TODAS as tags (ver CLAUDE.md). -->
-<link rel="stylesheet" href="assets/css/tokens.css?v=20261210g">
-<link rel="stylesheet" href="assets/css/estrutura.css?v=20261210g">
-<link rel="stylesheet" href="assets/css/componentes.css?v=20261210g">
-<link rel="stylesheet" href="assets/css/ajustes.css?v=20261210g">
+<link rel="stylesheet" href="assets/css/tokens.css?v=20261210h">
+<link rel="stylesheet" href="assets/css/estrutura.css?v=20261210h">
+<link rel="stylesheet" href="assets/css/componentes.css?v=20261210h">
+<link rel="stylesheet" href="assets/css/ajustes.css?v=20261210h">
 <!-- 09/12 (dono: comanda saiu em texto, sem imagem nem QR): a biblioteca do QR fica no próprio site; pelo cdnjs ela às vezes não carregava no clube. Mesmo arquivo (mesmo SRI). -->
 <script src="assets/vendor/qrcode-1.0.0.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" defer></script>
 <!-- Versão exata + integridade (SEG-05): "@2" puxava a última 2.x a cada carregamento, sem conferência. Ao atualizar, troque a versão aqui, em SUPABASE_SDK_URLS e o hash nos dois lugares. -->
@@ -84,10 +84,14 @@
     <div class="wb-logo"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--c-mark)"/><path d="M15 10h18v26l-3-2-3 2-3-2-3 2-3-2-3 2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M19.5 17h9M19.5 22.5h9M19.5 28h4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="33" cy="33" r="7" fill="var(--c-mark-lima)"/><path d="M29.8 33.2l2.2 2.2 4-4.4" fill="none" stroke="var(--c-mark-tinta)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="wb-title" id="wbTitleWrap"><img class="wb-wordmark" src="assets/marca/logotipo-cor.svg" alt="Commandah" height="16"><img class="wb-wordmark-dk" src="assets/marca/logotipo-cor-escuro.svg" alt="" height="16"><small id="wbTitle">Sistema de gestão</small><span class="wb-club" id="wbClub"></span></div>
   </div>
+  <!-- 10/12 (dono, visual C): embaixo da logo, quem está usando (toque = bloquear ou trocar) e o sino das novidades com o número das não vistas. -->
+  <div class="wb-quem">
+    <button class="wb-user" id="btnLogout" title="Bloquear ou trocar usuário" aria-label="Bloquear ou trocar usuário"><span class="wb-av" id="wbAv" aria-hidden="true"></span><span class="wb-quem-txt"><b id="wbQuemNome"></b><small>Trocar ou bloquear</small></span><svg class="wb-quem-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H8"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h12"/></svg></button>
+    <button class="wb-sino" id="btnNovidades" title="Novidades" aria-label="Novidades" onclick="abrirNovidades()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="wb-sino-n" id="wbSinoN" hidden></span></button>
+  </div>
   <nav class="ribbon-tabs" id="ribbonTabs"></nav>
   <div class="wb-right">
     <label class="wb-dark"><input type="checkbox" id="darkToggle"> Modo escuro</label>
-    <button class="wb-user" id="btnLogout">Bloquear ou trocar usuário</button>
   </div>
   </aside>
 
@@ -171,112 +175,112 @@
 
 <!-- Aplicativo: scripts clássicos (não module), síncronos e nesta ORDEM: todos compartilham o escopo global
      e os onclick="..." do HTML gerado chamam funções globais. core/travas.js e core/boot.js são sempre os últimos. -->
-<script src="assets/js/core/config.js?v=20261210g"></script>
-<script src="assets/js/core/planos.js?v=20261210g"></script>
-<script src="assets/js/core/formas.js?v=20261210g"></script>
-<script src="assets/js/core/maquininhas.js?v=20261210g"></script>
-<script src="assets/js/core/calculos.js?v=20261210g"></script>
-<script src="assets/js/core/pix-brcode.js?v=20261210g"></script>
-<script src="assets/js/core/peso.js?v=20261210g"></script>
-<script src="assets/js/core/opcoes.js?v=20261210g"></script>
-<script src="assets/js/core/copia-local.js?v=20261210g"></script>
-<script src="assets/js/core/dados.js?v=20261210g"></script>
-<script src="assets/js/core/vendas-cache.js?v=20261210g"></script>
-<script src="assets/js/core/caixa-multiaparelho.js?v=20261210g"></script>
-<script src="assets/js/core/avisos.js?v=20261210g"></script>
-<script src="assets/js/core/dados-socios.js?v=20261210g"></script>
-<script src="assets/js/core/dados-pedidos.js?v=20261210g"></script>
-<script src="assets/js/core/login.js?v=20261210g"></script>
-<script src="assets/js/core/sem-internet.js?v=20261210g"></script>
-<script src="assets/js/core/sem-internet-tela.js?v=20261210g"></script>
-<script src="assets/js/core/fila-envio.js?v=20261210g"></script>
-<script src="assets/js/core/mudar-endereco.js?v=20261210g"></script>
-<script src="assets/js/core/navegacao.js?v=20261210g"></script>
-<script src="assets/js/core/janelas.js?v=20261210g"></script>
-<script src="assets/js/cadastros/insumos.js?v=20261210g"></script>
-<script src="assets/js/cadastros/produtos.js?v=20261210g"></script>
-<script src="assets/js/cadastros/produtos-importar.js?v=20261210g"></script>
-<script src="assets/js/cadastros/estoque-produto.js?v=20261210g"></script>
-<script src="assets/js/cadastros/contagem-estoque.js?v=20261210g"></script>
-<script src="assets/js/cadastros/fiscal-produto.js?v=20261210g"></script>
-<script src="assets/js/cadastros/grades-opcoes.js?v=20261210g"></script>
-<script src="assets/js/cadastros/produto-tamanhos.js?v=20261210g"></script>
-<script src="assets/js/cadastros/separar-sabores.js?v=20261210g"></script>
-<script src="assets/js/cadastros/trocar-tipo.js?v=20261210g"></script>
-<script src="assets/js/cadastros/associados.js?v=20261210g"></script>
-<script src="assets/js/sistema/lgpd.js?v=20261210g"></script>
-<script src="assets/js/fiscal/nfce-config.js?v=20261210g"></script>
-<script src="assets/js/sistema/whatsapp-config.js?v=20261210g"></script>
-<script src="assets/js/cadastros/usuarios.js?v=20261210g"></script>
-<script src="assets/js/cadastros/formas-pagamento.js?v=20261210g"></script>
-<script src="assets/js/cadastros/maquininhas.js?v=20261210g"></script>
-<script src="assets/js/operacao/cozinha.js?v=20261210g"></script>
-<script src="assets/js/operacao/disponibilidade.js?v=20261210g"></script>
-<script src="assets/js/vendas/escolha-item.js?v=20261210g"></script>
-<script src="assets/js/vendas/escolha-peso.js?v=20261210g"></script>
-<script src="assets/js/vendas/venda.js?v=20261210g"></script>
-<script src="assets/js/vendas/cobranca-maquininha.js?v=20261210g"></script>
-<script src="assets/js/vendas/pagamento.js?v=20261210g"></script>
-<script src="assets/js/vendas/delivery.js?v=20261210g"></script>
-<script src="assets/js/vendas/comandas.js?v=20261210g"></script>
-<script src="assets/js/vendas/conta-whatsapp.js?v=20261210g"></script>
-<script src="assets/js/vendas/conta-whatsapp-imagem.js?v=20261210g"></script>
-<script src="assets/js/vendas/fiado-whatsapp.js?v=20261210g"></script>
-<script src="assets/js/fiscal/nfce-cupom.js?v=20261210g"></script>
-<script src="assets/js/vendas/localizar-produto.js?v=20261210g"></script>
-<script src="assets/js/vendas/dividir-conta.js?v=20261210g"></script>
-<script src="assets/js/operacao/garcom.js?v=20261210g"></script>
-<script src="assets/js/vendas/agendamento.js?v=20261210g"></script>
-<script src="assets/js/vendas/fila-atendimento.js?v=20261210g"></script>
-<script src="assets/js/operacao/cardapio.js?v=20261210g"></script>
-<script src="assets/js/operacao/cardapio-pedidos.js?v=20261210g"></script>
-<script src="assets/js/operacao/caixa.js?v=20261210g"></script>
-<script src="assets/js/operacao/cofre.js?v=20261210g"></script>
-<script src="assets/js/operacao/whatsapp.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorios.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorios-comum.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorio-conta-cliente.js?v=20261210g"></script>
-  <script src="assets/js/gestao/relatorio-caixas.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorio-vendas.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorio-garcons.js?v=20261210g"></script>
-<script src="assets/js/gestao/relatorio-cupons.js?v=20261210g"></script>
-<script src="assets/js/gestao/divergencias.js?v=20261210g"></script>
-<script src="assets/js/fiscal/nfce-comanda.js?v=20261210g"></script>
-<script src="assets/js/gestao/logs.js?v=20261210g"></script>
-<script src="assets/js/core/crud.js?v=20261210g"></script>
-<script src="assets/js/impressao/impressoras.js?v=20261210g"></script>
-<script src="assets/js/impressao/impressao-automatica.js?v=20261210g"></script>
-<script src="assets/js/impressao/fila-impressao.js?v=20261210g"></script>
-<script src="assets/js/impressao/ficha.js?v=20261210g"></script>
-<script src="assets/js/gestao/contas.js?v=20261210g"></script>
-<script src="assets/js/gestao/notas-compra.js?v=20261210g"></script>
-<script src="assets/js/gestao/notas-compra-nota.js?v=20261210g"></script>
-<script src="assets/js/gestao/notas-compra-sem-nota.js?v=20261210g"></script>
-<script src="assets/js/sistema/configuracoes.js?v=20261210g"></script>
-<script src="assets/js/sistema/central-config.js?v=20261210g"></script>
-<script src="assets/js/sistema/backup.js?v=20261210g"></script>
-<script src="assets/js/operacao/painel-senhas.js?v=20261210g"></script>
-<script src="assets/js/operacao/monitor-pedidos.js?v=20261210g"></script>
-<script src="assets/js/sistema/primeiro-acesso-regras.js?v=20261210g"></script>
-<script src="assets/js/sistema/primeiro-acesso.js?v=20261210g"></script>
-<script src="assets/js/sistema/ajuda.js?v=20261210g"></script>
-<script src="assets/js/sistema/novidades.js?v=20261210g"></script>
-<script src="assets/js/sistema/assinatura.js?v=20261210g"></script>
-<script src="assets/js/operacao/totem.js?v=20261210g"></script>
-<script src="assets/js/sistema/modulos.js?v=20261210g"></script>
-<script src="assets/js/gestao/cupons.js?v=20261210g"></script>
-<script src="assets/js/gestao/financeiro.js?v=20261210g"></script>
-<script src="assets/js/gestao/conferencia.js?v=20261210g"></script>
-<script src="assets/js/gestao/cobrancas.js?v=20261210g"></script>
-<script src="assets/js/gestao/cobranca-fiado.js?v=20261210g"></script>
-<script src="assets/js/gestao/alterar-em-lote.js?v=20261210g"></script>
-<script src="assets/js/core/estabelecimento.js?v=20261210g"></script>
-<script src="assets/js/core/dono-mfa.js?v=20261210g"></script>
-<script src="assets/js/sistema/escritorio.js?v=20261210g"></script>
-<script src="assets/js/sistema/recebimentos.js?v=20261210g"></script>
-<script src="assets/js/sistema/escritorio-dono.js?v=20261210g"></script>
-<script src="assets/js/core/ordenar-tabelas.js?v=20261210g"></script>
-<script src="assets/js/core/travas.js?v=20261210g"></script>
-<script src="assets/js/core/boot.js?v=20261210g"></script>
+<script src="assets/js/core/config.js?v=20261210h"></script>
+<script src="assets/js/core/planos.js?v=20261210h"></script>
+<script src="assets/js/core/formas.js?v=20261210h"></script>
+<script src="assets/js/core/maquininhas.js?v=20261210h"></script>
+<script src="assets/js/core/calculos.js?v=20261210h"></script>
+<script src="assets/js/core/pix-brcode.js?v=20261210h"></script>
+<script src="assets/js/core/peso.js?v=20261210h"></script>
+<script src="assets/js/core/opcoes.js?v=20261210h"></script>
+<script src="assets/js/core/copia-local.js?v=20261210h"></script>
+<script src="assets/js/core/dados.js?v=20261210h"></script>
+<script src="assets/js/core/vendas-cache.js?v=20261210h"></script>
+<script src="assets/js/core/caixa-multiaparelho.js?v=20261210h"></script>
+<script src="assets/js/core/avisos.js?v=20261210h"></script>
+<script src="assets/js/core/dados-socios.js?v=20261210h"></script>
+<script src="assets/js/core/dados-pedidos.js?v=20261210h"></script>
+<script src="assets/js/core/login.js?v=20261210h"></script>
+<script src="assets/js/core/sem-internet.js?v=20261210h"></script>
+<script src="assets/js/core/sem-internet-tela.js?v=20261210h"></script>
+<script src="assets/js/core/fila-envio.js?v=20261210h"></script>
+<script src="assets/js/core/mudar-endereco.js?v=20261210h"></script>
+<script src="assets/js/core/navegacao.js?v=20261210h"></script>
+<script src="assets/js/core/janelas.js?v=20261210h"></script>
+<script src="assets/js/cadastros/insumos.js?v=20261210h"></script>
+<script src="assets/js/cadastros/produtos.js?v=20261210h"></script>
+<script src="assets/js/cadastros/produtos-importar.js?v=20261210h"></script>
+<script src="assets/js/cadastros/estoque-produto.js?v=20261210h"></script>
+<script src="assets/js/cadastros/contagem-estoque.js?v=20261210h"></script>
+<script src="assets/js/cadastros/fiscal-produto.js?v=20261210h"></script>
+<script src="assets/js/cadastros/grades-opcoes.js?v=20261210h"></script>
+<script src="assets/js/cadastros/produto-tamanhos.js?v=20261210h"></script>
+<script src="assets/js/cadastros/separar-sabores.js?v=20261210h"></script>
+<script src="assets/js/cadastros/trocar-tipo.js?v=20261210h"></script>
+<script src="assets/js/cadastros/associados.js?v=20261210h"></script>
+<script src="assets/js/sistema/lgpd.js?v=20261210h"></script>
+<script src="assets/js/fiscal/nfce-config.js?v=20261210h"></script>
+<script src="assets/js/sistema/whatsapp-config.js?v=20261210h"></script>
+<script src="assets/js/cadastros/usuarios.js?v=20261210h"></script>
+<script src="assets/js/cadastros/formas-pagamento.js?v=20261210h"></script>
+<script src="assets/js/cadastros/maquininhas.js?v=20261210h"></script>
+<script src="assets/js/operacao/cozinha.js?v=20261210h"></script>
+<script src="assets/js/operacao/disponibilidade.js?v=20261210h"></script>
+<script src="assets/js/vendas/escolha-item.js?v=20261210h"></script>
+<script src="assets/js/vendas/escolha-peso.js?v=20261210h"></script>
+<script src="assets/js/vendas/venda.js?v=20261210h"></script>
+<script src="assets/js/vendas/cobranca-maquininha.js?v=20261210h"></script>
+<script src="assets/js/vendas/pagamento.js?v=20261210h"></script>
+<script src="assets/js/vendas/delivery.js?v=20261210h"></script>
+<script src="assets/js/vendas/comandas.js?v=20261210h"></script>
+<script src="assets/js/vendas/conta-whatsapp.js?v=20261210h"></script>
+<script src="assets/js/vendas/conta-whatsapp-imagem.js?v=20261210h"></script>
+<script src="assets/js/vendas/fiado-whatsapp.js?v=20261210h"></script>
+<script src="assets/js/fiscal/nfce-cupom.js?v=20261210h"></script>
+<script src="assets/js/vendas/localizar-produto.js?v=20261210h"></script>
+<script src="assets/js/vendas/dividir-conta.js?v=20261210h"></script>
+<script src="assets/js/operacao/garcom.js?v=20261210h"></script>
+<script src="assets/js/vendas/agendamento.js?v=20261210h"></script>
+<script src="assets/js/vendas/fila-atendimento.js?v=20261210h"></script>
+<script src="assets/js/operacao/cardapio.js?v=20261210h"></script>
+<script src="assets/js/operacao/cardapio-pedidos.js?v=20261210h"></script>
+<script src="assets/js/operacao/caixa.js?v=20261210h"></script>
+<script src="assets/js/operacao/cofre.js?v=20261210h"></script>
+<script src="assets/js/operacao/whatsapp.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorios.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorios-comum.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorio-conta-cliente.js?v=20261210h"></script>
+  <script src="assets/js/gestao/relatorio-caixas.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorio-vendas.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorio-garcons.js?v=20261210h"></script>
+<script src="assets/js/gestao/relatorio-cupons.js?v=20261210h"></script>
+<script src="assets/js/gestao/divergencias.js?v=20261210h"></script>
+<script src="assets/js/fiscal/nfce-comanda.js?v=20261210h"></script>
+<script src="assets/js/gestao/logs.js?v=20261210h"></script>
+<script src="assets/js/core/crud.js?v=20261210h"></script>
+<script src="assets/js/impressao/impressoras.js?v=20261210h"></script>
+<script src="assets/js/impressao/impressao-automatica.js?v=20261210h"></script>
+<script src="assets/js/impressao/fila-impressao.js?v=20261210h"></script>
+<script src="assets/js/impressao/ficha.js?v=20261210h"></script>
+<script src="assets/js/gestao/contas.js?v=20261210h"></script>
+<script src="assets/js/gestao/notas-compra.js?v=20261210h"></script>
+<script src="assets/js/gestao/notas-compra-nota.js?v=20261210h"></script>
+<script src="assets/js/gestao/notas-compra-sem-nota.js?v=20261210h"></script>
+<script src="assets/js/sistema/configuracoes.js?v=20261210h"></script>
+<script src="assets/js/sistema/central-config.js?v=20261210h"></script>
+<script src="assets/js/sistema/backup.js?v=20261210h"></script>
+<script src="assets/js/operacao/painel-senhas.js?v=20261210h"></script>
+<script src="assets/js/operacao/monitor-pedidos.js?v=20261210h"></script>
+<script src="assets/js/sistema/primeiro-acesso-regras.js?v=20261210h"></script>
+<script src="assets/js/sistema/primeiro-acesso.js?v=20261210h"></script>
+<script src="assets/js/sistema/ajuda.js?v=20261210h"></script>
+<script src="assets/js/sistema/novidades.js?v=20261210h"></script>
+<script src="assets/js/sistema/assinatura.js?v=20261210h"></script>
+<script src="assets/js/operacao/totem.js?v=20261210h"></script>
+<script src="assets/js/sistema/modulos.js?v=20261210h"></script>
+<script src="assets/js/gestao/cupons.js?v=20261210h"></script>
+<script src="assets/js/gestao/financeiro.js?v=20261210h"></script>
+<script src="assets/js/gestao/conferencia.js?v=20261210h"></script>
+<script src="assets/js/gestao/cobrancas.js?v=20261210h"></script>
+<script src="assets/js/gestao/cobranca-fiado.js?v=20261210h"></script>
+<script src="assets/js/gestao/alterar-em-lote.js?v=20261210h"></script>
+<script src="assets/js/core/estabelecimento.js?v=20261210h"></script>
+<script src="assets/js/core/dono-mfa.js?v=20261210h"></script>
+<script src="assets/js/sistema/escritorio.js?v=20261210h"></script>
+<script src="assets/js/sistema/recebimentos.js?v=20261210h"></script>
+<script src="assets/js/sistema/escritorio-dono.js?v=20261210h"></script>
+<script src="assets/js/core/ordenar-tabelas.js?v=20261210h"></script>
+<script src="assets/js/core/travas.js?v=20261210h"></script>
+<script src="assets/js/core/boot.js?v=20261210h"></script>
 </body>
 </html>
