@@ -549,8 +549,8 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Configurações › Impressoras › Modelo da ficha]]',
   atualizado:'10/12/2026',
   secoes:[{ h:'Modelo Destaque (o de fábrica)', lista:[
-    'No topo: o local (mesa) em letra grande, branca no fundo preto; embaixo, o nome do cliente e a cota numa caixa.',
-    'Depois: a estação, o número do pedido e a hora numa linha.',
+    'No topo: a estação (Cozinha, Bar, Churrasqueira). O número do pedido e a hora ficam no fim, junto de quem lançou.',
+    'Depois, em letra grande e com espaço entre eles: o local (mesa) branco no fundo preto e, na linha de baixo, o nome do cliente e a cota juntos. A observação do pedido também sai em letra grande. Na impressora Bematech em modo de fábrica (ESC/Bema), a mesa sai numa caixa, porque ela não imprime o fundo preto.',
     'Cada item com acompanhamento, copos ou observação ganha uma caixa embaixo dele, com tudo junto. Item sem nada disso sai sem caixa.',
     '“0 copos” não sai mais. Quem lançou e a data ficam no fim.',
     'Prefere o jeito antigo? Em <b>Produtos › Modelo</b>, escolha <b>Clássico</b>. O comprovante do caixa não muda.'
