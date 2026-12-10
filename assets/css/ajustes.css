@@ -27,6 +27,11 @@
 .pn-fechada .tela-descanso-logo{max-width:46cqw;max-height:52cqh;filter:drop-shadow(0 6px 24px rgba(0,0,0,.45))}
 .pn-fechada .tela-descanso-nome{color:#fff;font-size:9cqh}
 .pn-fechada .tela-descanso-logo{background:#fff;border-radius:3cqh;padding:3cqh 4cqh;box-sizing:content-box;max-width:40cqw;max-height:40cqh} /* 10/12: placa clara (logo escuro sumia no preto) */
+/* 10/12 (dono): mesa ao lado do nome quando cabe; nome grande empurra a mesa para a linha de baixo (o nome nunca é cortado) */
+#view-cozinha .kwho-linha{display:flex;flex-wrap:wrap;align-items:center;column-gap:.6em;row-gap:4px}
+#view-cozinha .kwho-linha .klocal{margin:0!important}
+#view-cozinha .kwho-linha .kagebadge{margin-left:auto}
+#view-cozinha .khead-left:only-child{flex:1 1 100%;min-width:0}
 /* 10/12: 1/2, 2/2 antes do nome (vários pedidos da mesma comanda ou mesa) */
 .kfrac{display:inline-block;background:#fff;color:#111;border-radius:6px;padding:0 .35em;margin-right:.25em;font-weight:800;font-variant-numeric:tabular-nums}
 /* 10/12: promoções com a cozinha fechada (prévia C aprovada) */

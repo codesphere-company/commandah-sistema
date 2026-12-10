@@ -522,11 +522,8 @@ function renderKitchenActiveFeed(){
       <div class="kbody">
         <div class="khead">
           <div class="khead-left">
-            <div class="kwho">${fracHtml(o)}${h(o.who)}</div>
-            ${o.local?`<div class="klocal"><span class="icn">${ICN.mapPin}</span>${h(o.local)}</div>`:''}
-          </div>
-          <div class="khead-right">
-            <span class="kagebadge">há ${ageMin} min</span>
+            <div class="kwho-linha">${fracHtml(o)}${o.local?`<div class="klocal"><span class="icn">${ICN.mapPin}</span>${h(o.local)}</div>`:''}<span class="kagebadge">há ${ageMin} min</span></div>
+            <div class="kwho">${h(o.who)}</div>
           </div>
         </div>
         <div class="ktime">${timeFmt(o.createdAt)} · ${o.source==='cardapio'?'Cardápio digital':o.source==='balcao'?'Balcão':o.source==='agendamento'?'Agendamento':o.source==='totem'?'Totem':o.source==='pedido-avulso'?'Novo Pedido':'Comanda'}</div>
