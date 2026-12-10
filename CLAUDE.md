@@ -5,7 +5,7 @@ Comanda/PDV de bares e lanchonetes, em produção. Estado atual e decisões: `do
 ## Stack
 - Front: HTML/CSS/JS puro, **sem build, sem npm**. Bibliotecas por CDN com versão fixa + SRI: supabase-js, qrcodejs, Turnstile. A SheetJS (xlsx) fica no próprio site, em `assets/vendor/` (versão no nome do arquivo, sem `?v=`).
 - Back: Supabase (Postgres + RLS + RPCs + Edge Functions em Deno/TS). Agente de impressão em C# (Windows).
-- Deploy: **merge na `main` = produção na hora.** Endereço oficial do sistema `https://app.commandah.com.br` (t-app, 09/12; `https://commandah.com.br` atende junto até o site de vendas assumir) (Cloudflare Workers, publicado pelo workflow `publicar-cloudflare.yml` com `wrangler.jsonc`); o GitHub Pages (`https://codesphere-company.github.io/commandah-sistema/`) ainda publica junto até o redirecionamento. Sem prévia de PR.
+- Deploy: **merge na `main` = produção na hora.** Endereço oficial do sistema `https://app.commandah.com.br` (t-app, 09/12); `https://commandah.com.br` é o site de vendas (pasta `vendas/`, `worker.js`) desde 10/12, com o sistema antigo em `/sistema` só para a mudança dos aparelhos (Cloudflare Workers, publicado pelo workflow `publicar-cloudflare.yml` com `wrangler.jsonc`); o GitHub Pages (`https://codesphere-company.github.io/commandah-sistema/`) ainda publica junto até o redirecionamento. Sem prévia de PR.
 
 ## Comandos
 - Rodar local: `npx serve .` ou `python -m http.server` na raiz e abrir `http://localhost:<porta>/` (login real precisa do domínio publicado por causa do Turnstile).
