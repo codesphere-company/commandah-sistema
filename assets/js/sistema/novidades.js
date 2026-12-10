@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-wa-comprovante', data:'11/12/2026', itens:[
+    { titulo:'Comprovante pelo WhatsApp: dar baixa e desbloquear', texto:'Quando um cliente com fiado manda foto ou PDF pela conversa, aparece uma faixa verde no topo com o botão Dar baixa e desbloquear. Confira o Pix no app do banco antes: o botão abre o pagamento do fiado já com o valor e o Pix, e pagando tudo o cliente fica liberado.', onde:'Clientes › WhatsApp', perms:['contas','receber-fiado'] }
+  ]},
   { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[
     { titulo:'O sistema mudou para app.commandah.com.br', texto:'O endereço do sistema agora é app.commandah.com.br. Cada aparelho muda sozinho e leva o que já estava configurado (caixa deste computador, TV, impressora e quem entrou por último). Troque o atalho dos favoritos e da tela inicial do celular.', onde:'Todos os aparelhos' }
   ]},

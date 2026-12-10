@@ -166,6 +166,7 @@ async function waEntrar(){
     <section class="wa-chat-area" aria-label="Conversa">
       <header class="wa-chat-topo"><button type="button" class="wa-voltar op-btn" onclick="waVoltarLista()" aria-label="Voltar para as conversas">〈 Voltar</button><b class="wa-chat-nome"></b></header>
       ${p.conectado===false ? `<p class="wa-desconectado">WhatsApp desconectado. O administrador conecta em <b>Configurar WhatsApp</b>, no topo da lista de conversas.</p>` : ''}
+      <div class="wa-faixa" hidden></div>
       <div class="wa-chat" aria-live="polite"></div>
       <div class="wa-respostas"></div>
       <div class="wa-compor"><textarea id="waTexto" rows="2" maxlength="4096" placeholder="Escreva a mensagem (Enter envia, Shift+Enter quebra linha)" aria-label="Mensagem"></textarea><button type="button" id="waEnviar" class="op-btn primary" onclick="waEnviar()">Enviar</button></div>
@@ -281,6 +282,7 @@ function waDesenharLista(){
 const WA_SITUACAO = { enviada:'✓', entregue:'✓✓', lida:'✓✓ lida', erro:'não enviada' };
 function waDesenharChat(){
   const tela = document.querySelector('#view-whatsapp .wa-tela'); if(!tela) return;
+  waDesenharFaixa(tela);
   tela.classList.toggle('chat-aberto', !!waAberta);
   const chat = tela.querySelector('.wa-chat'), nome = tela.querySelector('.wa-chat-nome'), resp = tela.querySelector('.wa-respostas');
   const c = waConvs.find(x=>x.jid===waAberta);
@@ -309,6 +311,33 @@ function waDesenharChat(){
   }).join('') || `<p class="sub wa-vazio">${waMsgsCarregadas ? 'Sem mensagens nos últimos 90 dias.' : 'Carregando a conversa…'}</p>`;
   chat.scrollTop = (noFim || waMsgs.length > qtdAntes) ? chat.scrollHeight : topo;
   waDesenharRespostas(resp);
+}
+/* 10/12 (dono, visual A): cliente com fiado que mandou foto ou PDF nos últimos 3 dias = provável comprovante.
+   Faixa no topo da conversa com "Dar baixa e desbloquear": abre o pagamento do fiado já com o valor da dívida e o Pix,
+   sem maquininha (o Pix já caiu na chave do clube). Pagando tudo, o cliente fica liberado. A pessoa confere no banco. */
+const WA_COMPROVANTE_DIAS = 3;
+function waDesenharFaixa(tela){
+  const box = tela.querySelector('.wa-faixa'); if(!box) return;
+  const c = waAberta ? waConvs.find(x=>x.jid===waAberta) : null;
+  const m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
+  const deve = m ? Math.max(0, Number(m.debt)||0) : 0;
+  const desde = Date.now() - WA_COMPROVANTE_DIAS*864e5;
+  const arquivo = m && deve > TOLERANCIA_CENTAVO && waMsgs.some(x=>x.direcao==='entrada' && (x.tipo==='imagem' || x.tipo==='documento') && waMs(x.criada_em) >= desde);
+  const chave = arquivo ? m.id + '|' + deve + '|' + memberBlockedByDebt(m) : '';
+  if(box.dataset.chave===chave) return;
+  box.dataset.chave = chave;
+  if(!arquivo){ box.hidden = true; box.innerHTML = ''; return; }
+  const nome = typeof contaWhatsappPrimeiroNome==='function' ? contaWhatsappPrimeiroNome(m.name) : m.name;
+  const pode = hasPerm('contas') || hasPerm('receber-fiado');
+  box.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>`
+    + `<div class="wa-faixa-txt"><b>${h(nome)} mandou um comprovante</b><span>Fiado em aberto: ${fmt(deve)}${memberBlockedByDebt(m) ? ' · cliente bloqueado' : ''}. Confira no app do banco antes.</span></div>`
+    + (pode ? `<button type="button" class="op-btn primary" onclick="waBaixaComprovante(${jsArg(m.id)})">Dar baixa e desbloquear</button>` : '');
+  box.hidden = false;
+}
+function waBaixaComprovante(memberId){
+  if(!(state.members||[]).some(x=>x.id===memberId)) return;
+  window.selectedFiadoMemberId = memberId;
+  openFiadoEntry('payment', 'comprovante');
 }
 function waDesenharRespostas(resp){
   // Respostas prontas: só as que têm o dado configurado.
