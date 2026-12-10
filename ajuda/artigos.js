@@ -1016,6 +1016,15 @@ window.AJUDA_ARTIGOS = [
   atencao:'Se o WhatsApp estiver desconectado, nada sai: conecte de novo antes de mandar.',
   ver:['whatsapp-conectar','mandar-conta-whatsapp'] },
 
+{ id:'whatsapp-comprovante', cat:'whatsapp', atualizado:'10/12/2026', titulo:'Cliente mandou o comprovante do Pix pelo WhatsApp: como dar baixa e desbloquear?',
+  perfis:['Caixa','Administrador'],
+  intro:'Quando um cliente com fiado em aberto manda foto ou PDF pela conversa, aparece uma faixa verde no topo: “Fulano mandou um comprovante”, com o botão <b>Dar baixa e desbloquear</b>.',
+  onde:'[[Clientes › WhatsApp]]',
+  passos:['Abra a conversa do cliente e veja o comprovante (Ver foto ou Abrir PDF).','Confira no app do banco se o Pix caiu na conta do estabelecimento, com o valor certo.','Toque em <b>Dar baixa e desbloquear</b>. A janela de pagamento do fiado abre com o valor da dívida e a forma Pix.','Ajuste o valor se o cliente pagou só uma parte e toque em Salvar.'],
+  dicas:['Pagando a dívida toda, o cliente fica liberado para comprar e a faixa some.','A faixa aparece por 3 dias depois da foto ou do PDF, enquanto houver fiado em aberto.','Esse pagamento não vai para a maquininha: o Pix já caiu na chave do estabelecimento.'],
+  atencao:'O sistema não lê o comprovante: uma foto pode ser falsa. Só dê baixa depois de ver o dinheiro no banco.',
+  ver:['whatsapp-enviar-cliente'] },
+
 { id:'whatsapp-fiado-auto', cat:'whatsapp', titulo:'Como mandar a conta do fiado sozinho pelo WhatsApp?',
   perfis:['Administrador'],
   intro:'Com “No fiado, mandar sozinho” ligado, a conta vai pelo WhatsApp quando a comanda fecha no fiado, e o aviso de consumo liberado vai quando o pagamento zera a conta.',
