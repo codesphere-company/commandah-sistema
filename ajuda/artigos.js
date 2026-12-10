@@ -30,6 +30,7 @@ window.AJUDA_ASSUNTOS = [
   { id:'equipe', nome:'Equipe e acesso', desc:'Colaboradores, perfis, PIN e segurança' },
   { id:'configuracoes', nome:'Configurações', desc:'Central de configurações e ajustes gerais' },
   { id:'escritorio', nome:'Escritório de contabilidade', desc:'Acesso do contador e arquivos' },
+  { id:'dono', nome:'Página do dono', desc:'Números do dia no celular e gerentes' },
   { id:'totem', nome:'Totem de autoatendimento', desc:'Pedido pelo próprio cliente' }
 ];
 
@@ -1107,6 +1108,23 @@ window.AJUDA_ARTIGOS = [
   perfis:['Administrador'],
   intro:'Os erros ficam em Erros do Sistema, com o motivo, para o administrador e o suporte investigarem.',
   onde:'[[Configurações › Erros do Sistema]]' },
+
+/* ---------- 26 PÁGINA DO DONO ---------- */
+{ id:'dono-celular', cat:'dono', popular:true, titulo:'Acompanhar o estabelecimento pelo celular (página do dono)',
+  perfis:['Dono'],
+  intro:'Uma página só para olhar, feita para o celular: quanto vendeu hoje até agora, comandas abertas, pontos de atenção (cancelamentos, descontos, estornos e caixa com diferença), caixa, formas de pagamento, mais vendidos, venda por garçom e os últimos 7 dias. Ela não muda nada no sistema e não pede PIN.',
+  onde:'Abra <b>app.commandah.com.br/dono</b> no celular',
+  passos:['Entre com o e-mail e a senha da conta dona do estabelecimento.','Na primeira vez, ligue o aplicativo autenticador (Google Authenticator ou parecido): leia o QR e digite o código de 6 números. Ele é obrigatório.','Nas próximas vezes, além da senha, digite o código do aplicativo.','Para ter um atalho, use <b>Adicionar à tela inicial</b> no navegador do celular.'],
+  secoes:[
+    { h:'Os números se atualizam sozinhos', p:'Com a página aberta, os números se atualizam a cada minuto e quando você volta para ela. No alto aparece a hora da última leitura. Sem internet, a página continua mostrando os últimos números e avisa <b>Sem internet — números de HH:MM</b>.' },
+    { h:'O dia vira às 05:00', p:'Nesta página, o dia vai das 05:00 de um dia às 04:59 do seguinte, para a noite do bar não ser cortada à meia-noite. Uma venda à 01:30 conta no dia anterior. Para mudar a hora, toque em <b>Pessoas com acesso</b> e escolha em <b>O dia vira às</b>. O Resumo do Dia e os relatórios do sistema continuam de 00:00 a 23:59.' },
+    { h:'Liberar um gerente', numerada:true, lista:['Toque em <b>Pessoas com acesso</b> e em <b>Gerar código para um gerente</b>.','Mande a mensagem pronta ao gerente (botão Copiar mensagem). O código vale por 7 dias e uma vez só; gerar outro cancela o anterior.','O gerente abre app.commandah.com.br/dono, toca em <b>Sou gerente: primeiro acesso com código</b>, cria a conta dele e liga o autenticador.'] },
+    { h:'Tirar o acesso de um gerente', p:'Em <b>Pessoas com acesso</b>, toque em <b>Remover</b> e confirme. Na próxima atualização a página dele fecha.' }
+  ],
+  dicas:['O gerente vê os mesmos números que você, só para olhar, e não vê a lista de pessoas com acesso.','Gerente de mais de um estabelecimento: já dentro da página, use o menu › <b>Ligar outro estabelecimento</b> e cole o código do outro dono.'],
+  atencao:['Os aparelhos do estabelecimento entram com a mesma senha da conta dona. Por isso a página do dono sempre pede o código do autenticador: guarde o celular com o aplicativo.'],
+  atualizado:'10/12/2026',
+  ver:['escritorio-acesso'] },
 
 /* ---------- 25 ESCRITÓRIO ---------- */
 { id:'escritorio-acesso', cat:'escritorio', titulo:'Como dar acesso ao escritório de contabilidade?',
