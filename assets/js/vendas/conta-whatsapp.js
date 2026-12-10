@@ -24,11 +24,13 @@ function waJidDoTelefone(tel){
 // Primeiro a conversa já ligada ao cliente (cobre o jid @lid); senão o telefone do cadastro.
 async function contaWhatsappDestino(m){
   try {
-    const r = await supabaseClient.from('whatsapp_conversas').select('jid,telefone,ultima_em').eq('member_id', m.id).order('ultima_em', { ascending:false }).limit(1);
-    if(!r.error && r.data && r.data[0]) return { jid:r.data[0].jid, tel:r.data[0].telefone || m.phone || '' };
+    // t-wameta: no motor Meta lê também a última entrada (janela de 24 h) para mostrar o custo antes de mandar.
+    const meta = typeof waMotorMeta==='function' && waMotorMeta();
+    const r = await supabaseClient.from('whatsapp_conversas').select(meta ? 'jid,telefone,ultima_em,ultima_entrada_em' : 'jid,telefone,ultima_em').eq('member_id', m.id).order('ultima_em', { ascending:false }).limit(1);
+    if(!r.error && r.data && r.data[0]) return { jid:r.data[0].jid, tel:r.data[0].telefone || m.phone || '', entrada:meta ? (r.data[0].ultima_entrada_em || null) : undefined };
   } catch(e){ /* sem conversa: segue para o telefone */ }
   const jid = waJidDoTelefone(m.phone);
-  return jid ? { jid, tel:m.phone } : null;
+  return jid ? { jid, tel:m.phone, entrada:null } : null; // sem conversa: no motor Meta a janela está fechada
 }
 function contaWhatsappQtd(q){ const n = Number(q)||0; return Number.isInteger(n) ? String(n) : n.toFixed(3).replace('.', ','); }
 function contaWhatsappQuando(d){ const x = d ? new Date(d) : null; return x && !isNaN(x) ? x.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }).replace(',', '') : ''; }
@@ -155,14 +157,21 @@ async function contaWaAbrirJanela(titulo, envio){
   const valor = envio.valorFn(), falta = mp ? (valor > TOLERANCIA_CENTAVO ? '' : 'Sem valor a pagar.') : contaWhatsappPixFalta(valor);
   contaWaAtual = { ...envio, jid:destino.jid, tel:destino.tel, comPix:!falta, mp };
   const para = destino.jid.endsWith('@lid') ? 'a conversa do cliente no WhatsApp' : waFormatarNumero(destino.tel || destino.jid.split('@')[0]);
+  // t-wameta (revisão final I7): no motor Meta, janela fechada, a conta só sai como mensagem pronta com o Pix copia e cola (ou o
+  // link do Mercado Pago, que vira a cobrança por link). Sem nenhum dos dois o botão fica desligado, com a frase do motivo.
+  const janelaMeta = typeof waMotorMeta==='function' && waMotorMeta() && typeof waJanela==='function' ? waJanela({ ultima_entrada_em:destino.entrada || null }) : null;
+  const semPixMeta = !!(janelaMeta && !janelaMeta.aberta && falta && !mp);
+  contaWaAtual.semPixMeta = semPixMeta;
   // 07/12 (dono escolheu o visual B): faixa com cliente e valor no alto, Pix numa caixa de marcar, prévia e rodapé padrão.
   box.innerHTML = `${cobFaixa(m.name, (m.code ? 'cota ' + m.code + ' · ' : '') + 'para ' + para, fmt(valor))}
     <label class="conta-wa-pix"><input type="checkbox" id="contaWaPix" ${falta ? 'disabled' : 'checked'} onchange="if(contaWaAtual){contaWaAtual.comPix=this.checked;contaWaPrevia()}"> <span>Mandar junto o Pix${mp ? ' do Mercado Pago <span class="cob-st is-ok">baixa automática</span>' : ' (copia e cola e QR)'}</span></label>
     ${falta ? `<p class="sub conta-wa-falta">${h(falta)}</p>` : ''}
+    ${semPixMeta ? `<p class="wa-erro" role="alert">Janela de 24 h fechada: sem o Pix copia e cola a conta não sai pela API oficial. Configure a chave Pix ou espere o cliente escrever.</p>` : ''}
     <div class="conta-wa-previa" id="contaWaPrevia"></div>
+    ${typeof waPagoNota==='function' ? waPagoNota(destino.jid, destino.entrada) : ''}
     ${mp ? '' : `<p class="sub">${h(envio.nota)}</p>`}
     <p class="wa-erro" id="contaWaErro" role="alert"></p>
-    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="contaWaEnviar" onclick="mandarConta()">${h(envio.botao)}</button></div>`;
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="contaWaEnviar" onclick="mandarConta()"${semPixMeta ? ' disabled' : ''}>${h(envio.botao)}</button></div>`;
   contaWaPrevia();
   return true;
 }
@@ -171,7 +180,7 @@ async function abrirMandarConta(saleId){
   if(!contaWhatsappPode(s)){ toast('Esta comanda não pode receber a conta pelo WhatsApp.', 'erro'); return; }
   const venda = ()=>(state.sales||[]).find(x=>x.id===saleId);
   await contaWaAbrirJanela('Mandar conta pelo WhatsApp', {
-    tipo:'conta', m:contaWhatsappMembro(s), botao:'Mandar conta pelo WhatsApp',
+    tipo:'conta', modelo:'conta_comanda', m:contaWhatsappMembro(s), botao:'Mandar conta pelo WhatsApp', // t-wameta: modelo se a janela fechou
     nota:'A comanda fica aberta como "Conta enviada · aguardando Pix". Quando o comprovante chegar, confira e dê baixa como sempre.',
     valorFn:()=>{ const v = venda(); return v ? contaWhatsappTotais(v).total : 0; },
     textoFn:comPix=>{ const v = venda(); return v ? contaWhatsappTexto(v, comPix) : ''; },
@@ -239,7 +248,7 @@ async function abrirMandarCobranca(memberId, semPro){
   const m0 = (state.members||[]).find(x=>x.id===memberId); if(!m0) return;
   const membro = ()=>(state.members||[]).find(x=>x.id===memberId) || m0;
   await contaWaAbrirJanela('Mandar cobrança pelo WhatsApp', {
-    tipo:'cobranca', m:m0, botao:'Mandar cobrança pelo WhatsApp', semPro,
+    tipo:'cobranca', modelo:'cobranca_fiado', m:m0, botao:'Mandar cobrança pelo WhatsApp', semPro, // t-wameta: modelo se a janela fechou
     nota:'Quando o comprovante chegar, confira e dê baixa no fiado como sempre. O pagamento libera o consumo.',
     valorFn:()=>Math.max(0, Number(membro().debt)||0),
     linkMp:true, // 05/12: mandarConta gera o link do Mercado Pago na hora de enviar
@@ -269,6 +278,7 @@ async function mandarConta(){
   const btn = document.getElementById('contaWaEnviar'), err = document.getElementById('contaWaErro');
   const motivo = atual.podeEnviar ? atual.podeEnviar() : '';
   if(motivo){ if(err) err.textContent = motivo; return; }
+  if(atual.semPixMeta) return; // revisão final I7: botão desligado (janela fechada sem Pix nem link)
   const valor = atual.valorFn();
   let brcode = '', qr = '';
   if(atual.comPix && !atual.mp){
@@ -292,7 +302,9 @@ async function mandarConta(){
     }
     const texto = atual.textoFn(!!brcode, link, mp), legenda = atual.legendaFn(!!brcode, link, mp), dados = atual.dadosFn();
     const imagem = dados ? await contaImagemPng(dados, brcode) : '';
-    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '', member_id:atual.m ? atual.m.id : undefined });
+    r = await waInvocar({ action:'enviar_conta', jid:atual.jid, texto, brcode, qr_png:qr, rodape:CONTA_WA_RODAPE, valor, imagem_png:imagem, legenda:imagem ? legenda : '', member_id:atual.m ? atual.m.id : undefined,
+      // revisão final I7: o link do Mercado Pago vai junto; sem Pix copia e cola a função manda a cobrança por link.
+      ...(typeof waModeloCorpo==='function' ? waModeloCorpo(atual.modelo, { nome:waNomeModelo(membroAtual), ...(link ? { link } : {}) }) : {}) });
   } finally { contaWaEnviando = false; }
   if(!r || !r.ok){
     if(btn){ btn.disabled = false; btn.textContent = atual.botao; }

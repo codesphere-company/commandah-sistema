@@ -42,8 +42,14 @@
 //          agendamento cobranca-mensagens (mensagens_cobranca entrega também a fila). Todo envio leva "delay"
 //          (a Evolution mostra "digitando..." antes). Saída não pedida (logout pelo celular, banimento) grava
 //          whatsapp_instancias.caiu_em, e o sistema mostra o aviso (whatsapp_queda).
+// t-wameta (09/12/2026): motor Meta. POST/GET <função>?meta=<tenant> = webhook assinado da Meta (meta.ts); sem ?meta= nada muda.
+//          Tarefa 5: limite do mês (padrão R$ 100; aviso a 80% = custo.perto; trava a 100% antes de chamar a Meta, erro 409 limite_mes).
+//          POST { action: "custo" } e { action: "limite_salvar", limite?, destravar_mes? } só dono/administrador (destrava vai ao audit_log);
+//          situacao no motor Meta traz número, qualidade, modelos e custo (caixa: só { travado, perto });
+//          { action: "custo_conferir" } com x-segredo = COBRANCA_SEGREDO (pg_cron whatsapp-custo-conferir) grava o custo real de ontem.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
+import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, custoMes, custoDetalhe, situacaoModelos, conferirCustoOntem, type NomeModelo, type Saida } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -442,13 +448,14 @@ async function enviarConta(tenantId: string, nome: string, body: Record<string, 
   return json({ ok: true, jid, enviadas: r.enviadas });
 }
 
-async function midia(tenantId: string, body: { evo_id?: unknown }) {
+async function midia(tenantId: string, body: { evo_id?: unknown }, meta = false) {
   const evoId = typeof body.evo_id === "string" ? body.evo_id : "";
   if (!evoId) return json({ ok: false, erro: "Mensagem não encontrada." }, 404);
   const { data: msg, error } = await admin.from("whatsapp_mensagens").select("jid, direcao, mime")
     .eq("tenant_id", tenantId).eq("evo_id", evoId).maybeSingle();
   if (error) throw error;
   if (!msg) return json({ ok: false, erro: "Mensagem não encontrada." }, 404);
+  if (meta) return await midiaViaMeta(tenantId, evoId, msg as { direcao: string; mime: string | null });
   try {
     const r = await evolution("POST", `/chat/getBase64FromMediaMessage/${encodeURIComponent(tenantId)}`, {
       message: { key: { id: evoId, remoteJid: msg.jid, fromMe: msg.direcao === "saida" } }, convertToMp4: false,
@@ -463,6 +470,133 @@ async function midia(tenantId: string, body: { evo_id?: unknown }) {
     console.error("[whatsapp] midia:", e);
     return json({ ok: false, erro: FORA_DO_AR }, 503);
   }
+}
+
+// ---------- t-wameta (09/12/2026, tarefa 4): envio pelo motor Meta ----------
+// Janela de 24 h aberta (o cliente escreveu nas últimas 24 h): envio livre, como hoje; "modelo" é ignorado. Fechada: com
+// "modelo" sai a mensagem de modelo (paga); sem, 409 janela_fechada. Sem ritmo/fila (reservar): a Meta controla o limite.
+// Revisão final I8: função nova publicada com o banco ainda sem a migration (coluna motor ausente, 42703) = Evolution, como antes
+// (sem isso tudo da Evolution dava 500). O roteiro manda aplicar a migration ANTES do deploy; isto é só a rede de segurança.
+async function motorDe(tenantId: string): Promise<"evolution" | "meta"> {
+  const { data, error } = await admin.from("whatsapp_instancias").select("motor").eq("tenant_id", tenantId).maybeSingle();
+  if (error) {
+    if (String((error as { code?: string }).code || "") === "42703" || /column .*motor.* does not exist/i.test(error.message || "")) return "evolution";
+    throw error;
+  }
+  return data && data.motor === "meta" ? "meta" : "evolution";
+}
+const jidMeta = (jid: string) => /^\d{8,15}@s\.whatsapp\.net$/.test(jid);
+const deBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// Saída com erro -> resposta. 409 = o usuário precisa mudar algo (janela, modelo, limite); 400 = dados do modelo.
+function respostaErroMeta(r: Extract<Saida, { ok: false }>, extra: Record<string, unknown> = {}): Response {
+  if (r.erro === "dados") return json({ ok: false, erro: "Faltam dados para a mensagem pronta.", ...extra }, 400);
+  if (r.erro === "falha") return json({ ok: false, erro: FORA_DO_AR, ...extra }, 503);
+  return json({ ok: false, erro: r.erro, ...extra }, 409);
+}
+// "modelo" e "vars" do corpo. modelo inválido = Response 400; sem modelo = null.
+function lerModelo(body: Record<string, unknown>): { modelo: NomeModelo; vars: Record<string, string> } | null | Response {
+  if (body.modelo === undefined || body.modelo === null || body.modelo === "") return null;
+  if (!ehModelo(body.modelo)) return json({ ok: false, erro: "Mensagem pronta desconhecida." }, 400);
+  const vars: Record<string, string> = {};
+  const v = body.vars && typeof body.vars === "object" ? body.vars as Record<string, unknown> : {};
+  for (const k of Object.keys(v)) if (typeof v[k] === "string" || typeof v[k] === "number") vars[k] = String(v[k]);
+  return { modelo: body.modelo, vars };
+}
+
+async function enviarTextoViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  const txt = typeof body.texto === "string" ? body.texto.trim() : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  if (!txt || txt.length > 4096) return json({ ok: false, erro: "Escreva a mensagem (até 4096 caracteres)." }, 400);
+  const m = lerModelo(body);
+  if (m instanceof Response) return m;
+  let r: Saida;
+  if (await janelaAberta(tenantId, jid)) r = await enviarTextoMeta(tenantId, nome, jid, txt);
+  else r = { ok: false, erro: "janela_fechada" };
+  // Revisão final I3: o banco achava aberta mas a Meta disse 131047 (a janela já foi fechada no banco): com modelo, manda o modelo.
+  if (!r.ok && r.erro === "janela_fechada" && m) r = await enviarModelo(tenantId, nome, jid, m.modelo, m.vars);
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid: r.jid, mensagem: { evo_id: r.wamid, criada_em: r.quando } });
+}
+
+async function enviarArquivoViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  const mime = typeof body.mime === "string" ? body.mime : "";
+  const b64 = typeof body.base64 === "string" ? body.base64.replace(/^data:[^,]*,/, "") : "";
+  const arquivo = (typeof body.nome === "string" ? body.nome : "").replace(/[\\/:*?"<>|\x00-\x1F]/g, "_").slice(0, 120) || "arquivo";
+  const legenda = typeof body.legenda === "string" ? body.legenda.trim() : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  if (!ARQUIVO_MIMES.has(mime)) return json({ ok: false, erro: "Mande foto (PNG, JPG ou WebP) ou PDF." }, 400);
+  if (!b64 || b64.length > 7000000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return json({ ok: false, erro: "Arquivo grande demais (até 5 MB) ou inválido." }, 400);
+  if (legenda.length > 1000) return json({ ok: false, erro: "Legenda grande demais (até 1000 letras)." }, 400);
+  // Arquivo solto não tem modelo: janela fechada = 409.
+  if (!(await janelaAberta(tenantId, jid))) return json({ ok: false, erro: "janela_fechada" }, 409);
+  const r = await enviarArquivoMeta(tenantId, nome, jid, deBase64(b64), mime, arquivo, legenda);
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid: r.jid, mensagem: { evo_id: r.wamid, criada_em: r.quando } });
+}
+
+// Conta com a janela aberta: imagem da comanda com legenda (ou o texto), Pix copia e cola, QR (se não há imagem) e rodapé,
+// em ordem; para no primeiro erro, como a mandarConta da Evolution.
+async function mandarContaMeta(tenantId: string, nome: string, jid: string, d: DadosConta): Promise<{ ok: true; enviadas: number; jid: string } | { ok: false; enviadas: number; erro: Extract<Saida, { ok: false }> }> {
+  const passos: { tipo: "texto" | "imagem"; conteudo: string; legenda?: string; arquivo?: string }[] = [
+    d.imagem ? { tipo: "imagem", conteudo: d.imagem, legenda: d.legendaImagem, arquivo: "comanda.png" } : { tipo: "texto", conteudo: d.texto }];
+  if (d.brcode) passos.push({ tipo: "texto", conteudo: d.brcode });
+  if (d.qr && !d.imagem) passos.push({ tipo: "imagem", conteudo: d.qr, legenda: "QR do Pix" + (Number.isFinite(d.valor) && d.valor > 0 ? " · " + brl(d.valor) : ""), arquivo: "pix.png" });
+  if (d.rodape) passos.push({ tipo: "texto", conteudo: d.rodape });
+  let enviadas = 0, para = jid;
+  for (const p of passos) {
+    const r = p.tipo === "texto" ? await enviarTextoMeta(tenantId, nome, jid, p.conteudo)
+      : await enviarArquivoMeta(tenantId, nome, jid, deBase64(p.conteudo), "image/png", p.arquivo || "imagem.png", p.legenda || "");
+    if (!r.ok) return { ok: false, enviadas, erro: r };
+    para = r.jid;
+    enviadas++;
+  }
+  return { ok: true, enviadas, jid: para };
+}
+// Revisão final I7: o botão do cobranca_link é o fim da URL de pagamento (pagar.html?c=<token>): sai do link que o app mandou.
+function tokenDoLink(link: string): string {
+  try {
+    const u = new URL(link);
+    const c = u.searchParams.get("c") || "";
+    return /^[A-Za-z0-9_-]{6,200}$/.test(c) ? c : "";
+  } catch { return ""; }
+}
+
+async function enviarContaViaMeta(tenantId: string, nome: string, body: Record<string, unknown>) {
+  const jid = typeof body.jid === "string" ? body.jid : "";
+  if (!jidMeta(jid)) return json({ ok: false, erro: "Conversa inválida." }, 400);
+  const d = lerConta(body);
+  if (d instanceof Response) return d;
+  const m = lerModelo(body);
+  if (m instanceof Response) return m;
+  if (await janelaAberta(tenantId, jid)) {
+    const r = await mandarContaMeta(tenantId, nome, jid, d);
+    if (r.ok) return json({ ok: true, jid: r.jid, enviadas: r.enviadas });
+    // Revisão final I3: a Meta disse 131047 logo no primeiro envio (nada saiu): com modelo, segue para o modelo abaixo.
+    if (!(r.erro.erro === "janela_fechada" && r.enviadas === 0 && m)) return respostaErroMeta(r.erro, { enviadas: r.enviadas });
+  }
+  if (!m) return json({ ok: false, erro: "janela_fechada" }, 409);
+  let modelo = m.modelo, vars: Record<string, string> = { ...(d.valor > 0 ? { valor: brl(d.valor) } : {}), ...(d.brcode ? { pix: d.brcode } : {}), ...m.vars };
+  // Revisão final I7: os modelos de conta/cobrança pedem o Pix copia e cola. Sem ele, com o link de pagamento: cobranca_link;
+  // sem nenhum dos dois, frase clara (a tela já deixa o botão desligado nesse caso).
+  if ((modelo === "conta_comanda" || modelo === "cobranca_fiado" || modelo === "pix_pagamento") && !vars.pix) {
+    const token = tokenDoLink(String(vars.link || ""));
+    if (!token || !vars.valor) return json({ ok: false, erro: "Com a janela de 24 h fechada a conta só sai com o Pix copia e cola ou o link de pagamento. Configure a chave Pix em Configurações." }, 400);
+    modelo = "cobranca_link";
+    vars = { valor: vars.valor, link: token };
+  }
+  // Os 3 modelos de cobrança usam nome, valor e Pix; o que o app não mandar sai do próprio pedido.
+  const r = await enviarModelo(tenantId, nome, jid, modelo, vars, d.imagem && modelo !== "cobranca_link" ? deBase64(d.imagem) : undefined);
+  if (!r.ok) return respostaErroMeta(r);
+  return json({ ok: true, jid: r.jid, enviadas: 1 });
+}
+
+async function midiaViaMeta(tenantId: string, evoId: string, msg: { direcao: string; mime: string | null }) {
+  // Só a mídia de ENTRADA tem media_id em evo_id; a de saída guarda o wamid e a Meta não a devolve.
+  const r = msg.direcao === "entrada" ? await midiaMeta(tenantId, evoId) : null;
+  if (!r) return json({ ok: false, erro: "Não deu para abrir o arquivo. Veja no celular da lanchonete." }, 404);
+  return json({ ok: true, base64: r.base64, mime: r.mime || msg.mime || "application/octet-stream" });
 }
 
 async function webhook(k: string, req: Request) {
@@ -499,6 +633,7 @@ async function webhook(k: string, req: Request) {
 
 async function situacao(tenantId: string, isAdmin: boolean) {
   if (!(await planoPro(tenantId))) return json({ ok: true, plano_pro: false });
+  if (await motorDe(tenantId) === "meta") return await situacaoMeta(tenantId, isAdmin);
   let linha = await lerLinha(tenantId);
   let aviso: string | undefined;
   if (linha && linha.situacao !== "desconectado") {
@@ -526,6 +661,60 @@ async function situacao(tenantId: string, isAdmin: boolean) {
     qr: linha && linha.situacao === "aguardando_qr" ? linha.qr : null,
     ...(aviso ? { aviso } : {}),
   });
+}
+
+// ---------- t-wameta (09/12/2026, tarefa 5): situação do número da Meta, custo do mês e limite ----------
+// Situação no motor Meta: número, nome, qualidade, limite diário e modelos. Administrador/dono recebem o custo completo; o caixa
+// só { travado, perto } (o valor do gasto e do limite é assunto do administrador).
+async function situacaoMeta(tenantId: string, isAdmin: boolean) {
+  const { data, error } = await admin.from("whatsapp_instancias")
+    .select("meta_numero_exibido, meta_nome_exibido, meta_qualidade, meta_limite_diario").eq("tenant_id", tenantId).maybeSingle();
+  if (error) throw error;
+  // Revisão final D2: erro ao ler o custo não derruba a situação inteira: custo null e a tela avisa.
+  let c: Awaited<ReturnType<typeof custoMes>> | null = null;
+  try { c = await custoMes(tenantId); } catch (e) { console.error("[whatsapp] custo do mês:", (e as Error).message); }
+  return json({
+    ok: true, plano_pro: true, pode_conectar: isAdmin, motor: "meta", situacao: "conectado",
+    numero: data?.meta_numero_exibido ?? null, nome: data?.meta_nome_exibido ?? null,
+    qualidade: data?.meta_qualidade ?? null, limite_diario: data?.meta_limite_diario ?? null,
+    modelos: await situacaoModelos(tenantId),
+    custo: !c ? null : isAdmin ? c : { travado: c.travado, perto: c.perto },
+  });
+}
+
+// Último dia do mês corrente em Brasília (AAAA-MM-DD): vale até o fim desse dia.
+function ultimoDiaDoMes(): string {
+  const [a, m] = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
+  return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10);
+}
+
+// { limite?: número >= 0 | null (sem limite), destravar_mes?: true }. Cada mudança entra no audit_log (quem, o quê).
+async function limiteSalvar(tenantId: string, nome: string, body: Record<string, unknown>) {
+  if (await motorDe(tenantId) !== "meta") return json({ ok: false, erro: "O limite vale só para o WhatsApp oficial (Meta)." }, 409);
+  const temLimite = Object.prototype.hasOwnProperty.call(body, "limite");
+  const destravar = body.destravar_mes === true;
+  if (!temLimite && !destravar) return json({ ok: false, erro: "Informe o limite ou destrave o mês." }, 400);
+  const mudar: Record<string, unknown> = {};
+  let limite: number | null | undefined;
+  if (temLimite) {
+    const v = body.limite;
+    if (v === null) limite = null;
+    else if (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100000) limite = Math.round(v * 100) / 100;
+    else return json({ ok: false, erro: "Limite inválido (um valor de 0 a 100000, ou vazio para sem limite)." }, 400);
+    mudar.limite_mes = limite;
+  }
+  if (destravar) mudar.destravado_ate = ultimoDiaDoMes();
+  const { error } = await admin.from("whatsapp_instancias").update(mudar).eq("tenant_id", tenantId);
+  if (error) throw error;
+  const acoes: string[] = [];
+  if (temLimite) acoes.push(limite === null ? "limite do mês removido" : `limite do mês alterado para R$ ${limite!.toFixed(2).replace(".", ",")}`);
+  if (destravar) acoes.push(`mês destravado até ${mudar.destravado_ate}`);
+  const { error: e2 } = await admin.from("audit_log").insert({
+    tenant_id: tenantId, actor_name: nome, entity: "whatsapp", entity_id: null,
+    action: "WhatsApp oficial: " + acoes.join("; "), meta: { limite: temLimite ? limite : undefined, destravar_mes: destravar || undefined },
+  });
+  if (e2) console.error("[whatsapp] audit_log limite:", e2.message);
+  return json({ ok: true, custo: await custoDetalhe(tenantId) });
 }
 
 async function conectar(tenantId: string) {
@@ -599,12 +788,103 @@ async function alertasEnviar() {
 }
 
 // ---------- Recebimentos etapa 2: fila de mensagens das cobranças ----------
+// t-wameta (tarefa 6): uma mensagem da fila no motor Meta. 'cliente' = pagamento_recebido; 'lote' = cobranca_link (botão com o
+// token público); 'admin' = não sai (aviso fica no sistema, lido por cobranca_avisos_admin). Sem gastar tentativa:
+// limite do mês volta amanhã 08:00 (Brasília); a Meta pedindo para esperar (130429 vazão, 131056 par empresa/cliente; revisão
+// final I4) volta em 5 min. Nos dois casos o resto do mesmo estabelecimento nesta rodada também espera (nada conta como enviado).
+// Revisão final D3: o adiamento nunca passa da validade da mensagem (24 h; lote 72 h). Sem tempo para mais uma tentativa, a
+// mensagem é encerrada (tentativas = 10) e fica um aviso ao administrador (Avisos de recebimento): nada vence calado.
+// Devolve "ok" | "falha" | "ignorada" (sem efeito nos contadores).
+const amanha8h = () => {
+  const dia = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return new Date(`${dia}T08:00:00-03:00`).getTime();
+};
+const ESPERA_META_MS = 5 * 60_000;
+type MsgFila = { id: number; tenant_id: string; cobranca_id: string | null; tipo: string; destino: string; texto: string; criada_em: string };
+async function entregarCobrancaMeta(m: MsgFila, numero: string, limiteHit: Map<string, { motivo: string; ate: number }>): Promise<"ok" | "falha" | "ignorada"> {
+  const resultado = async (ok: boolean, falha: string | null, conta = true) => {
+    const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
+    if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
+  };
+  const adiar = async (motivo: string, ate: number) => {
+    const vence = Date.parse(m.criada_em) + (m.tipo === "lote" ? 72 : 24) * 3600_000 - 5 * 60_000;
+    if (Number.isFinite(vence) && Math.min(ate, vence) <= Date.now() + 60_000) {
+      // Não dá mais tempo: encerra e avisa o administrador (aviso só no sistema: enviada_em + falha 'no_sistema', a fila não o pega).
+      const { error: e } = await admin.from("cobranca_mensagens").update({ falha: ("Venceu sem sair: " + motivo).slice(0, 200), tentativas: 10 }).eq("id", m.id);
+      if (e) console.error("[whatsapp] mensagens_cobranca vencer:", e.message);
+      const { error: e2 } = await admin.from("cobranca_mensagens").insert({ tenant_id: m.tenant_id, cobranca_id: m.cobranca_id, tipo: "admin", destino: m.destino,
+        texto: `WhatsApp: a mensagem ${m.tipo === "lote" ? "de cobrança" : "de pagamento recebido"} para o número ${m.destino} não saiu (${motivo.split(":")[0]}) e venceu. Confira em Financeiro › Cobranças.`.slice(0, 1000),
+        enviada_em: new Date().toISOString(), falha: "no_sistema" });
+      if (e2) console.error("[whatsapp] mensagens_cobranca aviso de vencida:", e2.message);
+      return;
+    }
+    const quando = new Date(Number.isFinite(vence) ? Math.min(ate, vence) : ate).toISOString();
+    const { error: e } = await admin.from("cobranca_mensagens").update({ falha: motivo, proxima_em: quando }).eq("id", m.id);
+    if (e) { console.error("[whatsapp] mensagens_cobranca adiar:", e.message); await resultado(false, motivo, false); }
+  };
+  if (m.tipo === "admin") {
+    const { error: e } = await admin.from("cobranca_mensagens").update({ enviada_em: new Date().toISOString(), falha: "no_sistema" }).eq("id", m.id);
+    if (e) console.error("[whatsapp] mensagens_cobranca admin:", e.message);
+    return "ignorada";
+  }
+  const parado = limiteHit.get(m.tenant_id);
+  if (parado) { await adiar(parado.motivo, parado.ate); return "falha"; }
+  const { data: c, error: ec } = m.cobranca_id
+    ? await admin.from("cobrancas").select("valor_centavos, valor_pago_centavos, token_publico, origem, origem_id").eq("id", m.cobranca_id).eq("tenant_id", m.tenant_id).maybeSingle()
+    : { data: null, error: null };
+  if (ec) { console.error("[whatsapp] mensagens_cobranca cobrança:", ec.message); await resultado(false, "Banco", false); return "falha"; }
+  if (!c) { await resultado(false, "Cobrança não encontrada"); return "falha"; }
+  const centavos = m.tipo === "cliente" ? Number(c.valor_pago_centavos ?? c.valor_centavos) : Number(c.valor_centavos);
+  const { data: valor, error: ev } = await admin.rpc("cobranca_reais", { p_centavos: centavos });
+  if (ev || typeof valor !== "string") { console.error("[whatsapp] mensagens_cobranca valor:", ev && ev.message); await resultado(false, "Banco", false); return "falha"; }
+  const jid = numero + "@s.whatsapp.net";
+  let s: Saida;
+  try {
+    if (m.tipo === "lote") {
+      if (!c.token_publico) { await resultado(false, "Sem link de pagamento"); return "falha"; }
+      s = await enviarModelo(m.tenant_id, "Cobrança", jid, "cobranca_link", { valor, link: String(c.token_publico) });
+    } else {
+      let nome = "cliente";
+      if (c.origem === "fiado") {
+        const { data: mb } = await admin.from("members").select("name").eq("id", c.origem_id).eq("tenant_id", m.tenant_id).maybeSingle();
+        if (mb && mb.name) nome = String(mb.name).split(" ")[0];
+      }
+      s = await enviarModelo(m.tenant_id, "Cobrança", jid, "pagamento_recebido", { nome, valor, forma: "Pix" });
+    }
+  } catch (e) { console.error("[whatsapp] mensagens_cobranca meta:", (e as Error).name); await resultado(false, "Meta sem resposta"); return "falha"; }
+  if (s.ok) { await resultado(true, null); return "ok"; }
+  if (s.erro === "limite_meta" || s.erro === "limite_mes") {
+    const p = s.erro === "limite_meta" ? { motivo: "Meta pediu para esperar: tenta de novo em 5 min", ate: Date.now() + ESPERA_META_MS }
+      : { motivo: "Limite do mês do WhatsApp: volta amanhã às 8h", ate: amanha8h() };
+    limiteHit.set(m.tenant_id, p);
+    await adiar(p.motivo, p.ate);
+  } else if (s.erro === "modelo_pendente") await resultado(false, "Modelo do WhatsApp ainda em análise na Meta", false); // sem gastar tentativa; volta em 30 min
+  else await resultado(false, "Meta: " + s.erro);
+  return "falha";
+}
+
+// Revisão final C1: as linhas vêm RESERVADAS (cobranca_mensagens_reservar: proxima_em = agora + 5 min, for update skip locked),
+// então duas rodadas do agendamento (todo minuto) nunca pegam a mesma mensagem, mesmo com a Meta lenta. Toda saída abaixo grava
+// proxima_em de novo; a rodada para de pegar linha nova depois de ~45 s e devolve as que sobraram para a próxima.
+const TETO_RODADA_MS = 45_000;
 async function mensagensCobranca() {
-  const { data, error } = await admin.rpc("cobranca_mensagens_pendentes", { p_limite: 50 });
+  const inicio = Date.now();
+  const { data, error } = await admin.rpc("cobranca_mensagens_reservar", { p_limite: 50 });
   if (error) throw error;
   let enviadas = 0, falhas = 0;
   const pro = new Map<string, boolean>();
-  for (const m of (data || []) as { id: number; tenant_id: string; destino: string; texto: string }[]) {
+  const motores = new Map<string, "evolution" | "meta">();
+  // Meta: tenant que bateu no limite (do mês ou a Meta pediu para esperar) nesta rodada: o resto dele nem é tentado.
+  const limiteHit = new Map<string, { motivo: string; ate: number }>();
+  const linhas = (data || []) as MsgFila[];
+  for (let i = 0; i < linhas.length; i++) {
+    const m = linhas[i];
+    if (Date.now() - inicio > TETO_RODADA_MS) {
+      const resto = linhas.slice(i).map((x) => x.id);
+      const { error: e } = await admin.from("cobranca_mensagens").update({ proxima_em: new Date().toISOString() }).in("id", resto).is("enviada_em", null);
+      if (e) console.error("[whatsapp] mensagens_cobranca devolver:", e.message); // sem devolver, voltam sozinhas em 5 min
+      break;
+    }
     const resultado = async (ok: boolean, falha: string | null, conta = true) => {
       const { error: e } = await admin.rpc("cobranca_mensagem_resultado", { p_id: m.id, p_ok: ok, p_falha: falha, p_conta: conta });
       if (e) console.error("[whatsapp] mensagens_cobranca resultado:", e.message);
@@ -614,6 +894,13 @@ async function mensagensCobranca() {
     if (!pro.get(m.tenant_id)) { falhas++; await resultado(false, "Sem o plano Pro do WhatsApp", false); continue; }
     const digitos = String(m.destino || "").replace(/\D/g, "");
     const numero = digitos.length <= 11 ? "55" + digitos : digitos;
+    // t-wameta (tarefa 6): motor Meta entrega por modelo (sem ritmo da Evolution: a Meta controla o limite).
+    if (!motores.has(m.tenant_id)) motores.set(m.tenant_id, await motorDe(m.tenant_id).catch(() => "evolution" as const));
+    if (motores.get(m.tenant_id) === "meta") {
+      const r = await entregarCobrancaMeta(m, numero, limiteHit);
+      if (r === "ok") enviadas++; else if (r === "falha") falhas++;
+      continue;
+    }
     // Reforço 06/12: contato frio além do ritmo espera a vez (não gasta tentativa; volta em 30 min).
     const vez = await reservar(m.tenant_id, [numero + "@s.whatsapp.net"], numero, false);
     // 06/12 (Cobrar todos pela fila): volta exatamente na vez (antes, 30 min: com várias na espera saía só 1 a cada 30 min).
@@ -666,6 +953,14 @@ async function filaEnviar(pro: Map<string, boolean>) {
 }
 
 Deno.serve(comCors(async (req) => {
+  // t-wameta: webhook da Meta (GET de verificação e POST assinado), antes do caminho da Evolution. Erro = 500 para a Meta repetir.
+  const metaTenant = new URL(req.url).searchParams.get("meta");
+  if (metaTenant !== null) {
+    try { return await webhookMeta(metaTenant, req); } catch (e) {
+      console.error("[whatsapp] webhook meta:", e);
+      return json({ ok: false, erro: "Erro no servidor do WhatsApp." }, 500);
+    }
+  }
   if (req.method !== "POST") return json({ ok: false, erro: "método" }, 405);
   try {
     const k = new URL(req.url).searchParams.get("k");
@@ -676,6 +971,11 @@ Deno.serve(comCors(async (req) => {
       let b: { action?: string } = {};
       try { b = await req.json(); } catch { /* corpo vazio */ }
       // t-rec2: cada agendamento tem o seu segredo; o do controle não abre a fila das cobranças.
+      // t-wameta: conferência diária do custo na Meta (pg_cron whatsapp-custo-conferir), mesmo segredo das cobranças.
+      if (b.action === "custo_conferir") {
+        if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
+        return json({ ok: true, ...(await conferirCustoOntem()) });
+      }
       if (b.action === "mensagens_cobranca") {
         if (!COBRANCA_SEGREDO || !iguais(seg, COBRANCA_SEGREDO)) return json({ ok: false, erro: "Não autorizado." }, 401);
         return await mensagensCobranca();
@@ -691,13 +991,27 @@ Deno.serve(comCors(async (req) => {
     if (body.action === "situacao") return await situacao(quem.tenantId, quem.isAdmin);
     if (body.action === "enviar_texto" || body.action === "midia" || body.action === "enviar_conta" || body.action === "enviar_arquivo") {
       if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      // t-wameta: estabelecimento no motor Meta vai por outro caminho (janela, modelos, sem ritmo). Evolution: como sempre.
+      if (await motorDe(quem.tenantId) === "meta") {
+        const b = body as Record<string, unknown>;
+        if (body.action === "enviar_conta") return await enviarContaViaMeta(quem.tenantId, quem.nome, b);
+        if (body.action === "enviar_arquivo") return await enviarArquivoViaMeta(quem.tenantId, quem.nome, b);
+        return body.action === "enviar_texto" ? await enviarTextoViaMeta(quem.tenantId, quem.nome, b) : await midia(quem.tenantId, body, true);
+      }
       if (body.action === "enviar_conta") return await enviarConta(quem.tenantId, quem.nome, body as Record<string, unknown>);
       if (body.action === "enviar_arquivo") return await enviarArquivo(quem.tenantId, quem.nome, body as Record<string, unknown>);
       return body.action === "enviar_texto" ? await enviarTexto(quem.tenantId, quem.nome, body) : await midia(quem.tenantId, body);
     }
+    if (body.action === "custo" || body.action === "limite_salvar") {
+      if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador vê o custo e muda o limite do WhatsApp." }, 403);
+      if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      return body.action === "custo" ? json({ ok: true, ...(await custoDetalhe(quem.tenantId)) }) : await limiteSalvar(quem.tenantId, quem.nome, body as Record<string, unknown>);
+    }
     if (body.action === "conectar" || body.action === "desconectar") {
       if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador conecta ou desconecta o WhatsApp." }, 403);
       if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      // Revisão final (minor): no motor Meta não há QR nem instância da Evolution; a troca de motor é pelo roteiro da virada.
+      if (await motorDe(quem.tenantId) === "meta") return json({ ok: false, erro: "Este número está na API oficial da Meta: não precisa conectar nem desconectar aqui." }, 409);
       return body.action === "conectar" ? await conectar(quem.tenantId) : await desconectar(quem.tenantId);
     }
     return json({ ok: false, erro: "ação desconhecida" }, 400);

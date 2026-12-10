@@ -248,6 +248,86 @@ body.tv-mode .kbtn-ready{width:110px!important;font-size:var(--fs-title)!importa
 .wa-lista input,.wa-cliente input,.wa-compor textarea{box-sizing:border-box;padding:8px 10px;border:1px solid var(--c-border-input);border-radius:8px;background:var(--c-surface);color:var(--c-text);font:inherit}
 .wa-lista input:focus,.wa-cliente input:focus,.wa-compor textarea:focus{outline:2px solid var(--c-focus);outline-offset:1px}
 
+/* t-wameta (09/12/2026, prancha "Escolhido"): API oficial da Meta. Só existe no motor Meta (classe .is-meta e .wa-meta-pagina). */
+.wa-meta-pagina{display:flex;flex-direction:column;gap:var(--sp-3);height:calc(100vh - 150px - var(--top-banner-offset,0px));min-height:560px}
+.wa-meta-pagina .wa-tela{flex:1;height:auto;min-height:420px}
+.wa-meta-topo{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.wa-meta-topo .wa-status{align-self:center}
+.wa-avisos-btn{margin-left:auto;min-height:var(--hit)}
+.wa-custo{display:grid;grid-template-columns:minmax(300px,2fr) 1fr 1fr 1fr;gap:var(--sp-6);align-items:center;padding:var(--sp-3) var(--sp-4);background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-lg)}
+.wa-custo.is-perto{background:var(--c-warning-soft);border-color:var(--c-warning)}
+.wa-custo.is-travado{border-color:var(--c-danger)}
+.wa-custo-linha{display:flex;justify-content:space-between;gap:var(--sp-2);font-size:var(--fs-sm)}
+.wa-custo-linha b{white-space:nowrap}
+.wa-custo-linha span,.wa-custo-num span,.wa-custo-nota{color:var(--c-text-3)}
+.wa-custo-barra{height:10px;margin-top:var(--sp-2);border-radius:var(--r-pill);background:var(--c-neutral-soft);overflow:hidden}
+.wa-custo-barra span{display:block;height:100%;width:0;border-radius:var(--r-pill);background:var(--c-primary)}
+.wa-custo.is-perto .wa-custo-barra span{background:var(--c-warning)}
+.wa-custo.is-travado .wa-custo-barra span{background:var(--c-danger)}
+.wa-custo-nota{margin-top:6px;font-size:var(--fs-xs)}
+.wa-custo-trava{display:flex;align-items:center;gap:var(--sp-2);margin-top:6px;font-size:var(--fs-sm);color:var(--c-danger)}
+.wa-custo-trava .op-btn{margin-left:auto;min-height:var(--hit)}
+.wa-custo-num{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.wa-custo-num span{font-size:var(--fs-xs)}
+.wa-custo-num b{font-size:var(--fs-2xl);font-weight:700}
+.wa-custo-num b.wa-custo-top{font-size:var(--fs-md);font-weight:600}
+.wa-custo-link{min-height:var(--hit);padding:0;border:0;background:transparent;color:var(--c-primary);font:inherit;font-size:var(--fs-xs);text-decoration:underline;cursor:pointer}
+.wa-custo-caixa{margin:0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);background:var(--c-warning-soft);color:var(--c-warning);font-size:var(--fs-sm)}
+.wa-conversa.com-janela{flex-direction:row;gap:var(--sp-2);align-items:stretch}
+.wa-conv-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wa-faixa-janela{flex:none;width:6px;border-radius:var(--r-sm)}
+.is-verde.wa-faixa-janela,.wa-legenda-janela i.is-verde{background:var(--c-success)}
+.is-laranja.wa-faixa-janela,.wa-legenda-janela i.is-laranja{background:var(--c-warning)}
+.is-cinza.wa-faixa-janela,.wa-legenda-janela i.is-cinza{background:var(--c-text-3)}
+.wa-conv-topo small.wa-rotulo-janela{opacity:1;font-size:var(--fs-xs);font-weight:600}
+.wa-rotulo-janela.is-verde{color:var(--c-success)}
+.wa-rotulo-janela.is-laranja{color:var(--c-warning)}
+.wa-rotulo-janela.is-cinza{color:var(--c-text-3)}
+.wa-legenda-janela{display:flex;flex-wrap:wrap;gap:var(--sp-3);padding-top:var(--sp-2);font-size:var(--fs-xs);color:var(--c-text-3)}
+.wa-legenda-janela i{display:inline-block;width:10px;height:10px;vertical-align:-1px}
+.wa-selo-janela{margin-left:auto;flex:none;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:600;background:var(--c-neutral-soft);color:var(--c-text-2)}
+.wa-selo-janela.is-laranja{background:var(--c-warning-soft);color:var(--c-warning)}
+.wa-fechada{display:none;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-border)}
+.wa-tela.janela-fechada .wa-fechada{display:flex}
+.wa-tela.janela-fechada .wa-compor,.wa-tela.janela-fechada .wa-respostas{display:none}
+.wa-fechada-aviso{margin:0;padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-warning);border-radius:var(--r-md);background:var(--c-warning-soft);color:var(--c-warning);font-size:var(--fs-sm)}
+.wa-fechada-acoes{display:flex;gap:var(--sp-2)}
+.wa-livre-fechado{flex:1;min-width:0;min-height:48px;padding:0 var(--sp-3);border:1px solid var(--c-border-control);border-radius:var(--r-md);background:var(--c-surface-2);color:var(--c-text-3);font:inherit;text-align:left;cursor:not-allowed}
+.wa-fechada-acoes .op-btn{flex:none;min-width:190px;min-height:48px;justify-content:center}
+.wa-env-nota{margin:0;font-size:var(--fs-xs);color:var(--c-text-3)}
+.wa-pago-nota{margin:0;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);background:var(--c-warning-soft);color:var(--c-warning);font-size:var(--fs-sm)}
+.wa-modelos{display:flex;flex-direction:column;gap:var(--sp-2);max-width:560px}
+.wa-modelos p{margin:0}
+.wa-modelo-previa{font-style:italic}
+.wa-destravar{display:flex;flex-direction:column;gap:var(--sp-3);max-width:520px}
+.wa-destravar p{margin:0}
+.wa-destravar-op{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-text);font:inherit;text-align:left}
+button.wa-destravar-op{cursor:pointer;min-height:var(--hit)}
+button.wa-destravar-op:hover{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.wa-destravar-op span{font-size:var(--fs-sm);color:var(--c-text-3)}
+.wa-destravar-limite{display:flex;gap:var(--sp-2);margin-top:var(--sp-1)}
+.wa-destravar-limite input{flex:1;min-width:0;min-height:var(--hit);padding:0 var(--sp-3);border:1px solid var(--c-border-input);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-lg)}
+.wa-destravar-limite .op-btn{min-height:var(--hit)}
+.wa-detalhe{display:flex;flex-direction:column;gap:var(--sp-2);min-width:min(520px,80vw)}
+.wa-detalhe h4,.wa-detalhe p{margin:0}
+.wa-detalhe .op-grid{flex:none;min-height:0;max-height:40vh;overflow:auto;border:1px solid var(--c-border);border-radius:var(--r-md)}
+@media (max-width: 1100px){
+  .wa-meta-pagina{height:auto;min-height:0}
+  .wa-custo{grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+  .wa-custo-gasto{grid-column:1 / -1}
+}
+@media (max-width: 760px){
+  .wa-tela.is-meta .wa-config{flex:none}
+  /* conversa aberta no celular: o chat fica com a tela (topo e custo voltam ao tocar Voltar) */
+  .wa-meta-pagina:has(.wa-tela.chat-aberto) > .wa-meta-topo,.wa-meta-pagina:has(.wa-tela.chat-aberto) > .wa-custo{display:none}
+  .wa-custo{grid-template-columns:1fr 1fr}
+  .wa-custo-num b{font-size:var(--fs-xl)}
+  .wa-avisos-btn{margin-left:0}
+  .wa-fechada-acoes{flex-direction:column}
+  .wa-fechada-acoes .op-btn{min-width:0}
+  .wa-detalhe{min-width:0}
+}
+
 /* ============ MANDAR CONTA PELO WHATSAPP (25/11, etapa 3; vendas/conta-whatsapp.js) ============ */
 .conta-wa{display:flex;flex-direction:column;gap:10px;max-width:560px}
 .conta-wa p{margin:0}
