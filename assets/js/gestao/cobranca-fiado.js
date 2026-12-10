@@ -171,12 +171,14 @@ function cobFiadoFiltrados(){
 function cobFiadoTempoFila(n){
   const horas = n / COB_LOTE_POR_HORA;
   if(n <= 1) return 'na hora';
+  if(typeof waMotorMeta==='function' && waMotorMeta()) return 'em poucos minutos'; // t-wameta: API oficial sem o ritmo de 15 por hora
   if(horas < 1) return 'menos de 1 hora';
   return 'cerca de ' + Math.ceil(horas) + ' hora' + (Math.ceil(horas) > 1 ? 's' : '');
 }
 // 07/12: o mesmo tempo, curto, para o número do topo (15 por hora = 4 minutos cada).
 function cobFiadoTempoCurto(n){
   if(n <= 1) return 'na hora';
+  if(typeof waMotorMeta==='function' && waMotorMeta()) return 'alguns min'; // t-wameta: API oficial sem o ritmo de 15 por hora
   const min = Math.ceil(n * 60 / COB_LOTE_POR_HORA);
   return min < 60 ? '~' + min + ' min' : '~' + Math.ceil(min / 60) + ' h';
 }
@@ -199,7 +201,7 @@ function cobFiadoTodosLista(){
   alvo.innerHTML = `${resumo}${dias}
     <p id="cobTodosProg" class="sub" role="status"></p>
     <ul class="cobf-lista">${lista.map(m=>`<li data-cob-membro="${h(m.id)}"><span class="cobf-nome">${h(m.name)} <small class="sub">${cobFiadoDiasEmAberto(m)} dias</small></span><span class="cobf-dir"><span class="cob-st-lugar">${cobTodosSituacaoInicial(m)}</span><span class="mono">${h(fmt(Number(m.debt)||0))}</span></span></li>`).join('')}</ul>
-    <p class="sub">Sai das 8h às 21h, ${COB_LOTE_POR_HORA} por hora. Pode fechar esta tela. Colaboradores ficam de fora.</p>
+    <p class="sub">${typeof waMotorMeta==='function' && waMotorMeta() ? 'Sai das 8h às 21h como mensagem pronta da Meta (cerca de R$ 0,04 cada), em poucos minutos.' : `Sai das 8h às 21h, ${COB_LOTE_POR_HORA} por hora.`} Pode fechar esta tela. Colaboradores ficam de fora.</p>
     <div class="consumer-modal-actions" id="cobTodosAcoes"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button><button type="button" class="consumer-save" id="cobTodosConfirmar" onclick="cobFiadoTodosConfirmar()"><span class="b-ic" aria-hidden="true">${ICN.send}</span> Cobrar ${n} cliente${n>1?'s':''}</button></div>`;
 }
 // 07/12 (dono): a situação aparece desde o início, no canto direito da linha (como na maquete C).

@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-09-whatsapp-oficial', data:'09/12/2026', itens:[
-    { titulo:'WhatsApp oficial: janela de 24 h, mensagens prontas e custo', texto:'No WhatsApp oficial (API da Meta), cada conversa mostra quanto tempo falta da janela de 24 h (verde, laranja ou cinza). Com a janela fechada, a caixa de texto dá lugar a Escolher modelo, e cada botão de Enviar para o cliente mostra o custo antes. O dono e o administrador veem o gasto do mês com a Meta, destravam o limite e leem os avisos de recebimento.', onde:'Clientes › WhatsApp', perms:['whatsapp'] },
+    { titulo:'WhatsApp oficial: janela de 24 h, mensagens prontas e custo', texto:'No WhatsApp oficial (API da Meta), cada conversa mostra quanto tempo falta da janela de 24 h (verde, laranja ou cinza). Com a janela fechada, a caixa de texto dá lugar a Escolher modelo, e cada botão de Enviar para o cliente mostra o custo antes. O dono e o administrador veem o gasto do mês com a Meta, destravam o limite e leem os avisos de recebimento. Mensagem que a Meta não entrega mostra o motivo.', onde:'Clientes › WhatsApp', perms:['whatsapp'] },
     { titulo:'Configurar WhatsApp mostra a API oficial', texto:'Para quem usa o WhatsApp oficial da Meta, Configurar WhatsApp agora mostra o número, a qualidade, o limite diário, a situação das mensagens prontas (Aprovado, Em análise ou Recusado) e o limite do mês, que o administrador muda e destrava ali mesmo.', onde:'Clientes › WhatsApp › Configurar WhatsApp', perms:['whatsapp'] }
   ]},
   { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[

@@ -220,6 +220,8 @@ function waLigarTela(){
 let waTelaVolta = 0, waMsgsCarregadas = false;
 const WA_COLS_CONV = 'jid,telefone,nome_contato,member_id,nao_lidas,ultima_texto,ultima_em,ultima_direcao';
 const WA_COLS_MSG = 'evo_id,direcao,tipo,texto,arquivo_nome,mime,enviada_por,situacao,criada_em';
+// t-wameta (revisão final I6): no motor Meta a mensagem que falhou traz o motivo (código e título da Meta). Evolution: colunas de sempre.
+function waColsMsg(){ return waMotorMeta() ? WA_COLS_MSG + ',erro_motivo' : WA_COLS_MSG; }
 // Desde quando buscar: a linha mais nova menos 60 s de folga. A hora do WhatsApp vem em segundos inteiros e a
 // da resposta enviada pelo Commandah em milissegundos; sem a folga, mensagem do mesmo segundo ficava de fora.
 // O que vier repetido é descartado pelo evo_id/jid.
@@ -246,7 +248,7 @@ async function waCarregarMensagens(marcar, completo = true){
   const incremental = !completo && waMsgsCarregadas && waMsgs.length;
   let data, error;
   if(incremental){
-    ({ data, error } = await supabaseClient.from('whatsapp_mensagens').select(WA_COLS_MSG)
+    ({ data, error } = await supabaseClient.from('whatsapp_mensagens').select(waColsMsg())
       .eq('jid', jid).gt('criada_em', waMaisNovo(waMsgs, 'criada_em')).order('criada_em', { ascending:true }).limit(80));
     if(error || !Array.isArray(data) || jid!==waAberta) return;
     const ja = new Set(waMsgs.map(m=>m.evo_id));
@@ -255,15 +257,15 @@ async function waCarregarMensagens(marcar, completo = true){
     waMsgs = waMsgs.concat(novas);
     const pendentes = waMsgs.slice(-10).filter(m=>m.direcao==='saida' && m.situacao!=='lida' && m.situacao!=='erro' && m.evo_id).map(m=>m.evo_id);
     if(pendentes.length && waTelaVolta % 3 === 0){
-      const r = await supabaseClient.from('whatsapp_mensagens').select('evo_id,situacao').in('evo_id', pendentes);
+      const r = await supabaseClient.from('whatsapp_mensagens').select(waMotorMeta() ? 'evo_id,situacao,erro_motivo' : 'evo_id,situacao').in('evo_id', pendentes);
       if(!r.error && Array.isArray(r.data) && jid===waAberta){
-        const sit = new Map(r.data.map(x=>[x.evo_id, x.situacao]));
-        waMsgs.forEach(m=>{ if(sit.has(m.evo_id) && sit.get(m.evo_id)!==m.situacao){ m.situacao = sit.get(m.evo_id); mudou = true; } });
+        const sit = new Map(r.data.map(x=>[x.evo_id, x]));
+        waMsgs.forEach(m=>{ const x = sit.get(m.evo_id); if(x && x.situacao!==m.situacao){ m.situacao = x.situacao; if(x.erro_motivo !== undefined) m.erro_motivo = x.erro_motivo; mudou = true; } });
       }
     }
     if(mudou) waDesenharChat();
   } else {
-    ({ data, error } = await supabaseClient.from('whatsapp_mensagens').select(WA_COLS_MSG)
+    ({ data, error } = await supabaseClient.from('whatsapp_mensagens').select(waColsMsg())
       .eq('jid', jid).order('criada_em', { ascending:false }).limit(80));
     if(error || !Array.isArray(data) || jid!==waAberta) return;
     waMsgs = data.reverse(); waMsgsCarregadas = true;
@@ -309,6 +311,15 @@ function waDesenharLista(){
   }).join('');
 }
 const WA_SITUACAO = { enviada:'✓', entregue:'✓✓', lida:'✓✓ lida', erro:'não enviada' };
+// t-wameta (revisão final I6): motivo curto do "não enviada" no motor Meta, pelo código de erro da Meta (erro_motivo = "código · título").
+const WA_MOTIVO_META = { 131026:'o número não recebe mensagens', 131047:'janela de 24 h fechada', 131049:'a Meta segurou para não cansar o cliente',
+  131050:'o cliente parou as mensagens da empresa', 131051:'tipo de mensagem não aceito', 131053:'arquivo não aceito', 130472:'número em teste da Meta',
+  131056:'muitas mensagens para o mesmo cliente', 130429:'Meta pediu para esperar', 132001:'mensagem pronta não encontrada', 132000:'mensagem pronta com dados errados' };
+function waMotivoErro(m){
+  if(!m || m.situacao!=='erro' || !m.erro_motivo) return '';
+  const cod = Number(String(m.erro_motivo).split('·')[0]);
+  return WA_MOTIVO_META[cod] || ('código ' + (Number.isFinite(cod) && cod ? cod : String(m.erro_motivo).slice(0, 40)));
+}
 function waDesenharChat(){
   const tela = document.querySelector('#view-whatsapp .wa-tela'); if(!tela) return;
   tela.classList.toggle('chat-aberto', !!waAberta);
@@ -337,7 +348,7 @@ function waDesenharChat(){
     else if(m.tipo==='audio') corpo = `<span class="wa-midia-rotulo">Áudio recebido — ouça no celular da lanchonete</span>`;
     else if(m.tipo==='outro') corpo = `<span class="wa-texto">${h(m.texto||'Mensagem que o Commandah não mostra — veja no celular')}</span>`;
     else corpo = `<span class="wa-texto">${h(m.texto||'')}</span>`;
-    const meta = `<small class="wa-meta">${m.direcao==='saida' && m.enviada_por ? h(m.enviada_por)+' · ' : ''}${h(waHora(m.criada_em))}${m.direcao==='saida' && m.situacao ? ' · '+h(WA_SITUACAO[m.situacao]||'') : ''}</small>`;
+    const meta = `<small class="wa-meta">${m.direcao==='saida' && m.enviada_por ? h(m.enviada_por)+' · ' : ''}${h(waHora(m.criada_em))}${m.direcao==='saida' && m.situacao ? ' · '+h(WA_SITUACAO[m.situacao]||'') : ''}${m.direcao==='saida' && waMotivoErro(m) ? ': '+h(waMotivoErro(m)) : ''}</small>`;
     return `${sep}<div class="wa-bolha ${m.direcao==='saida'?'saida':'entrada'}">${corpo}${meta}</div>`;
   }).join('') || `<p class="sub wa-vazio">${waMsgsCarregadas ? 'Sem mensagens nos últimos 90 dias.' : 'Carregando a conversa…'}</p>`;
   chat.scrollTop = (noFim || waMsgs.length > qtdAntes) ? chat.scrollHeight : topo;
@@ -572,7 +583,7 @@ async function waVerMidia(evoId, tipo, nome){
 const WA_ERROS_META = {
   janela_fechada:'O cliente não escreve há mais de 24 h: use uma mensagem pronta.',
   limite_mes:'Limite do mês do WhatsApp atingido.',
-  limite_meta:'Limite diário da Meta atingido. O resto sai amanhã.',
+  limite_meta:'Meta pediu para esperar. O resto sai em alguns minutos.', // revisão final I4: 130429/131056 = espera curta
   modelo_pendente:'Mensagem pronta aguardando aprovação da Meta.',
 };
 const WA_JANELA_MS = 24 * 3600000, WA_JANELA_LARANJA_MS = 3 * 3600000;
@@ -585,7 +596,8 @@ let waCusto = null, waAvisosAdmin = [];
 
 function waMotorMeta(){ return !!(waProCache && waProCache.meta); }
 // Dono/admin: o servidor só manda o gasto para eles (caixa recebe só travado/perto).
-function waEhAdminMeta(){ const c = waMotorMeta() && waProCache.meta.custo; return !!c && c.gasto !== undefined; }
+// Revisão final D2: pelo pode_conectar (dono/admin), não pelo custo: custo pode vir null quando o banco falha.
+function waEhAdminMeta(){ return waMotorMeta() && waProCache.meta.pode_conectar === true; }
 // Janela da conversa: { aberta, restanteMs, cor, rotulo }. Evolution: null (nada muda na tela).
 function waJanela(c){
   if(!waMotorMeta() || !c) return null;
@@ -670,14 +682,18 @@ const waDestravarMes = singleFlight('wa-destravar', async function(){
   logAction('WhatsApp: limite destravado até o fim do mês (gasto ' + fmt(Number(c.gasto) || 0) + (c.limite != null ? ' de ' + fmt(Number(c.limite)) : '') + ')');
   waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Mensagens prontas liberadas até o fim do mês.'); waVoltarConfig();
 });
+// Revisão final D4: na tela Configurar WhatsApp ("Salvar limite") o campo vazio = sem limite (limite:null). No Destravar o novo
+// limite precisa passar do gasto. O log só diz "destravado" quando o mês estava travado; senão "limite do mês alterado".
 const waAumentarLimite = singleFlight('wa-limite', async function(){
   const c = waCusto || {}, err = document.getElementById('waDestravarErro'), el = document.getElementById('waNovoLimite');
-  const v = Math.round(parseFloat(String(el ? el.value : '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100) / 100;
-  if(!(v > (Number(c.gasto) || 0))){ if(err) err.textContent = 'O novo limite precisa ser maior que o gasto do mês (' + fmt(Number(c.gasto) || 0) + ').'; return; }
+  const bruto = String(el ? el.value : '').trim(), daConfig = waDestravarVolta === true && !document.querySelector('#modalRoot .wa-destravar');
+  const v = bruto === '' && daConfig ? null : Math.round(parseFloat(bruto.replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) * 100) / 100;
+  if(v !== null && !(v > (Number(c.gasto) || 0))){ if(err) err.textContent = 'O novo limite precisa ser maior que o gasto do mês (' + fmt(Number(c.gasto) || 0) + ')' + (daConfig ? '. Deixe vazio para ficar sem limite.' : '.'); return; }
   const r = await waInvocar({ action:'limite_salvar', limite:v });
   if(!r.ok){ if(err) err.textContent = r.erro || WA_FALHA; return; }
-  logAction('WhatsApp: limite destravado — limite do mês de ' + (c.limite != null ? fmt(Number(c.limite)) : 'sem limite') + ' para ' + fmt(v));
-  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast('Limite do mês do WhatsApp: ' + fmt(v) + '.'); waVoltarConfig();
+  const de = c.limite != null ? fmt(Number(c.limite)) : 'sem limite', para = v === null ? 'sem limite' : fmt(v);
+  logAction((c.travado ? 'WhatsApp: limite destravado — limite do mês de ' : 'WhatsApp: limite do mês alterado de ') + de + ' para ' + para);
+  waCusto = r.custo || waCusto; closeModal(); waDesenharCusto(); toast(v === null ? 'WhatsApp sem limite do mês.' : 'Limite do mês do WhatsApp: ' + fmt(v) + '.'); waVoltarConfig();
 });
 // Gasto por modelo e por dia (tabelas do molde das listas: no celular viram cartões).
 async function waCustoDetalhe(){

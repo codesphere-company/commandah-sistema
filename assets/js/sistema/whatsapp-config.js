@@ -133,9 +133,12 @@ function waDesenharMeta(s, erro){
     const lim = c.limite==null ? null : Number(c.limite), gasto = Number(c.gasto)||0;
     limite = `<div class="wa-limite-cfg"><div class="wa-limite-linha"><span>Gasto com a Meta neste mês</span><b>${h(fmt(gasto))}${lim!=null ? ' de ' + h(fmt(lim)) : ' · sem limite'}</b></div>
       ${c.travado ? `<div class="wa-custo-trava"><span><b>Limite do mês atingido</b> · só respostas grátis</span><button type="button" class="op-btn primary" onclick="waDestravar(true)">Destravar</button></div>`
-        : `<p class="sub">${c.destravado ? 'Liberado até o fim do mês pelo administrador.' : 'Perto do limite o dono recebe aviso; no limite só saem respostas grátis.'}</p>`}
-      <div class="wa-destravar-limite"><input id="waNovoLimite" type="text" inputmode="decimal" value="${lim!=null ? h(String(lim).replace('.', ',')) : ''}" aria-label="Limite do mês em reais"><button type="button" class="op-btn" id="waSalvarLimite" onclick="waDestravarVolta=true;waAumentarLimite()">Salvar limite</button></div>
+        : `<p class="sub">${c.destravado ? 'Liberado até o fim do mês pelo administrador.' : 'Perto do limite o dono recebe aviso; no limite só saem respostas grátis.'} Campo vazio = sem limite.</p>`}
+      <div class="wa-destravar-limite"><input id="waNovoLimite" type="text" inputmode="decimal" value="${lim!=null ? h(String(lim).replace('.', ',')) : ''}" aria-label="Limite do mês em reais" placeholder="Sem limite"><button type="button" class="op-btn" id="waSalvarLimite" onclick="waDestravarVolta=true;waAumentarLimite()">Salvar limite</button></div>
       <p class="wa-erro" id="waDestravarErro" role="alert"></p></div>`;
+  } else if(s.pode_conectar && s.custo === null){
+    // Revisão final D2: o servidor não conseguiu ler o gasto (custo null): avisa em vez de esconder o limite.
+    limite = `<div class="wa-limite-cfg"><p class="wa-erro" role="alert">Não deu para ler o gasto do mês agora. Abra esta tela de novo em instantes.</p></div>`;
   } else {
     limite = `<div class="wa-limite-cfg">${c.travado ? `<p class="wa-erro" role="alert">Limite do mês atingido: só saem respostas grátis até o administrador liberar.</p>` : `<p class="sub">O limite do mês é definido pelo administrador.</p>`}</div>`;
   }
