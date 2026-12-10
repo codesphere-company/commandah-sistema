@@ -230,8 +230,10 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
   if(cab) L.push({ label:'', value:cab, size:1, bold:false, center:true });
   sep('=');
   if(ligado('praOnde')){ const m = f.praOnde.toUpperCase(); vazio(); L.push(c.bema ? { box:[m], size:2, bold:true, center:true } : { label:'', value:m, size:2, bold:true, center:true, inv:true }); }
-  if(ligado('nome')){ vazio(); L.push({ label:'', value:f.nome.toUpperCase(), size:2, bold:true, center:true }); }
-  if(ligado('cota')){ vazio(); L.push({ box:[/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota], size:2, bold:true, center:true }); }
+  // 10/12 noite (dono): cliente e cota na mesma linha, sem a caixa em volta da cota. Letra alta (2x na altura) para
+  // caber numa linha só com nome comprido.
+  const quem = [ligado('nome') ? f.nome.toUpperCase() : '', ligado('cota') ? (/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota) : ''].filter(Boolean).join(' - ');
+  if(quem){ vazio(); L.push({ label:'', value:quem, size:1, tall:true, bold:true, center:true }); }
   vazio();
   sep('-');
   const addSize = c.tamanhoAdicionais==='grande' ? 2 : 1, addTall = c.tamanhoAdicionais==='alto';
@@ -249,7 +251,8 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
       L.push({ label:'', value: c.precoLinha==='detalhe' && !it.weight ? q+' x '+fmt(p)+' = '+fmt(p*q) : fmt(p*q), size:1, bold:false });
     }
   });
-  fichaFimDosProdutos(c, items, L, sep);
+  // 10/12 noite (foto da Bematech): a observação do pedido saía pequena; na ficha Destaque ela sai no mínimo em 2x.
+  fichaFimDosProdutos(Object.assign({}, c, { tamanhoObsPedido:'grande' }), items, L, sep);
   sep('-');
   const rod = [ligado('lancadoPor') && f.lancadoPor ? f.lancadoPor : '', quando].filter(Boolean).join(' - ');
   L.push({ label:'', value:rod, size:1, bold:false });
