@@ -267,6 +267,32 @@ async function checarEscritorio() {
   }
 }
 
+// ---------- 5: página do dono (t-dono, 10/12/2026) ----------
+// Só o dono do estabelecimento e os gerentes que ele liberou leem pelas funções do dono.
+// Dono de B, admin de B, conta sem estabelecimento e anon não leem A por elas.
+const LEITURAS_DONO = [
+  `select public.dono_acessos_listar('t-a')`,
+  `select public.dono_resumo('t-a')`,
+  `select public.dono_mais_vendidos('t-a')`,
+  `select public.dono_convite_gerar('t-a')`,
+];
+async function checarDono() {
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await comoAtor(ator); // comoAtor já põe aal2
+      for (const sql of LEITURAS_DONO) {
+        const r = await q(sql);
+        check(`${ator} não lê A por ${sql}`, !r.ok, 'leu');
+      }
+      const eu = await q('select public.dono_eu()::text r');
+      check(`${ator} não vê A em dono_eu`, !eu.ok || !eu.rows[0].r.includes('"t-a"'), 'viu');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -279,6 +305,7 @@ async function main() {
   const { semeadas, erros } = await semear(esq);
   await client.query('commit'); // semente fica gravada; o banco é descartável
   await checarEscritorio();
+  await checarDono();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);

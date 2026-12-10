@@ -1,0 +1,16 @@
+{
+  "name": "Commandah Dono",
+  "short_name": "Dono",
+  "description": "Como está o estabelecimento agora, no celular.",
+  "lang": "pt-BR",
+  "start_url": "/dono/",
+  "scope": "/dono/",
+  "display": "standalone",
+  "background_color": "#F5F6F8",
+  "theme_color": "#5B2A86",
+  "icons": [
+    { "src": "../assets/marca/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../assets/marca/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../assets/marca/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -8,6 +8,9 @@ const NOVIDADES = [
   { id:'2026-12-11-wa-comprovante', data:'11/12/2026', itens:[
     { titulo:'Comprovante pelo WhatsApp: dar baixa e desbloquear', texto:'Quando um cliente com fiado manda foto ou PDF pela conversa, aparece uma faixa verde no topo com o botão Dar baixa e desbloquear. Confira o Pix no app do banco antes: o botão abre o pagamento do fiado já com o valor e o Pix, e pagando tudo o cliente fica liberado.', onde:'Clientes › WhatsApp', perms:['contas','receber-fiado'] }
   ]},
+  { id:'2026-12-10-pagina-dono', data:'10/12/2026', itens:[
+    { titulo:'Página do dono: o estabelecimento no celular', texto:'Em app.commandah.com.br/dono o dono vê, de longe e sem PIN, quanto vendeu hoje até agora, comandas abertas, cancelamentos, descontos, estornos, caixa, formas de pagamento, mais vendidos, venda por garçom e os últimos 7 dias. Entra com a conta dona. Pode liberar gerentes, só para olhar, com um código; o gerente entra com o aplicativo autenticador.', onde:'app.commandah.com.br/dono', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[
     { titulo:'O sistema mudou para app.commandah.com.br', texto:'O endereço do sistema agora é app.commandah.com.br. Cada aparelho muda sozinho e leva o que já estava configurado (caixa deste computador, TV, impressora e quem entrou por último). Troque o atalho dos favoritos e da tela inicial do celular.', onde:'Todos os aparelhos' }
   ]},
