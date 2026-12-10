@@ -264,19 +264,19 @@ function localEntregaOptionsHtml(selecionado){
 function fichaLocalHtml(){
   const nomes = (state.locais||[]).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
   if(!nomes.length) return '';
+  // 10/12 (pedido do dono): vem em branco e se escolhe na lista, filtrando ao digitar (mesmo campo da comanda).
   const sel = String((currentSaleDraft && currentSaleDraft.local) || '');
-  const op = (v, t)=>`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`;
-  return `<label class="sr-only" for="pdvLocal">Local de entrega</label><select id="pdvLocal" title="Local de entrega" onchange="currentSaleDraft.local=this.value">${op('', 'Local de entrega: retirar no balcão')}${nomes.map(n=>op(n, n)).join('')}</select>`;
+  return `<div class="pdv-local"><label class="sr-only" for="pdvLocalBusca">Local de entrega</label>${localBuscaHtml('pdvLocal', sel, 'currentSaleDraft.local=this.value', 'Local de entrega: digite ou escolha')}</div>`;
 }
 /* Local com busca (02/12, pedido do dono): na comanda o local se digita e procura (sem acento, qualquer trecho).
    O select continua na página, escondido, com a escolha; quem lê o local não mudou. Texto sem escolha na lista não
    vale. Correção (02/12 noite): "mesa 1" acha a Mesa 01 (zero à esquerda, espaço e acento não contam), número inteiro
    vem antes de pedaço (12 antes de 212) e, quando o texto aponta um local só, ele já fica escolhido ao digitar. */
-function localBuscaHtml(id, selecionado){
+function localBuscaHtml(id, selecionado, aoMudar, dica){
   const sel = String(selecionado||'');
-  return `<div class="loc-busca"><input id="${id}Busca" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}Lista" autocomplete="off" value="${h(sel)}" placeholder="${localEntregaObrigatorio() ? 'Digite para procurar o local' : 'No balcão / retirar aqui'}"
+  return `<div class="loc-busca"><input id="${id}Busca" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}Lista" autocomplete="off" value="${h(sel)}" placeholder="${h(dica || (localEntregaObrigatorio() ? 'Digite para procurar o local' : 'No balcão / retirar aqui'))}"
     onfocus="this.select();localBuscaAbrir('${id}')" onclick="localBuscaAbrir('${id}')" oninput="localBuscaDigitar('${id}')" onkeydown="localBuscaTecla(event,'${id}')" onblur="localBuscaSair('${id}')">
-    <div class="loc-lista" id="${id}Lista" role="listbox" hidden></div><select id="${id}" hidden>${localEntregaOptionsHtml(sel)}</select></div>`;
+    <div class="loc-lista" id="${id}Lista" role="listbox" hidden></div><select id="${id}" hidden ${aoMudar?`onchange="${aoMudar}"`:''}>${localEntregaOptionsHtml(sel)}</select></div>`;
 }
 function localBuscaPartes(id){ return { campo:document.getElementById(id+'Busca'), lista:document.getElementById(id+'Lista'), sel:document.getElementById(id) }; }
 function localBuscaNorma(t){ return semAcento(t).replace(/\d+/g, n=>' '+n.replace(/^0+(?=\d)/,'')+' ').replace(/[^a-z0-9]+/g,' ').trim(); }
@@ -319,11 +319,13 @@ function localBuscaMarcar(id, i){
   if(bs[i]){ campo.setAttribute('aria-activedescendant', bs[i].id); bs[i].scrollIntoView({ block:'nearest' }); } else campo.removeAttribute('aria-activedescendant');
 }
 function localBuscaFechar(id){ const { campo, lista } = localBuscaPartes(id); if(lista) lista.hidden = true; if(campo){ campo.setAttribute('aria-expanded','false'); campo.removeAttribute('aria-activedescendant'); } }
+// O select escondido avisa quem ouve (Ficha grava no rascunho) quando a escolha muda.
+function localBuscaPor(sel, v){ if(sel.value===v) return; sel.value = v; sel.dispatchEvent(new Event('change')); }
 function localBuscaEscolher(id, indice){
   const { campo, sel } = localBuscaPartes(id), o = sel.options[indice]; if(!o) return;
-  sel.value = o.value; campo.value = o.value; localBuscaFechar(id);
+  localBuscaPor(sel, o.value); campo.value = o.value; localBuscaFechar(id);
 }
-function localBuscaDigitar(id){ const c = localBuscaCerto(id); localBuscaPartes(id).sel.value = c ? c.value : ''; localBuscaMostrar(id, false); }
+function localBuscaDigitar(id){ const c = localBuscaCerto(id); localBuscaPor(localBuscaPartes(id).sel, c ? c.value : ''); localBuscaMostrar(id, false); }
 function localBuscaTecla(ev, id){
   const { campo, lista } = localBuscaPartes(id), bs = [...lista.querySelectorAll('button')];
   const i = bs.findIndex(b=>b.classList.contains('marcado'));
@@ -340,7 +342,7 @@ function localBuscaSair(id){
   // A lista dos diálogos pequenos ocupa espaço: fecha um pouco depois, para o botão não sair de baixo do toque.
   setTimeout(()=>{ if(document.activeElement!==campo && campo.isConnected) localBuscaFechar(id); }, 250);
   const certo = localBuscaCerto(id);
-  if(certo && campo.value.trim()){ sel.value = certo.value; campo.value = certo.value; }
+  if(certo && campo.value.trim()){ localBuscaPor(sel, certo.value); campo.value = certo.value; }
 }
 // Lê o local do select; com o ajuste ligado e nada escolhido avisa, foca e devolve null.
 function localEntregaLido(selectId){
@@ -965,7 +967,7 @@ function renderComandaAuditItemRow(item,idx,locked,consulta){
     (item.weight?'':act('', 'Reimprimir', ICN.printer, `reprintComandaItem(${idx})`))+
     (item.weight?'':act('', 'Quantidade', ICN.pencil, `openQtdComandaItem(${idx})`, locked?'disabled':''))+ // 04/12 (pedido do dono)
     act('', 'Repetir', ICN.history, `openReorderComandaItem(${idx})`)+
-    (hasPerm('cancelar-comanda')?act(' cmd-act-danger', 'Cancelar', ICN.trash, `openCancelComandaItem(${idx})`, locked?'disabled':''):'');
+    act(' cmd-act-danger', 'Cancelar', ICN.trash, `openCancelComandaItem(${idx})`, locked?'disabled':''); // 10/12: quem autoriza é o PIN do administrador
   // Venda por peso, 05/11: peça mostra o kg e só o botão de tirar.
   const weight = item.weight;
   const qtyCell = item.sent||consulta ? (weight ? fmtKg(weight.kg) : String(qty)) : weight ? `<div class="qty-ctrl"><span class="mono">${fmtKg(weight.kg)}</span><button onclick="changeDraftQty(${idx},-1)" aria-label="Tirar peça"><span class="b-ic" aria-hidden="true">${ICN.x}</span></button></div>` : `<div class="qty-ctrl"><button onclick="changeDraftQty(${idx},-1)" aria-label="Diminuir"><span class="b-ic" aria-hidden="true">${ICN.minus}</span></button><span class="mono">${qty}</span><button onclick="changeDraftQty(${idx},1)" aria-label="Aumentar"><span class="b-ic" aria-hidden="true">${ICN.plus}</span></button></div>`;
@@ -1299,7 +1301,7 @@ function openQtdComandaItem(idx){
       </div>
     </div>
     <p class="sub" id="qtdItemAviso" role="status"></p>
-    <div class="field" id="qtdItemMotivoBox" hidden><label for="qtdItemMotivo">Motivo (opcional)</label><input id="qtdItemMotivo" placeholder="Ex: lançado a mais, cliente desistiu de 1"></div>
+    <div id="qtdItemMotivoBox" hidden><div class="field"><label for="qtdItemMotivo">Motivo (opcional)</label><input id="qtdItemMotivo" placeholder="Ex: lançado a mais, cliente desistiu de 1"></div>${adminPinCampos('qtdItem')}</div>
     <div class="row">
       <button class="btn" onclick="openComanda(${jsArg(saleId)},true)">Voltar</button>
       <button class="btn btn-primary" id="qtdItemConfirmBtn" disabled>Salvar</button>
@@ -1327,7 +1329,7 @@ async function confirmQtdComandaItem(){
     reorderItemIdx = qtdItemIdx; reorderQty = dif; reorderCopos = 0;
     return confirmReorderComandaItem();
   }
-  if(!requirePerm('cancelar-comanda')) return;
+  const autorizou = await adminPinConfere('qtdItem'); if(!autorizou) return;
   const sai = -dif, motivo = (document.getElementById('qtdItemMotivo')?.value||'').trim();
   const parte = { ...JSON.parse(JSON.stringify(item)), lineId:uid(), qty:sai };
   if(!await restoreInsumosForItems([parte])){ toast('Falha ao devolver o estoque. Tente novamente.'); return; }
@@ -1336,7 +1338,7 @@ async function confirmQtdComandaItem(){
   currentSaleDraft.items.push(parte);
   await commitSaleChange(saleId, cur=>{ cur.items=mergeDraftItems(cur.items, currentSaleDraft.items).items; cur.total=saleTotal(cur.items); });
   await ajustarQtdNaCozinha(saleId, item, antes, qtdItemNova);
-  logAction('Quantidade diminuída: '+item.name+' '+antes+' → '+qtdItemNova+' — pedido #'+(s.orderNumber||saleId)+(motivo?' — motivo: '+motivo:''));
+  logAction('Quantidade diminuída: '+item.name+' '+antes+' → '+qtdItemNova+' — pedido #'+(s.orderNumber||saleId)+(motivo?' — motivo: '+motivo:'')+' — autorizado por '+autorizou);
   toast('Quantidade alterada para '+qtdItemNova+'. Estoque devolvido.');
   qtdItemIdx = null;
   closeModal(); openComanda(saleId, true); renderComandas();
@@ -1354,8 +1356,34 @@ async function ajustarQtdNaCozinha(saleId, item, antes, nova){
   try{ await OrdersStore.setItems(target.id, items); renderAll(); }
   catch(e){ console.error('Falha ao mudar a quantidade no Monitor', e); toast('Quantidade alterada, mas o Monitor não foi avisado. Avise a cozinha.'); }
 }
+// 10/12 (pedido do dono): tirar item que JÁ FOI PARA A COZINHA (cancelar ou diminuir a quantidade) só com o PIN de
+// um administrador, digitado na própria janela, mesmo com o administrador logado. Item pendente não muda.
+function adminPinCampos(px){
+  const admins = (state.users||[]).filter(u=>u.role==='admin' && u.active!==false);
+  const def = currentUser && currentUser.role==='admin' ? currentUser.id : '';
+  return `<div class="row"><div class="field"><label for="${px}Admin">Administrador que autoriza</label><select id="${px}Admin">${admins.map(u=>`<option value="${h(u.id)}" ${u.id===def?'selected':''}>${h(u.name)}</option>`).join('')}</select></div>`
+    + `<div class="field"><label for="${px}Pin">PIN do administrador</label><input id="${px}Pin" type="password" inputmode="numeric" autocomplete="off" maxlength="64"></div></div>`
+    + `<p class="sub cmd-perigo" id="${px}Err" role="alert"></p>`;
+}
+// Confere o PIN. Devolve o nome de quem autorizou, ou null (com o erro na janela).
+async function adminPinConfere(px){
+  const err = document.getElementById(px+'Err'), pinEl = document.getElementById(px+'Pin');
+  const admin = (state.users||[]).find(u=>u.id===(document.getElementById(px+'Admin')||{}).value), pin = pinEl ? pinEl.value : '';
+  const falha = m=>{ if(err) err.textContent = m; if(pinEl){ pinEl.value = ''; pinEl.focus(); } return null; };
+  if(!admin) return falha('Nenhum administrador cadastrado para autorizar.');
+  if(!pin) return falha('Digite o PIN do administrador.');
+  if(err) err.textContent = '';
+  try{
+    if(isCloudMode()){
+      const r = await staffAuthCall({ action:'verify', staff_id:admin.id, pin });
+      if(r.error) return falha(r.error);
+      if(!r.data || r.data.role!=='admin') return falha('Este PIN não é de administrador.');
+      return admin.name || r.data.name;
+    }
+    return String(admin.pin||'')===String(pin) ? admin.name : falha('PIN incorreto.');
+  }catch(e){ return falha('Não foi possível conferir o PIN agora. Tente de novo.'); }
+}
 function openCancelComandaItem(idx){
-  if(!requirePerm('cancelar-comanda')) return;
   const saleId = currentSaleDraft&&currentSaleDraft.id; if(!saleId) return;
   const s = state.sales.find(x=>x.id===saleId); if(!s) return;
   if(s.locked){ toast('Este pedido está bloqueado. Desbloqueie antes de cancelar um item.'); return; }
@@ -1365,6 +1393,7 @@ function openCancelComandaItem(idx){
     <p class="sub">${h(item.name)} · ${h(itemQtyLabel(item))} ${fmt(item.price)} — lançado por ${h(item.addedBy||'—')} em ${item.addedAt?reportDateTime(item.addedAt):'—'}</p>
     <p class="sub cmd-perigo"><b>Esta ação não pode ser desfeita.</b> O valor sai do total da comanda e o insumo consumido é devolvido ao estoque.</p>
     <div class="field"><label>Motivo (opcional)</label><input id="cancelItemReason" placeholder="Ex: lançado errado, cliente desistiu..."></div>
+    ${item.sent ? adminPinCampos('cancelItem') : ''}
     <div class="row">
       <button class="btn" onclick="openComanda(${jsArg(saleId)},true)">Voltar</button>
       <button class="btn btn-danger-solid" id="cancelItemConfirmBtn">Confirmar cancelamento</button>
@@ -1377,11 +1406,13 @@ async function confirmCancelComandaItem(){
   const item = (currentSaleDraft.items||[])[cancelItemIdx]; if(!item || item.canceled) return;
   const s = state.sales.find(x=>x.id===saleId); if(!s) return;
   const reason = (document.getElementById('cancelItemReason').value||'').trim();
+  let autorizou = '';
+  if(item.sent){ autorizou = await adminPinConfere('cancelItem'); if(!autorizou) return; }
   if(!await restoreInsumosForItems([item])){ toast('Falha ao devolver o estoque. Tente novamente.'); return; }
   item.canceled = true; item.canceledAt = new Date().toISOString(); item.canceledBy = currentUser.name; item.canceledReason = reason;
   await commitSaleChange(saleId, cur=>{ cur.items=mergeDraftItems(cur.items, currentSaleDraft.items).items; cur.total=saleTotal(cur.items); });
   if(item.sent) await markKitchenItemCanceled(saleId, item);
-  logAction('Item cancelado: '+item.name+' x'+item.qty+' — pedido #'+(s.orderNumber||saleId)+(reason?' — motivo: '+reason:''));
+  logAction('Item cancelado: '+item.name+' x'+item.qty+' — pedido #'+(s.orderNumber||saleId)+(reason?' — motivo: '+reason:'')+(autorizou?' — autorizado por '+autorizou:''));
   toast('Item cancelado e estoque devolvido.');
   cancelItemIdx = null;
   closeModal(); openComanda(saleId, true); renderComandas();
