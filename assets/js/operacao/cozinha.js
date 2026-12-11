@@ -448,7 +448,11 @@ function renderCozinha(){
   const prox = fechada ? proximaAberturaCozinha() : '';
   // 10/12 (dono): no Modo TV, com promoções cadastradas (promocoes/<estabelecimento>/), a cozinha fechada passa as
   // promoções como o Monitor de Pedidos. A caixa é a mesma entre um desenho e outro (o carrossel não recomeça).
-  const kdsPromo = fechada && kitchenViewTab==='ativos' && !temAtivos && document.body.classList.contains('tv-mode') && monitorPromos && monitorPromos.slides && monitorPromos.slides.length;
+  // 10/12 noite (dono, prévia aprovada): cozinha aberta e nenhum pedido na tela = propaganda dos pratos (faixa "Cozinha aberta").
+  const tvMode = document.body.classList.contains('tv-mode');
+  const semPedido = !fechada && tvMode && kitchenViewTab==='ativos' && !state.orders.some(o=>(o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && (kitchenStationFilter==='todas'||itemStation(i)===kitchenStationFilter)));
+  const temSlides = !!(monitorPromos && monitorPromos.slides && monitorPromos.slides.length);
+  const kdsPromo = temSlides && tvMode && kitchenViewTab==='ativos' && ((fechada && !temAtivos) || semPedido);
   const feedHtml = kdsPromo ? `<div class="kfeed"><div class="kds-promo-lugar"></div></div>`
     : fechada && kitchenViewTab==='ativos' && !temAtivos
     ? `<div class="kfeed">${telaDescansoHtml(prox?'Abre '+prox:'', 'Cozinha fechada')}</div>`
@@ -459,13 +463,13 @@ function renderCozinha(){
     ${filterHtml}
     ${feedHtml}
   </div>${cozinhaDesfazerHtml()}`;
-  if(fechada && document.body.classList.contains('tv-mode')) monitorPromosCarregar();
+  if(tvMode) monitorPromosCarregar();
   const lugar = el.querySelector('.kds-promo-lugar');
   if(lugar){
     if(!kdsPromoBox){ kdsPromoBox = document.createElement('div'); kdsPromoBox.className = 'pn-fechada kds-promo'; }
     lugar.replaceWith(kdsPromoBox);
-    const chave = monitorPromos.slides.join('|')+'#'+prox;
-    if(kdsPromoBox.dataset.html!==chave || !kdsPromoBox._promoTimer){ kdsPromoBox.dataset.html = chave; monitorPromosMontar(kdsPromoBox, monitorPromos.slides, prox); }
+    const modo = fechada ? 'fechada' : 'aberta', chave = monitorPromos.slides.join('|')+'#'+prox+'#'+modo;
+    if(kdsPromoBox.dataset.html!==chave || !kdsPromoBox._promoTimer){ kdsPromoBox.dataset.html = chave; monitorPromosMontar(kdsPromoBox, monitorPromos.slides, prox, modo); }
   } else if(kdsPromoBox){ monitorPromosParar(kdsPromoBox); kdsPromoBox.dataset.html = ''; }
 }
 let kdsPromoBox = null;

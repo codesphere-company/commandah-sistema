@@ -511,7 +511,7 @@ window.AJUDA_ARTIGOS = [
   ver:['bloqueio-fiado','pagar-fiado-levar-mais'] },
 
 /* ---------- 08 COZINHA ---------- */
-{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'10/12/2026', titulo:'Como usar o Monitor de Cozinha?',
+{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'11/12/2026', titulo:'Como usar o Monitor de Cozinha?',
   perfis:['Cozinha'],
   intro:'O Monitor de Cozinha mostra os pedidos na tela, do mais antigo para o mais novo, com o tempo de espera. Ele mostra as escolhas do item igual à ficha (ex.: “1x CHAPA DE SUÍNO 1kg AO PONTO”).',
   onde:'[[Pedidos › Monitor de Cozinha]]',
@@ -522,7 +522,7 @@ window.AJUDA_ARTIGOS = [
     'Quando estiver pronto, toque em <b>Pronto</b>: fecha o pedido inteiro.'
   ],
   secoes:[{ h:'TV da cozinha que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: TV Cozinha), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> e salve.','Na TV, entre uma vez com esse PIN.','Quando o sistema atualiza, a TV recarrega e volta sozinha para o Monitor de Cozinha, sem pedir o PIN. Tocar em Sair pede o PIN de novo.'] }],
-  dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
+  dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','No Modo TV, sem pedido na tela, a TV passa as imagens das promoções: com a cozinha aberta, a faixa diz <b>Cozinha aberta · Peça pelo garçom ou no caixa</b>; fechada, <b>Cozinha fechada</b> e quando abre. Chegou pedido, as imagens saem na hora. Para trocar as imagens, mande as fotos dos pratos para o Commandah.','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos'] },
 
 { id:'monitor-pedidos', cat:'cozinha', atualizado:'10/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
@@ -565,6 +565,8 @@ window.AJUDA_ARTIGOS = [
   atualizado:'10/12/2026',
   secoes:[{ h:'Modelo Destaque (o de fábrica)', lista:[
     'No topo: a estação (Cozinha, Bar, Churrasqueira). O número do pedido e a hora ficam no fim, junto de quem lançou.',
+    'Pedido com mais de uma ficha na mesma estação: ao lado da mesa sai a posição da ficha (MESA 47 - 1/2, MESA 47 - 2/2).',
+    'Na Bematech (corte ESC/Bema) a ficha sai mais curta: sem o nome da estação, sem linhas em branco e sem a linha dupla do fim. O papel até o corte é o "Avanço antes do corte" da impressora.',
     'Depois, em letra grande e com espaço entre eles: o local (mesa) branco no fundo preto e, na linha de baixo, o nome do cliente e a cota juntos. A observação do pedido também sai em letra grande. Na impressora Bematech em modo de fábrica (ESC/Bema), a mesa sai numa caixa, porque ela não imprime o fundo preto.',
     'Cada item com acompanhamento, copos ou observação ganha uma caixa embaixo dele, com tudo junto. Item sem nada disso sai sem caixa.',
     '“0 copos” não sai mais. Quem lançou e a data ficam no fim.',
@@ -812,7 +814,9 @@ window.AJUDA_ARTIGOS = [
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
   perfis:['Administrador'],
   intro:'A tela Cobranças mostra os links e cobranças, com filtros de período, situação, forma e origem, e exporta planilha.',
-  onde:'[[Financeiro › Recebimentos › Cobranças]]' },
+  onde:'[[Financeiro › Recebimentos › Cobranças]]',
+  atualizado:'11/12/2026',
+  dicas:['Cobrança para conferir (paga na maquininha sem venda, valor diferente, paga duas vezes) aparece no <b>sino</b> embaixo da logo, com o botão <b>Abrir Cobranças</b>. O aviso não vai mais para o WhatsApp.'] },
 /* ---------- 15 MAQUININHAS E TEF ---------- */
 { id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
   perfis:['Administrador'],

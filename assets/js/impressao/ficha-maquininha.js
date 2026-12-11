@@ -60,7 +60,8 @@ async function imprimirFichasNaMaquininha(who, cota, local, jobs, orderNumber){
   for(const job of jobs){
     let r = null;
     try{
-      const L = buildTicketLines(who, cota, local, job.estacao, job.items, orderNumber, null, '', undefined);
+      const mesmas = jobs.filter(j=>j.estacao===job.estacao), fracao = mesmas.length>1 ? (mesmas.indexOf(job)+1)+'/'+mesmas.length : ''; // 10/12 noite: 1/2, 2/2
+      const L = buildTicketLines(who, cota, local, job.estacao, job.items, orderNumber, null, '', fracao ? Object.assign({}, fichaConfig(), { fracao }) : undefined);
       r = await recebimentosChamar({ acao:'imprimir', terminalId:term.id, imagem:fichaLinhasParaPng(L) });
     }catch(e){ r = null; }
     if(!(r && r.ok)) sobra.push(job);

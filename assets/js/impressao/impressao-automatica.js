@@ -508,7 +508,8 @@ function resolvePrinterFor(estacao, origem){
 }
 
 /* ============ FICHAS DE PEDIDO E AVISO DE FICHA NÃO IMPRESSA (vieram de fiscal/nfce-cupom.js, codigo-limpo passo E) ============ */
-async function printSingleTicket(who, cota, local, estacao, printer, items, orderNumber){
+// fracao (10/12 noite, dono): "1/2", "2/2"... = posição da ficha entre as fichas da estação neste pedido.
+async function printSingleTicket(who, cota, local, estacao, printer, items, orderNumber, fracao){
   // Computador de caixa: tudo que for lançado aqui sai na impressora dele (ver deviceCaixaPrinter).
   // Exceção (12/10): estações com preparo (padrão: Cozinha) mandam a ficha para a impressora delas,
   // não para a do caixa; o resto (bebida, lanche pronto, sem preparo) sai no caixa para o cliente retirar.
@@ -519,7 +520,7 @@ async function printSingleTicket(who, cota, local, estacao, printer, items, orde
     const imp = state.impressoras.find(p=>p.nome===printer);
     const targetName = imp&&imp.osName ? imp.osName : printer;
     const useEscPos = !!(imp && imp.ip);
-    const text = buildTicketText(who, cota, local, estacao, items, orderNumber, paperColumns(imp), useEscPos, null, '', imp); // 04/12: ficha própria da impressora
+    const text = buildTicketText(who, cota, local, estacao, items, orderNumber, paperColumns(imp), useEscPos, null, '', imp, undefined, fracao); // 04/12: ficha própria da impressora
     if(supabaseClient && getTenantId()){
       try{
         // agent_id: impressora USB escolhida na configuração automática vai para o computador dela.

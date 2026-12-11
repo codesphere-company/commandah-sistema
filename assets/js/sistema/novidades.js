@@ -5,6 +5,11 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-ficha-compacta', data:'11/12/2026', itens:[
+    { titulo:'TV da cozinha faz propaganda quando não há pedido', texto:'No Modo TV, com a cozinha aberta e nenhum pedido na tela, a TV passa as imagens das promoções com a faixa “Cozinha aberta · Peça pelo garçom ou no caixa”. Chegou pedido, as imagens saem na hora. Sem imagens cadastradas, a logo aparece numa placa clara.', onde:'Monitor de Cozinha › Modo TV', perms:['cozinha'] },
+    { titulo:'Ficha mostra 1/2, 2/2 ao lado da mesa', texto:'Quando o pedido tem mais de uma ficha na mesma estação, cada uma mostra ao lado da mesa a posição dela: 1/2, 2/2 e assim por diante. Na impressora Bematech da cozinha a ficha ficou mais curta: sem o nome da estação, sem linhas em branco e com menos papel no fim.', onde:'Fichas das estações' },
+    { titulo:'Cobrança para conferir avisa no sino', texto:'Cobrança paga na maquininha sem venda, com valor diferente ou paga duas vezes aparece no sino, com o botão Abrir Cobranças. O aviso pelo WhatsApp do clube deixa de ser usado.', onde:'Sino embaixo da logo e Financeiro › Cobranças', perms:['conferir-pagamentos'] },
+  ]},
   { id:'2026-12-11-ficha-maquininha', data:'11/12/2026', itens:[
     { titulo:'Fichas impressas na maquininha do garçom', texto:'Para eventos: o garçom cobra na maquininha e, depois de aprovado, as fichas saem nela mesma, uma para cada produto. Ligue em Cadastros › Colaboradores › Imprimir as fichas na maquininha.', perms:['config-sistema'] },
   ]},
@@ -1173,24 +1178,43 @@ function novidadesNaoVistas(){
   const vistas = new Set(novidadesVistas());
   return novidadesDoUsuario().filter(n=>!vistas.has(n.id)).reduce((t,n)=>t+n.itens.length, 0);
 }
+// 10/12 noite (dono): cobrança para conferir (paga na maquininha sem venda, valor diferente...) avisa só no sino,
+// não mais no WhatsApp do clube. Conta as cobranças com motivo e ainda não conferidas (a mesma lista de Cobranças).
+let sinoConferir = 0;
+function sinoPodeConferir(){
+  return !!(currentUser && typeof hasPerm==='function' && hasPerm('conferir-pagamentos') && typeof isAdminUser==='function' && isAdminUser()
+    && typeof isCloudMode==='function' && isCloudMode() && typeof supabaseClient!=='undefined' && supabaseClient);
+}
+async function sinoConferirCarregar(){
+  if(!sinoPodeConferir()){ sinoConferir = 0; novidadesSinoAtualizar(); return; }
+  try{
+    const { count, error } = await supabaseClient.from('cobrancas').select('id', { count:'exact', head:true }).not('conferir','is',null).is('conferido_em',null);
+    if(!error) sinoConferir = count||0;
+  }catch(e){ /* sem rede: fica o número de antes */ }
+  novidadesSinoAtualizar();
+}
+setInterval(()=>{ if(typeof currentUser!=='undefined' && currentUser) sinoConferirCarregar(); }, 120000);
 function novidadesSinoAtualizar(){
-  const n = currentUser ? novidadesNaoVistas() : 0, el = document.getElementById('wbSinoN');
+  const conf = currentUser && sinoPodeConferir() ? sinoConferir : 0;
+  const n = (currentUser ? novidadesNaoVistas() : 0) + conf, el = document.getElementById('wbSinoN');
   if(el){ el.hidden = !n; el.textContent = n>9 ? '9+' : String(n); }
   const sino = document.getElementById('btnNovidades');
-  if(sino) sino.setAttribute('aria-label', n ? 'Novidades: '+n+' nova'+(n>1?'s':'') : 'Novidades');
+  if(sino) sino.setAttribute('aria-label', (n ? 'Novidades: '+n+' nova'+(n>1?'s':'') : 'Novidades')+(conf ? ', '+conf+' cobrança'+(conf>1?'s':'')+' para conferir' : ''));
   const nome = currentUser ? String(currentUser.name||currentUser.username||'').trim() : '';
   const qn = document.getElementById('wbQuemNome'), av = document.getElementById('wbAv');
   if(qn) qn.textContent = nome || 'Usuário';
   if(av) av.textContent = (nome||'?').charAt(0).toUpperCase();
 }
 // Ao entrar: só atualiza o sino (antes abria a janela com as novidades não vistas).
-function mostrarNovidadesAoEntrar(){ novidadesSinoAtualizar(); }
+function mostrarNovidadesAoEntrar(){ novidadesSinoAtualizar(); sinoConferirCarregar(); }
 // Ajuda › Novidades: todo o histórico que a pessoa pode ver.
 function abrirNovidades(){
   const lista = novidadesDoUsuario();
-  if(!lista.length){ toast('Nenhuma novidade para o seu perfil.'); return; }
+  const conf = sinoPodeConferir() ? sinoConferir : 0;
+  if(!lista.length && !conf){ toast('Nenhuma novidade para o seu perfil.'); return; }
   marcarNovidadesVistas(lista.map(n=>n.id));
   novidadesSinoAtualizar();
-  openModal('Novidades', htmlNovidades(lista));
+  const aviso = conf ? `<div class="sino-conferir" role="alert"><div><b>${conf} cobrança${conf>1?'s':''} para conferir</b><span>Paga na maquininha sem venda, valor diferente ou pago duas vezes.</span></div><button type="button" class="btn btn-primary" onclick="closeModal();switchView('cobrancas')">Abrir Cobranças</button></div>` : '';
+  openModal('Novidades', aviso + (lista.length ? htmlNovidades(lista) : ''));
   document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
 }
