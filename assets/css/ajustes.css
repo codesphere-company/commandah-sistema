@@ -2663,3 +2663,9 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
   .rec-page .tef-grade .lista-btn{flex:1;justify-content:center;margin:0}
   .rec-page .tef-bloco-cab{padding:var(--sp-3)}
 }
+
+/* t-monitor-tv (11/12): Monitor de Pedidos leve para o navegador da TV. Sem animação infinita nos cartões, sem uma
+   camada de vídeo por cartão (will-change) e com a sombra do nome gigante mais simples. */
+.pn-leve .pn-vivo{animation:none}
+.pn-leve .pn-card{will-change:auto}
+.pn-leve .pn-gigante i{text-shadow:0 .06em 0 #D9480F}
