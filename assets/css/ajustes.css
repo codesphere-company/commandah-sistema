@@ -2389,6 +2389,44 @@ body.tv-mode .tela-descanso-logo{background:#fff;border-radius:18px;padding:16px
 /* 10/12 noite (dono): no Modo TV as promoções da cozinha ocupam a tela inteira (antes ficavam abaixo do título e das abas). */
 /* pointer-events:none: um toque passa para a tela de baixo (sair do Modo TV continua funcionando). */
 body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;margin:0;z-index:60;pointer-events:none}
+/* 11/12 (dono, visual B): Minha Assinatura com menu à esquerda (Resumo, Plano, Adicionais, Pagamento, Histórico, Nota, Cancelar). */
+.assin-b{display:flex;flex-direction:column;gap:var(--sp-3)}
+.assin-topo{margin:0;font-size:var(--fs-sm);color:var(--c-text-2)}
+.assin-b .assin-layout{min-height:0;border:1px solid var(--c-border);border-radius:var(--r-md);overflow:hidden}
+.assin-b .assin-nav{display:flex;flex-direction:column;gap:2px}
+.assin-b .assin-nav .assin-nav-cancelar{margin-top:auto;color:var(--c-danger)}
+.assin-b .assin-nav .assin-nav-cancelar .b-ic{color:inherit}
+.assin-conteudo{padding:var(--sp-4) var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;max-height:62dvh;overflow:auto}
+.assin-h{margin:0;font-size:var(--fs-title)}
+.assin-b .assin-sub{margin:0}
+.assin-pequeno{font-size:var(--fs-xs)}
+.assin-aviso{margin:0;background:var(--c-info-soft);color:var(--c-info);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm)}
+.assin-b .assin-alerta{margin:0;background:var(--c-danger-soft);color:var(--c-danger)}
+.assin-acoes{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.assin-acoes .btn{min-height:var(--hit)}
+.assin-b .assin-planos{margin:0}
+.assin-b .assin-plano-destaque{background:var(--c-primary-soft)}
+.assin-plano-atual{min-height:var(--hit);display:flex;align-items:center;font-size:var(--fs-sm);font-weight:700;color:var(--c-primary-text);margin-top:auto}
+.assin-plano-nota{font-size:var(--fs-xs);color:var(--c-text-3);min-height:16px}
+.assin-adics{display:flex;flex-direction:column}
+.assin-adic{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--c-border)}
+.assin-adic:first-child{border-top:0}
+.assin-adic-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.assin-adic-ligar{margin-top:0;min-height:var(--hit)}
+.assin-adic-incluso{font-size:var(--fs-sm);font-weight:700;color:var(--c-success)}
+.assin-form{display:flex;flex-direction:column;gap:var(--sp-2);max-width:460px}
+.assin-erro{margin:0;color:var(--c-danger);font-size:var(--fs-sm);min-height:18px}
+.assin-rodape{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm);color:var(--c-text-2)}
+.assin-rodape .btn{min-height:var(--hit)}
+@media (max-width:760px){
+  .assin-b .assin-nav{flex-direction:row}
+  .assin-b .assin-nav .assin-nav-cancelar{margin-top:0}
+  .assin-conteudo{padding:var(--sp-3);max-height:none}
+  .assin-adic{flex-wrap:wrap}
+}
+#modalRoot .modal.wide:has(.assin-b){max-width:min(1040px,calc(100vw - 32px))}
+.assin-b .assin-layout{display:grid;grid-template-columns:220px minmax(0,1fr)}
+@media (max-width:760px){.assin-b .assin-layout{grid-template-columns:minmax(0,1fr)}}
 /* 11/12 (dono, visual B): Diagnóstico de Serviços mostra o que está errado e como corrigir. */
 .diag-quando{font-size:var(--fs-sm);color:var(--c-text-3)}
 .diag-corpo{padding:var(--sp-4);background:var(--c-bg);display:flex;flex-direction:column;gap:var(--sp-3)}

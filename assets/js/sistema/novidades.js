@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-minha-assinatura', data:'11/12/2026', itens:[
+    { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp e TEF. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-11-diagnostico', data:'11/12/2026', itens:[
     { titulo:'Diagnóstico mostra o que está errado e como corrigir', texto:'Em Diagnóstico de Serviços, o placar em cima mostra quantos itens há para corrigir, quantos recomendados e quantos certos. Cada problema vira um cartão com os registros errados, como corrigir e um botão que leva direto ao lugar: abrir a ficha técnica do produto, acertar o estoque, limpar pedido solto da cozinha (com PIN de administrador) ou fazer o backup.', onde:'Configurações › Diagnóstico de Serviços', perms:['diagnostico'] }
   ]},

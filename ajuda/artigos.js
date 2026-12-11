@@ -997,11 +997,25 @@ window.AJUDA_ARTIGOS = [
   onde:'[[WhatsApp › Configurar WhatsApp]]',
   atencao:['Use um número só do estabelecimento.','Evite mandar muitas mensagens seguidas (por exemplo, dezenas de cobranças em poucos minutos): o WhatsApp pode bloquear o número. O sistema já segura esse ritmo sozinho.'] },
 
-{ id:'minha-assinatura', cat:'configuracoes', titulo:'Como pagar a mensalidade do Commandah',
+{ id:'minha-assinatura', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Minha Assinatura: pagar, trocar de plano e cancelar',
   perfis:['Administrador'],
-  intro:'A mensalidade fica em <b>Configurações › Minha Assinatura</b>: plano, valor, vencimento e situação.',
-  passos:['Para pagar com Pix, toque em <b>Pagar com Pix</b>: aparece o QR e o código copia e cola. O sistema confirma sozinho em alguns minutos.','Para não precisar lembrar todo mês, toque em <b>Cobrar todo mês no cartão</b>: abre o Mercado Pago para você cadastrar o cartão. Depois disso a cobrança é automática.','A mensalidade aparece para pagar 5 dias antes do vencimento.'],
-  atencao:['Depois do vencimento, aparece uma faixa avisando para quem é administrador.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
+  intro:'Tudo da assinatura do Commandah fica em [[Configurações › Minha Assinatura]], com um menu à esquerda: Resumo, Plano, Adicionais, Pagamento, Histórico, Dados para a nota e Cancelar assinatura.',
+  passos:['<b>Resumo</b>: plano, valor, vencimento e situação. Para pagar com Pix, toque em <b>Pagar com Pix</b>: aparece o QR e o código copia e cola. O sistema confirma sozinho em alguns minutos.','<b>Pagamento</b>: <b>Cobrar todo mês no cartão</b> abre o Mercado Pago para cadastrar o cartão; depois a cobrança é automática. Ali também dá para <b>Trocar cartão</b> ou <b>Voltar para Pix</b>.','<b>Histórico</b>: os pagamentos feitos, com o botão <b>Recibo</b> para imprimir.','<b>Dados para a nota</b>: CPF ou CNPJ, nome ou razão social e e-mail que vão na nota e no recibo.'],
+  secoes:[
+    { h:'Trocar de plano e adicionais', lista:[
+      '<b>Subir de plano</b> (ou ligar um adicional) libera na hora. Você paga só a diferença dos dias que faltam até o vencimento, com Pix.',
+      '<b>Descer de plano</b> (ou desligar um adicional) vale a partir do próximo vencimento. Até lá continua tudo como está. Não há devolução.',
+      'Mudou de ideia antes da data? Em Plano, toque em <b>Manter</b> no plano atual.',
+      'Com a mensalidade atrasada ou suspensa, pague primeiro; depois dá para mudar o plano e os adicionais.',
+      'Quem tem valor combinado com o Commandah muda o plano falando com a gente.'
+    ]},
+    { h:'Cancelar', lista:[
+      'Em <b>Cancelar assinatura</b>, o cancelamento vale no fim do mês pago: até lá o sistema funciona normalmente. Se a mensalidade não está paga, vale no mesmo dia.',
+      'Depois, o sistema fica só para consulta: os dados continuam salvos e dá para ver e exportar em Relatórios. A cobrança no cartão para.',
+      'Antes da data, dá para <b>Desfazer o cancelamento</b>. Depois, para voltar, é só escolher um plano e pagar.'
+    ]}
+  ],
+  atencao:['A mensalidade aparece para pagar 5 dias antes do vencimento.','Sem pagamento, 7 dias depois do vencimento a assinatura fica <b>suspensa</b>: os recursos do plano (comandas, garçom, nota fiscal, WhatsApp...) travam. O caixa e a ficha continuam funcionando.','Pagando, tudo volta na hora, sem perder nada.'],
   ver:['planos'] },
 
 { id:'teste-gratis', cat:'primeiros-passos', titulo:'Teste grátis de 14 dias', atualizado:'08/12/2026',

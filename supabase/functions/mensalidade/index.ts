@@ -4,6 +4,10 @@
 // POST { acao: "minha" }      -> dono/admin: plano, valor, vencimento, situação e a mensalidade aberta (se houver)
 // POST { acao: "pix" }        -> dono/admin: QR e "copia e cola" da mensalidade aberta (cria no Mercado Pago se preciso)
 // POST { acao: "cartao" }     -> dono/admin: link do Mercado Pago para autorizar a cobrança mensal no cartão
+// POST { acao: "tirar_cartao" } -> dono/admin: cancela a cobrança no cartão (volta para Pix). Também usado ao cancelar.
+// POST { acao: "cartao_valor" } -> dono/admin: ajusta o valor da cobrança no cartão ao valor do próximo vencimento
+//   (11/12: depois de subir/descer de plano; a rotina diária também confere todos os cartões).
+// Mudar plano, cancelar e dados da nota são RPCs chamadas direto pelo navegador (20270104000000).
 // POST { acao: "rotina" } + x-segredo = MENSALIDADE_SEGREDO -> cron diário: abre/atrasa/suspende e confere os cartões
 // POST /mensalidade/aviso?k=<MENSALIDADE_SEGREDO>  -> aviso do Mercado Pago (payment / subscription_*)
 //
@@ -70,20 +74,31 @@ async function emailDoDono(tenantId: string): Promise<string> {
   return String(data?.user?.email || "");
 }
 async function assinatura(tenantId: string) {
-  const { data } = await admin.from("assinaturas").select("*").eq("tenant_id", tenantId).maybeSingle();
+  // 11/12 (dono, revisão do #627): erro de leitura não vira "não tem cartão" (cancelar diria que tirou o cartão).
+  const { data, error } = await admin.from("assinaturas").select("*").eq("tenant_id", tenantId).maybeSingle();
+  if (error) throw new Error("assinatura: " + error.message);
   return data;
 }
-async function aberta(tenantId: string) {
-  const { data } = await admin.from("mensalidades").select("*").eq("tenant_id", tenantId).eq("situacao", "pendente")
-    .order("vence_em", { ascending: true }).limit(1).maybeSingle();
+// 11/12 (dono): "diferenca" (subiu de plano) também é paga por Pix; o cartão só paga a mensal.
+// A diferença vem primeiro ("diferenca" < "mensal"): o Pix do Resumo é o da diferença que acabou de ser pedida.
+async function aberta(tenantId: string, soMensal = false) {
+  let q = admin.from("mensalidades").select("*").eq("tenant_id", tenantId).eq("situacao", "pendente");
+  if (soMensal) q = q.eq("tipo", "mensal");
+  const { data } = await q.order("tipo", { ascending: true }).order("vence_em", { ascending: true }).order("id", { ascending: true }).limit(1).maybeSingle();
   return data;
+}
+async function valorEm(tenantId: string, vence: string | null): Promise<number> {
+  if (!vence) return await valor(tenantId);
+  const { data } = await admin.rpc("assinatura_valor_em", { p_tenant: tenantId, p_vence: vence });
+  return Number(data || 0);
 }
 async function valor(tenantId: string): Promise<number> {
   const { data } = await admin.rpc("assinatura_valor", { p_tenant: tenantId });
   return Number(data || 0);
 }
 // 08/12 teste grátis: depois de escolher o plano (assinatura_escolher_plano), teste e teste_vencido também pagam.
-const cobravel = (a: any) => a && ["balcao", "padrao", "salao", "clube"].includes(a.plano) && ["ativa", "atrasada", "suspensa", "teste", "teste_vencido"].includes(a.situacao);
+// 11/12 (dono): cancelada também paga (escolheu o plano de novo para voltar).
+const cobravel = (a: any) => a && ["balcao", "padrao", "salao", "clube"].includes(a.plano) && ["ativa", "atrasada", "suspensa", "teste", "teste_vencido", "cancelada"].includes(a.situacao);
 
 async function minha(tenantId: string) {
   const a = await assinatura(tenantId);
@@ -93,21 +108,20 @@ async function minha(tenantId: string) {
     cobranca: cobravel(a), plano: a.plano, nomePlano: NOME_PLANO[a.plano] || a.plano, situacao: a.situacao,
     venceEm: a.vence_em, testeAte: a.teste_ate || null, valorCentavos: await valor(tenantId), forma: a.forma, cartaoAtivo: !!a.mp_assinatura_id && a.forma === "cartao",
     toleranciaDias: a.tolerancia_dias, adicionais: a.adicionais || [], pagamentoLigado: !!TOKEN,
-    aberta: m ? { id: m.id, venceEm: m.vence_em, valorCentavos: m.valor_centavos, pixCopia: m.pix_copia, pixQr: m.pix_qr, pixExpiraEm: m.pix_expira_em } : null,
+    planoProximo: a.plano_proximo || null, adicionaisProximos: a.adicionais_proximos || null, trocaEm: a.troca_em || null,
+    valorProximoCentavos: a.troca_em ? await valorEm(tenantId, a.troca_em) : null,
+    cancelarEm: a.cancelar_em || null, valorCombinado: a.valor_centavos != null, dadosNota: a.dados_nota || {},
+    aberta: m ? { id: m.id, tipo: m.tipo, descricao: m.descricao, venceEm: m.vence_em, valorCentavos: m.valor_centavos, pixCopia: m.pix_copia, pixQr: m.pix_qr, pixExpiraEm: m.pix_expira_em } : null,
   };
 }
 
 // Abre a mensalidade do vencimento atual se ainda não existe (o cliente pode pagar antes da rotina abrir).
-async function garantirAberta(tenantId: string) {
-  let m = await aberta(tenantId);
-  if (m) return m;
-  const a = await assinatura(tenantId);
-  if (!cobravel(a) || !a.vence_em) return null;
-  const v = await valor(tenantId);
-  if (!(v > 0)) return null;
-  await admin.from("mensalidades").upsert({ tenant_id: tenantId, vence_em: a.vence_em, valor_centavos: v }, { onConflict: "tenant_id,vence_em", ignoreDuplicates: true });
-  m = await aberta(tenantId);
-  return m;
+// 11/12 (dono): a chave única vale só para a mensal (índice parcial), então a criação é no banco (mensalidade_garantir),
+// que também acerta o valor da mensalidade aberta sem Pix válido (revisão do #627: Pix vencido não segura preço velho).
+async function garantirAberta(tenantId: string, soMensal = false) {
+  const { error } = await admin.rpc("mensalidade_garantir", { p_tenant: tenantId });
+  if (error) console.error("[mensalidade] garantir:", error.message);
+  return await aberta(tenantId, soMensal);
 }
 
 async function pix(q: { tenantId: string; email: string }) {
@@ -122,7 +136,7 @@ async function pix(q: { tenantId: string; email: string }) {
   const expira = new Date(Date.now() + 24 * 3600000);
   const r = await mp("POST", "/v1/payments", {
     transaction_amount: m.valor_centavos / 100, payment_method_id: "pix",
-    description: `Commandah — mensalidade com vencimento em ${String(m.vence_em).slice(0, 10).split("-").reverse().join("/")}`,
+    description: m.tipo === "diferenca" ? `Commandah — ${m.descricao || "diferença de plano"}` : `Commandah — mensalidade com vencimento em ${String(m.vence_em).slice(0, 10).split("-").reverse().join("/")}`,
     external_reference: `mensalidade:${m.id}`, payer: { email },
     notification_url: SEGREDO ? `${SUPABASE_URL}/functions/v1/mensalidade/aviso?k=${encodeURIComponent(SEGREDO)}` : undefined,
     date_of_expiration: new Date(expira.getTime() - 3 * 3600000).toISOString().replace("Z", "-03:00"),
@@ -140,7 +154,9 @@ async function cartao(q: { tenantId: string; email: string }) {
   if (!TOKEN) return json({ error: "O pagamento online ainda não foi ligado. Fale com o Commandah." }, 503);
   const a = await assinatura(q.tenantId);
   if (!cobravel(a)) return json({ error: "Este estabelecimento não tem mensalidade." }, 400);
-  const v = await valor(q.tenantId);
+  if (a.cancelar_em) return json({ error: "A assinatura está com cancelamento marcado." }, 400);
+  if (a.mp_assinatura_id && a.forma === "cartao") return json({ error: "O cartão já está ligado. Para trocar, tire o cartão antes." }, 400);
+  const v = await valorEm(q.tenantId, a.vence_em);
   const email = q.email || (await emailDoDono(q.tenantId));
   if (!email || !(v > 0)) return json({ error: "Não achei o e-mail do dono ou o valor do plano." }, 400);
   const r = await mp("POST", "/preapproval", {
@@ -152,7 +168,14 @@ async function cartao(q: { tenantId: string; email: string }) {
     console.error("[mensalidade] cartao:", r.status, String(r.json?.message || "").slice(0, 140));
     return json({ error: "O Mercado Pago não abriu a assinatura agora. Tente de novo em alguns minutos." }, 502);
   }
-  await admin.from("assinaturas").update({ mp_assinatura_id: String(r.json.id), atualizado_em: new Date().toISOString() }).eq("tenant_id", q.tenantId);
+  // Revisão do #627: o cancelamento pode ter sido marcado enquanto o Mercado Pago respondia. Só grava se ainda vale;
+  // senão desfaz a assinatura recém-criada no Mercado Pago.
+  const { data: gravou, error: eg } = await admin.from("assinaturas").update({ mp_assinatura_id: String(r.json.id), atualizado_em: new Date().toISOString() })
+    .eq("tenant_id", q.tenantId).is("cancelar_em", null).neq("situacao", "cancelada").select("tenant_id");
+  if (eg || !gravou?.length) {
+    await mp("PUT", `/preapproval/${encodeURIComponent(String(r.json.id))}`, { status: "cancelled" });
+    return json({ error: "A assinatura mudou enquanto o cartão era aberto. Abra a Minha Assinatura de novo." }, 409);
+  }
   return json({ link: r.json.init_point });
 }
 
@@ -163,6 +186,9 @@ async function conferirPagamento(id: string): Promise<boolean> {
   const r = await mp("GET", `/v1/payments/${id}`);
   const p = r.json;
   if (r.status !== 200 || !p || p.status !== "approved") return false;
+  // Revisão do #627: a rotina reconfere os últimos pagamentos do cartão todo dia; o que já pagou uma mensalidade para aqui.
+  const { data: usado } = await admin.from("mensalidades").select("id").eq("mp_pagamento_id", String(p.id)).eq("situacao", "paga").limit(1).maybeSingle();
+  if (usado) return false;
   const ref = String(p.external_reference || "");
   let mensalidadeId: number | null = null, forma = p.payment_method_id === "pix" ? "pix" : "cartao";
   const mm = /^mensalidade:(\d+)$/.exec(ref);
@@ -179,7 +205,7 @@ async function conferirPagamento(id: string): Promise<boolean> {
       tenantId = a?.tenant_id || "";
     }
     if (!tenantId) return false;
-    const m = await garantirAberta(tenantId);
+    const m = await garantirAberta(tenantId, true);
     if (!m || Math.round(Number(p.transaction_amount) * 100) < m.valor_centavos) return false;
     mensalidadeId = m.id; forma = "cartao";
   }
@@ -197,7 +223,35 @@ async function conferirAssinatura(id: string) {
   const mt = /^tenant:(.+)$/.exec(String(s.external_reference || ""));
   if (!mt) return;
   const forma = s.status === "authorized" ? "cartao" : "pix";
-  await admin.from("assinaturas").update({ forma, mp_assinatura_id: String(s.id), atualizado_em: new Date().toISOString() }).eq("tenant_id", mt[1]);
+  // Revisão do #627: aviso atrasado do cartão antigo (já trocado ou tirado) não volta a ser o cartão do estabelecimento.
+  await admin.from("assinaturas").update({ forma, atualizado_em: new Date().toISOString() }).eq("tenant_id", mt[1]).eq("mp_assinatura_id", String(s.id));
+}
+
+// Cancela a cobrança recorrente no Mercado Pago e volta para Pix. Só limpa no banco se o MP confirmou (ou já não existe).
+async function tirarCartao(tenantId: string): Promise<boolean> {
+  const a = await assinatura(tenantId);
+  if (!a?.mp_assinatura_id) { if (a && a.forma !== "pix") await admin.from("assinaturas").update({ forma: "pix" }).eq("tenant_id", tenantId); return true; }
+  const id = String(a.mp_assinatura_id);
+  const r = await mp("PUT", `/preapproval/${encodeURIComponent(id)}`, { status: "cancelled" });
+  if (!(r.status >= 200 && r.status < 300) && r.status !== 404) {
+    console.error("[mensalidade] tirar cartão:", r.status, String(r.json?.message || "").slice(0, 140));
+    return false;
+  }
+  await admin.from("assinaturas").update({ forma: "pix", mp_assinatura_id: null, atualizado_em: new Date().toISOString() }).eq("tenant_id", tenantId).eq("mp_assinatura_id", id);
+  return true;
+}
+// Valor da cobrança do cartão = valor do próximo vencimento (já com a troca de plano agendada, se houver).
+async function cartaoValor(tenantId: string): Promise<boolean> {
+  const a = await assinatura(tenantId);
+  if (!a?.mp_assinatura_id || a.forma !== "cartao") return true;
+  const v = await valorEm(tenantId, a.vence_em);
+  if (!(v > 0)) return false;
+  const id = encodeURIComponent(String(a.mp_assinatura_id));
+  const g = await mp("GET", `/preapproval/${id}`);
+  if (g.status === 200 && Math.round(Number(g.json?.auto_recurring?.transaction_amount || 0) * 100) === v) return true;
+  const r = await mp("PUT", `/preapproval/${id}`, { auto_recurring: { transaction_amount: v / 100, currency_id: "BRL" } });
+  if (!(r.status >= 200 && r.status < 300)) { console.error("[mensalidade] valor do cartão:", r.status, String(r.json?.message || "").slice(0, 140)); return false; }
+  return true;
 }
 
 async function rotina() {
@@ -209,14 +263,20 @@ async function rotina() {
   for (const p of pend || []) if (await conferirPagamento(String(p.mp_pagamento_id))) conferidas++;
   // Cartão sem depender do aviso (o dono não precisa configurar webhook no painel): confere a assinatura e as
   // cobranças mensais dela.
-  const { data: cartoes } = await admin.from("assinaturas").select("tenant_id, mp_assinatura_id").not("mp_assinatura_id", "is", null).limit(200);
+  const { data: cartoes } = await admin.from("assinaturas").select("tenant_id, mp_assinatura_id, situacao, cancelar_em").not("mp_assinatura_id", "is", null).limit(200);
+  let cartoesTirados = 0;
   for (const c of cartoes || []) {
     const id = String(c.mp_assinatura_id);
-    await conferirAssinatura(id);
-    const r = await mp("GET", `/authorized_payments/search?preapproval_id=${encodeURIComponent(id)}`);
-    for (const ap of (r.json?.results || []).slice(-3)) if (ap?.payment?.id && (await conferirPagamento(String(ap.payment.id)))) conferidas++;
+    try {
+      // 11/12 (dono): cancelada ou com cancelamento marcado não pode ser cobrada de novo no cartão.
+      if (c.situacao === "cancelada" || c.cancelar_em) { if (await tirarCartao(c.tenant_id)) cartoesTirados++; continue; }
+      await cartaoValor(c.tenant_id);
+      await conferirAssinatura(id);
+      const r = await mp("GET", `/authorized_payments/search?preapproval_id=${encodeURIComponent(id)}`);
+      for (const ap of (r.json?.results || []).slice(-3)) if (ap?.payment?.id && (await conferirPagamento(String(ap.payment.id)))) conferidas++;
+    } catch (e) { console.error("[mensalidade] rotina cartão:", (e as Error)?.message); }
   }
-  return json({ ok: true, ...data, conferidas });
+  return json({ ok: true, ...data, conferidas, cartoesTirados });
 }
 
 Deno.serve(comCors(async (req) => {
@@ -248,6 +308,8 @@ Deno.serve(comCors(async (req) => {
     if (acao === "minha") return json(await minha(q.tenantId));
     if (acao === "pix") return await pix(q);
     if (acao === "cartao") return await cartao(q);
+    if (acao === "tirar_cartao") return (await tirarCartao(q.tenantId)) ? json({ ok: true }) : json({ error: "O Mercado Pago não confirmou agora. Tente de novo em alguns minutos." }, 502);
+    if (acao === "cartao_valor") return (await cartaoValor(q.tenantId)) ? json({ ok: true }) : json({ error: "Não foi possível ajustar o valor no cartão agora." }, 502);
     return json({ error: "Ação desconhecida" }, 400);
   } catch (e) {
     console.error("[mensalidade] inesperado:", (e as Error)?.message);
