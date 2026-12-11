@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-10, noite** — #618 (ficha C, TV com promoções, KDS 1/2), #619 (ficha ajustada, Bematech) e #620 (fichas na maquininha Smart POS + vias do cartão) publicados com ok do dono, v=20261210o (ver "10/12/2026 noite — continuar daqui").
+Última atualização: **2026-12-10, fim da noite** — #618–#624 publicados com ok do dono, v=20261210r (ver "10/12/2026 fim da noite — continuar daqui").
 
 ## O que é
 
@@ -157,6 +157,14 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**10/12/2026 fim da noite — continuar daqui:**
+- **#622 (Ajuda):** a Central não abria — artigos `whatsapp-enviar-cliente` e `whatsapp-comprovante` tinham `atencao` em texto; viraram lista e `ajuda.js` aceita texto ou lista em passos/dicas/atencao.
+- **#623 (v=20261210q):** Bematech (corte ESC/Bema) compacta — sem estação, sem linhas em branco, sem `=` no fim; fração 1/2, 2/2 ao lado da mesa (`fracao` em printSingleTicket → buildTicketText → fichaConfig; também na maquininha); sino conta cobranças para conferir (`sinoConferirCarregar`, a cada 2 min) com botão Abrir Cobranças; KDS Modo TV com cozinha aberta e sem pedido passa as promoções com faixa "Cozinha aberta · Peça já" (`monitorPromosMontar(..., 'aberta')`, sem tela cheia); logo da tela vazia numa placa clara.
+- **#624 (v=20261210r):** promoções do KDS em tela cheia no Modo TV (`.kds-promo` fixed, pointer-events none).
+- **Banco (ok do dono):** `pagamento_config.aviso_fone` = null no clube (avisos de cobrança a conferir não vão mais ao WhatsApp, só ao sino); avanço do corte da Bematech `.111` = 2 linhas (`ticketConfig.cortePorImpressora`). Se a faca cortar o rodapé, subir para 3.
+- **Caixa (decisão do dono 10/12):** fica como está. O "troco" de cada caixa (Configurações; Caixa 1 e 2 = R$ 250) só vale no fechamento de fim da noite: "Deixe R$ 250 de troco e separe R$ X para o cofre". Abertura e troca de operadora são contagem às cegas (campo vazio).
+- **Falta:** foto da ficha da Bematech (rodapé inteiro?); conferir TV com promoções em tela cheia; dono testar venda avulsa com fichas na maquininha; teste `t-ficha-c-tv` com 2 expectativas antigas (antes do #619) para atualizar; `t-ficha-compacta` com a checagem do fim do papel a acertar (compara JSON).
 
 **10/12/2026 noite — continuar daqui:**
 - **Publicado à noite com ok do dono (clube funcionando), v=20261210o:** #618 ficha modelo C (mesa/cliente/cota em destaque, adicionais numa caixa por item, sem "0 copos"), app do garçom pergunta "Tudo junto"/"Uma por item", KDS com 1/2, 2/2 por comanda/mesa, TV da cozinha fechada com promoções (`promocoes/<tenant>/lista.json` + webp) e faixa "Cozinha fechada" que cresce 15 s; #619 estação no topo (menor), pedido e hora no rodapé com quem lançou, cliente e cota numa linha, obs do pedido em 2x, Bematech (corte ESC/Bema, .111) com mesa numa caixa e sem o ESC M; #620 fichas na maquininha.
