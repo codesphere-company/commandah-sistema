@@ -220,7 +220,7 @@ const RIBBON_TABS = [
       ]},
       { label:'Dados e registros', items:[
           {label:'Backup', icon:ICN.save, view:'backup', desc:'Cópia de segurança dos dados.'},
-          {label:'Fila de Eventos', icon:ICN.inbox, perm:'logs', action:'openLogsView', actionArg:'Fila de Eventos', desc:'Eventos aguardando envio.'},
+          // 11/12 (dono): Fila de Eventos saiu do menu — nada no sistema enchia a fila (só cadastro à mão).
           {label:'Erros do Sistema', icon:ICN.alert, perm:'logs', action:'openLogsView', actionArg:'Erros do Sistema', desc:'Erros registrados nos aparelhos.'}
       ]},
       { label:'Plano e ajuda', items:[
