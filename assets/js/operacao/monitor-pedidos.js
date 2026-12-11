@@ -418,7 +418,8 @@ function criarMonitorPedidos(tv){
       p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
     }
   }
-  function apagarPalco(){ [esc,raios].forEach(e=>e.animate([{ opacity:1 },{ opacity:0 }],{ duration:300, fill:'forwards' })); }
+  // Some a partir de onde está: começar de 1 fazia os raios piscarem no fim da Leve e da Calma (eles nem tinham aparecido).
+  function apagarPalco(){ [esc,raios].forEach(e=>{ const o = +getComputedStyle(e).opacity||0; if(o>0) e.animate([{ opacity:o },{ opacity:0 }],{ duration:300, fill:'forwards' }); }); }
   async function rodar(){
     if(explodindo) return; explodindo = true;
     while(fila.length && !parado){ const p = fila.shift(); p.naFila = false; if(pedidos.get(p.id)===p) await explodir(p); }
