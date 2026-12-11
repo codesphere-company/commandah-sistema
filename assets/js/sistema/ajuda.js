@@ -114,29 +114,108 @@ function openRemoteSupport(){const c=state.settings.remoteSupport||{},sessions=s
 function authorizeRemoteSupport(){const tool=document.getElementById('remoteTool').value.trim(),code=document.getElementById('remoteCode').value.trim(),consent=document.getElementById('remoteConsent').checked;if(!tool||!code||!consent){toast('Informe ferramenta, protocolo e confirme a autorização.');return;}state.settings.remoteSupport={tool,enabled:true,authorizedAt:new Date().toISOString(),authorizedBy:currentUser.name};state.settings.remoteSupportSessions=state.settings.remoteSupportSessions||[];state.settings.remoteSupportSessions.unshift({id:uid(),at:new Date().toISOString(),tool,code,user:currentUser.name,status:'Autorizada'});save('settings');logAction('Sessão de suporte remoto autorizada: '+tool);closeModal();toast('Autorização registrada. Abra a ferramenta externa separadamente.');}
 function revokeRemoteSupport(){state.settings.remoteSupport={...(state.settings.remoteSupport||{}),enabled:false,revokedAt:new Date().toISOString()};const current=(state.settings.remoteSupportSessions||[])[0];if(current&&current.status==='Autorizada')current.status='Revogada';save('settings');logAction('Autorização de suporte remoto revogada');closeModal();toast('Autorização revogada.');}
 if(typeof document.addEventListener==='function')document.addEventListener('click',event=>{const button=event.target.closest&&event.target.closest('#view-ajuda button');if(!button||!button.textContent.includes('Atendimento Remoto'))return;event.preventDefault();event.stopImmediatePropagation();openRemoteSupport();},true);
+// 11/12/2026 (dono): "ele acha coisa, porém não dá informações de como corrigi-los". Visual B escolhido:
+// placar no topo, um cartão por problema com os registros, como corrigir e botão que leva ao lugar; o que está certo numa linha só.
+let diagUltimo = null;
+const DIAG_MAX_ITENS = 8;
 function renderDiagnostico(){
-  const el = document.getElementById('view-diagnostico');
-  el.innerHTML = `<div class="workspace-gray"><section class="op-window"><header class="op-titlebar">Diagnóstico de Serviços</header><div class="op-toolbar"><div class="op-toolbar-spacer"></div><button class="op-btn" onclick="showResourceMonitor()">Monitor de Recursos</button><button class="op-btn primary" onclick="runDiagnostics()">▷ &nbsp; Checar</button></div><div class="op-grid cel-cartoes"><table><thead><tr><th>Sucesso</th><th>Serviço</th><th>Mensagem</th><th>Exceção</th><th>Retorno</th></tr></thead><tbody id="diagRows"><tr><td colspan="5" class="empty">Clique em Checar para executar os testes locais.</td></tr></tbody></table></div><footer class="op-footer"><span>Testes locais e informativos</span><span>Integrações externas exigem credenciais próprias</span></footer></section></div>`;
+  const el = document.getElementById('view-diagnostico'); if(!el) return;
+  const d = diagUltimo;
+  const quando = d ? 'Conferido hoje às '+new Date(d.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : 'Ainda não conferido neste aparelho';
+  const corpo = d ? diagCorpoHtml(d) : '<div class="diag-vazio"><b>Clique em Checar para conferir.</b><span class="sub">O Diagnóstico procura cadastros com defeito e diz como corrigir cada um.</span></div>';
+  el.innerHTML = `<div class="workspace-gray"><section class="op-window diag-janela"><header class="op-titlebar">Diagnóstico de Serviços</header>`
+    + `<div class="op-toolbar"><span class="diag-quando">${h(quando)}</span><div class="op-toolbar-spacer"></div><button class="op-btn" onclick="showResourceMonitor()">Monitor de Recursos</button><button class="op-btn primary" onclick="runDiagnostics()">▷ &nbsp; ${d?'Checar de novo':'Checar'}</button></div>`
+    + `<div class="diag-corpo">${corpo}</div>`
+    + `<footer class="op-footer"><span>Impressora, WhatsApp, Pix, SMS, Bina e Balança não são testados aqui</span><span>Testes feitos neste aparelho</span></footer></section></div>`;
 }
-function diagnosticIntegrityRows(){
-  const rows=[],allCollections=Object.keys(STORE).filter(k=>Array.isArray(state[k])),allIds=[];
-  allCollections.forEach(k=>state[k].forEach(x=>{if(x&&x.id!=null)allIds.push(k+':'+x.id);}));
-  const duplicateIds=allIds.filter((x,i,a)=>a.indexOf(x)!==i),productIds=new Set(state.products.map(x=>x.id)),insumoIds=new Set(state.insumos.map(x=>x.id)),memberIds=new Set(state.members.map(x=>x.id));
-  const badRecipes=state.products.reduce((n,p)=>n+(p.recipe||[]).filter(r=>!insumoIds.has(r.insumoId)).length,0);
-  // Item de produto que saiu do cadastro (ex.: "Espetinho de Carne", excluído de propósito em
-  // 22/10 na limpeza da importação do Saipos) guarda nome e preço: é histórico, não erro.
-  // Só conta como inconsistência o item órfão sem nome ou sem preço.
-  const orphanItems=state.sales.flatMap(s=>(s.items||[]).filter(i=>i.productId&&!productIds.has(i.productId)));
-  const isHistoricItem=i=>String(i.name||'').trim()&&Number.isFinite(Number(i.price));
-  const badSaleItems=orphanItems.filter(i=>!isHistoricItem(i)).length,historicItems=orphanItems.filter(isHistoricItem),historicProducts=new Set(historicItems.map(i=>i.productId)).size;
-  const badMembers=state.sales.filter(s=>s.memberId&&!memberIds.has(s.memberId)).length;
-  const invalidStock=state.insumos.filter(i=>!Number.isFinite(Number(i.stock))||Number(i.stock)<0).length;
-  const orphanOrders=state.orders.filter(o=>o.saleId&&!state.sales.some(s=>s.id===o.saleId)).length;
-  const add=(name,count,okMessage)=>rows.push([count?'✕':'✓',name,count?`${count} inconsistência(s) encontrada(s)`:okMessage,count?'Revise os registros indicados pelo módulo':'—',count?'ATENÇÃO':'OK']);
-  add('Identificadores',duplicateIds.length,'Identificadores únicos nas coleções');add('Fichas técnicas',badRecipes,'Todos os insumos vinculados existem');if(badSaleItems||!historicItems.length)add('Itens vendidos',badSaleItems,'Todos os produtos históricos estão vinculados');else rows.push(['!','Itens vendidos',`${historicItems.length} item(ns) de ${historicProducts} produto(s) que saíram do cadastro`,'O histórico guarda nome e preço; vendas e totais não mudam','Informativo']);add('Clientes em pedidos',badMembers,'Todos os clientes vinculados existem');add('Estoque',invalidStock,'Saldos numéricos e não negativos');add('Pedidos da cozinha',orphanOrders,'Todos os pedidos possuem venda de origem');
-  const last=state.settings.lastBackupAt?Date.now()-new Date(state.settings.lastBackupAt).getTime():Infinity,days=Math.floor(last/86400000);rows.push([days<=7?'✓':'!', 'Backup',days<=7?'Backup realizado nos últimos 7 dias':state.settings.lastBackupAt?`Último backup há ${days} dia(s)`:'Nenhum backup registrado','—',days<=7?'OK':'RECOMENDADO']);
-  return rows;
+function diagCorpoHtml(d){
+  const placar = `<div class="diag-placar"><div class="diag-num diag-num-corrigir"><b>${d.corrigir.length}</b><span>para corrigir</span></div><div class="diag-num diag-num-recomendado"><b>${d.recomendado.length}</b><span>recomendado</span></div><div class="diag-num diag-num-certo"><b>${d.certos.length}</b><span>tudo certo</span></div></div>`;
+  const cartoes = [...d.corrigir, ...d.recomendado].map(diagCartaoHtml).join('');
+  const nomes = d.certos.map(c=>c.nome + (c.nota ? ' ('+c.nota+')' : '')).join(' · ');
+  const detalhes = d.certos.map(c=>`<li><b>${h(c.nome)}</b> <span class="sub">${h(c.msg)}</span></li>`).join('')
+    + d.naoTestados.map(c=>`<li><b>${h(c.nome)}</b> <span class="sub">${h(c.msg)}</span></li>`).join('');
+  const certos = `<details class="diag-certos"><summary><span class="diag-certos-tit">✓ Tudo certo:</span><span class="diag-certos-nomes">${h(nomes||'nenhuma verificação')}</span><span class="diag-certos-ver">Ver detalhes</span></summary><ul>${detalhes}</ul></details>`;
+  const vazio = !cartoes ? '<div class="diag-ok-geral"><b>Nada para corrigir.</b> <span class="sub">Todos os cadastros conferidos estão certos.</span></div>' : '';
+  return placar + vazio + (cartoes ? `<div class="diag-cartoes">${cartoes}</div>` : '') + certos;
 }
-async function runDiagnostics(){const body=document.getElementById('diagRows');body.innerHTML='<tr><td colspan="5" class="empty">Verificando...</td></tr>';const rows=[];try{const probe=JSON.stringify({t:Date.now()});await storageApi.set('cantina2:diagcheck',probe);const read=await storageApi.get('cantina2:diagcheck');if(!read||read.value!==probe)throw new Error('Leitura de conferência divergente');rows.push(['✓','Armazenamento','Leitura e gravação disponíveis','—','OK']);}catch(e){rows.push(['✕','Armazenamento','Falha ao conferir dados',e.message||'Erro','FALHA']);}rows.push(['✓','Aplicação','JavaScript carregado e estado inicializado','—','OK'],...diagnosticIntegrityRows());rows.push([navigator.onLine?'✓':'!','Rede',navigator.onLine?'Navegador informa conexão disponível':'Navegador está offline','Teste de internet não executado','Informativo']);rows.push(['!','Impressão','Usa a impressora configurada no navegador','Driver/hardware não testados','Informativo']);const integrations=[['WhatsApp',state.settings.whatsappBot],['Pix Online',state.settings.pixOnline],['SMS',state.settings.sms],['Bina',state.settings.bina],['Balança',state.settings.scale]];integrations.forEach(([name,c])=>rows.push([c&&c.enabled?'✓':'!',name,c&&c.enabled?'Configuração local ativa':'Não configurado ou pausado','Conexão externa não executada',c&&c.enabled?'Configurado':'Informativo']));body.innerHTML=rows.map(r=>`<tr><td data-l="Sucesso">${r[0]==='✓'?'<span class="tag tag-green">Sim</span>':r[0]==='✕'?'<span class="tag tag-red">Não</span>':'<span class="tag tag-amber">Info</span>'}</td><td class="cel-titulo" data-l="Serviço">${h(r[1])}</td><td class="cel-msg" data-l="Mensagem">${h(r[2])}</td><td data-l="Exceção">${h(r[3])}</td><td data-l="Retorno">${h(r[4])}</td></tr>`).join('');state.settings.lastDiagnostic={at:new Date().toISOString(),rows};save('settings');logAction('Diagnóstico local executado');}
+function diagCartaoHtml(c){
+  const mostrar = c.itens.slice(0, DIAG_MAX_ITENS), resto = c.itens.length - mostrar.length;
+  const itens = mostrar.map(i=>`<div class="diag-item"><span class="diag-item-txt"><b>${h(i.nome)}</b>${i.det?`<span class="sub">${h(i.det)}</span>`:''}</span>${i.acao?`<button class="op-btn ${i.acao.principal?'primary':''}" onclick="${i.acao.js}">${h(i.acao.rotulo)}</button>`:''}</div>`).join('');
+  const mais = resto > 0 ? `<div class="diag-mais sub">e mais ${resto}</div>` : '';
+  const rodape = c.acao ? `<div class="diag-cartao-acao"><button class="op-btn primary" onclick="${c.acao.js}">${h(c.acao.rotulo)}</button></div>` : '';
+  return `<article class="diag-cartao diag-${c.tipo}"><div class="diag-cartao-topo"><b>${h(c.titulo)}</b><span class="diag-conta">${h(c.conta)}</span></div><p class="diag-como">${h(c.como)}</p>${itens}${mais}${rodape}</article>`;
+}
+function diagDataBR(v){ const d = v ? new Date(v) : null; return d && !isNaN(d) ? d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : ''; }
+function diagVendaNome(s){ return 'Venda '+(s.orderNumber!=null?'nº '+s.orderNumber:(s.seq!=null?'nº '+s.seq:String(s.id).slice(0,8)))+(s.customerName?' · '+s.customerName:''); }
+function diagnosticoAchados(armazenamentoOk, armazenamentoErro){
+  const corrigir = [], recomendado = [], certos = [], plural = (n,um,varios)=>n+' '+(n===1?um:varios);
+  if(armazenamentoOk) certos.push({ nome:'Armazenamento', msg:'Grava e lê os dados normalmente' });
+  else corrigir.push({ tipo:'corrigir', titulo:'Armazenamento', conta:'falhou', como:'Este aparelho não conseguiu gravar e ler os dados. Recarregue a página; se continuar, chame o suporte.', itens:[{ nome:'Erro', det:armazenamentoErro||'Leitura divergente' }] });
+  certos.push({ nome:'Aplicação', msg:'Sistema carregado' });
+  // Identificadores repetidos
+  const vistos = new Map(), repetidos = [];
+  Object.keys(STORE).filter(k=>Array.isArray(state[k])).forEach(k=>state[k].forEach(x=>{ if(!x||x.id==null) return; const ch = k+':'+x.id; if(vistos.has(ch)){ if(vistos.get(ch)===1) repetidos.push({ nome:(x.name||x.customerName||'Registro')+' ('+k+')', det:'Código '+x.id }); vistos.set(ch, 2); } else vistos.set(ch, 1); }));
+  if(repetidos.length) corrigir.push({ tipo:'corrigir', titulo:'Códigos repetidos', conta:plural(repetidos.length,'registro','registros'), como:'Dois registros com o mesmo código. Não apague nada: chame o suporte para juntar os dois.', itens:repetidos });
+  else certos.push({ nome:'Identificadores', msg:'Nenhum código repetido' });
+  // Fichas técnicas com insumo apagado
+  const insumoIds = new Set(state.insumos.map(x=>x.id)), fichas = [];
+  state.products.forEach(p=>{ const ruins = (p.recipe||[]).filter(r=>r.insumoId && !insumoIds.has(r.insumoId)); if(ruins.length) fichas.push({ nome:p.name||'Produto sem nome', det:plural(ruins.length,'insumo apagado','insumos apagados')+' na ficha', acao:{ rotulo:'Abrir produto', principal:true, js:`diagAbrirFicha(${jsArg(p.id)})` } }); });
+  if(fichas.length) corrigir.push({ tipo:'corrigir', titulo:'Fichas técnicas', conta:plural(fichas.length,'produto','produtos'), como:'Usam um insumo que foi apagado. Abra o produto, vá em Ficha Técnica e troque ou tire o insumo.', itens:fichas });
+  else certos.push({ nome:'Fichas técnicas', msg:'Todos os insumos das fichas existem' });
+  // Estoque negativo ou inválido
+  const estoque = state.insumos.filter(i=>!Number.isFinite(Number(i.stock))||Number(i.stock)<0).map(i=>({ nome:i.name||'Insumo sem nome', det:Number.isFinite(Number(i.stock)) ? 'Saldo '+Number(i.stock).toLocaleString('pt-BR')+' '+(i.unit||'') : 'Saldo inválido', acao:{ rotulo:'Acertar estoque', principal:true, js:`diagAcertarEstoque(${jsArg(i.id)})` } }));
+  if(estoque.length) corrigir.push({ tipo:'corrigir', titulo:'Estoque negativo', conta:plural(estoque.length,'insumo','insumos'), como:'Saiu mais do que entrou. Conte o que tem na prateleira e lance o número contado como acerto de inventário.', itens:estoque });
+  else certos.push({ nome:'Estoque', msg:'Nenhum saldo negativo' });
+  // Pedido da cozinha ainda aberto cuja venda foi apagada (entregue/cancelado é histórico)
+  const vendaIds = new Set(state.sales.map(s=>s.id));
+  const soltos = state.orders.filter(o=>o.saleId && !vendaIds.has(o.saleId) && !['entregue','cancelado'].includes(o.status)).map(o=>({ nome:o.who ? 'Pedido de '+o.who : 'Pedido da cozinha', det:[diagDataBR(o.createdAt), o.local, plural((o.items||[]).length,'item','itens')].filter(Boolean).join(' · '), acao:{ rotulo:'Limpar', principal:false, js:`diagLimparPedido(${jsArg(o.id)})` } }));
+  if(soltos.length) corrigir.push({ tipo:'corrigir', titulo:'Pedido da cozinha solto', conta:plural(soltos.length,'pedido','pedidos'), como:'A venda deste pedido foi apagada e ele ficou parado na cozinha. Pode limpar (pede o PIN de um administrador).', itens:soltos });
+  else certos.push({ nome:'Pedidos da cozinha', msg:'Todos os pedidos abertos têm venda' });
+  // Itens vendidos sem nome ou preço / produtos que saíram do cadastro
+  const productIds = new Set(state.products.map(x=>x.id)), quebrados = [];
+  let historicos = 0; const prodHist = new Set();
+  state.sales.forEach(s=>(s.items||[]).forEach(i=>{ if(!i.productId||productIds.has(i.productId)) return; if(String(i.name||'').trim() && Number.isFinite(Number(i.price))){ historicos++; prodHist.add(i.productId); } else quebrados.push({ nome:diagVendaNome(s), det:'Item sem nome ou sem preço' }); }));
+  if(quebrados.length) corrigir.push({ tipo:'corrigir', titulo:'Itens vendidos sem nome ou preço', conta:plural(quebrados.length,'item','itens'), como:'O produto saiu do cadastro e o item ficou sem nome ou preço. Chame o suporte: a venda precisa ser conferida.', itens:quebrados });
+  else certos.push({ nome:'Itens vendidos', msg: historicos ? historicos+' item(ns) de '+prodHist.size+' produto(s) que saíram do cadastro. O histórico guarda nome e preço; nada a fazer.' : 'Todos os itens vendidos têm produto', nota: historicos ? historicos+' de produtos excluídos, nada a fazer' : '' });
+  // Venda com cliente apagado
+  const memberIds = new Set(state.members.map(x=>x.id));
+  const semCliente = state.sales.filter(s=>s.memberId && !memberIds.has(s.memberId)).map(s=>({ nome:diagVendaNome(s), det:diagDataBR(s.closedAt||s.openedAt) }));
+  if(semCliente.length) recomendado.push({ tipo:'recomendado', titulo:'Vendas de cliente apagado', conta:plural(semCliente.length,'venda','vendas'), como:'O cliente destas vendas foi apagado. A venda continua valendo; se alguma ainda deve fiado, cadastre o cliente de novo e avise o suporte.', itens:semCliente });
+  else certos.push({ nome:'Clientes em pedidos', msg:'Todos os clientes das vendas existem' });
+  // Backup
+  const ultimo = state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt) : null, dias = ultimo ? Math.floor((Date.now()-ultimo.getTime())/86400000) : Infinity;
+  if(dias <= 7) certos.push({ nome:'Backup', msg:'Feito nos últimos 7 dias' });
+  else recomendado.push({ tipo:'recomendado', titulo:'Backup', conta:'recomendado', como: ultimo ? 'O último backup foi há '+dias+' dia(s). O ideal é pelo menos 1 por semana.' : 'Nenhum backup feito neste aparelho. O ideal é pelo menos 1 por semana.', itens:[{ nome: ultimo ? 'Último: '+diagDataBR(ultimo) : 'Nunca feito' }], acao:{ rotulo:'Fazer backup agora', js:'diagFazerBackup()' } });
+  certos.push({ nome:'Rede', msg: navigator.onLine ? 'O navegador informa conexão' : 'O navegador está sem internet' });
+  const naoTestados = [['Impressão',null],['WhatsApp',state.settings.whatsappBot],['Pix Online',state.settings.pixOnline],['SMS',state.settings.sms],['Bina',state.settings.bina],['Balança',state.settings.scale]]
+    .map(([nome,c])=>({ nome, msg: nome==='Impressão' ? 'Não testada aqui: use a impressão de teste em Impressoras' : (c&&c.enabled ? 'Configurado (conexão não testada aqui)' : 'Não configurado ou pausado') }));
+  return { at:new Date().toISOString(), corrigir, recomendado, certos, naoTestados };
+}
+async function runDiagnostics(){
+  let ok = true, erro = '';
+  try{ const probe = JSON.stringify({t:Date.now()}); await storageApi.set('cantina2:diagcheck', probe); const read = await storageApi.get('cantina2:diagcheck'); if(!read||read.value!==probe) throw new Error('Leitura de conferência divergente'); }
+  catch(e){ ok = false; erro = e.message||'Erro'; }
+  diagUltimo = diagnosticoAchados(ok, erro);
+  state.settings.lastDiagnostic = { at:diagUltimo.at, corrigir:diagUltimo.corrigir.map(c=>c.titulo), recomendado:diagUltimo.recomendado.map(c=>c.titulo) };
+  save('settings'); logAction('Diagnóstico local executado');
+  renderDiagnostico();
+}
+function diagAbrirFicha(id){ openProductModal(id); if(typeof setProductModalTab==='function') setProductModalTab('ficha'); }
+function diagAcertarEstoque(id){ openInsumoStockModal(id); }
+async function diagFazerBackup(){ await exportBackup(); if(diagUltimo) runDiagnostics(); }
+function diagLimparPedido(id){
+  const o = state.orders.find(x=>x.id===id); if(!o) return;
+  openModal('Limpar pedido da cozinha', `<div class="consumer-form-frame"><p class="sub">A venda deste pedido foi apagada. Limpar tira o pedido da cozinha (fica como cancelado no histórico).</p>${adminPinCampos('diagPedido')}</div><div class="consumer-modal-actions"><button class="consumer-back" onclick="closeModal()">Voltar</button><button class="consumer-save" id="diagPedidoBtn" onclick="diagLimparPedidoConfirma(${jsArg(id)})">Limpar pedido</button></div>`);
+}
+async function diagLimparPedidoConfirma(id){
+  const btn = document.getElementById('diagPedidoBtn'); if(btn) btn.disabled = true;
+  try{
+    const autorizou = await adminPinConfere('diagPedido'); if(!autorizou) return;
+    await OrdersStore.advance(id, 'cancelado');
+    logAction('Pedido solto da cozinha limpo pelo Diagnóstico ('+id+'), autorizado por '+autorizou);
+    closeModal(); toast('Pedido limpo.'); runDiagnostics();
+  }catch(e){ toast('Não foi possível limpar o pedido agora. Tente de novo.'); }
+  finally{ if(btn) btn.disabled = false; }
+}
 function showResourceMonitor(){const openSales=state.sales.filter(s=>s.status==='open').length,pending=state.orders.filter(o=>!['entregue','cancelado'].includes(o.status)).length,queue=state.eventQueue.filter(e=>e.status==='pendente'||e.status==='falha').length,estimatedBytes=new Blob([JSON.stringify(Object.fromEntries(Object.keys(STORE).map(k=>[k,state[k]])))]).size;openModal('Monitor de Recursos',`<div class="grid3"><div class="stat"><div class="lbl">Produtos</div><div class="val">${state.products.length}</div></div><div class="stat"><div class="lbl">Clientes</div><div class="val">${state.members.length}</div></div><div class="stat"><div class="lbl">Vendas</div><div class="val">${state.sales.length}</div></div><div class="stat"><div class="lbl">Pedidos abertos</div><div class="val">${openSales}</div></div><div class="stat"><div class="lbl">Na cozinha</div><div class="val">${pending}</div></div><div class="stat"><div class="lbl">Fila de eventos</div><div class="val">${queue}</div></div></div><div class="panel" style="margin-top:14px"><p>Modo de dados: <b>${h(storageApi.mode)}</b></p><p>Registros de auditoria: <b>${state.logs.length}</b></p><p>Tamanho estimado dos dados: <b>${(estimatedBytes/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})} KB</b></p><p>Último diagnóstico: <b>${state.settings.lastDiagnostic?reportDateTime(state.settings.lastDiagnostic.at):'Ainda não executado'}</b></p></div><div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="closeModal();runDiagnostics()">▷ Executar diagnóstico</button></div>`);}
 

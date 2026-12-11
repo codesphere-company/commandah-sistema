@@ -1140,6 +1140,23 @@ window.AJUDA_ARTIGOS = [
   perfis:['Administrador'],
   intro:'Os erros ficam em Erros do Sistema, com o motivo, para o administrador e o suporte investigarem.',
   onde:'[[Configurações › Erros do Sistema]]' },
+{ id:'diagnostico', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Diagnóstico de Serviços: o que está errado e como corrigir',
+  perfis:['Administrador'],
+  intro:'O Diagnóstico confere os cadastros deste aparelho e mostra, para cada problema, quais registros estão errados, como corrigir e um botão que leva direto ao lugar.',
+  onde:'[[Configurações › Diagnóstico de Serviços]]',
+  passos:['Toque em <b>Checar</b>.','Em cima aparece o placar: quantos itens <b>para corrigir</b>, quantos <b>recomendados</b> e quantos estão <b>certos</b>.','Cada cartão diz o problema, como corrigir e traz um botão em cada registro.','Depois de corrigir, toque em <b>Checar de novo</b>: o cartão some quando está tudo certo.'],
+  secoes:[
+    { h:'O que cada cartão quer dizer', lista:[
+      '<b>Fichas técnicas</b>: o produto usa um insumo que foi apagado. <b>Abrir produto</b> abre a Ficha Técnica para trocar ou tirar o insumo.',
+      '<b>Estoque negativo</b>: saiu mais do que entrou. Conte a prateleira e use <b>Acertar estoque</b> para lançar o número contado como acerto de inventário.',
+      '<b>Pedido da cozinha solto</b>: a venda foi apagada e o pedido ficou parado na cozinha. <b>Limpar</b> pede o PIN de um administrador e marca o pedido como cancelado.',
+      '<b>Backup</b>: o último foi há mais de 7 dias. <b>Fazer backup agora</b> baixa o arquivo.',
+      '<b>Vendas de cliente apagado</b>: a venda continua valendo; se ainda há fiado, cadastre o cliente de novo e avise o suporte.',
+      '<b>Códigos repetidos</b> e <b>itens vendidos sem nome ou preço</b>: não apague nada, chame o suporte.'
+    ]}
+  ],
+  atencao:['Impressora, WhatsApp, Pix, SMS, Bina e Balança não são testados aqui: o Diagnóstico só mostra se estão configurados. Para a impressora, use a impressão de teste em Impressoras.'],
+  tags:['diagnóstico','erro','estoque negativo','ficha técnica','backup','corrigir'] },
 
 /* ---------- 26 PÁGINA DO DONO ---------- */
 { id:'dono-celular', cat:'dono', popular:true, titulo:'Acompanhar o estabelecimento pelo celular (página do dono)',
