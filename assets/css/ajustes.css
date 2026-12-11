@@ -2551,3 +2551,54 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .backup-sit{padding:var(--sp-4)}
   .backup-recuperar .btn{flex:1 1 100%;justify-content:center}
 }
+/* 11/12 (dono, visual A + problema do D): Impressoras com a situação em cima e "o que imprime onde". */
+.imp-tela #printSetupAuto{display:flex;flex-direction:column;gap:var(--sp-4)}
+.imp-faixa{display:flex;gap:var(--sp-4);align-items:center;border-radius:var(--r-lg);padding:var(--sp-4)}
+.imp-faixa-ok{background:var(--c-success-soft);color:var(--c-success)}
+.imp-faixa-alerta{background:var(--c-warning-soft);color:var(--c-warning)}
+.imp-faixa-ic{width:40px;height:40px;flex:none;border-radius:50%;background:currentColor;display:flex;align-items:center;justify-content:center}
+.imp-faixa-ic svg{width:22px;height:22px;color:var(--c-surface)}
+.imp-faixa-txt{display:flex;flex-direction:column;gap:2px}
+.imp-faixa-txt>b{font-size:var(--fs-lg)}
+.imp-faixa-txt>span{font-size:var(--fs-sm);color:var(--c-text)}
+.imp-problema{border:1px solid var(--c-danger);background:var(--c-danger-soft);border-radius:var(--r-lg);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2);font-size:var(--fs-md)}
+.imp-problema-tit{font-size:var(--fs-lg);color:var(--c-danger)}
+.imp-problema-dica{color:var(--c-text-2)}
+.imp-onde{display:flex;flex-direction:column}
+.imp-onde-tit{display:flex;flex-direction:column;gap:2px;margin-bottom:var(--sp-3)}
+.imp-onde-tit b{font-size:var(--fs-lg)}
+.imp-onde-tit span{font-size:var(--fs-sm);color:var(--c-text-2)}
+.imp-cab,.imp-linha{display:grid;grid-template-columns:1.2fr 1.2fr 1.1fr 1.3fr 172px;gap:var(--sp-3);align-items:center}
+.imp-cab{font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);padding:0 var(--sp-1) var(--sp-2)}
+.imp-linha{border-top:1px solid var(--c-border);padding:var(--sp-3) var(--sp-1);font-size:var(--fs-md)}
+.imp-imp{display:flex;gap:var(--sp-2);align-items:center;min-width:0}
+.imp-imp svg{width:18px;height:18px;flex:none;color:var(--c-text-2)}
+.imp-comp{color:var(--c-text-2);font-size:var(--fs-sm)}
+.imp-sit{display:flex;gap:var(--sp-2);align-items:center;font-weight:700}
+.imp-sit small{display:block;font-weight:500;color:var(--c-text-2);font-size:var(--fs-sm)}
+.imp-sit-ok{color:var(--c-success)}
+.imp-sit-ruim{color:var(--c-danger)}
+.imp-sit-neutra{color:var(--c-text-2);font-weight:600}
+.ps-dot.neutra{background:var(--c-border-strong)}
+.imp-acoes{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.imp-btn{min-height:var(--hit);font-weight:700}
+.imp-teste{grid-column:1/-1}
+.imp-teste:empty{display:none}
+.imp-secoes{display:flex;gap:var(--sp-2);flex-wrap:wrap;border-top:1px solid var(--c-border);padding-top:var(--sp-4)}
+.btn.imp-sec-on{background:var(--c-primary-soft);border-color:var(--c-primary);color:var(--c-primary-text)}
+.imp-secao{display:flex;flex-direction:column;gap:var(--sp-4)}
+.imp-secao-tit{margin:0 0 var(--sp-2);font-size:var(--fs-lg)}
+.imp-opcoes{display:flex;flex-direction:column;gap:var(--sp-2)}
+.imp-opcao{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:var(--hit);padding:var(--sp-3);border:1px solid var(--c-border-strong);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-text);font:inherit;text-align:left;cursor:pointer}
+.imp-opcao span{font-size:var(--fs-sm);color:var(--c-text-2)}
+.imp-opcao:hover{background:var(--c-surface-3)}
+.imp-opcao.on{border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary)}
+.imp-opcao-nao b{color:var(--c-danger)}
+@media (max-width:900px){
+  .imp-cab{display:none}
+  .imp-linha{grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-3)}
+  .imp-area{grid-column:1/-1;font-size:var(--fs-lg)}
+  .imp-imp,.imp-comp,.imp-sit{grid-column:1}
+  .imp-linha .imp-acoes{grid-column:2;grid-row:2/5;align-self:center;flex-direction:column}
+  .imp-secoes .btn{flex:1 1 45%}
+}

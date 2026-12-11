@@ -219,12 +219,114 @@ function renderPrintSetupAuto(){
       <div class="ps-list">${orphans.map(p=>`<div class="ps-printer"><div class="ps-printer-top"><span class="ps-printer-name">${h(p.nome)}</span><span class="tag tag-gray">${h(printStationName(p.estacao))}</span></div>
         <div class="ps-printer-where">${p.ip?'Rede '+h(p.ip)+' · ':''}${h(orphanReason(p))}</div>
         <div><button type="button" class="btn btn-sm btn-danger" onclick="deleteImpressora(${jsArg(p.id)})">Remover</button></div></div>`).join('')}</div></div>`;
-  box.innerHTML = `
+  const compHtml = `
     <div class="ps-block"><div class="ps-head"><h3>Computadores com o agente</h3><button type="button" class="btn btn-primary btn-sm" onclick="openPairAgentModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Conectar computador</button></div>
       <div class="ps-list">${agentRows}${legacy}</div>${agents.length?'':steps}</div>
     <div class="ps-block"><div class="ps-head"><h3>Impressoras encontradas</h3>${agents.length?'<button type="button" class="btn btn-sm" onclick="requestPrinterRescan()"><span class="b-ic" aria-hidden="true">'+ICN.refresh+'</span> Procurar de novo</button>':''}</div>
       ${printersHtml}${printSetupError?`<p class="sub" style="margin:8px 0 0;color:var(--c-danger)">${h(printSetupError)}</p>`:''}</div>
     ${orphansHtml}`;
+  box.innerHTML = impPainelHtml(d, agents, found, steps) + (impSecao==='computadores' || !agents.length ? `<div class="imp-secao">${compHtml}</div>` : '');
+}
+/* 11/12/2026 (dono, visual A + bloco de problema do D): "o que imprime onde" no alto. Uma linha por área
+   (estações + comprovante do caixa + regras "tudo lançado no computador"), com a impressora, quem manda, a
+   situação (última ficha ou o motivo de estar parada) e Testar/Trocar. Se algo parou, o primeiro problema
+   aparece em cima com o que fazer. */
+let impSecao = '';
+function impAbrirSecao(s){ impSecao = impSecao===s ? '' : s; renderImpressoras(); }
+function impNomeImpressora(p, fp){ if(fp) return fp.kind==='rede' ? 'Rede '+fp.name : fp.name; return p.ip ? 'Rede '+p.ip : (p.osName || p.nome || '—'); }
+function impSituacao(p, d){
+  const agents = d.agents||[], byId = Object.fromEntries(agents.map(a=>[a.id,a])), key = impKey(p), fp = key ? psFound[key] : null;
+  const nome = impNomeImpressora(p, fp);
+  if(!fp){
+    const a = p.agentId && byId[p.agentId];
+    const motivo = p.agentId && !a ? 'O computador desta impressora foi removido.'
+      : a ? (psAlive(a.last_seen_at) ? 'O computador '+a.name+' não está encontrando a impressora '+nome+'.' : 'O computador '+a.name+' está desligado (visto '+psAgo(a.last_seen_at)+').')
+      : p.ip ? 'Nenhum computador está encontrando a impressora de rede '+p.ip+'.' : 'É um cadastro manual antigo, sem computador.';
+    return { ok:false, tipo: a && !psAlive(a.last_seen_at) ? 'desligado' : p.ip ? 'rede' : 'sem', nome, comp: a ? a.name : '—', motivo, fp:null, key };
+  }
+  let comp, vivos = [];
+  if(fp.kind==='windows'){
+    const a = byId[fp.agentId] || {}; comp = 'pelo '+(a.name||'computador');
+    if(!psAlive(a.last_seen_at)) return { ok:false, tipo:'desligado', nome, comp, fp, key, motivo:'O computador '+(a.name||'')+' está desligado (visto '+psAgo(a.last_seen_at)+').' };
+  } else {
+    vivos = [...new Set((d.printers||[]).filter(x=>x.kind==='rede' && x.name===fp.name && byId[x.agent_id] && psAlive(byId[x.agent_id].last_seen_at)).map(x=>byId[x.agent_id].name))];
+    comp = vivos.length ? 'pelo '+vivos.join(', ') : 'nenhum computador ligado';
+    if(!vivos.length) return { ok:false, tipo:'rede', nome, comp, fp, key, motivo:'Nenhum computador ligado alcança a impressora de rede '+fp.name+'.' };
+  }
+  const okAt = fp.last_ok_at ? new Date(fp.last_ok_at).getTime() : 0, errAt = fp.last_error_at ? new Date(fp.last_error_at).getTime() : 0;
+  if(errAt > okAt) return { ok:false, tipo:'erro', nome, comp, fp, key, motivo:'A impressora deu erro às '+psTime(fp.last_error_at)+(fp.last_error?': '+String(fp.last_error).slice(0,120):'')+'.' };
+  if(fp.silentIn) return { ok:false, tipo:'rede', nome, comp, fp, key, motivo:'A impressora não respondeu no '+fp.silentIn+'.' };
+  return { ok:true, nome, comp, fp, key, texto: okAt ? 'Imprimindo' : 'Pronta', sub: okAt ? 'última ficha '+psAgo(fp.last_ok_at) : 'ainda sem ficha' };
+}
+function impLinhas(d){
+  const linhas = [], byId = Object.fromEntries((d.agents||[]).map(a=>[a.id,a]));
+  psStations().forEach(s=>{
+    const lista = state.impressoras.filter(p=>p.estacao===s.k);
+    if(!lista.length){
+      const tela = s.k!=='caixa' && typeof saidaModoEstacao==='function' && saidaModoEstacao(s.k)==='tela';
+      linhas.push({ area:s.n, st:s.k, neutra:true, nome:'—', comp:'', texto: tela ? 'Só na tela (Monitor de Cozinha)' : s.k==='caixa' ? 'Sem impressora escolhida' : 'Sem impressora: a ficha não sai', ok: s.k==='caixa' || tela, problema: !(s.k==='caixa' || tela) ? { tipo:'sem', motivo:'A área '+s.n+' não tem impressora escolhida.' } : null });
+      return;
+    }
+    const sits = lista.map(p=>impSituacao(p, d)), ruim = sits.find(x=>!x.ok), sit = ruim || sits[0];
+    linhas.push({ area:s.n, st:s.k, nome:[...new Set(sits.map(x=>x.nome))].join(' + '), comp:sit.comp, ok:!ruim, texto: ruim ? 'Parada' : sit.texto, sub: ruim ? '' : sit.sub, key:sit.key, fp:sit.fp, problema: ruim ? ruim : null });
+  });
+  state.impressoras.filter(p=>p.estacao==='tudo').forEach(p=>{
+    const a = byId[p.deviceAgentId], sit = impSituacao(p, d);
+    linhas.push({ area:'Tudo lançado no '+(a ? a.name : 'computador removido'), agentId:p.deviceAgentId, nome:sit.nome, comp:sit.comp, ok:sit.ok, texto: sit.ok ? sit.texto : 'Parada', sub: sit.ok ? sit.sub : '', key:sit.key, fp:sit.fp, problema: sit.ok ? null : sit });
+  });
+  return linhas;
+}
+function impDica(tipo){
+  return tipo==='desligado' ? 'Ligue o computador e abra o agente de impressão do Commandah. Ou troque a impressora desta área.'
+    : tipo==='rede' ? 'Confira se a impressora está ligada e com o cabo de rede. Depois toque em Procurar de novo.'
+    : tipo==='erro' ? 'Confira se tem papel, se a tampa está fechada e se a impressora está ligada. Depois teste.'
+    : 'Escolha em qual impressora esta área imprime.';
+}
+function impPainelHtml(d, agents, found, steps){
+  if(!agents.length) return `<div class="ps-block"><div class="ps-head"><h3>Nenhum computador conectado</h3><button type="button" class="btn btn-primary btn-sm" onclick="openPairAgentModal()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Conectar computador</button></div>${steps}</div>`;
+  const linhas = impLinhas(d), contam = linhas.filter(l=>!l.neutra || l.problema), oks = contam.filter(l=>l.ok).length, probs = linhas.filter(l=>l.problema);
+  const ligados = agents.filter(a=>psAlive(a.last_seen_at)).length;
+  const faixa = !probs.length
+    ? `<div class="imp-faixa imp-faixa-ok"><span class="imp-faixa-ic" aria-hidden="true">${ICN.check}</span><span class="imp-faixa-txt"><b>Tudo imprimindo</b><span>${contam.length} ${contam.length===1?'área':'áreas'} · ${ligados} de ${agents.length} computadores ligados</span></span></div>`
+    : `<div class="imp-faixa imp-faixa-alerta"><span class="imp-faixa-ic" aria-hidden="true">${ICN.alert}</span><span class="imp-faixa-txt"><b>${oks} de ${contam.length} imprimindo · ${probs.length} ${probs.length===1?'precisa':'precisam'} de atenção</b><span>${h(probs.map(l=>l.area).join(', '))}</span></span></div>`;
+  const pr = probs[0], prob = !pr ? '' : `<div class="imp-problema"><b class="imp-problema-tit">${h(pr.area)} não está imprimindo</b><span>${h(pr.problema.motivo)}</span><span class="imp-problema-dica">${h(impDica(pr.problema.tipo))}</span>
+      <div class="imp-acoes">${pr.key && psFound[pr.key] ? `<button type="button" class="btn btn-primary imp-btn" onclick="testFoundPrinter(${jsArg(pr.key)})">Testar de novo</button>` : ''}${pr.problema.tipo==='rede' ? `<button type="button" class="btn imp-btn" onclick="requestPrinterRescan()">Procurar de novo</button>` : ''}<button type="button" class="btn imp-btn" onclick="${pr.agentId ? `impTrocarCaixa(${jsArg(pr.agentId)})` : `impTrocar(${jsArg(pr.st)})`}">Trocar impressora</button></div>
+      ${pr.key ? `<span class="ps-test-result" data-ps-test="${h(pr.key)}" role="status"></span>` : ''}</div>`;
+  const linha = l=>{ const t = l.key && psTestResults[l.key];
+    return `<div class="imp-linha"><b class="imp-area">${h(l.area)}</b><span class="imp-imp">${ICN.printer||''}<span>${h(l.nome)}</span></span><span class="imp-comp">${h(l.comp||'')}</span>
+      <span class="imp-sit ${l.neutra&&l.ok?'imp-sit-neutra':l.ok?'imp-sit-ok':'imp-sit-ruim'}"><span class="ps-dot ${l.ok?'on':'off'}${l.neutra&&l.ok?' neutra':''}" aria-hidden="true"></span><span>${h(l.texto)}${l.sub?`<small>${h(l.sub)}</small>`:''}</span></span>
+      <span class="imp-acoes">${l.fp ? `<button type="button" class="btn imp-btn" onclick="testFoundPrinter(${jsArg(l.key)})">Testar</button>` : ''}<button type="button" class="btn imp-btn" onclick="${l.agentId ? `impTrocarCaixa(${jsArg(l.agentId)})` : `impTrocar(${jsArg(l.st)})`}">${l.neutra?'Escolher':'Trocar'}</button></span>
+      ${l.key ? `<span class="ps-test-result imp-teste${t?' '+t.cls:''}" data-ps-test="${h(l.key)}" role="status">${t?h(t.msg):''}</span>` : ''}</div>`; };
+  const sec = (k, rot)=>`<button type="button" class="btn imp-btn${impSecao===k?' imp-sec-on':''}" aria-pressed="${impSecao===k}" onclick="impAbrirSecao('${k}')">${rot}</button>`;
+  return `${faixa}${prob}
+    <div class="imp-onde"><div class="imp-onde-tit"><b>O que imprime onde</b><span>Cada área do pedido e a impressora onde a ficha sai.</span></div>
+      <div class="imp-cab" aria-hidden="true"><span>ÁREA</span><span>IMPRESSORA</span><span>COMPUTADOR</span><span>SITUAÇÃO</span><span></span></div>
+      ${linhas.map(linha).join('')}</div>
+    <div class="imp-secoes">${sec('computadores','Computadores ('+agents.length+')')}${sec('fila','Fila de impressão')}${sec('ficha','Modelo da ficha')}${sec('avancado','Avançado')}</div>`;
+}
+function impOpcoesHtml(atual, onPick, extra){
+  const reais = psFoundPrinters(printSetup||{}).filter(f=>!f.virtual);
+  return `<div class="imp-opcoes">${reais.map(f=>`<button type="button" class="imp-opcao${f.key===atual?' on':''}" onclick="${onPick(f.key)}"><b>${h(f.kind==='rede'?'Rede '+f.name:f.name)}</b><span>${h(f.where||'')}</span></button>`).join('') || '<p class="sub">Nenhuma impressora encontrada. Conecte um computador primeiro.</p>'}${extra||''}</div>`;
+}
+function impTrocar(st){
+  const atual = (state.impressoras.find(p=>p.estacao===st)||{}), key = atual.id ? impKey(atual) : '';
+  openModal('Onde imprimir: '+printStationName(st), impOpcoesHtml(key, k=>`impEscolher(${jsArg(st)},${jsArg(k)})`,
+    state.impressoras.some(p=>p.estacao===st) ? `<button type="button" class="imp-opcao imp-opcao-nao" onclick="impEscolher(${jsArg(st)},'')"><b>Não imprimir ${h(printStationName(st))}</b></button>` : ''));
+}
+async function impEscolher(st, key){
+  closeModal();
+  const nome = printStationName(st);
+  if(!key){ state.impressoras = state.impressoras.filter(p=>p.estacao!==st); await save('impressoras'); renderImpressoras(); toast(nome+' deixou de imprimir.'); logAction('Impressão: '+nome+' deixou de imprimir'); return; }
+  const lista = state.impressoras.filter(p=>p.estacao===st);
+  if(lista.length && lista.every(p=>impKey(p)===key && (!p.origem || p.origem==='ambos'))) return;
+  if(st!=='caixa' && typeof saidaModoEstacao==='function' && saidaModoEstacao(st)==='tela'){ const e = state.estacoes.find(x=>x.chave===st); if(e){ e.saida='ambos'; save('estacoes'); } }
+  state.impressoras = state.impressoras.filter(p=>p.estacao!==st);
+  await togglePrinterStation(key, st);
+}
+function impTrocarCaixa(agentId){
+  const dev = state.impressoras.find(p=>p.estacao==='tudo' && p.deviceAgentId===agentId), a = ((printSetup&&printSetup.agents)||[]).find(x=>x.id===agentId);
+  openModal('Tudo lançado no '+(a?a.name:'computador'), impOpcoesHtml(dev?impKey(dev):'', k=>`closeModal();setDeviceCaixaPrinter(${jsArg(agentId)},${jsArg(k)})`,
+    `<button type="button" class="imp-opcao imp-opcao-nao" onclick="closeModal();setDeviceCaixaPrinter(${jsArg(agentId)},'')"><b>Seguir as impressoras das áreas</b></button>`));
 }
 async function togglePrinterStation(key, st){
   const fp = psFound[key]; if(!fp) return;

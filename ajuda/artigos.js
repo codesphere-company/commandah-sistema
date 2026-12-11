@@ -549,6 +549,13 @@ window.AJUDA_ARTIGOS = [
   dicas:['O programa se atualiza sozinho nas versões novas.'],
   atencao:['O computador da impressão precisa ficar ligado e com internet durante o expediente.'] },
 
+{ id:'tela-impressoras', cat:'impressao', popular:true, atualizado:'11/12/2026', titulo:'Minhas impressoras estão funcionando?',
+  perfis:['Administrador'],
+  intro:'Em [[Configurações › Impressoras]] a faixa de cima diz se está tudo imprimindo. Embaixo, <b>O que imprime onde</b> mostra cada área (Cozinha, Bar, Comprovante do caixa…), a impressora dela, o computador que manda a ficha e quando saiu a última.',
+  passos:['Faixa verde <b>Tudo imprimindo</b>: nada a fazer.','Faixa amarela: a área parada aparece num quadro vermelho, com o motivo e o que fazer (ligar o computador, conferir o cabo de rede, papel).','<b>Testar</b> manda um papel de teste para a impressora da área.','<b>Trocar</b> escolhe outra impressora para a área, ou <b>Não imprimir</b>.'],
+  secoes:[{ h:'Os botões de baixo', lista:['<b>Computadores</b>: os computadores com o programa de impressão, conectar um novo e as impressoras que cada um encontrou.','<b>Fila de impressão</b>: as fichas que estão esperando ou deram erro.','<b>Modelo da ficha</b>: como a ficha sai no papel.','<b>Avançado</b>: cadastro manual e token antigo. Quase nunca é preciso.']}],
+  tags:['impressora','imprimir','ficha','não imprime','parada','testar','trocar'] },
+
 { id:'fichas-na-maquininha', cat:'impressao', titulo:'Como imprimir as fichas na maquininha do garçom?',
   perfis:['Administrador','Garçom'],
   intro:'Em eventos, o garçom pode cobrar e entregar as fichas na hora: a ficha sai na própria maquininha (Smart POS ligada em Recebimentos), uma ficha para cada produto.',

@@ -105,7 +105,26 @@ function renderImpressoras(){
     <td><button class="btn btn-sm" onclick="openImpressoraModal(${jsArg(p.id)})">Editar</button>
     <button class="btn btn-sm btn-danger" onclick="deleteImpressora(${jsArg(p.id)})">Excluir</button></td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">Nenhuma impressora cadastrada.</td></tr>`;
-  el.innerHTML = `<div class="panel"><h2>Impressoras</h2>
+  // 11/12/2026 (dono, visual A + bloco de problema do D): na nuvem, no alto a situação e "o que imprime onde";
+  // computadores, fila, modelo da ficha e avançado ficam atrás de botões (impSecao, impressao-automatica.js).
+  if(supabaseClient){
+    el.innerHTML = `<div class="panel imp-tela"><h2>Impressoras</h2>
+    <div id="printSetupAuto"><div class="ps-block"><p class="sub imp-carregando">Carregando…</p></div></div>
+    <div id="printQueueBox" class="ps-block"${impSecao==='fila'?'':' hidden'}><p class="sub imp-carregando">Carregando a fila de impressão…</p></div>
+    <div class="imp-secao-ficha"${impSecao==='ficha'?'':' hidden'}>${renderTicketConfigHtml()}</div>
+    <div class="ps-block imp-secao-avancado"${impSecao==='avancado'?'':' hidden'}><h3 class="imp-secao-tit">Avançado: cadastro manual e token antigo</h3>
+    <p class="sub">Cada impressora atende uma estação. Gerencie quais estações existem e o modo de saída (imprimir/tela) de cada uma em <a href="#" onclick="switchView('estacoes');return false" class="imp-link">Configurações → Áreas do Clube → Estações</a>.</p>
+    <div id="agentStatusBox" class="tag tag-gray">Verificando agentes de impressão...</div>
+    ${supabaseClient?`<div class="field imp-campo"><label>Token do agente de impressão</label>
+      <div id="printTokenStatus" class="sub">Verificando...</div>
+      <button class="btn btn-sm" onclick="regeneratePrintAgentToken()">Gerar/Regenerar token</button>
+      <p class="sub">Cole esse token no agente de impressão local (ele pede na primeira vez que roda, ou quando você regenerar). Regenerar invalida o token anterior — os agentes já configurados param até você colar o novo.</p>
+    </div>`:''}
+    <button class="btn btn-primary" onclick="openImpressoraModal()">+ Nova impressora</button>
+    <table class="imp-tabela"><tr><th>Nome</th><th>Estação</th><th>Origem atendida</th><th>Agente (rede)</th><th>Status</th><th>Ações</th></tr>${rows}</table>
+    </div>
+  </div>`;
+  } else el.innerHTML = `<div class="panel"><h2>Impressoras</h2>
     ${supabaseClient?`<p class="sub">Abra o agente de impressão em cada computador que tem impressora ligada no USB e conecte com o código que aparece nele. As impressoras de rede (cabo de rede ou Wi-Fi, sem computador) são encontradas pelos computadores conectados na mesma rede. Depois é só escolher aqui o que cada impressora imprime e fazer o teste.</p>
     <div id="printSetupAuto"><div class="ps-block"><p class="sub imp-carregando">Carregando…</p></div></div>
     <div id="printQueueBox" class="ps-block"><p class="sub imp-carregando">Carregando a fila de impressão…</p></div>`:''}
