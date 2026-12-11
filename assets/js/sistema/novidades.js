@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
+    { titulo:'Novidades separadas por dia', texto:'A janela do sino ficou mais curta: separa por dia (Hoje, Ontem), mostra só o título e o lugar de cada novidade e abre o texto ao tocar. O botão Ir para leva direto à tela. Aparecem os últimos 7 dias; Ver mais antigas mostra o resto.', onde:'Sino embaixo da logo' }
+  ]},
   { id:'2026-12-11-tef-maquininhas', data:'11/12/2026', itens:[
     { titulo:'Maquininhas e TEF numa tela só', texto:'As maquininhas saíram do menu e agora ficam na tela TEF. Numa página só: a lista das maquininhas com as taxas, se recebem pela TEF e o Em uso para desligar sem apagar; embaixo, quem recebe (ConnectTEF, Pix) e os ajustes. Para ligar ou trocar o código da TEF de uma maquininha, toque em Editar.', onde:'Financeiro › Recebimentos › TEF', perms:['pagamentos'] }
   ]},
@@ -1201,9 +1204,46 @@ function marcarNovidadesVistas(ids){
 function novidadesDoUsuario(){
   return NOVIDADES.map(n=>({ ...n, itens:n.itens.filter(it=>!it.perms || it.perms.some(p=>hasPerm(p))) })).filter(n=>n.itens.length);
 }
-function htmlNovidades(lista){
-  return `<div class="novidades">${lista.map(n=>`<section class="novidades-dia"><div class="novidades-data">Atualizações de ${h(n.data)}</div>${n.itens.map(it=>`
-    <article class="novidades-item"><b>${h(it.titulo)}</b><p>${h(it.texto)}</p><div class="novidades-onde">Onde: ${h(it.onde)}</div></article>`).join('')}</section>`).join('')}</div>`;
+// 11/12 (dono, visual A de 4: "a tela das novidades do sino também está horrível"): a janela separa por dia
+// (Hoje, Ontem, dd/mm), mostra só o título e o caminho de cada item, abre o texto ao tocar (details) e tem o botão
+// "Ir para" quando o caminho bate com um item do menu que a pessoa pode abrir. Mostra os últimos 7 dias;
+// "Ver mais antigas" abre tudo. A primeira novidade ainda não vista vem aberta.
+let novidadesTodas = false;
+function novidadesDataNum(d){ const m = String(d||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1]) : 0; }
+function novidadesRotuloDia(d){
+  const hoje = new Date(), h0 = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()), n = novidadesDataNum(d), curto = String(d||'').slice(0,5);
+  return n===h0 ? 'Hoje · '+curto : n===h0-86400000 ? 'Ontem · '+curto : curto;
+}
+// Item do menu cujo nome aparece no caminho "Onde" (do fim para o começo), se a pessoa puder abrir.
+function novidadesIrPara(onde){
+  if(!onde || typeof RIBBON_TABS==='undefined' || !currentUser) return null;
+  const allowed = userPermissions(currentUser);
+  const itens = RIBBON_TABS.flatMap(t=>(t.groups||[]).flatMap(g=>g.items||[]));
+  const partes = String(onde).split(/\s*›\s*/).map(x=>x.trim().toLocaleLowerCase('pt-BR')).reverse();
+  for(const p of partes){
+    const it = itens.find(i=>String(i.label||'').toLocaleLowerCase('pt-BR')===p);
+    if(!it) continue;
+    const a = ribbonItemAction(it, allowed);
+    return a.enabled && !a.emConstrucao ? { label:it.label, onclick:a.onclick } : null;
+  }
+  return null;
+}
+function htmlNovidades(lista, naoVistas){
+  const limite = novidadesTodas ? 0 : Math.max(...lista.map(n=>novidadesDataNum(n.data))) - 6*86400000;
+  const visiveis = lista.filter(n=>novidadesDataNum(n.data)>=limite);
+  const dias = [];
+  visiveis.forEach(n=>{ let d = dias.find(x=>x.data===n.data); if(!d){ d = { data:n.data, itens:[] }; dias.push(d); } n.itens.forEach(it=>d.itens.push({ ...it, novo:naoVistas.has(n.id) })); });
+  let abriu = false;
+  const item = it=>{
+    const ir = novidadesIrPara(it.onde);
+    const aberto = it.novo && !abriu; if(aberto) abriu = true;
+    return `<details class="nov-item${it.novo?' nov-novo':''}" ${aberto?'open':''}><summary><span class="nov-tit">${it.novo?'<span class="tag nov-tag">Novo</span>':''}<b>${h(it.titulo)}</b></span>${it.onde?`<span class="nov-onde">${h(it.onde)}</span>`:''}</summary><p>${h(it.texto)}</p>${ir?`<button type="button" class="op-btn nov-ir" onclick="closeModal();${ir.onclick}">Ir para ${h(ir.label)}</button>`:''}</details>`;
+  };
+  const corpo = dias.map(d=>{ const novas = d.itens.filter(i=>i.novo).length;
+    return `<section class="nov-dia"><div class="nov-dia-cab"><b>${h(novidadesRotuloDia(d.data))}</b>${novas?`<span>${novas} nova${novas>1?'s':''}</span>`:''}</div>${d.itens.map(item).join('')}</section>`; }).join('');
+  const resto = lista.length - visiveis.length;
+  const rodape = `<div class="nov-rodape"><span>${novidadesTodas?'Mostrando todas as novidades':'Mostrando os últimos 7 dias'}</span>${resto?`<button type="button" class="op-btn" id="novMais" onclick="novidadesTodas=true;abrirNovidades(true)">Ver mais antigas</button>`:''}</div>`;
+  return `<div class="novidades">${corpo}</div>${rodape}`;
 }
 // 10/12 (dono, visual C): as novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra
 // quantas atualizações esta pessoa ainda não viu neste aparelho; tocar no sino abre a lista e zera o número.
@@ -1241,13 +1281,16 @@ function novidadesSinoAtualizar(){
 // Ao entrar: só atualiza o sino (antes abria a janela com as novidades não vistas).
 function mostrarNovidadesAoEntrar(){ novidadesSinoAtualizar(); sinoConferirCarregar(); }
 // Ajuda › Novidades: todo o histórico que a pessoa pode ver.
-function abrirNovidades(){
+function abrirNovidades(mais){
+  if(!mais) novidadesTodas = false;
   const lista = novidadesDoUsuario();
   const conf = sinoPodeConferir() ? sinoConferir : 0;
   if(!lista.length && !conf){ toast('Nenhuma novidade para o seu perfil.'); return; }
+  const vistas = new Set(novidadesVistas());
+  if(!mais) abrirNovidades.naoVistas = new Set(lista.filter(n=>!vistas.has(n.id)).map(n=>n.id));
   marcarNovidadesVistas(lista.map(n=>n.id));
   novidadesSinoAtualizar();
   const aviso = conf ? `<div class="sino-conferir" role="alert"><div><b>${conf} cobrança${conf>1?'s':''} para conferir</b><span>Paga na maquininha sem venda, valor diferente ou pago duas vezes.</span></div><button type="button" class="btn btn-primary" onclick="closeModal();switchView('cobrancas')">Abrir Cobranças</button></div>` : '';
-  openModal('Novidades', aviso + (lista.length ? htmlNovidades(lista) : ''));
+  openModal('Novidades', aviso + (lista.length ? htmlNovidades(lista, abrirNovidades.naoVistas||new Set()) : ''));
   document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
 }
