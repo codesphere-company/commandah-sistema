@@ -2602,3 +2602,4 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .imp-linha .imp-acoes{grid-column:2;grid-row:2/5;align-self:center;flex-direction:column}
   .imp-secoes .btn{flex:1 1 45%}
 }
+.settings-layout.settings-layout-sozinho{grid-template-columns:minmax(0,1fr)} /* 11/12: Horário da Cozinha aberto pelo atalho, sem o menu */
