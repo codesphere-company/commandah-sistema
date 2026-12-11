@@ -80,19 +80,23 @@ async function monitorPromosCarregar(){
   if(typeof activeView!=='undefined' && activeView==='cozinha') renderCozinha();
 }
 function monitorPromosParar(box){ if(box && box._promoTimer){ clearTimeout(box._promoTimer); box._promoTimer = null; } }
-function monitorPromosMontar(box, slides, prox){
+// modo 'aberta' (10/12 noite, dono): cozinha aberta e sem pedido na tela = propaganda dos pratos, faixa "Cozinha aberta",
+// sem a fase de tela cheia.
+function monitorPromosMontar(box, slides, prox, modo){
   monitorPromosParar(box);
+  const aberta = modo==='aberta';
   const s = state.settings||{}, logo = s.brandLogo || s.brandLogoDark || '';
   const placa = logo ? `<span class="pnp-placa"><img src="${h(logo)}" alt=""></span>` : `<span class="pnp-placa">${ICN.brandmark(undefined,undefined,140)}</span>`;
   box.classList.add('pn-promo'); box.classList.remove('pnp-cheia');
   box.innerHTML = `<div class="pnp-slides">${slides.map(u=>`<div class="pnp-slide"><div class="pnp-fundo" style="background-image:url('${h(u)}')"></div><img src="${h(u)}" alt="Promoção"></div>`).join('')}</div>
-    <div class="pnp-aviso">${placa}<div class="pnp-tx">Cozinha fechada<small>Confira as nossas promoções</small></div>${prox ? `<span class="pnp-pilula">Abre ${h(prox)}</span>` : ''}</div>`;
+    <div class="pnp-aviso">${placa}${aberta ? '<div class="pnp-tx">Cozinha aberta<small>Peça pelo garçom ou no caixa</small></div><span class="pnp-pilula">Peça já</span>'
+      : `<div class="pnp-tx">Cozinha fechada<small>Confira as nossas promoções</small></div>${prox ? `<span class="pnp-pilula">Abre ${h(prox)}</span>` : ''}`}</div>`;
   const els = [...box.querySelectorAll('.pnp-slide')];
   let k = -1;
   const passo = ()=>{
     if(!box.isConnected || box.hidden){ box._promoTimer = null; return; }
-    k = (k+1) % (els.length+1);
-    const cheia = k===els.length;
+    k = (k+1) % (els.length + (aberta ? 0 : 1));
+    const cheia = !aberta && k===els.length;
     els.forEach((el, i)=>el.classList.toggle('on', i===k));
     box.classList.toggle('pnp-cheia', cheia);
     box._promoTimer = setTimeout(passo, cheia ? monitorPromos.cheia : monitorPromos.slide);

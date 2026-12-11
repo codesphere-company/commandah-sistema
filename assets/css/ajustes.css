@@ -2384,3 +2384,5 @@ body.tv-mode #view-cozinha .kcard-done .kwho,body.tv-mode #view-cozinha .kcard-d
 .sino-conferir{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--c-warn-bg,#fff4e0);border:1px solid var(--c-warn,#f0a020);border-radius:12px;padding:12px 14px;margin-bottom:14px}
 .sino-conferir b{display:block}
 .sino-conferir span{font-size:13px;color:var(--c-text-2,#555)}
+/* 10/12 noite (dono): na TV (Modo TV) a logo da tela vazia vai numa placa clara: logo escuro sumia no fundo preto. */
+body.tv-mode .tela-descanso-logo{background:#fff;border-radius:18px;padding:16px 24px;box-sizing:content-box;max-height:34vh}
