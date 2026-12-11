@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-tv-acesa', data:'11/12/2026', itens:[
+    { titulo:'TV do Monitor sempre acesa', texto:'O Monitor de Pedidos passa um vídeo invisível e sem som para a TV não entrar em descanso.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
   { id:'2026-12-11-monitor-leve', data:'11/12/2026', itens:[
     { titulo:'Monitor de Pedidos mais leve na TV', texto:'A animação do pedido pronto continua a mesma, mas ficou mais leve para o navegador da TV não travar. O Monitor também pede para a tela da TV ficar acesa. Para aparelho muito fraco, há a opção Leve em Configurar.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
