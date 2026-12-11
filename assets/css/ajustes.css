@@ -2380,3 +2380,7 @@ body.tv-mode #view-cozinha .subtabs button{background:transparent!important;colo
 body.tv-mode #view-cozinha .subtabs button.active{background:#fff!important;color:#0b1426!important;border-color:#fff!important}
 body.tv-mode #view-cozinha .kcard-done{background:#17233d!important;border-color:#2b3a5c!important;color:#fff}
 body.tv-mode #view-cozinha .kcard-done .kwho,body.tv-mode #view-cozinha .kcard-done li,body.tv-mode #view-cozinha .kcard-done .ktime{color:#fff!important}
+/* 10/12 noite (dono): cobranças para conferir no sino (antes iam para o WhatsApp do clube). */
+.sino-conferir{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--c-warn-bg,#fff4e0);border:1px solid var(--c-warn,#f0a020);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.sino-conferir b{display:block}
+.sino-conferir span{font-size:13px;color:var(--c-text-2,#555)}

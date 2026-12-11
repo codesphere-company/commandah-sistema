@@ -565,6 +565,8 @@ window.AJUDA_ARTIGOS = [
   atualizado:'10/12/2026',
   secoes:[{ h:'Modelo Destaque (o de fábrica)', lista:[
     'No topo: a estação (Cozinha, Bar, Churrasqueira). O número do pedido e a hora ficam no fim, junto de quem lançou.',
+    'Pedido com mais de uma ficha na mesma estação: ao lado da mesa sai a posição da ficha (MESA 47 - 1/2, MESA 47 - 2/2).',
+    'Na Bematech (corte ESC/Bema) a ficha sai mais curta: sem o nome da estação, sem linhas em branco e sem a linha dupla do fim. O papel até o corte é o "Avanço antes do corte" da impressora.',
     'Depois, em letra grande e com espaço entre eles: o local (mesa) branco no fundo preto e, na linha de baixo, o nome do cliente e a cota juntos. A observação do pedido também sai em letra grande. Na impressora Bematech em modo de fábrica (ESC/Bema), a mesa sai numa caixa, porque ela não imprime o fundo preto.',
     'Cada item com acompanhamento, copos ou observação ganha uma caixa embaixo dele, com tudo junto. Item sem nada disso sai sem caixa.',
     '“0 copos” não sai mais. Quem lançou e a data ficam no fim.',
@@ -812,7 +814,9 @@ window.AJUDA_ARTIGOS = [
 { id:'cobrancas', cat:'fiado', titulo:'Como acompanhar as cobranças enviadas?',
   perfis:['Administrador'],
   intro:'A tela Cobranças mostra os links e cobranças, com filtros de período, situação, forma e origem, e exporta planilha.',
-  onde:'[[Financeiro › Recebimentos › Cobranças]]' },
+  onde:'[[Financeiro › Recebimentos › Cobranças]]',
+  atualizado:'11/12/2026',
+  dicas:['Cobrança para conferir (paga na maquininha sem venda, valor diferente, paga duas vezes) aparece no <b>sino</b> embaixo da logo, com o botão <b>Abrir Cobranças</b>. O aviso não vai mais para o WhatsApp.'] },
 /* ---------- 15 MAQUININHAS E TEF ---------- */
 { id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
   perfis:['Administrador'],

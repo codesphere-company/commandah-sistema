@@ -755,7 +755,9 @@ async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, 
     if(!jobsToPrint.length) return;
   }
   jobsToPrint.forEach((job, idx)=>{
-    setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber), idx*700);
+    // 10/12 noite (dono): mais de uma ficha da mesma estação no pedido = 1/2, 2/2 ao lado da mesa.
+    const mesmas = jobsToPrint.filter(j=>j.estacao===job.estacao), fracao = mesmas.length>1 ? (mesmas.indexOf(job)+1)+'/'+mesmas.length : '';
+    setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber, fracao), idx*700);
   });
 }
 const PRINT_AGENT_URL = 'http://localhost:9123';

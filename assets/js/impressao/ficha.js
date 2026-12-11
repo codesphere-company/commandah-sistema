@@ -98,6 +98,8 @@ function fichaConfig(raw){
     layout: c.layout==='classico' ? 'classico' : 'destaque',
     // 10/12: impressora em ESC/Bema (Bematech da cozinha). Não é gravado: fichaConfigDaImpressora marca pelo corte dela.
     bema: !!c.bema,
+    // 10/12 noite (dono): número da ficha no pedido (1/2, 2/2), ao lado da mesa. Vem de printNovoPedidoTickets.
+    fracao: typeof c.fracao==='string' ? c.fracao.slice(0, 7) : '',
     corteLinhas: fichaLinhasCorte(c.corteLinhas),
     // Ficha própria de cada impressora (chave = chaveCorteImpressora). Só o Padrão guarda; sem entrada, usa o Padrão.
     porImpressora: raw ? {} : fichaPorImpressoraValidos(c.porImpressora)
@@ -223,11 +225,14 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
   // 10/12 noite (dono, fotos das 3 fichas): a estação sobe para o topo, antes da mesa; mesa, nome e cota maiores e com
   // uma linha em branco entre eles. Estação e número em linhas próprias (sem alinhar à direita: na Bematech a linha
   // alta passava do papel e cortava a hora). Bematech em ESC/Bema não tem o invertido (GS B): lá a mesa vai numa caixa.
-  const vazio = ()=>L.push({ label:'', value:'', size:1, bold:false });
+  // 10/12 noite (dono, foto da Bematech): papel demais na cozinha. Na Bematech (ESC/Bema) sai sem a estação e sem as
+  // linhas em branco; o número da ficha no pedido (1/2, 2/2) vai ao lado da mesa, em letra grande e negrito.
+  const vazio = ()=>{ if(!c.bema) L.push({ label:'', value:'', size:1, bold:false }); };
   sep('=');
   // 10/12 noite (dono): estação menor no topo; número do pedido e hora saem lá embaixo, junto de quem lançou.
-  if(ligado('estacao')){ L.push({ label:'', value:String(estacaoLabel(estacao)||estacao||'').toUpperCase(), size:1, tall:true, bold:true, center:true }); sep('='); }
-  if(ligado('praOnde')){ const m = f.praOnde.toUpperCase(); vazio(); L.push(c.bema ? { box:[m], size:2, bold:true, center:true } : { label:'', value:m, size:2, bold:true, center:true, inv:true }); }
+  if(ligado('estacao') && !c.bema){ L.push({ label:'', value:String(estacaoLabel(estacao)||estacao||'').toUpperCase(), size:1, tall:true, bold:true, center:true }); sep('='); }
+  const mesa = [ligado('praOnde') ? f.praOnde.toUpperCase() : '', c.fracao].filter(Boolean).join(' - ');
+  if(mesa){ vazio(); L.push(c.bema ? { box:[mesa], size:2, bold:true, center:true } : { label:'', value:mesa, size:2, bold:true, center:true, inv:true }); }
   // 10/12 noite (dono): cliente e cota na mesma linha, sem a caixa em volta da cota. Letra alta (2x na altura) para
   // caber numa linha só com nome comprido.
   const quem = [ligado('nome') ? f.nome.toUpperCase() : '', ligado('cota') ? (/^\d/.test(f.cota) ? 'COTA '+f.cota : f.cota) : ''].filter(Boolean).join(' - ');
@@ -256,7 +261,7 @@ function fichaLinhasDestaque(c, f, estacao, items, orderNumber, quando, showPric
   L.push({ label:'', value:rod, size:1, bold:false });
   if(ligado('origem')){ const o = currentUser && currentUser.origem; if(o) L.push({ label:'Origem: ', value:origemLabel(o), size:1, bold:false }); }
   if(ligado('total') && showPrices) txt('TOTAL: ', fmt(total), c.campos.find(y=>y.k==='total'));
-  sep('=');
+  if(!c.bema) sep('='); // 10/12 noite (dono): na Bematech a ficha acaba no rodapé (menos papel até o corte)
   return L;
 }
 // Caixa de texto (10/12): "+----+" em cima e embaixo e "| texto |" no meio, no tamanho da letra da linha.
@@ -377,8 +382,10 @@ function ticketLinesToHtml(L, W){
   return `<div style="font-family:Consolas,'Courier New',monospace;font-size:12px;width:${W}ch;max-width:100%;color:#111">${rows}</div>`;
 }
 // imp (04/12, opcional): a impressora de destino, para usar a ficha própria dela.
-function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer, imp, precoDetalhe){
-  const W = columns || 48, cfg = imp ? fichaConfigDaImpressora(imp) : undefined;
+function buildTicketText(who, cota, local, estacao, items, orderNumber, columns, escPos, payLines, footer, imp, precoDetalhe, fracao){
+  const W = columns || 48;
+  let cfg = imp ? fichaConfigDaImpressora(imp) : undefined;
+  if(fracao) cfg = Object.assign({}, cfg || fichaConfig(), { fracao }); // 10/12 noite: 1/2, 2/2 ao lado da mesa
   const L = buildTicketLines(who, cota, local, estacao, items, orderNumber, payLines, footer, cfg, precoDetalhe);
   return escPos ? ticketLinesToEscPos(L, W, cfg) : ticketLinesToPlain(L, W);
 }
