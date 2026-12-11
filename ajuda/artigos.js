@@ -1006,6 +1006,7 @@ window.AJUDA_ARTIGOS = [
       '<b>Subir de plano</b> (ou ligar um adicional) libera na hora. Você paga só a diferença dos dias que faltam até o vencimento, com Pix.',
       '<b>Descer de plano</b> (ou desligar um adicional) vale a partir do próximo vencimento. Até lá continua tudo como está. Não há devolução.',
       'Mudou de ideia antes da data? Em Plano, toque em <b>Manter</b> no plano atual.',
+      'Com a mensalidade atrasada ou suspensa, pague primeiro; depois dá para mudar o plano e os adicionais.',
       'Quem tem valor combinado com o Commandah muda o plano falando com a gente.'
     ]},
     { h:'Cancelar', lista:[

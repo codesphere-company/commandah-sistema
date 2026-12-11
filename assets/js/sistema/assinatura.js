@@ -33,8 +33,10 @@ function assinaturaHoje(){ return new Date(Date.now() - 3*3600000).toISOString()
 function assinaturaDiferenca(v0, v1, vence){
   if(!(v1 > v0) || !vence) return 0;
   const hoje = assinaturaHoje(), dias = Math.round((Date.parse(vence) - Date.parse(hoje))/86400000); if(dias <= 0) return 0;
-  const ini = new Date(vence+'T00:00:00Z'); ini.setUTCMonth(ini.getUTCMonth()-1);
-  const ciclo = Math.max(1, Math.round((Date.parse(vence) - ini.getTime())/86400000));
+  // Um mês antes, preso no fim do mês como no banco (31/03 menos 1 mês = 28/02), revisão do #627.
+  const [y,mo,dd] = vence.split('-').map(Number), fimAnt = new Date(Date.UTC(y, mo-1, 0)).getUTCDate();
+  const ini = Date.UTC(mo===1 ? y-1 : y, mo===1 ? 11 : mo-2, Math.min(dd, fimAnt));
+  const ciclo = Math.max(1, Math.round((Date.parse(vence) - ini)/86400000));
   return Math.round((v1 - v0) * 100 * dias / ciclo) / 100;
 }
 // Datas só com o dia (o servidor pode mandar com hora).
@@ -78,7 +80,7 @@ function renderAssinatura(pix){
     html = `<div class="assin assin-b"><p class="assin-linha"><b>${h(d.nomePlano || 'Plano')}</b> · ${h(ASSINATURA_SITUACAO[d.situacao] || 'Sem cobrança')}</p><p class="assin-sub">Este estabelecimento não tem mensalidade no sistema.</p><div class="row cmd-mt12"><button class="btn" onclick="closeModal()">Fechar</button></div></div>`;
   } else {
     const abas = ASSINATURA_ABAS.map(([id,rot,ic])=>`<button type="button" class="${assinaturaAba===id?'active':''}" onclick="assinaturaIr(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN[ic]||ICN.gear}</span>${h(rot)}</button>`).join('');
-    const podeCancelar = ['ativa','atrasada','suspensa'].includes(d.situacao) || d.cancelarEm;
+    const podeCancelar = ['ativa','atrasada','suspensa'].includes(d.situacao);
     const nav = `<nav class="settings-nav assin-nav" aria-label="Partes da assinatura">${abas}${podeCancelar?`<button type="button" class="assin-nav-cancelar ${assinaturaAba==='cancelar'?'active':''}" onclick="assinaturaIr('cancelar')"><span class="b-ic" aria-hidden="true">${ICN.x}</span>Cancelar assinatura</button>`:''}</nav>`;
     const sit = ASSINATURA_SITUACAO[d.situacao] || d.situacao || '';
     const topo = `<p class="assin-topo"><b>${h(assinaturaNomePlano(d))}</b> · <span class="assin-sit assin-${h(d.situacao)}">${h(sit)}</span>${d.venceEm && !['teste','teste_vencido','cancelada'].includes(d.situacao) ? ` · próxima cobrança <b>${assinaturaData(d.venceEm)}</b>` : ''}</p>`;
@@ -131,7 +133,7 @@ function assinaturaPlanoHtml(d){
   const alvo = d.planoProximo || (d.plano==='padrao'?'balcao':d.plano);
   const atual = assinaturaPlano(d.plano), adic = d.adicionaisProximos || d.adicionais || [];
   const bloqueio = !naoAssinou && (d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar o plano, fale com a gente.'
-    : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar o plano.' : d.situacao==='suspensa' ? 'Pague a mensalidade em aberto antes de mudar o plano.' : '');
+    : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar o plano.' : ['suspensa','atrasada'].includes(d.situacao) ? 'Pague a mensalidade em aberto antes de mudar o plano.' : '');
   const cartoes = ASSINATURA_PLANOS.map(p=>{
     const eAtual = !naoAssinou ? atual && p.id===atual.id : p.id===d.plano && d.situacao==='teste' && !!d.testeAte;
     let acao, nota = '';
@@ -155,8 +157,9 @@ function assinaturaAdicionaisHtml(d){
   const plano = d.planoProximo || d.plano, p = assinaturaPlano(plano), atual = d.adicionaisProximos || d.adicionais || [];
   const naoAssinou = ['teste','teste_vencido','cancelada'].includes(d.situacao);
   const trava = naoAssinou ? 'Escolha um plano antes de ligar adicionais.' : d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar os adicionais, fale com a gente.'
-    : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar os adicionais.' : d.situacao==='suspensa' ? 'Pague a mensalidade em aberto antes de mudar os adicionais.' : '';
-  const linhas = ASSINATURA_ADICIONAIS.map(a=>{
+    : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar os adicionais.' : ['suspensa','atrasada'].includes(d.situacao) ? 'Pague a mensalidade em aberto antes de mudar os adicionais.' : '';
+  // 11/12 (revisão do #627): o caixa extra ainda não trava nada no sistema; só aparece para quem já tem.
+  const linhas = ASSINATURA_ADICIONAIS.filter(a=>a.id!=='caixa_extra' || atual.includes(a.id) || (d.adicionais||[]).includes(a.id)).map(a=>{
     const incluso = p && a.inclusoDesde!=null && p.nivel>=a.inclusoDesde, ligado = atual.includes(a.id), agora = (d.adicionais||[]).includes(a.id);
     const estado = incluso ? '<span class="assin-adic-incluso">Incluso no plano</span>'
       : `<label class="kh-ligar assin-adic-ligar"><input type="checkbox" ${ligado?'checked':''} ${trava?'disabled':''} onchange="assinaturaMudarAdicional(${jsArg(a.id)}, this.checked)"> ${ligado?'Ligado':'Desligado'}</label>`;
@@ -196,6 +199,7 @@ function assinaturaNotaHtml(d){
     <div class="assin-acoes"><button class="btn btn-primary" onclick="assinaturaSalvarNota()">Salvar</button></div></div>`;
 }
 function assinaturaCancelarHtml(d){
+  if(d.situacao==='cancelada') return `<h2 class="assin-h">Cancelar assinatura</h2><p class="assin-aviso">A assinatura está cancelada. O sistema está só para consulta, com os dados salvos. Para voltar, escolha um plano em Plano.</p>`;
   if(d.cancelarEm && d.situacao!=='cancelada') return `<h2 class="assin-h">Cancelar assinatura</h2><p class="assin-aviso">O cancelamento está marcado. O sistema funciona normalmente até <b>${assinaturaData(d.cancelarEm)}</b>; depois fica só para consulta, com os dados salvos.</p>
     <div class="assin-acoes"><button class="btn btn-primary" onclick="assinaturaDesfazerCancelamento()">Desfazer o cancelamento</button></div>`;
   const naHora = d.situacao!=='ativa' || !d.venceEm || d.venceEm <= assinaturaHoje();
@@ -220,10 +224,13 @@ const assinaturaMudar = singleFlight('assinatura-mudar', async function(plano, a
   try { r = await assinaturaRpc('assinatura_mudar', { p_plano:plano, p_adicionais:adic }); }
   catch(e){ toast(e.message, 'erro'); renderAssinatura(); return; }
   logAction('Assinatura: plano '+plano+(adic.length?' + '+adic.join(', '):'')+(r && r.diferenca_centavos?' (diferença '+fmt(r.diferenca_centavos/100)+')':''));
-  if(assinaturaDados && assinaturaDados.cartaoAtivo){ try { await assinaturaChamar('cartao_valor'); } catch(e){ /* a rotina das 07:10 ajusta */ } }
+  let cartaoSemAjuste = false;
+  if(assinaturaDados && assinaturaDados.cartaoAtivo){ try { await assinaturaChamar('cartao_valor'); } catch(e){ cartaoSemAjuste = true; } }
   await assinaturaRecarregar(r && r.diferenca_centavos ? 'resumo' : assinaturaAba);
   if(r && r.diferenca_centavos){ toast('Liberado. Falta pagar a diferença de '+fmt(r.diferenca_centavos/100)+'.'); if(assinaturaDados && assinaturaDados.pagamentoLigado) assinaturaPix(); }
   else toast(r && r.troca_em ? 'Mudança marcada para '+assinaturaData(r.troca_em)+'.' : 'Assinatura atualizada.');
+  // Revisão do #627: o valor do cartão não ficou ajustado agora; a rotina das 07:10 tenta de novo. Avisar, não esconder.
+  if(cartaoSemAjuste) toast('O valor da cobrança no cartão não foi ajustado agora. Tentamos de novo amanhã cedo; se cobrar o valor antigo, fale com a gente.', 'erro');
 });
 function assinaturaMudarPlano(plano){
   const d = assinaturaDados||{}, adic = d.adicionaisProximos || d.adicionais || [], p = assinaturaPlano(plano), atual = assinaturaPlano(d.plano);
@@ -251,12 +258,25 @@ const assinaturaPix = singleFlight('assinatura-pix', async function(){
   try { const p = await assinaturaChamar('pix'); assinaturaAba = 'resumo'; renderAssinatura(p); }
   catch(e){ toast(e.message, 'erro'); }
 });
-const assinaturaCartao = singleFlight('assinatura-cartao', async function(){
-    try {
-      const r = await assinaturaChamar('cartao');
-      if(r && r.link && /^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.br)?\//.test(r.link)) window.open(r.link, '_blank', 'noopener');
-      else toast('O Mercado Pago não devolveu o link. Tente de novo.', 'erro');
-    } catch(e){ toast(e.message, 'erro'); }
+// Revisão do #627: a janela abre já no clique (aberta depois de esperar o servidor, o navegador bloqueia) e depois
+// vai para o link do Mercado Pago.
+function assinaturaJanela(){
+  const w = window.open('', '_blank');
+  if(w){ try { w.opener = null; w.document.write('<p style="font-family:system-ui,sans-serif;padding:24px">Abrindo o Mercado Pago…</p>'); } catch(e){} }
+  return w;
+}
+const assinaturaCartao = singleFlight('assinatura-cartao', async function(janela){
+  const w = janela || assinaturaJanela();
+  try {
+    const r = await assinaturaChamar('cartao');
+    if(r && r.link && /^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.br)?\//.test(r.link)){
+      if(w && !w.closed){ w.location.href = r.link; return true; }
+      if(window.open(r.link, '_blank', 'noopener')) return true;
+      toast('Libere as janelas (pop-up) do navegador e toque de novo para cadastrar o cartão.', 'erro'); return false;
+    }
+    if(w) w.close(); toast('O Mercado Pago não devolveu o link. Tente de novo.', 'erro');
+  } catch(e){ if(w) w.close(); toast(e.message, 'erro'); }
+  return false;
 });
 const assinaturaTirarCartao = singleFlight('assinatura-tirar-cartao', async function(semPergunta){
   if(semPergunta!==true && !await confirmarAcao('Voltar para Pix?', { message:'A cobrança automática no cartão para. Todo mês você paga com Pix no Resumo.', confirmLabel:'Voltar para Pix', danger:false })) return false;
@@ -267,9 +287,10 @@ const assinaturaTirarCartao = singleFlight('assinatura-tirar-cartao', async func
 });
 async function assinaturaTrocarCartao(){
   if(!await confirmarAcao('Trocar o cartão?', { message:'O cartão atual sai e abre o Mercado Pago para cadastrar o novo.', confirmLabel:'Trocar', danger:false })) return;
-  if(!await assinaturaTirarCartao(true)) return;
+  const w = assinaturaJanela();
+  if(!await assinaturaTirarCartao(true)){ if(w) w.close(); return; }
   try { assinaturaDados = assinaturaNormalizar(await assinaturaChamar('minha')); } catch(e){}
-  await assinaturaCartao();
+  if(!await assinaturaCartao(w)) toast('O cartão antigo saiu. Cadastre o novo em Pagamento; até lá a mensalidade é por Pix.', 'erro');
   renderAssinatura();
 }
 const assinaturaSalvarNota = singleFlight('assinatura-nota', async function(){
@@ -284,11 +305,12 @@ const assinaturaCancelar = singleFlight('assinatura-cancelar', async function(){
   const d = assinaturaDados||{}, err = document.getElementById('assinCancErr'), motivo = (document.getElementById('assinMotivo')||{}).value || '';
   if(err) err.textContent = '';
   if(!await confirmarAcao('Cancelar a assinatura do Commandah?', { message:'Depois da data, o sistema fica só para consulta. Os dados continuam salvos.', confirmLabel:'Cancelar assinatura', cancelLabel:'Voltar' })) return;
+  // Revisão do #627: o cartão sai antes; se o Mercado Pago não confirmar, não cancela (não diz que parou de cobrar).
+  if(d.cartaoAtivo && !await assinaturaTirarCartao(true)){ if(err) err.textContent = 'O Mercado Pago não confirmou a retirada do cartão. Nada foi cancelado. Tente de novo em alguns minutos.'; return; }
   let r;
   try { r = await assinaturaRpc('assinatura_cancelar', { p_motivo:motivo }); }
-  catch(e){ if(err) err.textContent = e.message; return; }
+  catch(e){ if(err) err.textContent = e.message + (d.cartaoAtivo ? ' O cartão já foi retirado: a mensalidade volta a ser por Pix.' : ''); return; }
   logAction('Assinatura cancelada'+(r && r.na_hora ? ' (na hora)' : ' a partir de '+assinaturaData(r && r.cancelar_em)));
-  if(d.cartaoAtivo) await assinaturaTirarCartao(true); // se falhar, a rotina das 07:10 tira
   await assinaturaRecarregar('cancelar');
   toast(r && r.na_hora ? 'Assinatura cancelada. O sistema fica só para consulta.' : 'Cancelamento marcado para '+assinaturaData(r && r.cancelar_em)+'.');
 });

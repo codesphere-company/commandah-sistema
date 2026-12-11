@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-11-minha-assinatura', data:'11/12/2026', itens:[
-    { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp, TEF e caixa extra. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
+    { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp e TEF. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
   ]},
   { id:'2026-12-11-ficha-compacta', data:'11/12/2026', itens:[
     { titulo:'TV da cozinha faz propaganda quando não há pedido', texto:'No Modo TV, com a cozinha aberta e nenhum pedido na tela, a TV passa as imagens das promoções com a faixa “Cozinha aberta · Peça pelo garçom ou no caixa”. Chegou pedido, as imagens saem na hora. Sem imagens cadastradas, a logo aparece numa placa clara.', onde:'Monitor de Cozinha › Modo TV', perms:['cozinha'] },
