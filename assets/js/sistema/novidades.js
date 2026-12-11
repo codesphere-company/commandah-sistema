@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-horario-um-lugar', data:'11/12/2026', itens:[
+    { titulo:'Horário da Cozinha num lugar só', texto:'O Horário da Cozinha saiu das abas de Configurações do Sistema. Ele fica em Configurações › Áreas e impressão, junto de Estações e Impressoras.', onde:'Configurações › Áreas e impressão › Horário da Cozinha', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-11-impressoras-nova', data:'11/12/2026', itens:[
     { titulo:'Impressoras mostram se está tudo imprimindo', texto:'A tela de Impressoras mostra no alto se está tudo imprimindo. Se alguma área parou, aparece o motivo e o que fazer. Embaixo, O que imprime onde mostra cada área, a impressora, o computador e a última ficha, com Testar e Trocar. Computadores, fila, modelo da ficha e avançado ficam em botões.', onde:'Configurações › Impressoras', perms:['config-sistema'] }
   ]},
