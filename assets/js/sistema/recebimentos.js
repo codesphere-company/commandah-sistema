@@ -74,39 +74,37 @@ async function recebimentosCarregarFornecedores(){
   if(r.falha) recebimentosMensagem(r.falha, false);
 }
 
-// 04/12 (pedido do dono, desenho docs/superpowers/specs/2026-12-04-telas-novas-padrao-design.md): Apps › TEF no molde das
-// Configurações — menu à esquerda (settings-nav) e uma parte por vez. A ativação sai do formulário do fornecedor e vira a
-// parte Maquininhas, uma linha por maquininha (o dono ativou a Rede na linha da Stone no formulário antigo).
-let recebimentosAba = 'maq';        // 'maq' | 'forn' | 'uso' | 'caixa' | 'avisos'
-let recebimentosSelecionado = '';   // fornecedor marcado na grade de Fornecedores
-const REC_ABAS = [['maq','Maquininhas','card'],['forn','Fornecedores','plug'],['uso','Qual atende cada uso','sliders'],['caixa','No caixa','cash'],['avisos','Avisos','chat']];
+// 11/12 (dono, visual A de 4): Maquininhas e TEF numa tela só, chamada TEF (Financeiro › Recebimentos). Antes eram
+// duas telas (Financeiro › Maquininhas e a TEF com menu à esquerda). Agora é uma página com três blocos:
+// Maquininhas (taxas, TEF e Em uso; Editar abre o cadastro, com a TEF da maquininha no fim), Quem recebe (TEF)
+// (os fornecedores) e Ajustes (cobrar pelo caixa, qual atende cada uso quando há mais de um, avisos).
+// Quem tem só 'pagamentos' (sem ser administrador) ou está sem nuvem vê só o bloco Maquininhas.
+let recebimentosSelecionado = '';   // não usado na página nova; fica para quem chama recebimentosMarcar
 
+function recebimentosPodeTef(){ return hasPerm('config-sistema') && isAdminUser() && !!(typeof isCloudMode==='function' && isCloudMode() && supabaseClient); }
 function renderRecebimentos(){
   const el = document.getElementById('view-recebimentos'); if(!el) return;
-  if(!hasPerm('config-sistema') || !isAdminUser()){ el.innerHTML = recebimentosCasca('<p class="hub-vazio">Só o administrador cadastra recebimentos.</p>', true); return; }
-  if(!(typeof isCloudMode==='function' && isCloudMode() && supabaseClient)){ el.innerHTML = recebimentosCasca('<p class="hub-vazio">Os recebimentos integrados só funcionam com o sistema conectado à nuvem.</p>', true); return; }
+  if(!hasPerm('pagamentos') && !(hasPerm('config-sistema') && isAdminUser())){ el.innerHTML = recebimentosCasca('<p class="hub-vazio">Só o administrador mexe nas maquininhas e na TEF.</p>'); return; }
   // Quem está digitando não perde o que escreveu por causa de um renderAll de fundo.
   const foco = document.activeElement;
-  if(recebimentosEstado.carregado && foco && el.contains(foco) && /^(INPUT|SELECT|TEXTAREA)$/.test(foco.tagName)) return;
-  if(!recebimentosEstado.carregado && !recebimentosEstado.carregando && !recebimentosEstado.erro){
+  if(foco && el.contains(foco) && /^(INPUT|SELECT|TEXTAREA)$/.test(foco.tagName)) return;
+  if(recebimentosPodeTef() && !recebimentosEstado.carregado && !recebimentosEstado.carregando && !recebimentosEstado.erro){
     recebimentosCarregar().then(()=>{ if(activeView==='recebimentos') recebimentosDesenhar(); });
   }
   recebimentosDesenhar();
 }
 // Casca no molde das Configurações: .workspace-gray > section.settings-window > .op-titlebar (o × vem do cabeçalho padrão).
-function recebimentosCasca(corpo, semMenu){
-  const menu = semMenu ? '' : `<nav class="settings-nav" aria-label="Partes do TEF">${REC_ABAS.map(([id,rot,ic])=>`<button type="button" class="${recebimentosAba===id?'active':''}" onclick="recebimentosIrAba(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN[ic]||ICN.gear}</span>${h(rot)}</button>`).join('')}</nav>`;
-  return `<div class="workspace-gray"><section class="settings-window rec-page"><header class="op-titlebar">TEF</header><div class="settings-layout${semMenu?' rec-sem-menu':''}">${menu}<div class="settings-content"><section class="settings-pane active">${corpo}</section></div></div></section></div>`;
+function recebimentosCasca(corpo){
+  return `<div class="workspace-gray"><section class="settings-window rec-page"><header class="op-titlebar">TEF</header><div class="settings-layout rec-sem-menu"><div class="settings-content"><section class="settings-pane active">${corpo}</section></div></div></section></div>`;
 }
-function recebimentosIrAba(aba){
-  recebimentosAba = REC_ABAS.some(a=>a[0]===aba) ? aba : 'maq';
+// Volta para a página (o formulário do fornecedor chama com 'forn'; o nome ficou por compatibilidade).
+function recebimentosIrAba(){
   recebimentosSecao = ''; recebimentosEstado.msg = '';
   recebimentosDesenhar();
   const c = document.querySelector('#view-recebimentos .settings-content'); if(c) c.scrollTop = 0;
 }
 function recebimentosAbrir(secao){
   recebimentosSecao = secao||''; recebimentosEstado.msg = '';
-  if(recebimentosSecao) recebimentosAba = 'forn';
   recebimentosDesenhar();
   const el = document.getElementById('view-recebimentos'); if(el) el.scrollTop = 0;
 }
@@ -124,16 +122,27 @@ function recebimentosMsgHtml(){ const E = recebimentosEstado; return `<p id="rec
 
 function recebimentosDesenhar(){
   const el = document.getElementById('view-recebimentos'); if(!el) return;
-  const E = recebimentosEstado;
-  if(E.erro){ el.innerHTML = recebimentosCasca(`<p class="hub-vazio">${h(E.erro)}</p><button type="button" class="btn btn-primary hub-acao" onclick="recebimentosEstado.erro='';renderRecebimentos()">Tentar de novo</button>`); return; }
-  if(!E.carregado){ el.innerHTML = recebimentosCasca('<p class="hub-vazio">Carregando…</p>'); return; }
+  const E = recebimentosEstado, tef = recebimentosPodeTef();
   // O nome do fornecedor e o "ativa por QR" vêm do catálogo do servidor: lê uma vez.
-  if(E.fornecedores===null && !E.lendoFornecedores && (recebimentosAba==='maq' || recebimentosAba==='forn')){
+  if(tef && E.carregado && E.fornecedores===null && !E.lendoFornecedores){
     E.lendoFornecedores = true;
     recebimentosCarregarFornecedores().then(()=>{ E.lendoFornecedores = false; if(activeView==='recebimentos') recebimentosDesenhar(); });
   }
-  const partes = { maq:recebimentosMaqHtml, forn:()=>recebimentosSecao ? recebimentosFormHtml() : recebimentosFornHtml(), uso:recebimentosUsoHtml, caixa:recebimentosCaixaHtml, avisos:recebimentosAvisosHtml };
-  el.innerHTML = recebimentosCasca((partes[recebimentosAba]||recebimentosMaqHtml)());
+  if(tef && recebimentosSecao && E.carregado){ el.innerHTML = recebimentosCasca(recebimentosFormHtml()); return; }
+  let tefHtml = '';
+  if(tef){
+    if(E.erro) tefHtml = `<section class="tef-bloco"><p class="hub-vazio">${h(E.erro)}</p><button type="button" class="btn btn-primary hub-acao" onclick="recebimentosEstado.erro='';renderRecebimentos()">Tentar de novo</button></section>`;
+    else if(!E.carregado) tefHtml = '<section class="tef-bloco"><p class="hub-vazio">Carregando a TEF…</p></section>';
+    else tefHtml = recebimentosFornHtml() + recebimentosAjustesHtml();
+  } else if(hasPerm('config-sistema') && isAdminUser()){
+    tefHtml = '<section class="tef-bloco"><p class="hub-vazio">A TEF (maquininha integrada, Pix e link) só funciona com o sistema conectado à nuvem.</p></section>';
+  }
+  el.innerHTML = recebimentosCasca(`<div class="tef-pagina">${recebimentosMaqHtml()}${tefHtml}${recebimentosMsgHtml()}</div>`);
+}
+
+// Bloco com cabeçalho (título, uma linha de ajuda e botões à direita), no visual A.
+function tefBloco(titulo, ajuda, acoes, corpo, id){
+  return `<section class="tef-bloco"${id?` id="${id}"`:''}><header class="tef-bloco-cab"><div><h3>${h(titulo)}</h3>${ajuda?`<p class="sub">${h(ajuda)}</p>`:''}</div>${acoes?`<div class="tef-bloco-acoes">${acoes}</div>`:''}</header><div class="tef-bloco-corpo">${corpo}</div></section>`;
 }
 
 // Fornecedor que atende Maquininha: o escolhido em "Qual atende cada uso", senão o primeiro ativo.
@@ -142,35 +151,58 @@ function recebimentosConectorMaq(){
   const ativos = E.conectores.filter(k=>k.situacao==='ativo' && (k.capacidades||[]).includes('maquininha'));
   return ativos.find(k=>k.id===E.usos.maquininha) || ativos[0] || null;
 }
-function recebimentosMaqHtml(){
+// Situação da TEF de uma maquininha: { t (terminal), forn (fornecedor), porQr, ligar } ou null sem TEF disponível.
+function recebimentosTefDaMaq(m){
   const E = recebimentosEstado;
-  const titulo = '<h3>Maquininhas</h3>';
+  if(!recebimentosPodeTef() || !E.carregado) return null;
   const k = recebimentosConectorMaq();
-  if(!k) return titulo+`<div id="recMaqSemForn" class="rec-vazio"><p class="sub">Nenhum fornecedor de maquininha ativo. Cadastre a TEF house (por exemplo, a ConnectTEF) para ativar as maquininhas aqui.</p><button type="button" class="op-btn primary" onclick="recebimentosAbrir('novo')"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Cadastrar fornecedor</button></div>`+recebimentosMsgHtml();
-  const f = (E.fornecedores||[]).find(x=>x.id===k.fornecedor) || null;
+  const t = E.terminais.find(x=>x.maquininha_id===m.id) || null;
+  const dono = t ? E.conectores.find(c=>c.id===t.conector_id) : null;
+  if(!k && !dono) return null;
+  const forn = dono || k;
+  const f = (E.fornecedores||[]).find(x=>x.id===forn.fornecedor) || null;
   const porQr = !!(f && f.terminal && f.terminal.ativarPorQr);
-  const maqs = (state.maquininhas||[]).filter(m=>m && m.ativa!==false);
-  const intro = porQr ? 'Ative pelo QR Code: na maquininha, abra o app <b>Connect TEF</b> e toque em <b>Vincular PDV</b>.' : 'Informe o código de cada maquininha no fornecedor.';
-  if(!maqs.length) return titulo+`<p class="sub">Nenhuma maquininha cadastrada. Cadastre em Financeiro › Maquininhas e volte aqui para ativar.</p><button type="button" class="op-btn" onclick="openRibbonView('maquininhas','Maquininhas')">Abrir Maquininhas</button>`+recebimentosMsgHtml();
-  const linhas = maqs.map(m=>{
-    const t = E.terminais.find(x=>x.maquininha_id===m.id);
-    const dono = t ? E.conectores.find(c=>c.id===t.conector_id) : null;
-    const forn = dono || k;
-    const id = jsArg(m.id), kid = jsArg(forn.id);
-    const ligar = porQr || (t && dono && dono.id!==k.id) ? `recebimentosAtivar(${id},${kid})` : `recebimentosInformarCodigo(${id},${kid})`;
-    const acoes = t
-      ? `<button type="button" class="op-btn" data-rec-trocar="${h(m.id)}" onclick="${porQr?`recebimentosAtivar(${id},${kid})`:`recebimentosInformarCodigo(${id},${kid})`}">Trocar</button><button type="button" class="op-btn" data-rec-desativar="${h(m.id)}" onclick="recebimentosDesativarMaq(${id},${kid})">Desativar</button>`
-      : (porQr ? `<button type="button" class="op-btn primary" data-rec-ativar="${h(m.id)}" onclick="${ligar}">Ativar pela maquininha</button>`
-               : `<button type="button" class="op-btn primary" data-rec-informar="${h(m.id)}" onclick="${ligar}">Informar código</button>`);
-    return `<tr><td data-label="Maquininha"><b>${h(m.nome||m.id)}</b> <button type="button" class="op-mini" data-rec-renomear="${h(m.id)}" onclick="recebimentosRenomear(${id})" aria-label="Trocar o nome de ${h(m.nome||'')}">Renomear</button></td><td data-label="Fornecedor">${h(forn.apelido)}</td><td data-label="Código">${t?h(t.codigo):'—'}</td><td data-label="Situação">${t?'<span class="tag tag-green">Ativada</span>':'<span class="tag tag-gray">Não ativada</span>'}</td><td data-label="Ações"><div class="rec-acoes">${acoes}</div></td></tr>`;
+  return { t, forn, porQr, k };
+}
+function recebimentosMaqHtml(){
+  const pode = typeof podeEditarCatalogo==='function' && podeEditarCatalogo();
+  const todas = Array.isArray(state.maquininhas) ? state.maquininhas.filter(Boolean) : [];
+  const temTef = recebimentosPodeTef() && recebimentosEstado.carregado && (recebimentosEstado.conectores.length>0);
+  const linhas = todas.map(m=>{
+    const ativa = m.ativa!==false, id = jsArg(m.id);
+    const s = temTef ? recebimentosTefDaMaq(m) : null;
+    const tefCel = !temTef ? '' : listaCel('TEF', s && s.t ? `<span class="tag tag-green">TEF ligada · ${h(s.forn.apelido)}</span>` : '<span class="tag tag-gray">Sem TEF</span>');
+    return `<tr class="${ativa?'':'ab-inativo'}" data-id="${h(m.id)}" ${pode?`ondblclick="abrirEdicaoMaquininha(${id})"`:''}><td data-l="Nome"><b>${h(m.nome)}</b></td>${listaCel('Débito', maqCelula(m,'debito'))}${listaCel('Crédito', maqCelula(m,'credito'))}${listaCel('Parcelado', h(maqCelulaParcelado(m)))}${listaCel('Pix', maqCelula(m,'pix'))}${tefCel}${listaCel('Em uso', listaSwitchHtml(ativa, `alternarMaquininha(${id})`, (ativa?'Desligar ':'Ligar ')+(m.nome||'maquininha'), !pode))}<td class="lista-acoes">${pode?`<button type="button" class="lista-btn" data-maq-editar="${h(m.id)}" onclick="event.stopPropagation();abrirEdicaoMaquininha(${id})">Editar</button>`:''}</td></tr>`;
   }).join('');
-  return titulo+`<p class="sub rec-intro">Cada maquininha cadastrada em Financeiro › Maquininhas aparece aqui. ${intro}</p>
-    <div class="op-grid rec-grade"><table id="recMaqGrade"><thead><tr><th>Maquininha</th><th>Fornecedor</th><th>Código</th><th>Situação</th><th>Ações</th></tr></thead><tbody>${linhas}</tbody></table></div>`+recebimentosMsgHtml();
+  const cab = ['Nome','Débito','Crédito','Parcelado','Pix'].concat(temTef?['TEF']:[]).concat(['Em uso','']);
+  const vazio = pode ? 'Nenhuma maquininha cadastrada. Sem maquininha, vale a taxa de cada forma de pagamento.' : AVISO_SO_CONSULTA;
+  const tabela = `<div class="op-grid cel-cartoes tef-grade"><table id="maqGrade"><thead><tr>${cab.map(c=>`<th>${h(c)}</th>`).join('')}</tr></thead><tbody>${linhas || `<tr><td colspan="${cab.length}" class="empty">${h(vazio)}</td></tr>`}</tbody></table></div>`;
+  const ajuda = temTef ? 'Taxa e prazo de cada uma e se recebe pela TEF. Toque em Editar para mudar a taxa ou o código da TEF.' : 'Taxa e prazo de cada maquininha. Desligue a que não usa: ela some do caixa sem apagar.';
+  return tefBloco('Maquininhas', ajuda, pode ? `<button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>` : '', tabela, 'tefMaquininhas');
+}
+// A TEF da maquininha, dentro da janela Editar (cadastros/maquininhas.js): situação e os botões de ligar, trocar e desligar.
+function recebimentosTefNaEdicaoHtml(m){
+  if(!m || !recebimentosPodeTef() || !recebimentosEstado.carregado) return '';
+  if(recebimentosEstado.fornecedores===null && recebimentosEstado.conectores.length) return '<div class="maq-tef-bloco"><b>TEF</b><p class="sub">Carregando a TEF… feche e abra de novo em instantes.</p></div>';
+  const s = recebimentosTefDaMaq(m);
+  if(!s){
+    if(!recebimentosEstado.conectores.length) return '';
+    return `<div class="maq-tef-bloco"><b>TEF</b><p class="sub">Nenhum fornecedor de maquininha ativo. Ligue a ConnectTEF (ou outro) em Quem recebe (TEF).</p></div>`;
+  }
+  const id = jsArg(m.id), kid = jsArg(s.forn.id);
+  const ligar = s.porQr || (s.t && s.k && s.forn.id!==s.k.id) ? `recebimentosAtivar(${id},${kid})` : `recebimentosInformarCodigo(${id},${kid})`;
+  const trocar = s.porQr ? `recebimentosAtivar(${id},${kid})` : `recebimentosInformarCodigo(${id},${kid})`;
+  const acoes = s.t
+    ? `<button type="button" class="op-btn" data-rec-trocar="${h(m.id)}" onclick="${trocar}">Trocar código</button><button type="button" class="op-btn" data-rec-desativar="${h(m.id)}" onclick="closeModal();recebimentosDesativarMaq(${id},${kid})">Desligar</button>`
+    : (s.porQr ? `<button type="button" class="op-btn primary" data-rec-ativar="${h(m.id)}" onclick="${ligar}">Ativar pela maquininha</button>`
+               : `<button type="button" class="op-btn primary" data-rec-informar="${h(m.id)}" onclick="${ligar}">Informar código</button>`);
+  const sit = s.t ? `<span class="tag tag-green">Ligada</span> pela <b>${h(s.forn.apelido)}</b> · código ${h(s.t.codigo)}` : `<span class="tag tag-gray">Sem TEF</span> ${s.porQr?'Na maquininha, abra o app <b>Connect TEF</b> e toque em <b>Vincular PDV</b>.':'Informe o código da maquininha no fornecedor.'}`;
+  return `<div class="maq-tef-bloco"><b>TEF</b><div class="maq-tef-linha"><span>${sit}</span><span class="rec-acoes">${acoes}</span></div></div>`;
 }
 
 // 04/12 (pedido do dono): "no TEF das maquininhas não consigo trocar o nome delas" — o nome vinha só do cadastro
 // em Financeiro › Maquininhas. Renomear direto aqui grava no mesmo cadastro (o pagamento guarda o nome, então
-// relatório velho continua com o nome antigo).
+// relatório velho continua com o nome antigo). 11/12: o nome agora se troca no Editar; isto fica para quem chama.
 function recebimentosRenomear(id){
   const m = (state.maquininhas||[]).find(x=>x && x.id===id); if(!m) return;
   if(typeof podeEditarCatalogo==='function' && !podeEditarCatalogo()){ toast('Só quem edita o cadastro pode trocar o nome.'); return; }
@@ -192,47 +224,41 @@ async function recebimentosRenomearSalvar(id){
 
 function recebimentosFornHtml(){
   const E = recebimentosEstado;
-  if(recebimentosSelecionado && !E.conectores.some(k=>k.id===recebimentosSelecionado)) recebimentosSelecionado = '';
-  if(!recebimentosSelecionado && E.conectores.length===1) recebimentosSelecionado = E.conectores[0].id;
-  const sel = E.conectores.find(k=>k.id===recebimentosSelecionado) || null;
-  const dis = sel ? '' : 'disabled';
-  const barra = `<div class="rec-barra"><button type="button" class="op-btn" ${dis} onclick="recebimentosTestar(recebimentosSelecionado)"><span class="b-ic" aria-hidden="true">${ICN.pulse}</span> Testar conexão</button><button type="button" class="op-btn" ${dis} onclick="recebimentosPausar(recebimentosSelecionado)">${sel && sel.situacao==='pausado'?'Reativar':'Pausar'}</button><button type="button" class="op-btn" ${dis} onclick="recebimentosAbrir(recebimentosSelecionado)"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn primary" onclick="recebimentosAbrir('novo')"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button></div>`;
   const linhas = E.conectores.map(k=>{
     const caps = (k.capacidades||[]).map(c=>REC_CAPACIDADES[c]||c).join(', ');
-    const sit = k.situacao==='pausado' ? '<span class="tag tag-gray">Pausado</span>' : '<span class="tag tag-green">Ativo</span>';
-    const senha = k.segredos_em ? 'Configurada em '+recebimentosDataBR(k.segredos_em) : 'Sem senha';
-    return `<tr class="${k.id===recebimentosSelecionado?'selected':''}" data-id="${h(k.id)}" tabindex="0" onclick="recebimentosMarcar(${jsArg(k.id)})" ondblclick="recebimentosAbrir(${jsArg(k.id)})" onkeydown="if(event.key==='Enter')recebimentosAbrir(${jsArg(k.id)})"><td data-label="Apelido"><b>${h(k.apelido)}</b></td><td data-label="Fornecedor">${h(recebimentosNomeFornecedor(k.fornecedor))}</td><td data-label="Atende">${h(caps)}</td><td data-label="Ambiente">${k.ambiente==='producao'?'Produção':'Teste'}</td><td data-label="Senha">${h(senha)}</td><td data-label="Situação">${sit}</td></tr>`;
+    const pausado = k.situacao==='pausado', kid = jsArg(k.id);
+    const sit = pausado ? '<span class="tag tag-amber">Pausado</span>' : '<span class="tag tag-green">Ativo</span>';
+    const senha = k.segredos_em ? 'Senha de '+recebimentosDataBR(k.segredos_em) : 'Sem senha';
+    const nome = recebimentosNomeFornecedor(k.fornecedor);
+    return `<tr data-id="${h(k.id)}" ondblclick="recebimentosAbrir(${kid})"><td data-l="Fornecedor"><b>${h(k.apelido)}</b>${nome && nome!==k.apelido?` <span class="sub">· ${h(nome)}</span>`:''}</td>${listaCel('Atende', h(caps))}${listaCel('Ambiente', k.ambiente==='producao'?'Produção':'Teste')}${listaCel('Senha', h(senha))}${listaCel('Situação', sit)}<td class="lista-acoes"><button type="button" class="lista-btn" onclick="event.stopPropagation();recebimentosTestar(${kid})">Testar</button><button type="button" class="lista-btn" onclick="event.stopPropagation();recebimentosPausar(${kid})">${pausado?'Ligar':'Pausar'}</button><button type="button" class="lista-btn" onclick="event.stopPropagation();recebimentosAbrir(${kid})">Editar</button></td></tr>`;
   }).join('');
-  const grade = E.conectores.length
-    ? `<div class="op-grid rec-grade"><table id="recFornGrade"><thead><tr><th>Apelido</th><th>Fornecedor</th><th>Atende</th><th>Ambiente</th><th>Senha</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div><p class="sub">Toque para marcar; duplo toque ou Editar abre o cadastro.</p>`
+  const corpo = E.conectores.length
+    ? `<div class="op-grid cel-cartoes tef-grade"><table id="recFornGrade"><thead><tr><th>Fornecedor</th><th>Atende</th><th>Ambiente</th><th>Senha</th><th>Situação</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div>`
     : '<p class="hub-vazio">Nenhum fornecedor cadastrado. Enquanto não houver, o caixa, o garçom e o fiado funcionam como hoje.</p>';
-  return `<h3>Fornecedores</h3><p class="sub rec-intro">Quem recebe pelo estabelecimento: a TEF house da maquininha, o Pix do banco ou o link de cartão. Pode cadastrar mais de um e trocar quando quiser.</p>${barra}${grade}`+recebimentosMsgHtml();
+  return tefBloco('Quem recebe (TEF)', 'A empresa que liga as maquininhas ao sistema, o Pix do banco ou o link de cartão.', `<button type="button" class="op-btn" id="recNovoForn" onclick="recebimentosAbrir('novo')"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo fornecedor</button>`, corpo, 'tefFornecedores');
 }
 function recebimentosMarcar(id){ recebimentosSelecionado = id; recebimentosDesenhar(); }
 
-function recebimentosUsoHtml(){
+// Ajustes: cobrar pelo caixa, avisos e, só quando mais de um fornecedor ativo atende o mesmo uso, qual atende cada uso.
+function recebimentosAjustesHtml(){
   const E = recebimentosEstado;
-  const usos = Object.keys(REC_CAPACIDADES).map(uso=>{
+  const disputa = Object.keys(REC_CAPACIDADES).some(uso=>E.conectores.filter(k=>k.situacao==='ativo' && (k.capacidades||[]).includes(uso)).length>1);
+  const usos = !disputa ? '' : `<div class="tef-ajuste tef-ajuste-largo"><b>Qual atende cada uso</b><p class="sub">Mais de um fornecedor atende a mesma coisa: escolha qual o sistema usa. Em Automático, vale o primeiro cadastrado.</p><div class="grid3 rec-usos-grade">${Object.keys(REC_CAPACIDADES).map(uso=>{
     const ops = E.conectores.filter(k=>k.situacao==='ativo' && (k.capacidades||[]).includes(uso));
     const atual = E.usos[uso]||'';
     const opcoes = `<option value="">${ops.length ? 'Automático ('+h(ops[0].apelido)+')' : 'Nenhum'}</option>`+ops.map(k=>`<option value="${h(k.id)}" ${atual===k.id?'selected':''}>${h(k.apelido)}</option>`).join('');
     return `<div class="field"><label for="recUso-${uso}">${h(REC_CAPACIDADES[uso])}</label><select id="recUso-${uso}" onchange="recebimentosUso(${jsArg(uso)}, this.value)" ${ops.length?'':'disabled'}>${opcoes}</select></div>`;
-  }).join('');
-  return `<h3>Qual atende cada uso</h3><p class="sub rec-intro">Quando mais de um fornecedor atende a mesma coisa, escolha qual o sistema usa. Em Automático, vale o primeiro cadastrado. Só aparecem os fornecedores ativos que atendem aquele uso.</p><div class="grid3 rec-usos-grade">${usos}</div>`+recebimentosMsgHtml();
-}
-function recebimentosCaixaHtml(){
-  return `<h3>No caixa</h3><label class="kh-ligar"><input type="checkbox" id="recMaqCaixa" ${maquininhaNoCaixa()?'checked':''} onchange="recebimentosMaqCaixa(this.checked)"> <b>Cobrar na maquininha pelo caixa</b></label><p class="sub">Ligado: no pagamento do caixa, a forma de maquininha com código ativado manda o valor, a forma e as parcelas para a maquininha, e a parte só entra quando ela aprovar. Desligado: o caixa digita na maquininha como antes.</p>`+recebimentosMsgHtml();
-}
-function recebimentosAvisosHtml(){
-  const E = recebimentosEstado;
-  return `<h3>Avisos</h3><div class="field rec-campo-curto"><label for="recAvisoFone">WhatsApp do administrador para avisos</label><input id="recAvisoFone" type="tel" inputmode="tel" maxlength="20" placeholder="(44) 99999-0000" value="${h(E.avisoFone)}"></div><p class="sub">Recebe só o que precisa de conferência (valor diferente, pago depois de encerrar) e as devoluções. Vazio desliga. Sai pelo WhatsApp do Commandah.</p><button type="button" class="op-btn primary" id="recAvisoSalvar" onclick="recebimentosAvisoSalvar()">Salvar aviso</button>`+recebimentosMsgHtml();
+  }).join('')}</div></div>`;
+  const caixa = `<div class="tef-ajuste"><div><b>Cobrar na maquininha pelo caixa</b><p class="sub">Ligado: o valor, a forma e as parcelas vão sozinhos para a maquininha com TEF, e o pagamento só entra quando ela aprovar. Desligado: o caixa digita na maquininha.</p></div><label class="tef-check"><input type="checkbox" id="recMaqCaixa" ${maquininhaNoCaixa()?'checked':''} onchange="recebimentosMaqCaixa(this.checked)"> <span>${maquininhaNoCaixa()?'Ligado':'Desligado'}</span></label></div>`;
+  const avisos = `<div class="tef-ajuste tef-ajuste-col"><label for="recAvisoFone"><b>WhatsApp do administrador para avisos</b></label><div class="tef-aviso-linha"><input id="recAvisoFone" type="tel" inputmode="tel" maxlength="20" placeholder="(44) 99999-0000" value="${h(E.avisoFone)}"><button type="button" class="op-btn primary" id="recAvisoSalvar" onclick="recebimentosAvisoSalvar()">Salvar</button></div><p class="sub">Só o que precisa de conferência e as devoluções. Vazio desliga.</p></div>`;
+  return tefBloco('Ajustes', 'Valem para todo o estabelecimento.', '', `<div class="tef-ajustes">${caixa}${avisos}${usos}</div>`, 'tefAjustes');
 }
 
 function recebimentosFormHtml(){
   const E = recebimentosEstado;
   const novo = recebimentosSecao==='novo';
   const k = novo ? null : E.conectores.find(x=>x.id===recebimentosSecao);
-  const trilha = (titulo)=>`<div class="hub-trilha"><button type="button" class="cc-voltar" onclick="recebimentosIrAba('forn')">${ICN.chevLeft}Fornecedores</button><h2>${h(titulo)}</h2></div>`;
+  const trilha = (titulo)=>`<div class="hub-trilha"><button type="button" class="cc-voltar" onclick="recebimentosIrAba('forn')">${ICN.chevLeft}TEF</button><h2>${h(titulo)}</h2></div>`;
   if(!novo && !k) return trilha('Fornecedor')+'<p class="hub-vazio">Este fornecedor não existe mais.</p>';
   if(E.fornecedores===null) return trilha(novo?'Novo fornecedor':k.apelido)+'<p class="hub-vazio">Carregando…</p>';
   if(novo && !E.fornecedores.length) return trilha('Novo fornecedor')+'<p class="hub-vazio">Nenhum fornecedor disponível ainda. Fale com o suporte do Commandah.</p>';

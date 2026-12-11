@@ -2620,3 +2620,35 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .ab-link{font-weight:700;display:inline-flex;align-items:center;min-height:var(--hit)}
 .ab-link.ab-falta{color:var(--c-danger)}
 .settings-layout.settings-layout-sozinho{grid-template-columns:minmax(0,1fr)} /* 11/12: Horário da Cozinha aberto pelo atalho, sem o menu */
+/* 11/12 (dono, visual A): TEF com as Maquininhas numa página só (sistema/recebimentos.js). */
+.rec-page .tef-pagina{display:grid;gap:var(--sp-6)}
+.rec-page .tef-bloco{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);overflow:hidden}
+.rec-page .tef-bloco-cab{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-6);border-bottom:1px solid var(--c-border)}
+.rec-page .tef-bloco-cab h3{margin:0;font-size:var(--fs-xl)}
+.rec-page .tef-bloco-cab .sub{margin:2px 0 0}
+.rec-page .tef-bloco-acoes{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.rec-page .tef-bloco-corpo{padding:var(--sp-4) var(--sp-6)}
+.rec-page .tef-bloco>.hub-vazio,.rec-page .tef-bloco>.hub-acao{margin:var(--sp-4) var(--sp-6)}
+.rec-page .tef-grade{min-height:0}
+@media (min-width:761px){.rec-page .tef-grade td.lista-acoes,.rec-page .tef-grade th:last-child{text-align:right;white-space:nowrap;width:1%}}
+.rec-page .tef-grade .tag{white-space:nowrap}
+.rec-page .tef-ajustes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4)}
+.rec-page .tef-ajuste{border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3)}
+.rec-page .tef-ajuste .sub{margin:2px 0 0}
+.rec-page .tef-ajuste-col{flex-direction:column;align-items:stretch}
+.rec-page .tef-ajuste-largo{grid-column:1/-1;display:block}
+.rec-page .tef-aviso-linha{display:flex;gap:var(--sp-2)}
+.rec-page .tef-aviso-linha input{flex:1 1 auto;min-width:0}
+.rec-page .tef-check{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--hit);cursor:pointer;font-weight:700;white-space:nowrap}
+.rec-page .tef-check input{width:22px;height:22px}
+.maq-tef-bloco{border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-3);display:grid;gap:var(--sp-2)}
+.maq-tef-bloco .sub{margin:0}
+.maq-tef-linha{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+@media (max-width:760px){
+  .rec-page .tef-ajustes{grid-template-columns:1fr}
+  .rec-page .tef-bloco-corpo{padding:var(--sp-3) 0}
+  .rec-page .tef-bloco-corpo .tef-ajustes{padding:0 var(--sp-3)}
+  .rec-page .tef-grade td.lista-acoes{justify-content:stretch}
+  .rec-page .tef-grade .lista-btn{flex:1;justify-content:center;margin:0}
+  .rec-page .tef-bloco-cab{padding:var(--sp-3)}
+}
