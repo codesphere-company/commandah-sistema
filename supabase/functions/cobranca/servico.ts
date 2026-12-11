@@ -307,6 +307,28 @@ export function servico(deps: Deps) {
       return { referencia, qrCode: qr.qrCode, expiraEm };
     },
 
+    // t-ctef-imprimir (10/12): ficha impressa na maquininha (Smart POS). Quem pode cobrar a venda pode imprimir.
+    // A ficha vem desenhada pelo navegador: PNG em base64 (só a parte depois de "base64,").
+    async imprimir(q: Quem, b: { terminalId: string; imagem: string }): Promise<{ ok: true; referencia: string }> {
+      podeCobrarVenda(q);
+      const imagem = String(b.imagem || "").replace(/^data:image\/png;base64,/, "");
+      if (!imagem) throw new ErroPublico(400, "Nada para imprimir.");
+      if (!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(imagem)) throw new ErroPublico(400, "A ficha precisa ser uma imagem PNG.");
+      if (imagem.length > 700000) throw new ErroPublico(400, "Ficha grande demais para a maquininha.");
+      const terminal = b.terminalId ? await banco.terminal(b.terminalId) : null;
+      if (!terminal || terminal.tenant_id !== q.tenantId) throw new ErroPublico(404, "Maquininha não encontrada.");
+      const k = await conectorDo(q, String(terminal.conector_id || ""));
+      const { con, segredos } = await montar(k);
+      if (!con.imprimir) throw new ErroPublico(409, "Esta maquininha não imprime pelo Commandah.");
+      try { return { ok: true, ...(await con.imprimir(String(terminal.codigo || ""), imagem)) }; }
+      catch (e) {
+        console.error("[cobranca] imprimir:", limpar(e, segredos));
+        if (e instanceof ErroFornecedor && e.tipo === "credencial") throw new ErroPublico(502, "A chave da maquininha não está valendo. Fale com o Commandah.");
+        if (e instanceof ErroFornecedor && e.tipo === "fora_do_ar") throw new ErroPublico(502, "O serviço da maquininha não respondeu. Tente de novo.");
+        throw new ErroPublico(502, "A maquininha recusou a impressão.");
+      }
+    },
+
     async ativacao(q: Quem, referencia: string): Promise<{ situacao: "aguardando" | "ativada" | "expirada" | "falhou"; codigo?: string; motivo?: string }> {
       soAdmin(q);
       const a = /^[0-9a-f-]{36}$/i.test(referencia) ? await banco.ativacao(referencia) : null;

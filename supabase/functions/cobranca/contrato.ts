@@ -44,6 +44,9 @@ export interface Conector {
   testar(): Promise<{ ok: true } | { ok: false; motivo: string }>;
   /** t-ctef-ativar: QR Code que a maquininha lê para se ligar ao estabelecimento (o código dela chega no aviso). */
   gerarQr?(referencia: string): Promise<{ qrCode: string; expiraEm?: string }>;
+  /** t-ctef-imprimir (10/12): manda uma imagem (PNG em base64) para a impressora da maquininha (terminal = código dela).
+   *  Ausente: não imprime. */
+  imprimir?(terminal: string, imagemBase64: string): Promise<{ referencia: string }>;
 }
 
 export const SITUACOES: Situacao[] = ["criada", "aguardando", "paga", "recusada", "cancelada", "expirada", "devolvida", "desconhecida"];
