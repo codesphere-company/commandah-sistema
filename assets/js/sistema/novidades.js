@@ -8,6 +8,9 @@ const NOVIDADES = [
   { id:'2026-12-11-areas-b', data:'11/12/2026', itens:[
     { titulo:'Locais mostram quanto são usados e podem ser desligados', texto:'Em Locais e Áreas aparece quantos pedidos cada local teve em 30 dias, com filtro por Mesas, Espaços e Quiosques. Desligue o local que não usa: ele some da lista do garçom sem apagar. Adicionar vários cria Mesa 1 até Mesa 80 de uma vez. Quem Levou também tem Em uso, e nas Estações a saída (Imprimir, Tela ou Os dois) se escolhe na própria linha.', onde:'Configurações › Áreas e impressão', perms:['config-sistema'] }
   ]},
+  { id:'2026-12-11-horario-um-lugar', data:'11/12/2026', itens:[
+    { titulo:'Horário da Cozinha num lugar só', texto:'O Horário da Cozinha saiu das abas de Configurações do Sistema. Ele fica em Configurações › Áreas e impressão, junto de Estações e Impressoras.', onde:'Configurações › Áreas e impressão › Horário da Cozinha', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-11-impressoras-nova', data:'11/12/2026', itens:[
     { titulo:'Impressoras mostram se está tudo imprimindo', texto:'A tela de Impressoras mostra no alto se está tudo imprimindo. Se alguma área parou, aparece o motivo e o que fazer. Embaixo, O que imprime onde mostra cada área, a impressora, o computador e a última ficha, com Testar e Trocar. Computadores, fila, modelo da ficha e avançado ficam em botões.', onde:'Configurações › Impressoras', perms:['config-sistema'] }
   ]},

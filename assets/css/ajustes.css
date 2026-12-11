@@ -2619,3 +2619,4 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
 tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .ab-link{font-weight:700;display:inline-flex;align-items:center;min-height:var(--hit)}
 .ab-link.ab-falta{color:var(--c-danger)}
+.settings-layout.settings-layout-sozinho{grid-template-columns:minmax(0,1fr)} /* 11/12: Horário da Cozinha aberto pelo atalho, sem o menu */
