@@ -285,13 +285,16 @@ if(typeof window!=='undefined' && window.addEventListener){
   window.addEventListener('error', e=>reportClientError(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack));
   window.addEventListener('unhandledrejection', e=>{ const r = e.reason; reportClientError((r && r.message) || String(r), 'promessa não tratada', 0, 0, r && r.stack); });
 }
+// 11/12 (visual A): a tela agrupa por tipo, então busca o período escolhido (avisos do topo são centenas por semana).
+let errosDias = 7;
 async function loadClientErrors(){
   state.clientErrors = [];
   if(!isCloudMode() || !supabaseClient) return;
   try{
+    const desde = new Date(Date.now() - errosDias*86400000).toISOString();
     const { data, error } = await supabaseClient.from('client_errors')
       .select('id,at,actor_name,message,source,line,page,app_version,user_agent')
-      .order('at',{ascending:false}).limit(300);
+      .gte('at', desde).order('at',{ascending:false}).limit(3000);
     if(!error && Array.isArray(data)) state.clientErrors = data;
   }catch(e){}
 }

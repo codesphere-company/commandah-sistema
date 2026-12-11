@@ -116,7 +116,7 @@ window.AJUDA_ARTIGOS = [
     'Digite parte do nome na busca do alto ou toque no item.',
     'Dentro de um item, a barra de cima mostra o botão de voltar (ex.: <b>‹ Relatórios</b>) e os outros itens do mesmo grupo.'
   ],
-  dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.','No celular, as listas com muitas colunas (por exemplo <b>[[Configurações › Fila de Eventos]]</b>, <b>Erros do Sistema</b>, <b>Diagnóstico de Serviços</b> e <b>[[Apps › Agendados]]</b>) mostram cada linha como um cartão, com os botões dentro dele. Backup e Ajuda ficam em blocos, um embaixo do outro.'] },
+  dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.','No celular, as listas com muitas colunas (por exemplo <b>Erros do Sistema</b>, <b>Diagnóstico de Serviços</b> e <b>[[Apps › Agendados]]</b>) mostram cada linha como um cartão, com os botões dentro dele. Backup e Ajuda ficam em blocos, um embaixo do outro.'] },
 
 { id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'08/12/2026', titulo:'Implantação de um estabelecimento novo',
   perfis:['Dono','Administrador'],
@@ -1157,9 +1157,11 @@ window.AJUDA_ARTIGOS = [
   intro:'Todo pedido pede o local de entrega antes de enviar. Se o cliente vai buscar, escolha “Retirar no balcão”.',
   onde:'[[Configurações › Geral › Pedidos]]' },
 
-{ id:'erros-sistema', cat:'configuracoes', titulo:'Onde vejo os erros do sistema?',
+{ id:'erros-sistema', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Onde vejo os erros do sistema?',
   perfis:['Administrador'],
-  intro:'Os erros ficam em Erros do Sistema, com o motivo, para o administrador e o suporte investigarem.',
+  intro:'Em [[Configurações › Erros do Sistema]] o placar mostra quantos erros de verdade, quantos avisos apareceram na tela e quantos aparelhos tiveram problema.',
+  passos:['Cada tipo de problema vira um cartão: <b>ERRO</b> (vermelho) é falha de internet ou de programa; <b>AVISO</b> (amarelo) é uma faixa que apareceu no alto da tela, como WhatsApp desconectado.','O cartão explica o que aconteceu, quantas vezes, quantas pessoas e quando foi a última. Quando dá, tem o botão que resolve, como <b>Reconectar WhatsApp</b>.','<b>Ver as ocorrências</b> mostra cada vez que aconteceu, com quem, em que tela e a mensagem completa.','Use o período (Hoje, 7 ou 30 dias), a pessoa e a tela para filtrar.','<b>Mandar para o suporte</b> abre o WhatsApp do Commandah com o resumo pronto.'],
+  atencao:['Avisos com mais de 30 dias saem sozinhos. Os erros ficam.'],
   onde:'[[Configurações › Erros do Sistema]]' },
 { id:'diagnostico', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Diagnóstico de Serviços: o que está errado e como corrigir',
   perfis:['Administrador'],
