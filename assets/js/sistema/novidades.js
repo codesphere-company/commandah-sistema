@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-monitor-leve', data:'11/12/2026', itens:[
+    { titulo:'Monitor de Pedidos leve para a TV', texto:'No navegador da própria TV o Monitor de Pedidos usa uma animação mais leve: o nome pronto entra inteiro, com pouco confete e fundo parado, para não travar. Liga sozinha na TV ou quando o aparelho está lento; também dá para escolher Leve em Configurar.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
   { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
     { titulo:'Novidades separadas por dia', texto:'A janela do sino ficou mais curta: separa por dia (Hoje, Ontem), mostra só o título e o lugar de cada novidade e abre o texto ao tocar. O botão Ir para leva direto à tela. Aparecem os últimos 7 dias; Ver mais antigas mostra o resto.', onde:'Sino embaixo da logo' }
   ]},
