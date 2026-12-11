@@ -8,6 +8,9 @@ const NOVIDADES = [
   { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
     { titulo:'Novidades separadas por dia', texto:'A janela do sino ficou mais curta: separa por dia (Hoje, Ontem), mostra só o título e o lugar de cada novidade e abre o texto ao tocar. O botão Ir para leva direto à tela. Aparecem os últimos 7 dias; Ver mais antigas mostra o resto.', onde:'Sino embaixo da logo' }
   ]},
+  { id:'2026-12-11-tef-maquininhas', data:'11/12/2026', itens:[
+    { titulo:'Maquininhas e TEF numa tela só', texto:'As maquininhas saíram do menu e agora ficam na tela TEF. Numa página só: a lista das maquininhas com as taxas, se recebem pela TEF e o Em uso para desligar sem apagar; embaixo, quem recebe (ConnectTEF, Pix) e os ajustes. Para ligar ou trocar o código da TEF de uma maquininha, toque em Editar.', onde:'Financeiro › Recebimentos › TEF', perms:['pagamentos'] }
+  ]},
   { id:'2026-12-11-areas-b', data:'11/12/2026', itens:[
     { titulo:'Locais mostram quanto são usados e podem ser desligados', texto:'Em Locais e Áreas aparece quantos pedidos cada local teve em 30 dias, com filtro por Mesas, Espaços e Quiosques. Desligue o local que não usa: ele some da lista do garçom sem apagar. Adicionar vários cria Mesa 1 até Mesa 80 de uma vez. Quem Levou também tem Em uso, e nas Estações a saída (Imprimir, Tela ou Os dois) se escolhe na própria linha.', onde:'Configurações › Áreas e impressão', perms:['config-sistema'] }
   ]},
