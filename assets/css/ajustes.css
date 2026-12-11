@@ -2669,3 +2669,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pn-leve .pn-vivo{animation:none}
 .pn-leve .pn-card{will-change:auto}
 .pn-leve .pn-gigante i{text-shadow:0 .06em 0 #D9480F}
+
+/* t-tv-acesa (11/12): vídeo mudo que mantém a TV acordada; fica no canto, 2 px, quase transparente (display:none
+   pararia o vídeo em alguns navegadores e a TV voltaria a dormir). */
+.pn-acordado{position:absolute;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:0}

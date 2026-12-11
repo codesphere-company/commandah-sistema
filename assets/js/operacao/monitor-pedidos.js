@@ -466,8 +466,19 @@ function criarMonitorPedidos(tv){
   let telaAcesa = null;
   const manterAcesa = ()=>{ if(parado || telaAcesa || document.hidden || !(navigator.wakeLock && navigator.wakeLock.request)) return;
     telaAcesa = 'pedindo'; navigator.wakeLock.request('screen').then(t=>{ telaAcesa = t; t.addEventListener('release',()=>{ telaAcesa = null; }); }).catch(()=>{ telaAcesa = null; }); };
-  manterAcesa();
-  const relogio = setInterval(()=>{ manterAcesa(); if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
+  // t-tv-acesa (11/12): o navegador da TV do clube não tem Wake Lock e a TV continuou entrando em descanso. Um vídeo
+  // mudo de 2 s (preto, 64 px, quase invisível) tocando em repetição faz a TV entender que há vídeo passando.
+  // Pausou (aba escondida, economia)? O relógio de 5 s manda tocar de novo.
+  const video = document.createElement('video');
+  video.className = 'pn-acordado'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
+  video.setAttribute('muted',''); video.setAttribute('playsinline',''); video.setAttribute('aria-hidden','true');
+  [['assets/midia/tela-acesa.mp4','video/mp4'],['assets/midia/tela-acesa.webm','video/webm']].forEach(([src,type])=>{ const f = document.createElement('source'); f.src = src; f.type = type; video.append(f); });
+  tv.append(video);
+  const tocarVideo = ()=>{ if(!parado && video.paused && !document.hidden){ const t = video.play(); if(t && t.catch) t.catch(()=>{}); } };
+  // TV que bloqueia vídeo sem gesto (revisão do #641): o primeiro toque no controle remoto libera e manda tocar.
+  const liberar = ()=>tocarVideo(); ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, liberar, { passive:true }));
+  manterAcesa(); tocarVideo();
+  const relogio = setInterval(()=>{ manterAcesa(); tocarVideo(); if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
   requestAnimationFrame(quadro);
   return {
     sync,
@@ -477,7 +488,7 @@ function criarMonitorPedidos(tv){
       if(usa && src!==foto){ foto = src; $('.pn-foto').src = src; }
       tv.classList.toggle('pn-tem-foto', usa);
     },
-    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; }
+    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; video.pause(); video.remove(); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, liberar)); }
   };
 }
 function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
