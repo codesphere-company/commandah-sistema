@@ -20,6 +20,8 @@ export type PedidoCobranca = {
   forma?: FormaMaquininha; parcelas?: number; parcelamento?: Parcelamento;
   /** t-ctef: referência já gravada no banco ANTES do envio (fornecedor semConsulta): o aviso pode chegar antes da resposta. */
   referencia?: string;
+  /** t-ctef-vias (10/12, dono): "perguntar" = nenhuma via sai sozinha; a maquininha mostra as duas e pergunta. */
+  vias?: "perguntar";
 };
 export type Exibir = { tipo: "qr"; copiaECola: string } | { tipo: "link"; url: string } | { tipo: "terminal" };
 export type Resultado = { situacao: Situacao; valorPagoCentavos?: number; autorizacao?: Autorizacao; motivo?: string };

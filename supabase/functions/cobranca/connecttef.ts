@@ -78,7 +78,11 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
         modoExecucao: "imediato", opcoes: { permitirMultiplasFormasPagamento: false },
         // 04/12 (pedido do dono): depois de aprovado, a maquininha pergunta a segunda via ("O operador escolhe a via no
         // terminal", doc ConnectTEF: comprovante.solicitarSegundaVia).
-        comprovante: { imprimir: { cliente: true, loja: false }, solicitarSegundaVia: true },
+        // t-ctef-vias (10/12, dono, Festa do Branco): "perguntar" = nada sai sozinho; a maquininha mostra a via do cliente e
+        // a da loja e pergunta (visualizar + solicitarSegundaVia, doc ConnectTEF "comprovante").
+        comprovante: p.vias === "perguntar"
+          ? { imprimir: { cliente: false, loja: false }, visualizar: { cliente: true, loja: true }, solicitarSegundaVia: true }
+          : { imprimir: { cliente: true, loja: false }, solicitarSegundaVia: true },
         // t-rec3 (03/12): o sistema decide forma e parcelas; parcelamento só no crédito com mais de 1 parcela (regra da API).
         ...(p.forma ? { formaPagamento: p.forma } : {}),
         ...(p.parcelas ? { parcelas: p.parcelas } : {}),

@@ -339,7 +339,7 @@ export function servico(deps: Deps) {
       return { situacao: "aguardando" };
     },
 
-    async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string; forma?: string; parcelas?: number; parcelamento?: string }, interno = false):
+    async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string; forma?: string; parcelas?: number; parcelamento?: string; vias?: string }, interno = false):
       Promise<{ cobranca: Linha; exibir?: Exibir }> {
       if (b && b.origem === "venda" && b.capacidade === "maquininha") podeCobrarVenda(q); else podeReceber(q);
       const valor = b.valorCentavos;
@@ -414,7 +414,7 @@ export function servico(deps: Deps) {
         const r = await con.criar({
           chave: c.chave, valorCentavos: c.valor_centavos, capacidade: b.capacidade as Capacidade, referencia,
           terminal: terminal ? terminal.codigo : undefined, expiraEm: b.expiraEm, descricao: `${b.origem} ${origemId}`.slice(0, 60),
-          forma, parcelas, parcelamento,
+          forma, parcelas, parcelamento, ...(b.vias === "perguntar" ? { vias: "perguntar" as const } : {}),
         });
         c = await situacao(c.id, { situacao: "aguardando" }, "criar", r.referencia);
         return { cobranca: c, exibir: r.exibir };

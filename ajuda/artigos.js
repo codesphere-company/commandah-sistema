@@ -555,6 +555,7 @@ window.AJUDA_ARTIGOS = [
     'No app do garçom, faça a venda avulsa e toque em <b>Cobrar</b>: o valor vai para a maquininha.',
     'Depois de aprovado, as fichas saem na mesma maquininha, uma para cada unidade (2 cervejas = 2 fichas), para o cliente retirar um produto de cada vez.',
     'Se a maquininha não receber a ficha, ela sai na impressora da estação, como sempre.',
+    'Com a opção ligada, a via do cartão não sai sozinha: a maquininha mostra a via do cliente e a do estabelecimento e pergunta se quer imprimir.',
     'Pedido lançado na comanda (Enviar pedido) ainda não é cobrado na hora: as fichas saem na maquininha, mas a cobrança fica para o fechamento.',
   ]}]},
 { id:'ficha-por-impressora', cat:'impressao', titulo:'Como personalizar a ficha de cada impressora?',
