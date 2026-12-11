@@ -2427,3 +2427,44 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
 #modalRoot .modal.wide:has(.assin-b){max-width:min(1040px,calc(100vw - 32px))}
 .assin-b .assin-layout{display:grid;grid-template-columns:220px minmax(0,1fr)}
 @media (max-width:760px){.assin-b .assin-layout{grid-template-columns:minmax(0,1fr)}}
+/* 11/12 (dono, visual B): Diagnóstico de Serviços mostra o que está errado e como corrigir. */
+.diag-quando{font-size:var(--fs-sm);color:var(--c-text-3)}
+.diag-corpo{padding:var(--sp-4);background:var(--c-bg);display:flex;flex-direction:column;gap:var(--sp-3)}
+.diag-vazio{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-1);align-items:center;text-align:center}
+.diag-placar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
+.diag-num{border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);display:flex;flex-direction:column}
+.diag-num b{font-size:var(--fs-3xl);line-height:1.1}
+.diag-num span{font-size:var(--fs-sm);font-weight:700}
+.diag-num-corrigir{background:var(--c-danger-soft);color:var(--c-danger)}
+.diag-num-recomendado{background:var(--c-warning-soft);color:var(--c-warning)}
+.diag-num-certo{background:var(--c-success-soft);color:var(--c-success)}
+.diag-cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);align-items:start}
+.diag-cartao{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-1)}
+.diag-cartao.diag-recomendado{background:var(--c-warning-soft)}
+.diag-cartao-topo{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);font-size:var(--fs-lg)}
+.diag-conta{font-size:var(--fs-xs);font-weight:700;color:var(--c-danger);white-space:nowrap}
+.diag-recomendado .diag-conta{color:var(--c-warning)}
+.diag-como{margin:0;font-size:var(--fs-sm);color:var(--c-text-2)}
+.diag-item{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--c-border);font-size:var(--fs-sm)}
+.diag-item-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.diag-item .op-btn{min-height:var(--hit);white-space:nowrap}
+.diag-mais{padding-top:var(--sp-1)}
+.diag-cartao-acao{display:flex;justify-content:flex-end;padding-top:var(--sp-2)}
+.diag-cartao-acao .op-btn{min-height:var(--hit)}
+.diag-ok-geral{background:var(--c-success-soft);color:var(--c-success);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-md)}
+.diag-certos{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);font-size:var(--fs-sm);color:var(--c-text-2)}
+.diag-certos summary{display:flex;gap:var(--sp-4);align-items:center;min-height:var(--hit);padding:var(--sp-2) var(--sp-4);cursor:pointer;list-style:none}
+.diag-certos summary::-webkit-details-marker{display:none}
+.diag-certos-tit{color:var(--c-success);font-weight:700;white-space:nowrap}
+.diag-certos-nomes{flex:1;min-width:0}
+.diag-certos-ver{color:var(--c-primary);font-weight:700;white-space:nowrap}
+.diag-certos ul{margin:0;padding:0 var(--sp-4) var(--sp-3) var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-1)}
+@media (max-width:760px){
+  .diag-corpo{padding:var(--sp-3)}
+  .diag-cartoes{grid-template-columns:minmax(0,1fr)}
+  .diag-num{padding:var(--sp-2) var(--sp-3)}
+  .diag-num b{font-size:var(--fs-2xl)}
+  .diag-certos summary{flex-wrap:wrap;gap:var(--sp-2)}
+  .diag-item{flex-wrap:wrap}
+  .diag-item .op-btn{width:100%;justify-content:center}
+}
