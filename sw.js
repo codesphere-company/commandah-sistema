@@ -23,7 +23,7 @@ const CACHE = 'commandah-app-v4'; // v3 (01/12): ícones da marca nova; v4 (10/1
 // Lá a cópia para abrir sem internet é a de /sistema; a raiz (site) nunca é guardada como se fosse o sistema.
 const RAIZ_VENDAS = /^(www\.)?commandah\.com\.br$/i.test(self.location.hostname);
 const SHELL = new URL(RAIZ_VENDAS ? './sistema' : './', self.registration.scope).href;
-const PRECACHE = [RAIZ_VENDAS ? './sistema' : './', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png', 'assets/vendor/qrcode-1.0.0.min.js']; // 09/12: QR da comanda sem depender do cdnjs
+const PRECACHE = [RAIZ_VENDAS ? './sistema' : './', 'manifest.webmanifest', 'assets/marca/favicon.svg', 'assets/marca/icon-192.png', 'assets/vendor/qrcode-1.0.0.min.js', 'assets/midia/tela-acesa.mp4']; // 09/12: QR da comanda sem depender do cdnjs
 const CDN_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const APP_FILE = /\/assets\/(js|css)\//;
 

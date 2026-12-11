@@ -475,6 +475,8 @@ function criarMonitorPedidos(tv){
   [['assets/midia/tela-acesa.mp4','video/mp4'],['assets/midia/tela-acesa.webm','video/webm']].forEach(([src,type])=>{ const f = document.createElement('source'); f.src = src; f.type = type; video.append(f); });
   tv.append(video);
   const tocarVideo = ()=>{ if(!parado && video.paused && !document.hidden){ const t = video.play(); if(t && t.catch) t.catch(()=>{}); } };
+  // TV que bloqueia vídeo sem gesto (revisão do #641): o primeiro toque no controle remoto libera e manda tocar.
+  const liberar = ()=>tocarVideo(); ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, liberar, { passive:true }));
   manterAcesa(); tocarVideo();
   const relogio = setInterval(()=>{ manterAcesa(); tocarVideo(); if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
   requestAnimationFrame(quadro);
@@ -486,7 +488,7 @@ function criarMonitorPedidos(tv){
       if(usa && src!==foto){ foto = src; $('.pn-foto').src = src; }
       tv.classList.toggle('pn-tem-foto', usa);
     },
-    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; video.pause(); video.remove(); }
+    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; video.pause(); video.remove(); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, liberar)); }
   };
 }
 function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
