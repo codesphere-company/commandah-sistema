@@ -2386,3 +2386,6 @@ body.tv-mode #view-cozinha .kcard-done .kwho,body.tv-mode #view-cozinha .kcard-d
 .sino-conferir span{font-size:13px;color:var(--c-text-2,#555)}
 /* 10/12 noite (dono): na TV (Modo TV) a logo da tela vazia vai numa placa clara: logo escuro sumia no fundo preto. */
 body.tv-mode .tela-descanso-logo{background:#fff;border-radius:18px;padding:16px 24px;box-sizing:content-box;max-height:34vh}
+/* 10/12 noite (dono): no Modo TV as promoções da cozinha ocupam a tela inteira (antes ficavam abaixo do título e das abas). */
+/* pointer-events:none: um toque passa para a tela de baixo (sair do Modo TV continua funcionando). */
+body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;margin:0;z-index:60;pointer-events:none}
