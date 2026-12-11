@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-assinatura-isento', data:'11/12/2026', itens:[
+    { titulo:'Minha Assinatura também para quem não paga mensalidade', texto:'Quem usa o Commandah sem mensalidade agora vê a mesma tela nova da Minha Assinatura, só para consulta: plano, adicionais inclusos, histórico e dados para a nota. Para mudar o plano, fale com o Commandah.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-11-minha-assinatura', data:'11/12/2026', itens:[
     { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp e TEF. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
   ]},

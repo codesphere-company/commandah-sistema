@@ -1007,7 +1007,8 @@ window.AJUDA_ARTIGOS = [
       '<b>Descer de plano</b> (ou desligar um adicional) vale a partir do próximo vencimento. Até lá continua tudo como está. Não há devolução.',
       'Mudou de ideia antes da data? Em Plano, toque em <b>Manter</b> no plano atual.',
       'Com a mensalidade atrasada ou suspensa, pague primeiro; depois dá para mudar o plano e os adicionais.',
-      'Quem tem valor combinado com o Commandah muda o plano falando com a gente.'
+      'Quem tem valor combinado com o Commandah muda o plano falando com a gente.',
+      'Quem usa o Commandah sem mensalidade (isento) vê a tela só para consulta: plano, adicionais, histórico e dados para a nota. Para mudar, fale com a gente.'
     ]},
     { h:'Cancelar', lista:[
       'Em <b>Cancelar assinatura</b>, o cancelamento vale no fim do mês pago: até lá o sistema funciona normalmente. Se a mensalidade não está paga, vale no mesmo dia.',
