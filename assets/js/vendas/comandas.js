@@ -252,7 +252,7 @@ const LOCAL_RETIRAR_BALCAO = 'Retirar no balcão';
 function localEntregaObrigatorio(){ return !(state.settings && state.settings.localEntregaObrigatorio===false); }
 function localEntregaOptionsHtml(selecionado){
   const sel = String(selecionado||''), obrig = localEntregaObrigatorio();
-  const nomes = (state.locais||[]).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
+  const nomes = (state.locais||[]).filter(l=>l && !l.inativo).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
   if(sel && (obrig ? sel!==LOCAL_RETIRAR_BALCAO : true) && !nomes.includes(sel)) nomes.unshift(sel); // local antigo que saiu da lista
   const op = (v, t)=>`<option value="${h(v)}" ${sel===v?'selected':''}>${h(t)}</option>`;
   return (obrig
@@ -262,7 +262,7 @@ function localEntregaOptionsHtml(selecionado){
 // 01/12 (pedido do dono): a Ficha (balcão) também pode dizer onde entregar. Opcional: sem escolha é retirar no
 // balcão, como sempre foi. O local vai para a ficha impressa ("Pra onde"), para o Monitor e para a venda.
 function fichaLocalHtml(){
-  const nomes = (state.locais||[]).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
+  const nomes = (state.locais||[]).filter(l=>l && !l.inativo).map(l=>l.nome).filter(n=>n && n!==LOCAL_RETIRAR_BALCAO);
   if(!nomes.length) return '';
   // 10/12 (pedido do dono): vem em branco e se escolhe na lista, filtrando ao digitar (mesmo campo da comanda).
   const sel = String((currentSaleDraft && currentSaleDraft.local) || '');
@@ -949,7 +949,7 @@ function comandaShortTime(iso){
   return localDay(d)===todayStr() ? t : d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+t;
 }
 function comandaLevouSelect(item,idx){
-  return `<select class="comanda-levou" aria-label="Quem levou" onchange="setComandaItemDeliveredBy(${idx},this.value)"><option value="">Quem levou?</option>${state.quemLevou.map(p=>`<option value="${h(p.nome)}" ${item.deliveredBy===p.nome?'selected':''}>${h(p.nome)}</option>`).join('')}${item.deliveredBy&&!state.quemLevou.some(p=>p.nome===item.deliveredBy)?`<option value="${h(item.deliveredBy)}" selected>${h(item.deliveredBy)} (não cadastrado)</option>`:''}</select>`;
+  return `<select class="comanda-levou" aria-label="Quem levou" onchange="setComandaItemDeliveredBy(${idx},this.value)"><option value="">Quem levou?</option>${state.quemLevou.filter(p=>!p.inativo || item.deliveredBy===p.nome).map(p=>`<option value="${h(p.nome)}" ${item.deliveredBy===p.nome?'selected':''}>${h(p.nome)}</option>`).join('')}${item.deliveredBy&&!state.quemLevou.some(p=>p.nome===item.deliveredBy)?`<option value="${h(item.deliveredBy)}" selected>${h(item.deliveredBy)} (não cadastrado)</option>`:''}</select>`;
 }
 /* Histórico da comanda compacto, parecido com o do Saipos (pedido 3 do dono, teste no clube de 15/11).
    Antes: 5 colunas (Lançado/Produto/Total/Entrega/Situação), botões com texto, nome de quem lançou
