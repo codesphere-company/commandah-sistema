@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-10, fim da noite** — #618–#624 publicados com ok do dono, v=20261210r (ver "10/12/2026 fim da noite — continuar daqui").
+Última atualização: **2026-12-11** — #626–#637 publicados, v=20261211o (ver "11/12/2026 — continuar daqui").
 
 ## O que é
 
@@ -157,6 +157,26 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**11/12/2026 — continuar daqui:**
+- **Publicado hoje (de dia, com ok do dono a cada vez), no ar v=20261211o.** Toda tela mexida passou por 4 visuais no artifact antes do código.
+  - **#626 Diagnóstico de Serviços** (visual B): placar do que corrigir e como.
+  - **#627 Minha Assinatura** (visual B): menu à esquerda, trocar plano, adicionais, cancelar, histórico, cartão e nota. O plano isento também vê a tela (#629).
+  - **#629 Ajuda** (visual C): busca, Central de Ajuda, WhatsApp e folhas.
+  - **#631 Erros do Sistema** (visual A). A Fila de Eventos saiu do menu (#630).
+  - **#632 Backup** (visual A): situação do backup automático. Falta conferir se o próximo backup grava em `backup_execucoes`.
+  - **#633 Impressoras** (visual A): situação no alto, "O que imprime onde", Testar e Trocar.
+  - **#634 Horário da Cozinha** num lugar só (Configurações › Áreas e impressão).
+  - **#635 Locais, Quem Levou, Estações e Origens** (visual B): pedidos em 30 dias por local, tipo, Em uso (`inativo:true` no objeto, filtrado na lista do garçom e no cardápio), Adicionar vários, saída da estação na linha.
+  - **#636 TEF com as Maquininhas** numa tela só (visual A, `sistema/recebimentos.js`): blocos Maquininhas (taxas, TEF, Em uso), Quem recebe (TEF) e Ajustes ("Qual atende cada uso" só aparece com mais de um fornecedor ativo no mesmo uso). O item Maquininhas saiu do menu e `switchView('maquininhas')` abre a TEF. Ligar, trocar código e desligar a TEF ficam no Editar da maquininha (`recebimentosTefNaEdicaoHtml`). Quem tem só `pagamentos` vê o bloco Maquininhas. Numeração de Pedidos continua em Configurações (decisão do dono).
+  - **#637 Novidades do sino** (visual A): separa por dia (Hoje, Ontem, dd/mm); título que abre (`details`); "Ir para" quando o "Onde" bate com um item do menu (`novidadesIrPara`, mesma permissão do menu); últimos 7 dias e "Ver mais antigas". Item sem `onde` não mostra mais "undefined".
+- **Bancada nova:** `e2e/cap-areas-b.js` 14/14, `e2e/cap-tef-a.js` 14/14, `e2e/cap-novidades-a.js` 14/14.
+  - t159 e t163 foram ajustados para a TEF no Editar (cópias `.antes-tef-a`).
+  - t119, t168 e t169 testavam as telas antigas de Maquininhas e TEF e ficaram obsoletos.
+  - t121 já falha igual na main.
+- **Lição:** PRs do mesmo dia sobem o mesmo `?v=` e acrescentam no topo de NOVIDADES. Ao mergear o segundo, juntar a main e resolver na mão. Num merge com `--ours` no `index.html`, conferir o diff: a `view-maquininhas` voltou e foi tirada antes de publicar.
+- **Falta conferir no clube:** as telas de hoje (Locais e Áreas, TEF, Novidades, Impressoras, Backup, Ajuda, Diagnóstico) e os pendentes de 10/12 abaixo.
+- **Pedidos do dono em aberto:** "Esqueci a senha" para o escritório (4 maquetes); PR #606 (WhatsApp oficial da Meta) parado esperando o dono falar com a dona.
 
 **10/12/2026 fim da noite — continuar daqui:**
 - **#622 (Ajuda):** a Central não abria — artigos `whatsapp-enviar-cliente` e `whatsapp-comprovante` tinham `atencao` em texto; viraram lista e `ajuda.js` aceita texto ou lista em passos/dicas/atencao.
