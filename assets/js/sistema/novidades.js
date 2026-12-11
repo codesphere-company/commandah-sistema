@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-11-monitor-leve', data:'11/12/2026', itens:[
-    { titulo:'Monitor de Pedidos leve para a TV', texto:'No navegador da própria TV o Monitor de Pedidos usa uma animação mais leve: o nome pronto entra inteiro, com pouco confete e fundo parado, para não travar. Liga sozinha na TV ou quando o aparelho está lento; também dá para escolher Leve em Configurar.',
+    { titulo:'Monitor de Pedidos mais leve na TV', texto:'A animação do pedido pronto continua a mesma, mas ficou mais leve para o navegador da TV não travar. O Monitor também pede para a tela da TV ficar acesa. Para aparelho muito fraco, há a opção Leve em Configurar.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
   ]},
   { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
