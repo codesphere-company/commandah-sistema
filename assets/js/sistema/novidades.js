@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-pagamento-por-hora', data:'11/12/2026', itens:[
+    { titulo:'Pagamento de funcionário por hora', texto:'No pagamento de funcionário e na diária, digite a entrada e a saída: o sistema conta as horas (mesmo virando a noite) e o valor a pagar pelo valor da hora, que fica lembrado para cada pessoa. O valor ainda pode ser ajustado à mão.',
+      onde:'Caixa › Novo lançamento', perms:['caixa'] }
+  ]},
   { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
     { titulo:'Novidades separadas por dia', texto:'A janela do sino ficou mais curta: separa por dia (Hoje, Ontem), mostra só o título e o lugar de cada novidade e abre o texto ao tocar. O botão Ir para leva direto à tela. Aparecem os últimos 7 dias; Ver mais antigas mostra o resto.', onde:'Sino embaixo da logo' }
   ]},

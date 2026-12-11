@@ -2663,3 +2663,21 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
   .rec-page .tef-grade .lista-btn{flex:1;justify-content:center;margin:0}
   .rec-page .tef-bloco-cab{padding:var(--sp-3)}
 }
+
+/* t-pag-hora (11/12, visual A escolhido pelo dono): Novo Lançamento com os tipos numa coluna à esquerda, campos à direita
+   e a conta do turno (horas × valor da hora = a pagar) embaixo; rodapé com as ações à direita. */
+.cash-entry-actions{justify-content:flex-end;gap:var(--sp-3)}
+@media(min-width:700px){
+  .cash-entry-modal{max-width:760px!important}
+  .cash-entry-body{display:grid;grid-template-columns:180px minmax(0,1fr);column-gap:var(--sp-6)}
+  .cash-entry-kind{grid-template-columns:1fr;align-content:start;gap:var(--sp-2);margin:0}
+  .cash-entry-kind label{text-align:left;padding:var(--sp-3);border-radius:var(--r-sm);min-height:var(--hit)}
+  .cash-entry-kind label:has(input:checked){font-weight:700;color:var(--c-primary-text)}
+  .cash-entry-actions{grid-column:1/-1}
+}
+.cm-conta{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;background:var(--c-surface-2);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-3)}
+.cm-conta-txt{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-md);color:var(--c-text-2)}
+.cm-conta-vira{font-size:var(--fs-xs);font-weight:600;color:var(--c-info)}
+.cm-conta .field{margin:0;width:150px;text-align:right}
+.cm-conta .field label{color:var(--c-text-3)}
+.cm-conta #cmAmount{font-size:var(--fs-2xl);font-weight:800;color:var(--c-primary-text);text-align:right}
