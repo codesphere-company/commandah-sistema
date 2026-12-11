@@ -1157,6 +1157,12 @@ window.AJUDA_ARTIGOS = [
   intro:'Todo pedido pede o local de entrega antes de enviar. Se o cliente vai buscar, escolha “Retirar no balcão”.',
   onde:'[[Configurações › Geral › Pedidos]]' },
 
+{ id:'backup', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Backup: meus dados estão protegidos?',
+  perfis:['Administrador'],
+  intro:'Em [[Configurações › Backup]] a faixa de cima mostra o último backup automático. O Commandah copia o banco inteiro uma vez por dia, com senha, e guarda 120 dias.',
+  passos:['Faixa verde <b>Seus dados estão protegidos</b>: o backup automático deu certo nas últimas 48 horas.','Faixa amarela: o backup automático atrasou ou falhou. Baixe uma cópia e toque em <b>Avisar o suporte</b>.','<b>Baixar uma cópia agora</b> baixa um arquivo com produtos, clientes, vendas e configurações, para guardar num pen drive.','<b>Baixar as fotos</b> baixa as fotos dos produtos num arquivo separado.'],
+  secoes:[{ h:'Recuperar dados', lista:['No sistema na nuvem, quem recupera é o suporte, a partir do backup automático: toque em <b>Recuperar dados…</b> e depois em <b>Falar com o suporte</b>. Assim nenhuma venda de hoje se perde por engano.','No modo local (sem nuvem), o administrador toca em <b>Recuperar dados…</b> e escolhe o arquivo.','A janela mostra a data do arquivo e quantas vendas e clientes ele tem. Se for de dias atrás, avisa que o que foi feito depois some.','Digite o PIN de administrador e a palavra <b>RESTAURAR</b>.','Antes de trocar, o sistema baixa uma cópia do que existe hoje (arquivo backup-commandah-antes-de-recuperar).']}],
+  tags:['backup','cópia','recuperar','restaurar','pen drive','fotos'] },
 { id:'erros-sistema', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Onde vejo os erros do sistema?',
   perfis:['Administrador'],
   intro:'Em [[Configurações › Erros do Sistema]] o placar mostra quantos erros de verdade, quantos avisos apareceram na tela e quantos aparelhos tiveram problema.',
@@ -1173,7 +1179,7 @@ window.AJUDA_ARTIGOS = [
       '<b>Fichas técnicas</b>: o produto usa um insumo que foi apagado. <b>Abrir produto</b> abre a Ficha Técnica para trocar ou tirar o insumo.',
       '<b>Estoque negativo</b>: saiu mais do que entrou. Conte a prateleira e use <b>Acertar estoque</b> para lançar o número contado como acerto de inventário.',
       '<b>Pedido da cozinha solto</b>: a venda foi apagada e o pedido ficou parado na cozinha. <b>Limpar</b> pede o PIN de um administrador e marca o pedido como cancelado.',
-      '<b>Backup</b>: o último foi há mais de 7 dias. <b>Fazer backup agora</b> baixa o arquivo.',
+      '<b>Backup</b>: o último foi há mais de 7 dias. <b>Baixar uma cópia agora</b> baixa o arquivo.',
       '<b>Vendas de cliente apagado</b>: a venda continua valendo; se ainda há fiado, cadastre o cliente de novo e avise o suporte.',
       '<b>Códigos repetidos</b> e <b>itens vendidos sem nome ou preço</b>: não apague nada, chame o suporte.'
     ]}

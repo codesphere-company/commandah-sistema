@@ -2516,3 +2516,38 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .erros-barra select.input{flex:1 1 140px}
   .erros-suporte{flex:1 1 100%;justify-content:center}
 }
+/* 11/12 (dono, visual A): Backup com a situação do automático em cima, duas ações e "Recuperar dados…" com trava. */
+.backup-corpo{flex:1;min-height:0;overflow:auto;padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-4);max-width:1000px;width:100%;box-sizing:border-box;margin:0 auto}
+.backup-sit{display:flex;gap:var(--sp-4);align-items:center;border-radius:var(--r-lg);padding:var(--sp-4) var(--sp-6)}
+.backup-sit-ok{background:var(--c-success-soft);color:var(--c-success)}
+.backup-sit-alerta{background:var(--c-warning-soft);color:var(--c-warning)}
+.backup-sit-neutra{background:var(--c-bg);color:var(--c-text-2)}
+.backup-sit-ic{width:52px;height:52px;flex:none;border-radius:50%;background:currentColor;display:flex;align-items:center;justify-content:center}
+.backup-sit-ic svg{width:26px;height:26px;color:var(--c-surface)}
+.backup-sit-txt{display:flex;flex-direction:column;gap:var(--sp-1)}
+.backup-sit-txt>b{font-size:var(--fs-xl)}
+.backup-sit-txt span{font-size:var(--fs-md);color:var(--c-text)}
+.backup-cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4)}
+.backup-cartao{border:1px solid var(--c-border);border-radius:var(--r-lg);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2);background:var(--c-surface)}
+.backup-cartao-tit{font-size:var(--fs-lg)}
+.backup-cartao-txt{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.5}
+.backup-cartao-meta{font-size:var(--fs-xs);color:var(--c-text-3)}
+.backup-btn{min-height:var(--hit);display:inline-flex;align-items:center;gap:var(--sp-2);font-weight:700}
+.backup-recuperar{border-top:1px solid var(--c-border);padding-top:var(--sp-4);display:flex;justify-content:space-between;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
+.backup-recuperar-txt{display:flex;flex-direction:column;gap:2px}
+.backup-recuperar-txt span{font-size:var(--fs-sm);color:var(--c-text-2)}
+.backup-btn-perigo{min-height:var(--hit);padding:0 var(--sp-4);border:1px solid var(--c-danger);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-danger);font:inherit;font-weight:700;cursor:pointer}
+.backup-btn-perigo:hover{background:var(--c-danger-soft)}
+.consumer-save.backup-btn-perigo-cheio{background:var(--c-danger);border-color:var(--c-danger)}
+.backup-rec{display:flex;flex-direction:column;gap:var(--sp-3)}
+.backup-rec-aviso{margin:0;background:var(--c-danger-soft);color:var(--c-danger);border-radius:var(--r-md);padding:var(--sp-3);font-size:var(--fs-sm);line-height:1.45}
+.backup-rec-info{border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-sm)}
+.backup-rec-info[hidden]{display:none}
+.backup-rec-velho{color:var(--c-danger);font-weight:700}
+.backup-rec-erro{margin:0;color:var(--c-danger);font-size:var(--fs-sm);min-height:18px}
+@media (max-width:760px){
+  .backup-corpo{padding:var(--sp-3);gap:var(--sp-3)}
+  .backup-cartoes{grid-template-columns:minmax(0,1fr)}
+  .backup-sit{padding:var(--sp-4)}
+  .backup-recuperar .btn{flex:1 1 100%;justify-content:center}
+}
