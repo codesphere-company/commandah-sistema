@@ -178,6 +178,12 @@ window.AJUDA_ARTIGOS = [
     'Para funcionar sem internet, o computador precisa ter aberto o Commandah com internet nos últimos 3 dias.'],
   ver:['caiu-internet'] },
 
+{ id:'tela-ajuda', cat:'primeiros-passos', atualizado:'11/12/2026', titulo:'Onde peço ajuda dentro do sistema?',
+  intro:'No menu, abra <b>Ajuda</b>. A tela tem a busca, a Central de Ajuda, o WhatsApp do suporte e as folhas para imprimir.',
+  passos:['Escreva a dúvida na busca e toque em <b>Buscar</b>: a Central de Ajuda abre já com a pesquisa.','<b>Ver todos os tópicos da ajuda</b> abre a Central com todos os assuntos.','<b>Falar no WhatsApp</b> abre a conversa com o suporte do Commandah, com o nome do estabelecimento e de quem está pedindo ajuda.','Em <b>Folhas para imprimir</b>, escolha a folha (Caixa, Garçom, Cozinha, Caiu a internet, Treino) e toque em <b>Imprimir esta folha</b>.'],
+  dicas:['Diagnóstico e Backup ficam em Configurações.'],
+  tags:['ajuda','suporte','whatsapp','manual','folha','imprimir','treino'] },
+
 { id:'caiu-internet', cat:'primeiros-passos', atualizado:'08/12/2026', titulo:'O que fazer quando cai a internet ou a impressora?',
   perfis:['Todos'],
   intro:'Sem internet, o computador do caixa continua vendendo (veja o artigo ao lado). Aqui: o celular do garçom e a impressora.',

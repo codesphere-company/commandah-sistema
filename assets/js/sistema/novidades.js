@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-ajuda-nova', data:'11/12/2026', itens:[
+    { titulo:'Ajuda nova: busca, Central de Ajuda e WhatsApp', texto:'A tela de Ajuda ficou mais simples. Escreva a dúvida na busca, abra todos os tópicos da Central de Ajuda ou fale com o suporte pelo WhatsApp. As folhas do Caixa, do Garçom e da Cozinha continuam lá para imprimir.', onde:'Ajuda' }
+  ]},
   { id:'2026-12-11-minha-assinatura', data:'11/12/2026', itens:[
     { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp e TEF. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
   ]},
