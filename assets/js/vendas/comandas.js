@@ -741,11 +741,19 @@ async function printNovoPedidoTickets(who, cota, local, printJobs, orderNumber, 
   // que sairia no bar). Trava única para Ficha, Novo pedido, adição rápida e fechar comanda.
   let jobsToPrint = printJobs.map(job=>({...job, items:(job.items||[]).filter(i=>!i.weight)})).filter(job=>job.items.length && saidaTemImpressao(job.estacao));
   if(jobsToPrint.length && !(opts && opts.doCardapio) && !await adminQuerImprimir()) return; // 03/12: administrador escolhe se imprime
-  if(opts && opts.fichaModo){ if(opts.fichaModo==='unidade') jobsToPrint = fichasPorUnidade(jobsToPrint); } // 03/12: escolhido na tela (Novo pedido)
+  // t-ctef-imprimir (10/12, dono): ficha na maquininha sai sempre uma por unidade (o cliente retira um produto de cada vez).
+  const naMaquininha = !(opts && opts.doCardapio) && typeof fichasNaMaquininhaLigado==='function' && fichasNaMaquininhaLigado();
+  if(naMaquininha) jobsToPrint = fichasPorUnidade(jobsToPrint);
+  else if(opts && opts.fichaModo){ if(opts.fichaModo==='unidade') jobsToPrint = fichasPorUnidade(jobsToPrint); } // 03/12: escolhido na tela (Novo pedido)
   else if(opts && opts.perguntarFichas && await perguntarModoFichas(jobsToPrint)) jobsToPrint = fichasPorUnidade(jobsToPrint);
   // 05/12 (dono): na estação cozinha toda ficha sai item por item (uma por unidade), qualquer que seja a escolha acima.
   jobsToPrint = jobsToPrint.flatMap(job=>job.estacao==='cozinha' ? fichasPorUnidade([job]) : [job]);
   if(!jobsToPrint.length) return;
+  // t-ctef-imprimir (10/12): colaborador com "Imprimir as fichas na maquininha" = fichas na maquininha dele; o que falhar sai na impressora.
+  if(naMaquininha){
+    jobsToPrint = await imprimirFichasNaMaquininha(who, cota, local, jobsToPrint, orderNumber);
+    if(!jobsToPrint.length) return;
+  }
   jobsToPrint.forEach((job, idx)=>{
     setTimeout(()=>printSingleTicket(who, cota, local, job.estacao, job.printer, job.items, orderNumber), idx*700);
   });

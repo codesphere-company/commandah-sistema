@@ -45,7 +45,9 @@ function cobrarNaMaquininha(o){
   const promessa = (async ()=>{
     const r = await recebimentosChamar({ acao:'cobrar', origem:'venda', origemId:o.origemId, valorCentavos:o.valorCentavos,
       capacidade:'maquininha', terminalId:o.terminalId, chave:o.chave, forma:o.forma||undefined, parcelas:o.parcelas||1,
-      ...(o.parcelamento ? { parcelamento:o.parcelamento } : {}) });
+      ...(o.parcelamento ? { parcelamento:o.parcelamento } : {}),
+      // t-ctef-vias (10/12, dono): quem imprime as fichas na maquininha escolhe na maquininha as vias do cartão.
+      ...(typeof fichasNaMaquininhaLigado==='function' && fichasNaMaquininhaLigado() ? { vias:'perguntar' } : {}) });
     // naoEnviada: só quando o servidor garante que nada foi à maquininha (rede caída, queda no criar ou maquininha
     // ocupada NÃO garantem: pode haver cobrança viva nela).
     if(!r || r.falha || !r.cobranca) return { situacao:'falha', naoEnviada:!!(r && r.naoEnviada), motivo:(r && r.falha) || 'Não deu para falar com a maquininha.' };
