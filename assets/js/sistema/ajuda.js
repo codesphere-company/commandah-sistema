@@ -212,7 +212,7 @@ function diagnosticoAchados(armazenamentoOk, armazenamentoErro){
   // Backup
   const ultimo = state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt) : null, dias = ultimo ? Math.floor((Date.now()-ultimo.getTime())/86400000) : Infinity;
   if(dias <= 7) certos.push({ nome:'Backup', msg:'Feito nos últimos 7 dias' });
-  else recomendado.push({ tipo:'recomendado', titulo:'Backup', conta:'recomendado', como: ultimo ? 'O último backup foi há '+dias+' dia(s). O ideal é pelo menos 1 por semana.' : 'Nenhum backup feito neste aparelho. O ideal é pelo menos 1 por semana.', itens:[{ nome: ultimo ? 'Último: '+diagDataBR(ultimo) : 'Nunca feito' }], acao:{ rotulo:'Fazer backup agora', js:'diagFazerBackup()' } });
+  else recomendado.push({ tipo:'recomendado', titulo:'Backup', conta:'recomendado', como: ultimo ? 'O último backup foi há '+dias+' dia(s). O ideal é pelo menos 1 por semana.' : 'Nenhum backup feito neste aparelho. O ideal é pelo menos 1 por semana.', itens:[{ nome: ultimo ? 'Último: '+diagDataBR(ultimo) : 'Nunca feito' }], acao:{ rotulo:'Baixar uma cópia agora', js:'diagFazerBackup()' } });
   certos.push({ nome:'Rede', msg: navigator.onLine ? 'O navegador informa conexão' : 'O navegador está sem internet' });
   const naoTestados = [['Impressão',null],['WhatsApp',state.settings.whatsappBot],['Pix Online',state.settings.pixOnline],['SMS',state.settings.sms],['Bina',state.settings.bina],['Balança',state.settings.scale]]
     .map(([nome,c])=>({ nome, msg: nome==='Impressão' ? 'Não testada aqui: use a impressão de teste em Impressoras' : (c&&c.enabled ? 'Configurado (conexão não testada aqui)' : 'Não configurado ou pausado') }));

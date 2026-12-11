@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-backup-novo', data:'11/12/2026', itens:[
+    { titulo:'Backup mostra se seus dados estão protegidos', texto:'A tela de Backup mostra no alto quando foi o último backup automático. Baixar uma cópia e as fotos ficam em dois botões. Recuperar dados agora é feito pelo suporte, a partir do backup automático, para nenhuma venda de hoje se perder.', onde:'Configurações › Backup', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-11-erros-sistema', data:'11/12/2026', itens:[
     { titulo:'Erros do Sistema mais fácil de entender', texto:'O placar mostra quantos erros de verdade, quantos avisos e quantos aparelhos tiveram problema. Cada tipo vira um cartão com a explicação, quantas vezes aconteceu e o botão que resolve. Mandar para o suporte abre o WhatsApp com o resumo.', onde:'Configurações › Erros do Sistema', perms:['logs'] }
   ]},
