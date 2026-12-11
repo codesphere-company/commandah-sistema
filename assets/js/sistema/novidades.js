@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-erros-sistema', data:'11/12/2026', itens:[
+    { titulo:'Erros do Sistema mais fácil de entender', texto:'O placar mostra quantos erros de verdade, quantos avisos e quantos aparelhos tiveram problema. Cada tipo vira um cartão com a explicação, quantas vezes aconteceu e o botão que resolve. Mandar para o suporte abre o WhatsApp com o resumo.', onde:'Configurações › Erros do Sistema', perms:['logs'] }
+  ]},
   { id:'2026-12-11-ajuda-nova', data:'11/12/2026', itens:[
     { titulo:'Ajuda nova: busca, Central de Ajuda e WhatsApp', texto:'A tela de Ajuda ficou mais simples. Escreva a dúvida na busca, abra todos os tópicos da Central de Ajuda ou fale com o suporte pelo WhatsApp. As folhas do Caixa, do Garçom e da Cozinha continuam lá para imprimir.', onde:'Ajuda' }
   ]},

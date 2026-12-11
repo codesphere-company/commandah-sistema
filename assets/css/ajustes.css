@@ -2492,3 +2492,27 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .ajuda-btn{flex:1 1 100%;justify-content:center}
   .ajuda-busca .btn{padding:0 var(--sp-3)}
 }
+/* 11/12 (dono, visual A): Erros do Sistema com placar e um cartão por tipo de problema (mesmo molde do Diagnóstico). */
+.erros-barra{flex-wrap:wrap;gap:var(--sp-2)}
+.erros-barra select.input{width:auto;min-height:var(--hit)}
+.erros-suporte{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--hit);padding:0 var(--sp-4);border-radius:var(--r-md);background:var(--c-success);color:var(--c-text-inverse);font-weight:700;font-size:var(--fs-sm);text-decoration:none}
+.erros-suporte:hover{color:var(--c-text-inverse);filter:brightness(.94)}
+.erros-corpo{flex:1;min-height:0;overflow:auto;padding:var(--sp-4);background:var(--c-bg);display:flex;flex-direction:column;gap:var(--sp-3)}
+.erros-num-aparelhos{background:var(--c-primary-soft);color:var(--c-primary-text)}
+.erros-cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);align-items:start}
+.erros-cartao{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md);padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.erros-cartao-tit{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+.erros-cartao-tit b{font-size:var(--fs-md);overflow-wrap:anywhere}
+.erros-tag{font-size:var(--fs-xs);font-weight:800;border-radius:var(--r-pill);padding:2px 10px}
+.erros-tag-erro{background:var(--c-danger-soft);color:var(--c-danger)}
+.erros-tag-aviso{background:var(--c-warning-soft);color:var(--c-warning)}
+.erros-texto{font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.45}
+.erros-meta{font-size:var(--fs-xs);color:var(--c-text-3)}
+.erros-acoes{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.erros-acoes .btn{min-height:var(--hit)}
+.erros-ocorr{max-height:60dvh;overflow:auto}
+@media (max-width:760px){
+  .erros-cartoes{grid-template-columns:minmax(0,1fr)}
+  .erros-barra select.input{flex:1 1 140px}
+  .erros-suporte{flex:1 1 100%;justify-content:center}
+}
