@@ -5,6 +5,9 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-ficha-maquininha', data:'11/12/2026', itens:[
+    { titulo:'Fichas impressas na maquininha do garçom', texto:'Para eventos: o garçom cobra na maquininha e, depois de aprovado, as fichas saem nela mesma, uma para cada produto. Ligue em Cadastros › Colaboradores › Imprimir as fichas na maquininha.', perms:['config-sistema'] },
+  ]},
   { id:'2026-12-11-ficha-tv', data:'11/12/2026', itens:[
     { titulo:'Ficha nova: mesa, cliente e cota em destaque', texto:'A ficha das estações agora traz a mesa em letra grande no topo, o nome do cliente e a cota numa caixa. Os acompanhamentos, os copos e a observação de cada item vêm juntos numa caixa embaixo dele, e o “0 copos” saiu. O jeito antigo continua em Modelo da ficha › Produtos › Modelo › Clássico.', onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
     { titulo:'Garçom escolhe: fichas tudo junto ou uma por item', texto:'No app do garçom, ao revisar o pedido, escolha como as fichas saem: tudo junto numa ficha ou uma ficha por item. A escolha fica guardada no celular. Na cozinha, cada item continua saindo numa ficha.', onde:'App do garçom › Revisar' },

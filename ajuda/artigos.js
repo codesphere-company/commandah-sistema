@@ -543,6 +543,20 @@ window.AJUDA_ARTIGOS = [
   dicas:['O programa se atualiza sozinho nas versões novas.'],
   atencao:['O computador da impressão precisa ficar ligado e com internet durante o expediente.'] },
 
+{ id:'fichas-na-maquininha', cat:'impressao', titulo:'Como imprimir as fichas na maquininha do garçom?',
+  perfis:['Administrador','Garçom'],
+  intro:'Em eventos, o garçom pode cobrar e entregar as fichas na hora: a ficha sai na própria maquininha (Smart POS ligada em Recebimentos), uma ficha para cada produto.',
+  onde:'[[Cadastros › Colaboradores]]',
+  atualizado:'10/12/2026',
+  secoes:[{ h:'Como ligar', lista:[
+    'Abra o colaborador e escolha a <b>Maquininha</b> dele (ela precisa estar ativada em Recebimentos).',
+    'Em <b>Ligar e desligar</b>, marque <b>Imprimir as fichas na maquininha</b> e salve.',
+  ]},{ h:'Como usar no evento', lista:[
+    'No app do garçom, faça a venda avulsa e toque em <b>Cobrar</b>: o valor vai para a maquininha.',
+    'Depois de aprovado, as fichas saem na mesma maquininha, uma para cada unidade (2 cervejas = 2 fichas), para o cliente retirar um produto de cada vez.',
+    'Se a maquininha não receber a ficha, ela sai na impressora da estação, como sempre.',
+    'Pedido lançado na comanda (Enviar pedido) ainda não é cobrado na hora: as fichas saem na maquininha, mas a cobrança fica para o fechamento.',
+  ]}]},
 { id:'ficha-por-impressora', cat:'impressao', titulo:'Como personalizar a ficha de cada impressora?',
   perfis:['Administrador'],
   intro:'Em Modelo da ficha há uma aba para cada impressora. Ela usa o Padrão até você tocar em <b>Personalizar esta impressora</b>.',

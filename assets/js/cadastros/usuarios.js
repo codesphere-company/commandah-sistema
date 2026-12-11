@@ -66,6 +66,7 @@ function openUserModal(id){
     <section class="colab-sec"><h3>4 · Ligar e desligar</h3><div class="colab-ligas">
       ${liga('uOperaCaixa', 'Pode operar caixa', 'Abre e fecha turno de caixa.', u&&(u.role==='caixa'||u.operaCaixa===true), 'uOperaCaixaBox')}
       ${liga('uImprime', 'Imprimir fichas e comprovantes', '', !(u&&u.semImpressao))}
+      ${liga('uFichasMaq', 'Imprimir as fichas na maquininha', 'Precisa da maquininha escolhida acima, ativada em Recebimentos. As fichas dos pedidos saem nela, não nas impressoras.', !!(u&&u.fichasNaMaquininha))}
       ${liga('uAvisoWhats', 'Receber avisos do WhatsApp', '', !(u&&u.semAvisoWhatsapp))}
       ${liga('uActive', 'Colaborador ativo', 'Desligado, não entra mais com o PIN.', !u||u.active!==false)}
     </div>${blocoPermissoesProprias(u)}</section>
@@ -97,6 +98,7 @@ function openUserModal(id){
     if(changingPin){ data.pin = pin; data.pinLength = pin.length; }
     // Caixa por operador (13/11): caixa sempre opera; admin não usa a marcação; garçom/cozinha seguem a caixa de seleção.
     data.semImpressao = !document.getElementById('uImprime').checked;
+    data.fichasNaMaquininha = document.getElementById('uFichasMaq').checked; // t-ctef-imprimir (10/12)
     data.semAvisoWhatsapp = !document.getElementById('uAvisoWhats').checked;
     // t-monitor-fixo (08/12); 09/12 (dono): a TV pode ficar no Monitor de Cozinha (preparos) ou no Monitor de Pedidos.
     const telaFixa = data.role==='cozinha' ? document.getElementById('uTelaFixa').value : '';
