@@ -158,6 +158,8 @@ function renderCrudView(elId, entityKey){
   if(entityKey==='observacoes'){renderObservations(el);return;}
   if(entityKey==='categorias'){renderCategories(el);return;}
   if(entityKey==='perguntas'){renderQuestions(el);return;}
+  if(entityKey==='locais'){renderLocaisB(el);return;}
+  if(entityKey==='quemLevou'){renderQuemLevouB(el);return;}
   const ro = !podeEditarCatalogo(); // M5: só consulta para quem não é administrador
   const list = (state[entityKey]||[]).slice().sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
   // 07/12 (lote 2, visual A): molde das listas; sai o Editar repetido da barra (fica Editar/Excluir na linha e o duplo clique).
@@ -240,3 +242,93 @@ async function deleteCrudItem(entityKey, id){
   save(entityKey); renderAll();
 }
 
+/* ---------- 11/12/2026 (dono, visual B): Locais e Quem Levou com uso, tipo e liga/desliga ----------
+   Locais: tipo pelo nome (Mesa, Espaço, Quiosque, Churrasqueira, Outros), pedidos dos últimos 30 dias (orders.local),
+   "Em uso" desligado esconde o local das listas do garçom, da ficha e do cardápio sem apagar (inativo:true), e
+   "Adicionar vários" cria uma sequência (Mesa 1 a Mesa 80). Quem Levou: se o nome é de um colaborador e "Em uso". */
+let locaisUso = null, locaisUsoEm = 0, locaisTipo = 'Todos';
+const LOCAIS_TIPOS = [['Mesas',/^mesa\b/],['Espaços',/^espa[cç]o\b/],['Quiosques',/^quiosque\b/],['Churrasqueiras',/^churrasqueira\b/]];
+function localTipo(nome){ const n = semAcento(String(nome||'')).toLowerCase().trim(); const t = LOCAIS_TIPOS.find(([,re])=>re.test(n)); return t ? t[0] : 'Outros'; }
+function localTipoUm(t){ return ({Mesas:'Mesa','Espaços':'Espaço',Quiosques:'Quiosque',Churrasqueiras:'Churrasqueira'})[t] || 'Outro'; }
+async function locaisCarregarUso(){
+  if(!isCloudMode() || !supabaseClient){ locaisUso = { semNuvem:true }; return; }
+  try{
+    const desde = new Date(Date.now()-30*86400000).toISOString();
+    const rows = await fetchAllRows(()=>supabaseClient.from('orders').select('local').eq('tenant_id', getTenantId()).gte('created_at', desde).not('local','is',null).order('id'));
+    const m = {}; (rows||[]).forEach(r=>{ if(r && r.local) m[r.local] = (m[r.local]||0)+1; });
+    locaisUso = m; locaisUsoEm = Date.now();
+  }catch(e){ locaisUso = { erro:true }; }
+}
+function listaSwitchHtml(on, acao, rotulo, ro){
+  return `<button type="button" class="ab-switch${on?' on':''}" role="switch" aria-checked="${on}" aria-label="${h(rotulo)}" ${ro?'disabled':''} onclick="event.stopPropagation();${acao}"><span></span></button>`;
+}
+function renderLocaisB(el){
+  const ro = !podeEditarCatalogo();
+  if(locaisUso===null || Date.now()-locaisUsoEm > 5*60000){ if(locaisUso===null) locaisUso = { carregando:true }; locaisCarregarUso().then(()=>{ if(activeView==='locais') renderCrudView('view-locais','locais'); }); }
+  const temUso = locaisUso && !locaisUso.carregando && !locaisUso.erro && !locaisUso.semNuvem;
+  const uso = n => temUso ? (locaisUso[n]||0) : null;
+  const todos = (state.locais||[]).filter(l=>l && l.nome);
+  const lista = todos.filter(l=>locaisTipo==='Todos' || localTipo(l.nome)===locaisTipo)
+    .sort((a,b)=> (temUso ? uso(b.nome)-uso(a.nome) : 0) || String(a.nome).localeCompare(String(b.nome),'pt-BR',{numeric:true}));
+  const max = temUso ? Math.max(1, ...lista.map(l=>uso(l.nome))) : 1;
+  const rows = lista.map(l=>{ const u = uso(l.nome), on = !l.inativo;
+    const usoHtml = u===null ? `<span class="sub">${locaisUso&&locaisUso.carregando?'…':'—'}</span>` : `<span class="ab-uso"><span class="ab-uso-barra" style="width:${Math.max(4, Math.round(u/max*120))}px" aria-hidden="true"></span>${u}</span>`;
+    return `<tr data-search="${h(l.nome)}" class="${on?'':'ab-inativo'}" ${ro?'':`ondblclick="openCrudModal('locais',${jsArg(l.id)})"`}>${listaCel('Nome', `<b>${h(l.nome)}</b>`)}${listaCel('Tipo', h(localTipoUm(localTipo(l.nome))))}${listaCel('Pedidos em 30 dias', usoHtml)}${listaCel('Em uso', listaSwitchHtml(on, `locaisAlternar(${jsArg(l.id)})`, 'Em uso: '+l.nome, ro))}${listaAcoes(ro, `openCrudModal('locais',${jsArg(l.id)})`, `deleteCrudItem('locais',${jsArg(l.id)})`)}</tr>`; }).join('');
+  const contagem = t => t==='Todos' ? todos.length : todos.filter(l=>localTipo(l.nome)===t).length;
+  const tipos = ['Todos', ...LOCAIS_TIPOS.map(t=>t[0]).filter(t=>contagem(t)), 'Outros'].filter((t,i,a)=>a.indexOf(t)===i && (t==='Todos' || contagem(t)));
+  const filtro = `<div class="ab-seg" role="group" aria-label="Tipo de local">${tipos.map(t=>`<button type="button" class="${locaisTipo===t?'on':''}" aria-pressed="${locaisTipo===t}" onclick="locaisTipo=${jsArg(t)};renderCrudView('view-locais','locais')">${h(t)} <small>${contagem(t)}</small></button>`).join('')}</div>`;
+  const nota = temUso ? `Mostrando ${lista.length} de ${todos.length} · os mais usados primeiro` : locaisUso && locaisUso.erro ? 'Não deu para contar os pedidos agora. Confira a internet.' : '';
+  el.innerHTML = listaPadraoHtml({ titulo:'Locais e Áreas', ajuda:'Mostra quanto cada local é usado. Desligue o que não usa sem apagar: ele some da lista do garçom.',
+    buscaId:'crudSearch_locais', linhasId:'crudRows_locais', opcoes:filtro + listaOpcoes('locais', "renderCrudView('view-locais','locais')"),
+    novo: ro ? '' : `<button class="op-btn" onclick="locaisAdicionarVarios()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Adicionar vários</button>` + listaNovo(`openCrudModal('locais')`, 'Novo local'),
+    cab:['Nome','Tipo','Pedidos em 30 dias','Em uso'], linhas:rows, vazio:'Nenhum local cadastrado.', total:lista.length, rotuloTotal:listaPlural(lista.length,'local','locais') + (lista.length<todos.length ? ' de '+todos.length : '') + (nota ? ' · '+nota.replace(/^Mostrando \d+ de \d+ · /,'') : ''), aviso:ro?AVISO_SO_CONSULTA:'' });
+  listaBusca('crudSearch_locais','crudRows_locais');
+}
+function locaisAlternar(id){
+  if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  const l = (state.locais||[]).find(x=>x.id===id); if(!l) return;
+  if(l.inativo) delete l.inativo; else l.inativo = true;
+  save('locais'); renderCrudView('view-locais','locais');
+  toast(l.inativo ? l.nome+' saiu da lista do garçom.' : l.nome+' voltou para a lista do garçom.'); logAction('Local '+(l.inativo?'desligado':'ligado')+': '+l.nome);
+}
+function locaisAdicionarVarios(){
+  if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  openModal('Adicionar vários locais', `<div class="crud-modal-body">
+    <div class="field"><label for="lvNome">Nome</label><input id="lvNome" value="Mesa" maxlength="40" placeholder="Ex.: Mesa, Quiosque, Churrasqueira"></div>
+    <div class="row"><div class="field"><label for="lvDe">De</label><input id="lvDe" type="number" inputmode="numeric" min="1" max="999" value="1"></div><div class="field"><label for="lvAte">Até</label><input id="lvAte" type="number" inputmode="numeric" min="1" max="999" value="10"></div></div>
+    <p class="sub" id="lvPrevia">Cria Mesa 1, Mesa 2 … Mesa 10. Os que já existem ficam como estão.</p></div>
+    <div class="crud-modal-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="locaisCriarVarios()">Adicionar</button></div>`);
+  document.querySelector('#modalRoot .modal').classList.add('crud-modal');
+  const prev = ()=>{ const n = document.getElementById('lvNome').value.trim()||'…', de = parseInt(document.getElementById('lvDe').value)||1, ate = parseInt(document.getElementById('lvAte').value)||de; document.getElementById('lvPrevia').textContent = 'Cria '+n+' '+de+', '+n+' '+(de+1)+' … '+n+' '+ate+'. Os que já existem ficam como estão.'; };
+  ['lvNome','lvDe','lvAte'].forEach(i=>document.getElementById(i).addEventListener('input', prev));
+}
+function locaisCriarVarios(){
+  const nome = document.getElementById('lvNome').value.trim(), de = parseInt(document.getElementById('lvDe').value), ate = parseInt(document.getElementById('lvAte').value);
+  if(!nome){ toast('Informe o nome.'); return; }
+  if(!(de>=1) || !(ate>=de) || ate-de>299){ toast('Use números de 1 a 999, no máximo 300 de uma vez.'); return; }
+  const tem = new Set((state.locais||[]).map(l=>semAcento(String(l.nome||'')).toLowerCase().trim()));
+  let n = 0;
+  for(let i=de;i<=ate;i++){ const nm = nome+' '+i; if(tem.has(semAcento(nm).toLowerCase())) continue; state.locais.push({ id:uid(), nome:nm }); n++; }
+  save('locais'); closeModal(); renderCrudView('view-locais','locais');
+  toast(n ? n+' '+listaPlural(n,'local adicionado','locais adicionados')+'.' : 'Todos já existiam.'); if(n) logAction('Locais adicionados: '+nome+' '+de+' a '+ate);
+}
+function renderQuemLevouB(el){
+  const ro = !podeEditarCatalogo();
+  const norm = t=>semAcento(String(t||'')).toLowerCase().trim();
+  const lista = (state.quemLevou||[]).filter(p=>p && p.nome).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  const papel = {admin:'administrador', caixa:'caixa', cozinha:'cozinha', garcom:'garçom'};
+  const rows = lista.map(p=>{ const u = (state.users||[]).find(x=>x && x.active!==false && norm(x.name)===norm(p.nome)), on = !p.inativo;
+    const colab = u ? `Sim · ${h(u.origem==='app' ? 'garçom' : (papel[u.role]||u.role||'colaborador'))}` : '<span class="sub">—</span>';
+    return `<tr data-search="${h(p.nome)}" class="${on?'':'ab-inativo'}" ${ro?'':`ondblclick="openCrudModal('quemLevou',${jsArg(p.id)})"`}>${listaCel('Nome', `<b>${h(p.nome)}</b>`)}${listaCel('É colaborador', colab)}${listaCel('Em uso', listaSwitchHtml(on, `quemLevouAlternar(${jsArg(p.id)})`, 'Em uso: '+p.nome, ro))}${listaAcoes(ro, `openCrudModal('quemLevou',${jsArg(p.id)})`, `deleteCrudItem('quemLevou',${jsArg(p.id)})`)}</tr>`; }).join('');
+  el.innerHTML = listaPadraoHtml({ titulo:'Quem Levou', ajuda:'Quem leva o pedido até o cliente. Desligue quem saiu: some da lista "Quem levou?" sem apagar o histórico.',
+    buscaId:'crudSearch_quemLevou', linhasId:'crudRows_quemLevou', opcoes:listaOpcoes('quemLevou', "renderCrudView('view-quemlevou','quemLevou')"), novo:ro?'':listaNovo(`openCrudModal('quemLevou')`, 'Nova pessoa'),
+    cab:['Nome','É colaborador','Em uso'], linhas:rows, vazio:'Ninguém cadastrado.', total:lista.length, rotuloTotal:listaPlural(lista.length,'pessoa','pessoas'), aviso:ro?AVISO_SO_CONSULTA:'' });
+  listaBusca('crudSearch_quemLevou','crudRows_quemLevou');
+}
+function quemLevouAlternar(id){
+  if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  const p = (state.quemLevou||[]).find(x=>x.id===id); if(!p) return;
+  if(p.inativo) delete p.inativo; else p.inativo = true;
+  save('quemLevou'); renderCrudView('view-quemlevou','quemLevou');
+  toast(p.inativo ? p.nome+' saiu da lista "Quem levou?".' : p.nome+' voltou para a lista "Quem levou?".'); logAction('Quem Levou '+(p.inativo?'desligado':'ligado')+': '+p.nome);
+}

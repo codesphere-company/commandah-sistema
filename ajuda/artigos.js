@@ -1159,6 +1159,15 @@ window.AJUDA_ARTIGOS = [
   intro:'O logotipo pode ser escolhido em qualquer tamanho: o sistema reduz sozinho e mantém o fundo transparente. Desde 05/12/2026 as cores do sistema e do cardápio digital são as do Commandah (roxo); o estabelecimento personaliza o logotipo e o nome.',
   onde:'[[Configurações › Sistema]]' },
 
+{ id:'areas-e-impressao', cat:'configuracoes', atualizado:'11/12/2026', titulo:'Locais, Quem Levou, Estações e Origens',
+  perfis:['Administrador'],
+  intro:'Em [[Configurações › Áreas e impressão]] ficam os cadastros de onde o pedido é entregue, quem leva, onde é preparado e de onde chega.',
+  secoes:[{ h:'Locais e Áreas', lista:['A coluna <b>Pedidos em 30 dias</b> mostra quanto cada local foi usado. Os mais usados vêm primeiro.','Os botões <b>Mesas</b>, <b>Espaços</b>, <b>Quiosques</b>… filtram pelo tipo, que vem do começo do nome.','Desligue <b>Em uso</b> para tirar o local da lista do garçom, da ficha e do cardápio sem apagar.','<b>Adicionar vários</b> cria uma sequência de uma vez, por exemplo Mesa 1 até Mesa 80. Os que já existem ficam como estão.']},
+    { h:'Quem Levou', lista:['Mostra se a pessoa também é colaborador.','Desligue <b>Em uso</b> quando alguém sai: some da lista "Quem levou?" e o histórico fica.']},
+    { h:'Estações', lista:['Escolha na própria linha se o pedido sai em <b>Imprimir</b>, <b>Tela</b> ou <b>Os dois</b>.','A coluna <b>Impressora</b> mostra onde a ficha sai. <b>Escolher impressora</b> em vermelho leva para Impressoras.']},
+    { h:'Origens de Pedido', lista:['Mostra quantos colaboradores usam cada origem e se ela tem impressora própria ou segue a impressora da estação.']}],
+  tags:['local','mesa','quiosque','espaço','quem levou','entregador','estação','origem','desligar','adicionar vários'] },
+
 { id:'local-obrigatorio', cat:'configuracoes', titulo:'Como funciona o local de entrega obrigatório?',
   perfis:['Administrador'],
   intro:'Todo pedido pede o local de entrega antes de enviar. Se o cliente vai buscar, escolha “Retirar no balcão”.',

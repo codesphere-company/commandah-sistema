@@ -2602,3 +2602,20 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .imp-linha .imp-acoes{grid-column:2;grid-row:2/5;align-self:center;flex-direction:column}
   .imp-secoes .btn{flex:1 1 45%}
 }
+/* 11/12 (dono, visual B): Locais, Quem Levou, Estações e Origens. */
+.ab-seg{display:inline-flex;border:1px solid var(--c-border-strong);border-radius:var(--r-md);overflow:hidden;flex-wrap:wrap}
+.ab-seg button{min-height:var(--hit);padding:0 var(--sp-3);border:0;background:var(--c-surface);color:var(--c-text-2);font:inherit;font-weight:700;font-size:var(--fs-sm);cursor:pointer}
+.ab-seg button+button{border-left:1px solid var(--c-border)}
+.ab-seg button.on{background:var(--c-primary);color:var(--c-on-primary,#fff)}
+.ab-seg button small{font-weight:600;opacity:.8}
+.ab-seg button:disabled{cursor:default}
+.ab-switch{width:48px;height:28px;border-radius:99px;border:0;padding:4px;background:var(--c-border-strong);display:inline-flex;align-items:center;justify-content:flex-start;cursor:pointer;position:relative}
+.ab-switch::before{content:'';position:absolute;inset:-8px 0}
+.ab-switch span{width:20px;height:20px;border-radius:50%;background:var(--c-surface)}
+.ab-switch.on{background:var(--c-success);justify-content:flex-end}
+.ab-switch:disabled{opacity:.6;cursor:default}
+.ab-uso{display:inline-flex;gap:var(--sp-2);align-items:center;font-variant-numeric:tabular-nums}
+.ab-uso-barra{height:8px;border-radius:4px;background:var(--c-primary);opacity:.55;display:inline-block}
+tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
+.ab-link{font-weight:700;display:inline-flex;align-items:center;min-height:var(--hit)}
+.ab-link.ab-falta{color:var(--c-danger)}
