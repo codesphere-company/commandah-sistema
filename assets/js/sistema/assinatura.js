@@ -20,6 +20,7 @@ const ASSINATURA_ADICIONAIS = [
   { id:'caixa_extra', nome:'Caixa extra', preco:29, desc:'Mais um caixa aberto ao mesmo tempo' }
 ];
 const ASSINATURA_ABAS = [['resumo','Resumo','layers'],['plano','Plano','star'],['adicionais','Adicionais','plus'],['pagamento','Pagamento','card'],['historico','Histórico','clock'],['nota','Dados para a nota','doc']];
+const ASSINATURA_ISENTO = 'Este estabelecimento usa o Commandah sem mensalidade, com o plano liberado pela equipe do Commandah. Para mudar o plano ou os adicionais, fale com a gente.';
 let assinaturaTrocarPlano = false; // compatível com o fluxo do teste (08/12)
 function assinaturaData(iso){ return iso ? String(iso).slice(0,10).split('-').reverse().join('/') : '—'; }
 function assinaturaPlano(id){ return ASSINATURA_PLANOS.find(p=>p.id===(id==='padrao'?'balcao':id)); }
@@ -76,16 +77,18 @@ function renderAssinatura(pix){
   const d = assinaturaDados || {}; const box = document.querySelector('#modalRoot .assin');
   if(!box) return;
   let html;
-  if(!d.cobranca && !['teste','teste_vencido','cancelada'].includes(d.situacao)){
+  // 11/12 (dono): isento (clube) também vê a tela nova, só para consulta: sem Pagamento, sem Cancelar e sem trocar.
+  if(!d.cobranca && !['teste','teste_vencido','cancelada','isento'].includes(d.situacao)){
     html = `<div class="assin assin-b"><p class="assin-linha"><b>${h(d.nomePlano || 'Plano')}</b> · ${h(ASSINATURA_SITUACAO[d.situacao] || 'Sem cobrança')}</p><p class="assin-sub">Este estabelecimento não tem mensalidade no sistema.</p><div class="row cmd-mt12"><button class="btn" onclick="closeModal()">Fechar</button></div></div>`;
   } else {
-    const abas = ASSINATURA_ABAS.map(([id,rot,ic])=>`<button type="button" class="${assinaturaAba===id?'active':''}" onclick="assinaturaIr(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN[ic]||ICN.gear}</span>${h(rot)}</button>`).join('');
+    const isento = d.situacao==='isento'; if(isento && ['pagamento','cancelar'].includes(assinaturaAba)) assinaturaAba = 'resumo';
+    const abas = ASSINATURA_ABAS.filter(([id])=>!(isento && id==='pagamento')).map(([id,rot,ic])=>`<button type="button" class="${assinaturaAba===id?'active':''}" onclick="assinaturaIr(${jsArg(id)})"><span class="b-ic" aria-hidden="true">${ICN[ic]||ICN.gear}</span>${h(rot)}</button>`).join('');
     const podeCancelar = ['ativa','atrasada','suspensa'].includes(d.situacao);
     const nav = `<nav class="settings-nav assin-nav" aria-label="Partes da assinatura">${abas}${podeCancelar?`<button type="button" class="assin-nav-cancelar ${assinaturaAba==='cancelar'?'active':''}" onclick="assinaturaIr('cancelar')"><span class="b-ic" aria-hidden="true">${ICN.x}</span>Cancelar assinatura</button>`:''}</nav>`;
     const sit = ASSINATURA_SITUACAO[d.situacao] || d.situacao || '';
-    const topo = `<p class="assin-topo"><b>${h(assinaturaNomePlano(d))}</b> · <span class="assin-sit assin-${h(d.situacao)}">${h(sit)}</span>${d.venceEm && !['teste','teste_vencido','cancelada'].includes(d.situacao) ? ` · próxima cobrança <b>${assinaturaData(d.venceEm)}</b>` : ''}</p>`;
+    const topo = `<p class="assin-topo"><b>${h(assinaturaNomePlano(d))}</b> · <span class="assin-sit assin-${h(d.situacao)}">${h(sit)}</span>${d.venceEm && !['teste','teste_vencido','cancelada','isento'].includes(d.situacao) ? ` · próxima cobrança <b>${assinaturaData(d.venceEm)}</b>` : ''}</p>`;
     const corpo = ({ resumo:assinaturaResumoHtml, plano:assinaturaPlanoHtml, adicionais:assinaturaAdicionaisHtml, pagamento:assinaturaPagamentoHtml, historico:assinaturaHistoricoHtml, nota:assinaturaNotaHtml, cancelar:assinaturaCancelarHtml }[assinaturaAba] || assinaturaResumoHtml)(d);
-    const rodape = `<div class="assin-rodape"><span>Mensalidade atual: <b>${fmt((d.valorCentavos||0)/100)}</b>${d.valorCombinado?' (valor combinado)':''}</span><button class="btn" onclick="closeModal()">Fechar</button></div>`;
+    const rodape = `<div class="assin-rodape"><span>Mensalidade atual: <b>${isento ? 'sem cobrança' : fmt((d.valorCentavos||0)/100)}</b>${d.valorCombinado?' (valor combinado)':''}</span><button class="btn" onclick="closeModal()">Fechar</button></div>`;
     html = `<div class="assin assin-b">${topo}<div class="settings-layout assin-layout">${nav}<div class="settings-content assin-conteudo">${corpo}</div></div>${rodape}</div>`;
   }
   box.outerHTML = html;
@@ -112,6 +115,13 @@ function assinaturaPixHtml(pix){
 function assinaturaResumoHtml(d){
   const ab = d.aberta, pix = assinaturaPixAtual;
   const pagar = d.pagamentoLigado && !pix && (!!ab || !d.cartaoAtivo);
+  if(d.situacao==='isento') return `<h2 class="assin-h">Resumo</h2>
+    <dl class="assin-dados">
+      <div><dt>Plano</dt><dd>${h(assinaturaNomePlano(d))}</dd></div>
+      <div><dt>Mensalidade</dt><dd>Sem cobrança</dd></div>
+      <div><dt>Situação</dt><dd class="assin-sit assin-isento">Liberado pelo Commandah</dd></div>
+    </dl>
+    <p class="assin-aviso">${ASSINATURA_ISENTO}</p>`;
   return `<h2 class="assin-h">Resumo</h2>
     <dl class="assin-dados">
       <div><dt>Plano</dt><dd>${h(assinaturaNomePlano(d))}</dd></div>
@@ -132,7 +142,7 @@ function assinaturaPlanoHtml(d){
   const naoAssinou = ['teste','teste_vencido','cancelada'].includes(d.situacao);
   const alvo = d.planoProximo || (d.plano==='padrao'?'balcao':d.plano);
   const atual = assinaturaPlano(d.plano), adic = d.adicionaisProximos || d.adicionais || [];
-  const bloqueio = !naoAssinou && (d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar o plano, fale com a gente.'
+  const bloqueio = !naoAssinou && (d.situacao==='isento' ? ASSINATURA_ISENTO : d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar o plano, fale com a gente.'
     : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar o plano.' : ['suspensa','atrasada'].includes(d.situacao) ? 'Pague a mensalidade em aberto antes de mudar o plano.' : '');
   const cartoes = ASSINATURA_PLANOS.map(p=>{
     const eAtual = !naoAssinou ? atual && p.id===atual.id : p.id===d.plano && d.situacao==='teste' && !!d.testeAte;
@@ -149,14 +159,14 @@ function assinaturaPlanoHtml(d){
     const tag = naoAssinou && p.destaque ? '<span class="assin-plano-tag">MAIS ESCOLHIDO</span>' : '';
     return `<div class="assin-plano${eAtual||(naoAssinou&&p.destaque)?' assin-plano-destaque':''}" data-plano="${p.id}">${tag}<b class="assin-plano-nome">${h(p.nome)}${eAtual?' · seu plano':''}</b><span class="assin-plano-preco">R$ ${p.preco}<small>/mês</small></span><span class="assin-plano-desc">${h(p.desc)}</span>${acao}<span class="assin-plano-nota">${nota}</span></div>`;
   }).join('');
-  const regra = naoAssinou ? (d.situacao==='cancelada' ? 'Escolha um plano e pague no Resumo para voltar a usar o Commandah.' : 'Escolha o plano; depois pague com Pix ou cartão. Libera na hora.')
+  const regra = d.situacao==='isento' ? 'Planos do Commandah. O seu está marcado.' : naoAssinou ? (d.situacao==='cancelada' ? 'Escolha um plano e pague no Resumo para voltar a usar o Commandah.' : 'Escolha o plano; depois pague com Pix ou cartão. Libera na hora.')
     : 'Subir de plano libera na hora e cobra só a diferença até o vencimento. Descer vale a partir do próximo vencimento, sem devolução.';
-  return `<h2 class="assin-h">${naoAssinou?'Escolha seu plano':'Plano'}</h2><p class="assin-sub">${regra}</p>${bloqueio?`<p class="assin-aviso">${h(bloqueio)}${d.valorCombinado?` <a class="ts-link" href="https://wa.me/${COMMANDAH_WHATSAPP}" target="_blank" rel="noopener">Falar no WhatsApp</a>`:''}</p>`:''}<div class="assin-planos">${cartoes}</div><p class="assin-sub assin-pequeno">Adicionais que você já tem continuam: ${h(adic.map(a=>(ASSINATURA_ADICIONAIS.find(x=>x.id===a)||{}).nome||a).join(', ')||'nenhum')}.</p>`;
+  return `<h2 class="assin-h">${naoAssinou?'Escolha seu plano':'Plano'}</h2><p class="assin-sub">${regra}</p>${bloqueio?`<p class="assin-aviso">${h(bloqueio)}${d.valorCombinado||d.situacao==='isento'?` <a class="ts-link" href="https://wa.me/${COMMANDAH_WHATSAPP}" target="_blank" rel="noopener">Falar no WhatsApp</a>`:''}</p>`:''}<div class="assin-planos">${cartoes}</div><p class="assin-sub assin-pequeno">Adicionais que você já tem continuam: ${h(adic.map(a=>(ASSINATURA_ADICIONAIS.find(x=>x.id===a)||{}).nome||a).join(', ')||'nenhum')}.</p>`;
 }
 function assinaturaAdicionaisHtml(d){
   const plano = d.planoProximo || d.plano, p = assinaturaPlano(plano), atual = d.adicionaisProximos || d.adicionais || [];
   const naoAssinou = ['teste','teste_vencido','cancelada'].includes(d.situacao);
-  const trava = naoAssinou ? 'Escolha um plano antes de ligar adicionais.' : d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar os adicionais, fale com a gente.'
+  const trava = naoAssinou ? 'Escolha um plano antes de ligar adicionais.' : d.situacao==='isento' ? ASSINATURA_ISENTO : d.valorCombinado ? 'Seu valor é combinado com o Commandah. Para mudar os adicionais, fale com a gente.'
     : d.cancelarEm ? 'Desfaça o cancelamento antes de mudar os adicionais.' : ['suspensa','atrasada'].includes(d.situacao) ? 'Pague a mensalidade em aberto antes de mudar os adicionais.' : '';
   // 11/12 (revisão do #627): o caixa extra ainda não trava nada no sistema; só aparece para quem já tem.
   const linhas = ASSINATURA_ADICIONAIS.filter(a=>a.id!=='caixa_extra' || atual.includes(a.id) || (d.adicionais||[]).includes(a.id)).map(a=>{

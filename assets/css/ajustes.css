@@ -2468,3 +2468,27 @@ body.tv-mode .kds-promo{position:fixed;inset:0;width:100vw;height:100dvh;aspect-
   .diag-item{flex-wrap:wrap}
   .diag-item .op-btn{width:100%;justify-content:center}
 }
+/* 11/12 (dono, visual C): Ajuda sem menu lateral — busca, Central de Ajuda, WhatsApp, perguntas comuns e folhas para imprimir. */
+.ajuda-janela{max-width:1000px;margin-left:auto;margin-right:auto}
+.ajuda-c{display:flex;flex-direction:column;gap:var(--sp-4)}
+.ajuda-h{margin:0;font-size:var(--fs-2xl);font-weight:800}
+.ajuda-busca{display:flex;align-items:center;gap:var(--sp-2);border:2px solid var(--c-primary);border-radius:var(--r-md);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);background:var(--c-surface)}
+.ajuda-busca>.b-ic{color:var(--c-primary)}
+.ajuda-busca input#helpSearch{flex:1;min-width:0;border:0;outline:0;box-shadow:none;padding:0;border-radius:0;background:transparent;font:inherit;font-size:var(--fs-md);min-height:var(--hit);color:var(--c-text)}
+.ajuda-busca .btn{min-height:var(--hit)}
+.ajuda-botoes{display:flex;gap:var(--sp-3);flex-wrap:wrap}
+.ajuda-btn{min-height:var(--hit-sale);padding:0 var(--sp-6);display:inline-flex;align-items:center;gap:var(--sp-2);font-weight:700;text-decoration:none}
+.ajuda-btn-whats{background:var(--c-success);border:1px solid var(--c-success);border-radius:var(--r-md);color:var(--c-text-inverse);font-size:var(--fs-md)}
+.ajuda-btn-whats:hover{color:var(--c-text-inverse);filter:brightness(.94)}
+.ajuda-bloco{display:flex;flex-direction:column}
+.ajuda-rotulo{font-size:var(--fs-xs);font-weight:700;color:var(--c-text-3);text-transform:uppercase;letter-spacing:.04em;padding:var(--sp-2) var(--sp-1)}
+.ajuda-pergunta{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);min-height:var(--hit);padding:var(--sp-2) var(--sp-1);border-top:1px solid var(--c-border);color:var(--c-text);text-decoration:none;font-size:var(--fs-md)}
+.ajuda-pergunta:hover{color:var(--c-primary)}
+.ajuda-pergunta .b-ic{color:var(--c-primary)}
+.ajuda-folhas{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.ajuda-folha{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--hit);padding:0 var(--sp-4);border:0;border-radius:var(--r-pill);background:var(--c-primary-soft);color:var(--c-primary-text);font:inherit;font-size:var(--fs-sm);font-weight:700;cursor:pointer}
+.ajuda-folha:hover{background:var(--c-primary);color:var(--c-text-inverse)}
+@media (max-width:760px){
+  .ajuda-btn{flex:1 1 100%;justify-content:center}
+  .ajuda-busca .btn{padding:0 var(--sp-3)}
+}
