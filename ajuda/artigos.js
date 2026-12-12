@@ -490,12 +490,19 @@ window.AJUDA_ARTIGOS = [
   atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
   ver:['garcom-cobrar','garcom-fiado'] },
 
-{ id:'garcom-repetir', cat:'garcom', atualizado:'05/12/2026', titulo:'Como repetir um item pelo app do garçom?',
+{ id:'garcom-lancado-por-garcom', cat:'garcom', atualizado:'11/12/2026', titulo:'Como ver o que cada garçom lançou na comanda?',
+  perfis:['Garçom'],
+  intro:'No app do garçom, a parte <b>Já lançado</b> da comanda mostra os itens separados por garçom: uma linha para cada um, com o total e a hora do último item.',
+  onde:'[[App do garçom › Comanda › Já lançado]]',
+  passos:['Toque na comanda do cliente.','Em <b>Já lançado</b>, toque no nome de um garçom para abrir os itens dele.','Toque de novo para fechar.'],
+  dicas:['O seu grupo já abre sozinho.','Garçom é quem lançou o item no sistema. Item lançado pelo caixa aparece com o nome do operador do caixa.','O total da comanda, o Novo pedido, o Imprimir conta e o Fechar conta continuam iguais.'],
+  ver:['garcom-repetir'] },
+{ id:'garcom-repetir', cat:'garcom', atualizado:'11/12/2026', titulo:'Como repetir um item pelo app do garçom?',
   perfis:['Garçom'],
   intro:'Na comanda aberta no celular, cada item já lançado tem o botão <b>Repetir</b>, igual ao da comanda no caixa.',
   onde:'[[App do garçom › Comanda › Já lançado › Repetir]]',
-  passos:['Toque na comanda do cliente.','No item que o cliente quer de novo, toque em <b>Repetir</b>.','Na confirmação, ajuste a quantidade, o local e a observação, se precisar.','Toque em <b>Enviar pedido</b>.'],
-  dicas:['O item repete com o mesmo tamanho e as mesmas opções, para a mesma pessoa (titular ou dependente).'],
+  passos:['Toque na comanda do cliente.','Em <b>Já lançado</b>, toque no nome do garçom que lançou o item para ver os itens dele.','No item que o cliente quer de novo, toque em <b>Repetir</b>.','Na confirmação, ajuste a quantidade, o local e a observação, se precisar.','Toque em <b>Enviar pedido</b>.'],
+  dicas:['O item repete com o mesmo tamanho e as mesmas opções, para a mesma pessoa (titular ou dependente).','Dá para repetir item lançado por outro garçom. O pedido novo entra no seu grupo, porque conta para quem lançou.'],
   atencao:['Carne por peso não repete: lance a peça nova pelo peso.','Item cancelado ou produto tirado do cardápio não aparece com o botão.'] },
 
 { id:'garcom-cobrar', cat:'garcom', titulo:'Como o garçom fecha a conta no celular?',
@@ -532,13 +539,13 @@ window.AJUDA_ARTIGOS = [
   dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','No Modo TV, sem pedido na tela, a TV passa as imagens das promoções: com a cozinha aberta, a faixa diz <b>Cozinha aberta · Peça pelo garçom ou no caixa</b>; fechada, <b>Cozinha fechada</b> e quando abre. Chegou pedido, as imagens saem na hora. Para trocar as imagens, mande as fotos dos pratos para o Commandah.','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos'] },
 
-{ id:'monitor-pedidos', cat:'cozinha', atualizado:'10/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+{ id:'monitor-pedidos', cat:'cozinha', atualizado:'11/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
   onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
   passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
   secoes:[{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> ou <b>Monitor de Pedidos (TV do cliente)</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto na tela escolhida.','Quando o sistema atualiza, a TV recarrega e volta sozinha para essa tela, sem pedir o PIN.'] }],
-  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Para trocar as artes das promoções, mande as imagens para o suporte do Commandah.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
+  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A animação <b>Leve</b> é para aparelho muito fraco: o nome entra inteiro, com pouco confete e fundo parado.','O Monitor pede para a tela da TV ficar acesa e passa um vídeo invisível, sem som, para a TV não entrar em descanso. Se a TV bloquear o vídeo, aperte qualquer botão do controle uma vez. Se a TV ainda desligar sozinha, desligue o desligamento automático nas configurações de energia da própria TV.','No navegador da TV, digite o endereço completo, com <b>https://</b> no começo. Sem ele, o PIN não é aceito.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Com a cozinha aberta e nenhum nome na tela, passa as mesmas promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha; quando chega pedido, as promoções saem. Para trocar as artes das promoções, mande as imagens para o suporte do Commandah.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
   ver:['horario-cozinha'] },
 
 /* ---------- 09 IMPRESSÃO ---------- */
