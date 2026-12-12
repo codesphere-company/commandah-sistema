@@ -37,13 +37,17 @@ function renderMonitorPedidos(){
 /* 02/12 (pedido do dono): o Monitor fecha junto com a cozinha (Configurações › Horário da Cozinha). Fora do horário e
    sem pedido na fila ou em preparo, a TV mostra só o logo do estabelecimento e a próxima abertura ("Abre amanhã às
    11:00"), em cima do fundo. Pedido que ainda falta continua na tela até sair, como no Monitor de Cozinha. */
-// 11/12 (dono): "seguir o Monitor da Cozinha": com a cozinha aberta e nenhum nome na tela (nem pronto), passa as
+// 11/12 (dono): "seguir o Monitor da Cozinha": com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as
 // promoções com a faixa "Cozinha aberta", igual ao Monitor de Cozinha no Modo TV. Chegou pedido, as promoções saem.
+// 11/12 noite (dono escolheu "igual à cozinha"): pronto não segura a propaganda. Com os prontos ficando 10 min na tela
+// e pedido a cada poucos minutos, a propaganda quase nunca entrava. O nome que fica pronto ainda aparece com a
+// animação (tv._festa) e fica MONITOR_FESTA_MS na tela antes de a propaganda voltar.
 function monitorPedidosFechada(tv, d){
   if(!tv) return;
   const slides = monitorPromos && monitorPromos.slides || [];
   const fechada = !cozinhaAberta() && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo');
-  const promoAberta = !fechada && cozinhaAberta() && !(d.lista||[]).length && slides.length>0;
+  const festa = !!tv._festa || Date.now() < (tv._festaAte||0);
+  const promoAberta = !fechada && cozinhaAberta() && !festa && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo') && slides.length>0;
   tv.classList.toggle('pn-fechado', fechada || promoAberta);
   const box = tv.querySelector('.pn-fechada'); if(!box) return;
   box.hidden = !(fechada || promoAberta);
@@ -70,6 +74,7 @@ function monitorPedidosFechada(tv, d){
    As imagens ficam no próprio site, em promocoes/<estabelecimento>/ (lista.json diz quais e os tempos): o dono manda as
    artes e elas entram por PR. Sem lista, a TV mostra o logo e a próxima abertura, como antes. O logo vai numa placa clara
    (logo escuro sumia no fundo preto). */
+const MONITOR_FESTA_MS = 10000; // nome pronto fica 10 s na tela antes de a propaganda voltar
 let monitorPromos = null; // { slides:[url], slide:ms, cheia:ms } ou { slides:[] }
 async function monitorPromosCarregar(){
   if(monitorPromos) return;
@@ -430,8 +435,11 @@ function criarMonitorPedidos(tv){
   function apagarPalco(){ [esc,raios].forEach(e=>{ const o = +getComputedStyle(e).opacity||0; if(o>0) e.animate([{ opacity:o },{ opacity:0 }],{ duration:300, fill:'forwards' }); }); }
   async function rodar(){
     if(explodindo) return; explodindo = true;
+    tv._festa = true; monitorPedidosFechada(tv, monitorPedidosLista()); // tira a propaganda para o nome aparecer
     while(fila.length && !parado){ const p = fila.shift(); p.naFila = false; if(pedidos.get(p.id)===p) await explodir(p); }
     explodindo = false;
+    tv._festa = false; tv._festaAte = Date.now() + MONITOR_FESTA_MS;
+    setTimeout(()=>{ if(!parado) monitorPedidosFechada(tv, monitorPedidosLista()); }, MONITOR_FESTA_MS + 50);
     if(!parado) sync(monitorPedidosLista()); // o que mudou durante as animações
   }
   function sair(p){
