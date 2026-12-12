@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-11** — #626–#637 publicados, v=20261211o (ver "11/12/2026 — continuar daqui").
+Última atualização: **2026-12-11 noite** — #639–#644 publicados, v=20261211w (ver "11/12/2026 noite — continuar daqui").
 
 ## O que é
 
@@ -157,6 +157,23 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**11/12/2026 noite — continuar daqui:**
+- **Publicado à noite (clube aberto, ok do dono a cada vez), no ar v=20261211w:**
+  - **#639 Pagamento por hora** (visual A): em Caixa › Novo lançamento, diária e pagamento de funcionário pedem Entrada, Saída e valor da hora; calcula horas e valor ("A pagar", virada da noite), lembra o valor da hora por pessoa (`localStorage commandah:valor-hora:<tenant>`). Sem migration: o turno vai na observação (`Entrada 18:00 · Saída 02:30 · 8h30 × R$ 15,00`), e o editar lê de volta.
+  - **#640 Monitor de Pedidos mais leve na TV:** animação completa igual, só otimizada (tamanho da TV em cache no ResizeObserver, `janelas.js` ignora mutações dentro de `.pn-tv`, ondas e raios só com `transform`, `fim()` sem depender de `Animation.finished`). Modo **Leve** só por escolha manual (o dono recusou troca automática). Wake Lock pedido ao abrir.
+  - **#641 TV não dormir:** o navegador da TV LG do clube não tem Wake Lock. Vídeo preto mudo de 2 s em repetição (`assets/midia/tela-acesa.mp4`/`.webm`, no PRECACHE do `sw.js`), num canto de 2 px; primeiro botão do controle libera se a TV bloquear. **A TV ainda dorme:** é temporizador da própria LG (Desligamento automático / Desligar após 4 horas / sem sinal). Dono orientado a desligar no menu da TV; o sistema não consegue mais que isso.
+  - **#642 + #644 Monitor de Pedidos com propaganda igual ao Monitor de Cozinha:** cozinha aberta e nenhum pedido esperando ou em preparo = promoções com a faixa "Cozinha aberta". Pronto não segura a propaganda (decisão do dono 11/12 noite: com os prontos 10 min na tela a propaganda quase nunca entrava); o nome que fica pronto aparece com a animação (`tv._festa`) e fica `MONITOR_FESTA_MS` = 10 s antes de a propaganda voltar.
+  - **#643 App do garçom agrupado por garçom** (maquete C): "Já lançado" em grupos por `addedBy` (sem autor, `operatorName`), abre/fecha, abre sozinho o grupo de quem está logado; Repetir em qualquer grupo (o novo entra no grupo de quem repetiu).
+- **Bancada nova:** t230 (pagamento por hora, 13/13; usa `REPO=` no ambiente, não o argumento), t231 (monitor leve/TV, 20/20), t232 (promoção com cozinha aberta, 10/10), t233 (garçom por garçom, 11/11). `e2e/harness.js` aceita `HEADED=1` (janela visível, para mostrar prévia ao dono). Já falham igual na main: `t-ficha-c-tv` (2, layout da ficha) e `t61-historico-sabor` (5, ficha).
+- **Achado (não mexido):** **455 pedidos da churrasqueira presos em pendente/preparo desde 02/12** (a churrasqueira só imprime, ninguém marca pronto). Não aparecem no Monitor de Pedidos (só estação Cozinha), mas o app carrega todos os não entregues ao abrir (`dados-pedidos.js`) e eles crescem toda noite. Decidir com o dono: marcar entregue sozinho o que é de estação só de impressão, e/ou limpar os antigos (escrita no banco só com o "sim").
+- **Caixa sem internet com administrador:** o PC do Caixa só tinha login de administrador, que não guarda PIN no aparelho (regra de 08/12), então "Sem conexão" não deixava entrar. Opções dadas ao dono, sem resposta: A) criar usuário de perfil caixa (recomendado); B) guardar o PIN do administrador só no PC do caixa, com PIN de 6+ dígitos; C) administrador entra sem internet só como caixa.
+- **Impressoras depois da troca para Starlink (11/12):** tudo imprimindo (68 trabalhos em 2 h, 0 erro). Agente do Caixa 1 (ADM) desligado desde 06/12; a impressora da churrasqueira `.112` não aparece na busca dos agentes desde 10/12, mas imprime.
+- **TV:** abrir sempre com `https://` (com `http://` o PIN dá "sem internet": o CORS do `staff-auth` só aceita https). Sugerido ao dono ligar "Always Use HTTPS" no Cloudflare.
+- **Vídeos de propaganda (parados por decisão do dono):** projeto Remotion em `../videos-tv` (personagens em SVG; `out/clube-olimpico.mp4` e `out/commandah.mp4`). Não versionado, não publicado.
+- **Lições:** o checkout `commandah-sistema` local está antigo (#468): ler código de `origin/main` (worktree nova). PRs do mesmo dia sobem o mesmo `?v=` e o mesmo topo de NOVIDADES: ao juntar a main, conferir se a entrada de NOVIDADES fechou (`]},`) e rodar `check-app` antes do push.
+- **Limpar:** worktrees `../wt-main-fps`, `../wt-monitor-tv`, `../wt-tv-acesa`, `../wt-monitor-promo`, `../wt-monitor-promo2`, `../wt-garcom-c`, `../wt-pag-hora`.
+- **Falta conferir no clube:** pagamento por hora no caixa, garçom agrupado no celular, propaganda e animação na TV, e se a TV parou de dormir depois de mexer nos temporizadores da LG.
 
 **11/12/2026 — continuar daqui:**
 - **Publicado hoje (de dia, com ok do dono a cada vez), no ar v=20261211o.** Toda tela mexida passou por 4 visuais no artifact antes do código.
