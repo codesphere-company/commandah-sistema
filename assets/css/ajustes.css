@@ -2673,3 +2673,17 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 /* t-tv-acesa (11/12): vídeo mudo que mantém a TV acordada; fica no canto, 2 px, quase transparente (display:none
    pararia o vídeo em alguns navegadores e a TV voltaria a dormir). */
 .pn-acordado{position:absolute;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:0}
+
+/* 11/12 (dono, maquete C): app do garçom, "Já lançado" agrupado por garçom, cada grupo abre e fecha. */
+.gc-grupo{background:var(--c-surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:10px}
+.gc-grupo-cab{width:100%;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gc-grupo-av{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gc-av-0{background:#2456A6}.gc-av-1{background:#1B6E45}.gc-av-2{background:#8A4B00}.gc-av-3{background:#6B2A86}.gc-av-4{background:#9B1C3A}
+.gc-grupo-tx{flex:1;min-width:0}.gc-grupo-tx b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-grupo-tx small{display:block;color:var(--muted);font-size:var(--fs-xs);margin-top:2px}
+.gc-grupo-tot{font-weight:700;flex:none}
+.gc-grupo-seta{flex:none;display:inline-flex;transition:transform .2s}.gc-grupo-seta svg{width:20px;height:20px}
+.gc-grupo.aberto .gc-grupo-seta{transform:rotate(180deg)}
+.gc-grupo-itens{display:none;border-top:1px solid var(--line)}.gc-grupo.aberto .gc-grupo-itens{display:block}
+.gc-grupo-itens .gc-review-item{border:0;border-radius:0;border-bottom:1px solid var(--line);margin:0}
+.gc-grupo-itens .gc-review-item:last-child{border-bottom:0}
