@@ -37,15 +37,23 @@ function renderMonitorPedidos(){
 /* 02/12 (pedido do dono): o Monitor fecha junto com a cozinha (Configurações › Horário da Cozinha). Fora do horário e
    sem pedido na fila ou em preparo, a TV mostra só o logo do estabelecimento e a próxima abertura ("Abre amanhã às
    11:00"), em cima do fundo. Pedido que ainda falta continua na tela até sair, como no Monitor de Cozinha. */
+// 11/12 (dono): "seguir o Monitor da Cozinha": com a cozinha aberta e nenhum nome na tela (nem pronto), passa as
+// promoções com a faixa "Cozinha aberta", igual ao Monitor de Cozinha no Modo TV. Chegou pedido, as promoções saem.
 function monitorPedidosFechada(tv, d){
   if(!tv) return;
+  const slides = monitorPromos && monitorPromos.slides || [];
   const fechada = !cozinhaAberta() && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo');
-  tv.classList.toggle('pn-fechado', fechada);
+  const promoAberta = !fechada && cozinhaAberta() && !(d.lista||[]).length && slides.length>0;
+  tv.classList.toggle('pn-fechado', fechada || promoAberta);
   const box = tv.querySelector('.pn-fechada'); if(!box) return;
-  box.hidden = !fechada;
+  box.hidden = !(fechada || promoAberta);
+  if(promoAberta){
+    const chave = slides.join('|')+'#aberta';
+    if(box.dataset.html!==chave || !box._promoTimer){ box.dataset.html = chave; monitorPromosMontar(box, slides, '', 'aberta'); }
+    return;
+  }
   if(!fechada){ monitorPromosParar(box); box.dataset.html = ''; return; }
   const prox = proximaAberturaCozinha();
-  const slides = monitorPromos && monitorPromos.slides || [];
   if(!slides.length){
     monitorPromosParar(box);
     const html = telaDescansoHtml(prox ? 'Abre '+prox : '');
@@ -53,7 +61,7 @@ function monitorPedidosFechada(tv, d){
     return;
   }
   const chave = slides.join('|')+'#'+prox;
-  if(box.dataset.html===chave) return;
+  if(box.dataset.html===chave && box._promoTimer) return;
   box.dataset.html = chave;
   monitorPromosMontar(box, slides, prox);
 }
