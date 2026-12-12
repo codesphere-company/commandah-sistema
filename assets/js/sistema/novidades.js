@@ -8,6 +8,7 @@ const NOVIDADES = [
   { id:'2026-12-11-garcom-por-garcom', data:'11/12/2026', itens:[
     { titulo:'Comanda separada por garçom no app', texto:'Em Já lançado, os itens da comanda aparecem agrupados por quem lançou. Toque no garçom para ver os itens dele; o Repetir continua em cada item.',
       onde:'App do garçom › Comanda › Já lançado' }
+  ]},
   { id:'2026-12-11-monitor-promo-aberta', data:'11/12/2026', itens:[
     { titulo:'Monitor de Pedidos com promoções na cozinha aberta', texto:'Com a cozinha aberta e nenhum nome na TV, o Monitor de Pedidos passa as promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
