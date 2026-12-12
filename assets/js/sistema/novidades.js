@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-11-monitor-promo-aberta', data:'11/12/2026', itens:[
+    { titulo:'Monitor de Pedidos com promoções na cozinha aberta', texto:'Com a cozinha aberta e nenhum nome na TV, o Monitor de Pedidos passa as promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
   { id:'2026-12-11-tv-acesa', data:'11/12/2026', itens:[
     { titulo:'TV do Monitor sempre acesa', texto:'O Monitor de Pedidos passa um vídeo invisível e sem som para a TV não entrar em descanso.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
