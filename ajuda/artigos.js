@@ -242,7 +242,7 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['O administrador pode desligar “Contar o dinheiro na passagem de caixa” em [[Configurações › Configurações do Sistema › Caixa]]. Desligado, ninguém conta na troca; o fechamento do fim da noite continua contado.'] },
 
-{ id:'novo-lancamento-caixa', cat:'caixa', titulo:'Como lançar sangria, reforço de troco ou pagamento pelo caixa?',
+{ id:'novo-lancamento-caixa', cat:'caixa', atualizado:'11/12/2026', titulo:'Como lançar sangria, reforço de troco ou pagamento pelo caixa?',
   perfis:['Caixa','Administrador'],
   intro:'Todo dinheiro que entra ou sai da gaveta fora de uma venda é lançado no caixa, sempre com o motivo.',
   onde:'[[Caixa › Novo lançamento]]',
@@ -250,9 +250,10 @@ window.AJUDA_ARTIGOS = [
     'Toque em <b>Novo lançamento</b>.',
     'Escolha o tipo: entrada (reforço de troco), sangria, pagamento de funcionário, diária de freelancer ou outro pagamento.',
     'Digite o valor e o motivo (e o nome de quem recebeu, quando for pagamento).',
+    'Pagamento de funcionário ou diária por hora: digite <b>Entrada</b>, <b>Saída</b> e o <b>Valor da hora</b>. O sistema conta as horas e mostra o valor <b>A pagar</b>.',
     'Confirme.'
   ],
-  dicas:['A sangria vai para a lista “A recolher” do cofre.','A diária de freelancer aparece separada no fechamento.'],
+  dicas:['A sangria vai para a lista “A recolher” do cofre.','A diária de freelancer aparece separada no fechamento.','Saída antes da entrada conta como turno que virou a noite (18:00 às 02:30 = 8h30).','O valor da hora fica lembrado para aquela pessoa neste computador.','Dá para mudar o valor A pagar à mão (para arredondar). Sem entrada e saída, o valor é livre.','A entrada, a saída e as horas ficam guardadas na observação do lançamento.'],
   atencao:['“Outro pagamento” só o administrador lança.'],
   ver:['cofre-recolher'] },
 
