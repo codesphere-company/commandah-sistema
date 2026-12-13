@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-13-anuncios-tv', data:'13/12/2026', itens:[
+    { titulo:'Anúncios na TV pelo próprio sistema', texto:'Agora você cadastra os anúncios do Monitor de Pedidos e da TV da cozinha: um produto do cardápio (foto, nome e preço, com preço de promoção se quiser) ou uma arte pronta. Cada anúncio tem dias e horário, e a prévia mostra como fica na TV.',
+      onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] }
+  ]},
   { id:'2026-12-11-monitor-promo-prontos', data:'11/12/2026', itens:[
     { titulo:'Propaganda do Monitor de Pedidos entra mais vezes', texto:'Agora a propaganda volta assim que não tem pedido esperando ou em preparo, igual ao Monitor de Cozinha. O nome que fica pronto ainda aparece com a animação antes de a propaganda voltar.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }

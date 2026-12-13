@@ -1,9 +1,10 @@
 /* ============ CUPONS / PROMOÇÕES / FIDELIDADE ============ */
 // 07/12 (lote 4, visual A): Promoções, Fidelidade e Cupons são um item só no menu; as abas ficam dentro da tela.
-function marketingAbasHtml(){ return `<div class="mkt-abas"><div class="ag-seg" role="tablist">${[['promocoes','Promoções'],['fidelidade','Fidelidade'],['cupons','Cupons']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${marketingSub===k}" class="${marketingSub===k?'on':''}" onclick="openMarketingView(${jsArg(k)})">${t}</button>`).join('')}</div></div>`; }
+function marketingAbasHtml(){ return `<div class="mkt-abas"><div class="ag-seg" role="tablist">${[['promocoes','Promoções'],['fidelidade','Fidelidade'],['cupons','Cupons'],['tv','Na TV']].map(([k,t])=>`<button type="button" role="tab" aria-selected="${marketingSub===k}" class="${marketingSub===k?'on':''}" onclick="openMarketingView(${jsArg(k)})">${t}</button>`).join('')}</div></div>`; }
 function renderCupons(){
   if(marketingSub==='fidelidade'){ renderFidelidade(); return; }
   if(marketingSub==='promocoes'){ renderPromocoes(); return; }
+  if(marketingSub==='tv'){ renderPromocoesTv(); return; } // 13/12: anúncios da TV (gestao/promocoes-tv.js)
   const el = document.getElementById('view-cupons');
   const couponList=state.coupons.filter(c=>c.mode!=='promotion');
   const rows = couponList.length ? couponList.map(c=>`

@@ -468,7 +468,7 @@ function renderCozinha(){
   if(lugar){
     if(!kdsPromoBox){ kdsPromoBox = document.createElement('div'); kdsPromoBox.className = 'pn-fechada kds-promo'; }
     lugar.replaceWith(kdsPromoBox);
-    const modo = fechada ? 'fechada' : 'aberta', chave = monitorPromos.slides.join('|')+'#'+prox+'#'+modo;
+    const modo = fechada ? 'fechada' : 'aberta', chave = monitorPromosChave(monitorPromos.slides)+'#'+prox+'#'+modo;
     if(kdsPromoBox.dataset.html!==chave || !kdsPromoBox._promoTimer){ kdsPromoBox.dataset.html = chave; monitorPromosMontar(kdsPromoBox, monitorPromos.slides, prox, modo); }
   } else if(kdsPromoBox){ monitorPromosParar(kdsPromoBox); kdsPromoBox.dataset.html = ''; }
 }
