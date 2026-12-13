@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-11 noite** — #639–#644 publicados, v=20261211w (ver "11/12/2026 noite — continuar daqui").
+Última atualização: **2026-12-13** — #646 (anúncios da TV) publicado, v=20261213a (ver "13/12/2026 — continuar daqui").
 
 ## O que é
 
@@ -157,6 +157,17 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**13/12/2026 — continuar daqui:**
+- **#646 Anúncios da TV cadastrados no sistema** (visual B das 4 maquetes: lista à esquerda e prévia da TV ao lado; canvas `https://claude.ai/artifact/7xWnQDiGPtreCduXNRu5gz`). **PUBLICADO 13/12 à tarde com o "sim" do dono**, merge e7769ed, v=20261213a.
+  - Tela: Marketing › Promoções e cupons › aba **Na TV** (`gestao/promocoes-tv.js`, perm `cupons`). Anúncio **do produto** (foto, nome e preço do cadastro, preço de promoção opcional com o normal riscado, frase até 40) ou **arte pronta** (upload, reduzida a 1280 px e ~340 KB em jpeg). Cada um com dias da semana, faixa de horário (pode passar da meia-noite: conta do dia de início), Ligado, e o tempo de cada anúncio (5/8/10/15 s).
+  - Dados: `app_data` `cantina2:promocoesTv` (lista) e uma chave por arte `cantina2:promoTvImg:<id>` (só a TV baixa a arte; nada nas settings que todo aparelho lê). **Migration `20270106000000_promocoes_tv.sql` APLICADA em produção 13/12** (+ repair): as duas chaves são classe `catalogo` (todos leem, só admin/dono grava).
+  - TV (`operacao/monitor-pedidos.js`, usado também pelo KDS em `cozinha.js`): `monitorPromosAtualizar` a cada 60 s confere a versão da chave e redesenha só se a lista no ar mudar. Sem cadastro, continua usando `promocoes/<tenant>/lista.json`. Na 1ª abertura da aba pelo admin, as artes do `lista.json` são importadas sozinhas (`promoTvTrazerDoSite`).
+  - Configurar do Monitor de Pedidos ganhou o botão **Cadastrar anúncios**. Ajuda: artigo `anuncios-tv`; monitor-cozinha e monitor-pedidos atualizados. NOVIDADES `2026-12-13-anuncios-tv`.
+  - Bancada: `e2e/t233-promocoes-tv.js` 20/20 (atenção: já existia outro t233, garçom por garçom; renomear um deles se for rodar por número); t232, t231, t208, t129 ok.
+- **Falta conferir no clube:** recarregar a TV uma vez; abrir a aba Na TV com o admin e ver Chapa e Espeto importadas; salvar um anúncio e ver a TV trocar em até 1 min.
+- **Lição:** worktree nova não tem `supabase/.temp` (link do projeto): copiar de `../commandah-sistema/supabase/.temp/` antes do `db query --linked`. O usuário de leitura (`--read-only`) não executa `app_data_key_class`; conferir com `pg_get_functiondef`.
+- **Limpar:** worktree `../wt-promo-tv`.
 
 **11/12/2026 noite — continuar daqui:**
 - **Publicado à noite (clube aberto, ok do dono a cada vez), no ar v=20261211w:**
