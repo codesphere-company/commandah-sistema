@@ -525,7 +525,7 @@ window.AJUDA_ARTIGOS = [
   ver:['bloqueio-fiado','pagar-fiado-levar-mais'] },
 
 /* ---------- 08 COZINHA ---------- */
-{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'11/12/2026', titulo:'Como usar o Monitor de Cozinha?',
+{ id:'monitor-cozinha', cat:'cozinha', popular:true, atualizado:'13/12/2026', titulo:'Como usar o Monitor de Cozinha?',
   perfis:['Cozinha'],
   intro:'O Monitor de Cozinha mostra os pedidos na tela, do mais antigo para o mais novo, com o tempo de espera. Ele mostra as escolhas do item igual à ficha (ex.: “1x CHAPA DE SUÍNO 1kg AO PONTO”).',
   onde:'[[Pedidos › Monitor de Cozinha]]',
@@ -536,17 +536,17 @@ window.AJUDA_ARTIGOS = [
     'Quando estiver pronto, toque em <b>Pronto</b>: fecha o pedido inteiro.'
   ],
   secoes:[{ h:'TV da cozinha que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: TV Cozinha), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> e salve.','Na TV, entre uma vez com esse PIN.','Quando o sistema atualiza, a TV recarrega e volta sozinha para o Monitor de Cozinha, sem pedir o PIN. Tocar em Sair pede o PIN de novo.'] }],
-  dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','No Modo TV, sem pedido na tela, a TV passa as imagens das promoções: com a cozinha aberta, a faixa diz <b>Cozinha aberta · Peça pelo garçom ou no caixa</b>; fechada, <b>Cozinha fechada</b> e quando abre. Chegou pedido, as imagens saem na hora. Para trocar as imagens, mande as fotos dos pratos para o Commandah.','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
-  ver:['monitor-pedidos'] },
+  dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','No Modo TV, sem pedido na tela, a TV passa as imagens das promoções: com a cozinha aberta, a faixa diz <b>Cozinha aberta · Peça pelo garçom ou no caixa</b>; fechada, <b>Cozinha fechada</b> e quando abre. Chegou pedido, as imagens saem na hora. Os anúncios são cadastrados em [[Marketing › Promoções e cupons › Na TV]].','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
+  ver:['monitor-pedidos','anuncios-tv'] },
 
-{ id:'monitor-pedidos', cat:'cozinha', atualizado:'11/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+{ id:'monitor-pedidos', cat:'cozinha', atualizado:'13/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
   onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
   passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
   secoes:[{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> ou <b>Monitor de Pedidos (TV do cliente)</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto na tela escolhida.','Quando o sistema atualiza, a TV recarrega e volta sozinha para essa tela, sem pedir o PIN.'] }],
-  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A animação <b>Leve</b> é para aparelho muito fraco: o nome entra inteiro, com pouco confete e fundo parado.','O Monitor pede para a tela da TV ficar acesa e passa um vídeo invisível, sem som, para a TV não entrar em descanso. Se a TV bloquear o vídeo, aperte qualquer botão do controle uma vez. Se a TV ainda desligar sozinha, desligue o desligamento automático nas configurações de energia da própria TV.','No navegador da TV, digite o endereço completo, com <b>https://</b> no começo. Sem ele, o PIN não é aceito.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as mesmas promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha. Quando chega pedido, as promoções saem; quando um pedido fica pronto, o nome aparece com a animação e fica uns segundos na tela antes de a propaganda voltar. Para trocar as artes das promoções, mande as imagens para o suporte do Commandah.','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
-  ver:['horario-cozinha'] },
+  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A animação <b>Leve</b> é para aparelho muito fraco: o nome entra inteiro, com pouco confete e fundo parado.','O Monitor pede para a tela da TV ficar acesa e passa um vídeo invisível, sem som, para a TV não entrar em descanso. Se a TV bloquear o vídeo, aperte qualquer botão do controle uma vez. Se a TV ainda desligar sozinha, desligue o desligamento automático nas configurações de energia da própria TV.','No navegador da TV, digite o endereço completo, com <b>https://</b> no começo. Sem ele, o PIN não é aceito.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as mesmas promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha. Quando chega pedido, as promoções saem; quando um pedido fica pronto, o nome aparece com a animação e fica uns segundos na tela antes de a propaganda voltar. Os anúncios são cadastrados em [[Marketing › Promoções e cupons › Na TV]].','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
+  ver:['horario-cozinha','anuncios-tv'] },
 
 /* ---------- 09 IMPRESSÃO ---------- */
 { id:'programa-impressao', cat:'impressao', popular:true, titulo:'Como instalar o programa de impressão?',
@@ -1114,6 +1114,15 @@ window.AJUDA_ARTIGOS = [
   atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
 
 /* ---------- 22 MARKETING ---------- */
+{ id:'anuncios-tv', cat:'marketing', atualizado:'13/12/2026', titulo:'Como colocar anúncios e promoções na TV?',
+  perfis:['Administrador'],
+  intro:'Os anúncios passam no Monitor de Pedidos e na TV da cozinha quando não há pedido na tela ou quando a cozinha está fechada. Cada anúncio pode ser um produto do cardápio (foto, nome e preço) ou uma arte pronta, feita no Canva ou no celular.',
+  onde:'[[Marketing › Promoções e cupons › Na TV]]',
+  passos:['Toque em <b>Novo</b>.','Escolha <b>Do produto</b> e o produto, ou <b>Arte pronta</b> e a imagem.','No produto, se quiser, digite o <b>preço da promoção</b> (o preço normal aparece riscado) e uma frase curta.','Marque os <b>dias</b> e o horário (das, às). Sem horário, passa o dia todo.','Confira em <b>Como fica na TV</b> e toque em <b>Salvar</b>.'],
+  dicas:['A TV troca sozinha em até 1 minuto depois de salvar.','A foto do anúncio de produto é a do cadastro do produto ([[Produtos › Editar]]). Sem foto, a TV mostra só o nome e o preço.','Para tirar um anúncio da TV sem apagar, desmarque <b>Ligado</b>.','Em <b>Cada anúncio fica</b>, escolha quantos segundos cada um fica na tela.','Use arte deitada (formato de TV, 16:9) para ocupar a tela toda.','Horário que passa da meia-noite vale (ex.: das 18:00 às 02:00).'],
+  atencao:['Só o dono ou um administrador pode mudar os anúncios.'],
+  ver:['monitor-pedidos','monitor-cozinha'] },
+
 { id:'cupons', cat:'marketing', atualizado:'07/12/2026', titulo:'Como criar um cupom de desconto?',
   perfis:['Administrador'],
   intro:'Cupons dão desconto na conta toda ou só em categorias e produtos marcados.',

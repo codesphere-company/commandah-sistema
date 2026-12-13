@@ -52,7 +52,7 @@ function monitorPedidosFechada(tv, d){
   const box = tv.querySelector('.pn-fechada'); if(!box) return;
   box.hidden = !(fechada || promoAberta);
   if(promoAberta){
-    const chave = slides.join('|')+'#aberta';
+    const chave = monitorPromosChave(slides)+'#aberta';
     if(box.dataset.html!==chave || !box._promoTimer){ box.dataset.html = chave; monitorPromosMontar(box, slides, '', 'aberta'); }
     return;
   }
@@ -64,7 +64,7 @@ function monitorPedidosFechada(tv, d){
     if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; box.classList.remove('pn-promo','pnp-cheia'); }
     return;
   }
-  const chave = slides.join('|')+'#'+prox;
+  const chave = monitorPromosChave(slides)+'#'+prox;
   if(box.dataset.html===chave && box._promoTimer) return;
   box.dataset.html = chave;
   monitorPromosMontar(box, slides, prox);
@@ -75,34 +75,86 @@ function monitorPedidosFechada(tv, d){
    artes e elas entram por PR. Sem lista, a TV mostra o logo e a próxima abertura, como antes. O logo vai numa placa clara
    (logo escuro sumia no fundo preto). */
 const MONITOR_FESTA_MS = 10000; // nome pronto fica 10 s na tela antes de a propaganda voltar
-let monitorPromos = null; // { slides:[url], slide:ms, cheia:ms } ou { slides:[] }
+/* 13/12 (pedido do dono, visual B): os anúncios agora vêm do cadastro (Promoções e cupons › Na TV, gestao/promocoes-tv.js),
+   com produto ou arte, dias e horário. A TV confere a lista a cada minuto (só a versão, poucos bytes) e baixa uma arte
+   só quando ela muda. Sem cadastro ainda, vale o jeito antigo (promocoes/<estabelecimento>/lista.json). */
+let monitorPromos = null; // { slides:[{k, src} | {k, p}], slide:ms, cheia:ms } ou { slides:[] }
+let monitorPromosFonte = null, monitorPromosArquivo = null, monitorPromosRelogio = null;
+const monitorPromosArtes = {}; // id do anúncio -> { img, src }
+function monitorPromosChave(slides){ return (slides||[]).map(s=>s.k).join('|'); }
 async function monitorPromosCarregar(){
   if(monitorPromos) return;
   monitorPromos = { slides:[] };
   const t = typeof storageApi==='object' && storageApi && storageApi.tenantId; if(!t) { monitorPromos = null; return; }
+  if(!monitorPromosRelogio) monitorPromosRelogio = setInterval(()=>{ monitorPromosAtualizar().catch(e=>console.warn('[monitor] promoções', e)); }, 60000);
+  try{ await monitorPromosAtualizar(true); }catch(e){ console.warn('[monitor] promoções', e); }
+}
+// Depois de salvar no painel, a TV deste aparelho (se estiver aberta) relê na hora.
+function monitorPromosRecarregar(){ if(!monitorPromos) return; monitorPromosFonte = null; monitorPromosAtualizar().catch(()=>{}); }
+async function monitorPromosAtualizar(primeira){
+  let cfg = monitorPromosFonte ? monitorPromosFonte.cfg : null;
   try{
-    const base = 'promocoes/'+encodeURIComponent(t)+'/';
-    const r = await fetch(base+'lista.json', { cache:'no-cache' }); if(!r.ok) return;
-    const j = await r.json(), seg = (v, d)=>{ const n = Number(v); return Number.isFinite(n) && n>=2 && n<=120 ? n*1000 : d; };
-    const slides = (Array.isArray(j.slides) ? j.slides : []).filter(s=>/^[\w.-]+\.(webp|jpe?g|png)$/i.test(String(s))).map(s=>base+s);
-    monitorPromos = { slides, slide:seg(j.segundosSlide, 5000), cheia:seg(j.segundosFechada, 15000) };
-  }catch(e){ /* sem lista: fica o logo */ }
-  if(!monitorPromos.slides.length) return;
+    let versao = null;
+    if(typeof storageApi.getVersions==='function'){ const v = await storageApi.getVersions([PROMO_TV_CHAVE]); versao = v && v[PROMO_TV_CHAVE]!=null ? v[PROMO_TV_CHAVE] : null; }
+    if(!monitorPromosFonte || versao==null || versao!==monitorPromosFonte.versao){ cfg = await promoTvLer(); monitorPromosFonte = { cfg, versao }; }
+  }catch(e){ if(primeira || !monitorPromosFonte) throw e; }
+  let slides = [], slide = 5000, cheia = 15000;
+  if(cfg){
+    slide = Math.min(120, Math.max(2, Number(cfg.segundos)||5))*1000;
+    for(const a of cfg.anuncios){
+      if(!a || !a.ligado || !promoTvNoHorario(a)) continue;
+      let src = '';
+      if(a.tipo==='arte'){
+        let c = monitorPromosArtes[a.id];
+        if(!c || c.img!==a.img){ try{ c = { img:a.img, src: await promoTvLerArte(a.id) }; monitorPromosArtes[a.id] = c; }catch(e){ if(!c) continue; } }
+        src = c.src;
+      }
+      const s = promoTvSlide(a, src); if(s) slides.push(s);
+    }
+  } else {
+    if(!monitorPromosArquivo){
+      monitorPromosArquivo = { slides:[] };
+      try{
+        const base = 'promocoes/'+encodeURIComponent(storageApi.tenantId)+'/';
+        const r = await fetch(base+'lista.json', { cache:'no-cache' });
+        if(r.ok){
+          const j = await r.json(), seg = (v, d)=>{ const n = Number(v); return Number.isFinite(n) && n>=2 && n<=120 ? n*1000 : d; };
+          monitorPromosArquivo = { slides:(Array.isArray(j.slides) ? j.slides : []).filter(s=>/^[\w.-]+\.(webp|jpe?g|png)$/i.test(String(s))).map(s=>({ k:'f:'+s, src:base+s })), slide:seg(j.segundosSlide, 5000), cheia:seg(j.segundosFechada, 15000) };
+        }
+      }catch(e){ /* sem lista: fica o logo */ }
+    }
+    ({ slides, slide = 5000, cheia = 15000 } = monitorPromosArquivo);
+  }
+  const mudou = !monitorPromos || monitorPromosChave(monitorPromos.slides)!==monitorPromosChave(slides) || monitorPromos.slide!==slide;
+  monitorPromos = { slides, slide, cheia };
+  if(mudou && (slides.length || !primeira)) monitorPromosRedesenhar();
+}
+function monitorPromosRedesenhar(){
   const tv = document.querySelector('#view-monitor-pedidos .pn-tv');
   if(tv) monitorPedidosFechada(tv, monitorPedidosLista());
   if(typeof activeView!=='undefined' && activeView==='cozinha') renderCozinha();
 }
 function monitorPromosParar(box){ if(box && box._promoTimer){ clearTimeout(box._promoTimer); box._promoTimer = null; } }
+function monitorPromosPlacaHtml(){
+  const s = state.settings||{}, logo = s.brandLogo || s.brandLogoDark || '';
+  return logo ? `<span class="pnp-placa"><img src="${h(logo)}" alt=""></span>` : `<span class="pnp-placa">${ICN.brandmark(undefined,undefined,140)}</span>`;
+}
+// Um anúncio na tela: arte (imagem inteira sobre o fundo borrado) ou produto (foto à esquerda, nome e preço à direita).
+function monitorPromosSlideHtml(s, on){
+  const cl = on ? ' on' : '';
+  if(!s.p) return `<div class="pnp-slide${cl}"><div class="pnp-fundo" style="background-image:url('${h(s.src)}')"></div><img src="${h(s.src)}" alt="Promoção"></div>`;
+  const p = s.p;
+  return `<div class="pnp-slide pnp-prod${p.foto?'':' pnp-sem-foto'}${cl}">${p.foto?`<div class="pnp-fundo" style="background-image:url('${h(p.foto)}')"></div><div class="pnp-prod-foto"><img src="${h(p.foto)}" alt=""></div>`:''}
+    <div class="pnp-prod-tx">${p.frase?`<span class="pnp-frase">${h(p.frase)}</span>`:''}<b class="pnp-nome">${h(p.nome)}</b>${p.antigo?`<s class="pnp-antigo">${fmt(p.antigo)}</s>`:''}<span class="pnp-preco">${fmt(p.preco)}</span></div></div>`;
+}
 // modo 'aberta' (10/12 noite, dono): cozinha aberta e sem pedido na tela = propaganda dos pratos, faixa "Cozinha aberta",
 // sem a fase de tela cheia.
 function monitorPromosMontar(box, slides, prox, modo){
   monitorPromosParar(box);
   const aberta = modo==='aberta';
-  const s = state.settings||{}, logo = s.brandLogo || s.brandLogoDark || '';
-  const placa = logo ? `<span class="pnp-placa"><img src="${h(logo)}" alt=""></span>` : `<span class="pnp-placa">${ICN.brandmark(undefined,undefined,140)}</span>`;
   box.classList.add('pn-promo'); box.classList.remove('pnp-cheia');
-  box.innerHTML = `<div class="pnp-slides">${slides.map(u=>`<div class="pnp-slide"><div class="pnp-fundo" style="background-image:url('${h(u)}')"></div><img src="${h(u)}" alt="Promoção"></div>`).join('')}</div>
-    <div class="pnp-aviso">${placa}${aberta ? '<div class="pnp-tx">Cozinha aberta<small>Peça pelo garçom ou no caixa</small></div><span class="pnp-pilula">Peça já</span>'
+  box.innerHTML = `<div class="pnp-slides">${slides.map(s=>monitorPromosSlideHtml(s, false)).join('')}</div>
+    <div class="pnp-aviso">${monitorPromosPlacaHtml()}${aberta ? '<div class="pnp-tx">Cozinha aberta<small>Peça pelo garçom ou no caixa</small></div><span class="pnp-pilula">Peça já</span>'
       : `<div class="pnp-tx">Cozinha fechada<small>Confira as nossas promoções</small></div>${prox ? `<span class="pnp-pilula">Abre ${h(prox)}</span>` : ''}`}</div>`;
   const els = [...box.querySelectorAll('.pnp-slide')];
   let k = -1;
@@ -517,6 +569,7 @@ function openMonitorPedidosConfig(){
     <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
     <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'||c.animacao==='leve'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="leve" ${c.animacao==='leve'?'selected':''}>Leve (o nome entra inteiro, pouco confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma. Leve: para aparelho muito fraco.</p></div>
     <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
+    <div class="field"><label>Anúncios na TV</label><p class="sub">Promoções e produtos que passam quando não há pedido na tela. <button type="button" class="op-btn" onclick="closeModal();openMarketingView('tv')"><span class="b-ic" aria-hidden="true">${ICN.monitor}</span> Cadastrar anúncios</button></p></div>
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
   document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');
 }
