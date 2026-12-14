@@ -1838,6 +1838,31 @@ body:has(#donoMfaCamada) #modalRoot .modal-overlay{z-index:1050}
   .esc-es-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
   .esc-es-card b{font-size:var(--fs-lg)}
 }
+/* t-esc-editar (14/12/2026, tarefa 4): selo "Pode editar"/"Só consulta", Editar nas contas pagas e janela
+   "Editar conta a pagar" (openModal, janela-padrao) por cima da página do escritório (z 260). */
+.esc-selo{display:inline-block;padding:2px var(--sp-2);border-radius:var(--r-pill);border:1px solid var(--c-border-control);background:var(--c-surface-2);color:var(--c-text-2);font-size:var(--fs-xs);font-weight:700;vertical-align:middle}
+.esc-selo-editar{border-color:var(--c-primary);background:var(--c-primary-soft);color:var(--c-primary-text)}
+.esc-contas-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);margin:22px 0 8px}
+.esc-contas-topo .esc-sub-titulo{margin:0}
+.esc-nova-linha{margin:var(--sp-2) 0}
+.esc-btn-editar{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--hit);white-space:nowrap}
+.esc-tabela td.esc-td-acao{text-align:right;width:1%}
+body.esc-aberto #modalRoot .modal-overlay{z-index:270}
+.esc-conta-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3);text-align:left}
+.esc-conta-form .field{margin:0;min-width:0}
+.esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{width:100%;min-height:var(--hit);box-sizing:border-box}
+.esc-conta-form textarea{min-height:72px;resize:vertical}
+.esc-conta-form input[readonly]{background:var(--c-surface-2);color:var(--c-text-2)}
+.esc-conta-largo{grid-column:1 / -1}
+.esc-conta-pago.kh-ligar{align-self:end;min-height:var(--hit);margin:0;font-size:var(--fs-md)}
+.esc-conta-compra,.esc-conta-registro{margin:0;font-size:var(--fs-sm)}
+.esc-conta-form .dono-erro{margin:0}
+.esc-conta-form .dono-erro:empty{display:none}
+.esc-conta-janela .consumer-modal-actions button{min-height:var(--hit)}
+@media (max-width:640px){
+  .esc-conta-form{grid-template-columns:minmax(0,1fr)}
+  .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{font-size:var(--fs-lg)}
+}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */

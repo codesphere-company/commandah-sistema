@@ -8,6 +8,7 @@
 const ESC_TEXTO_CODIGO = 'Digite o código de 6 números do aplicativo autenticador do escritório.';
 const ESC_SEM_REDE = 'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
 let escTenants = [];
+let escEu = null; // escritorio_eu da abertura do painel (nome do membro para "Fica registrado")
 
 function escritorioQuerAbrir(){ try{ return new URLSearchParams(location.search).has('escritorio'); }catch(e){ return false; } }
 
@@ -371,6 +372,7 @@ async function escritorioMostrarPainel(eu){
     escritorioTelaFalha(); return;
   }
   escTenants = Array.isArray(data) ? data : [];
+  escEu = eu || null;
   // t-esc-equipe: membro tem prioridade; modo equipe só para quem não é de escritório.
   const equipe = !!(eu && eu.equipe && !eu.membro);
   // ?escritorio&cliente=<tenant> escolhe o cliente na primeira abertura, só se estiver na lista.
@@ -401,7 +403,7 @@ async function escritorioMostrarPainel(eu){
   el.innerHTML = `<div class="esc-painel">
     ${equipe ? '<div class="esc-faixa-equipe" role="status">Vendo como o escritório (equipe Commandah) · só leitura</div>' : ''}
     <header class="esc-topo">
-      <div><h1>${h(equipe ? 'Equipe Commandah' : ((eu && eu.escritorio) || 'Escritório de contabilidade'))}</h1><p class="esc-sub">${h((eu && eu.nome) || '')}${eu && eu.nome ? ' · ' : ''}só leitura</p></div>
+      <div><h1>${h(equipe ? 'Equipe Commandah' : ((eu && eu.escritorio) || 'Escritório de contabilidade'))}</h1><p class="esc-sub">${h((eu && eu.nome) || '')}${eu && eu.nome ? ' · ' : ''}${escSeloHtml()}</p></div>
       <button type="button" class="btn" data-esc="sair" onclick="escritorioSair()">Sair</button>
     </header>
     <section class="hub-status esc-filtros">
@@ -423,6 +425,7 @@ async function escritorioMostrarPainel(eu){
 function escTrocarCliente(tenant){
   escEstado.tenant = tenant;
   if(escEstado.filtro) escEstado.filtro = { ...escEstado.filtro, caixa:'' };
+  escSeloAtualizar();
   escBarraAtualizar();
   escAbrirAba(escEstado.aba);
 }
@@ -752,13 +755,14 @@ function escPintarDia(d){
     return `<article class="esc-dia"><h3><span>${h(escData(d.dia))}</span> <small>${h(escSemana(d.dia))}</small></h3>${linhas.join('')}</article>`;
   }).join('');
   const tc = escSoma(contas, c => c.valorPago);
-  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
+  const ed = escPodeEditar(); // t-esc-editar (tarefa 4): Editar em cada linha e Nova conta só com a chave ligada
+  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Valor', fmt(c.valorPago), 'num')}${ed ? escTd('Editar', escBotaoEditar(c), 'esc-td-acao') : ''}</tr>`);
   return escTrilha('Dia a dia', escPlural(dias.length, 'dia com movimento', 'dias com movimento'))
     + `<div class="esc-es-grade">${quadro('entrou', 'Entrou', es.entrou, es.totalEntrou)}${quadro('saiu', 'Saiu', es.saiu, es.totalSaiu)}</div>`
     + `<h3 class="esc-sub-titulo">Caixas e saídas do caixa</h3>`
     + (blocos ? `<div class="esc-dias">${blocos}</div>` : `<p class="hub-vazio">Nenhum caixa fechado nem saída do caixa ${escNeste()}.</p>`)
-    + `<h3 class="esc-sub-titulo">Contas pagas <small>${fmt(tc)}</small></h3>`
-    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Valor'], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`);
+    + escTituloContas(tc)
+    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Valor', ...(ed ? [['', false]] : [])], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`);
 }
 
 // Compras: notas e compras sem nota do mês; recibo e XML abrem um por vez (escritorio_compra_arquivo).
@@ -780,14 +784,15 @@ function escPintarCompras(lista){
 // Pagamentos: contas a pagar pagas no mês (com categoria e grupo do DRE) e saídas manuais do caixa.
 function escPintarPagamentos(r){
   const contas = (r && Array.isArray(r.contas)) ? r.contas : [], saidas = (r && Array.isArray(r.saidas)) ? r.saidas : [];
-  if(!contas.length && !saidas.length) return escNada('Pagamentos');
+  if(!contas.length && !saidas.length) return escNada('Pagamentos') + (escPodeEditar() ? `<div class="esc-nova-linha">${escBotaoNova()}</div>` : '');
   const tc = escSoma(contas, c => c.valorPago), ts = escSoma(saidas, s => s.valor);
   // t-esc-editar (tarefa 3): coluna Forma nas contas pagas ("Sem forma" quando vazia).
-  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
+  const ed = escPodeEditar();
+  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}${ed ? escTd('Editar', escBotaoEditar(c), 'esc-td-acao') : ''}</tr>`);
   const ls = saidas.map(s => `<tr>${escTd('Quando', h(escDataHora(s.at)))}${escTd('Descrição', escTexto(s.descricao))}${escTd('Categoria', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '—')}${escTd('Pessoa', escTexto(s.pessoa))}${escTd('Forma', escTexto(s.forma))}${escTd('Valor', fmt(s.valor), 'num')}</tr>`);
   return escTrilha('Pagamentos', `Total ${fmt(tc + ts)}`)
-    + `<h3 class="esc-sub-titulo">Contas pagas <small>${fmt(tc)}</small></h3>`
-    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor'], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`)
+    + escTituloContas(tc)
+    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor', ...(ed ? [['', false]] : [])], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`)
     + `<h3 class="esc-sub-titulo">Saídas do caixa <small>${fmt(ts)}</small></h3>`
     + (ls.length ? escTabela(['Quando', 'Descrição', 'Categoria', 'Pessoa', 'Forma', 'Valor'], ls) : `<p class="hub-vazio">Nenhuma saída manual do caixa ${escNeste()}.</p>`);
 }
@@ -874,6 +879,180 @@ const escVerArquivo = singleFlight('escArquivo', async function(nota, tipo){
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Edição de contas a pagar pelo escritório (t-esc-editar, 14/12/2026, tarefa 4; spec 5.3, maquete A). Só aparece
+// com a chave "Escritório pode editar" do dono ligada (escritorio_tenants().pode_editar); o banco confere de novo
+// em escritorio_contas_dados e escritorio_contas_aplicar (_escritorio_pode_editar). A janela manda só os campos que
+// mudaram, por id (_contas_mesclar): um aparelho do estabelecimento com a lista velha não desfaz a edição.
+const ESC_SEM_EDICAO = 'O dono desligou a edição para o seu escritório.';
+let escConta = null; // { id, tenant, dados, conta, compra, inicial:{campo:valor do controle} }
+function escPodeEditar(){ const t = escTenants.find(x => x.tenant === escEstado.tenant); return !!(t && t.pode_editar); }
+function escSeloHtml(){
+  return escPodeEditar() ? '<span class="esc-selo esc-selo-editar" data-esc-selo>Pode editar</span>'
+    : '<span class="esc-selo" data-esc-selo>Só consulta</span>';
+}
+function escSeloAtualizar(){ const s = document.querySelector('#escritorioApp [data-esc-selo]'); if(s) s.outerHTML = escSeloHtml(); }
+const escBotaoEditar = c => `<button type="button" class="btn btn-sm esc-btn-editar" data-esc-editar-conta="${h(c.id)}" aria-label="Editar ${h(c.descricao || 'conta')}" onclick="escContaAbrir(${jsArg(String(c.id || ''))})"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>`;
+const escBotaoNova = () => `<button type="button" class="btn btn-sm esc-btn-editar" data-esc-nova-conta onclick="escContaAbrir(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova conta a pagar</button>`;
+function escTituloContas(total){
+  return `<div class="esc-contas-topo"><h3 class="esc-sub-titulo">Contas pagas <small>${fmt(total)}</small></h3>${escPodeEditar() ? escBotaoNova() : ''}</div>`;
+}
+// Mesmo nome sem acento e sem caixa: a conta gravada com 'pix' abre com "Pix" escolhido.
+const escSemAcento = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+function escOpcoes(lista, atual, vazio){
+  const l = lista.slice(), a = String(atual == null ? '' : atual);
+  let sel = l.find(x => x.v === a) || l.find(x => a && escSemAcento(x.t) === escSemAcento(a));
+  if(!sel && a){ sel = { v:a, t:a }; l.push(sel); } // valor antigo fora da lista continua escolhido (não some ao salvar)
+  return `<option value="">${h(vazio)}</option>` + l.map(x => `<option value="${h(x.v)}"${sel && x === sel ? ' selected' : ''}>${h(x.t)}</option>`).join('');
+}
+function escGrupoDre(dados, catId){
+  const cats = dados.categorias || [], c = cats.find(x => x.id === catId);
+  if(!c) return '';
+  const p = cats.find(x => x.id === c.parentId);
+  return c.grupoDre || (p && p.grupoDre) || '';
+}
+// Erro das funções de edição em texto de gente. 'sem permissao' tem tratamento próprio (escContaSemPermissao).
+function escContaErro(e){
+  const m = String((e && e.message) || e || '');
+  if(/conta de compra/.test(m)) return 'Esta conta veio de uma compra e não pode ser excluída.';
+  if(/so conta a pagar/.test(m)) return 'O escritório só edita contas a pagar.';
+  return ESC_SEM_REDE;
+}
+function escContaMsg(msg){ const el = document.getElementById('escContaErro'); if(el) el.textContent = msg || ''; }
+// A chave foi desligada com o painel aberto: mensagem fixa, relê escritorio_tenants() (selo e botões) e trava a janela.
+async function escContaSemPermissao(){
+  escContaMsg(ESC_SEM_EDICAO);
+  document.querySelectorAll('#modalRoot [data-esc-conta-acao]').forEach(b => { b.disabled = true; });
+  toast(ESC_SEM_EDICAO, 'erro');
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_tenants'); }catch(e){ r = { error:{ message:'' } }; }
+  if(r.error){ if(escSemPermissao(r.error)){ closeModal(); await escritorioVoltarEntrada(); } return; }
+  escTenants = Array.isArray(r.data) ? r.data : escTenants;
+  escSeloAtualizar();
+  escAbrirAba(escEstado.aba);
+}
+
+async function escContaAbrir(id){
+  const tenant = escEstado.tenant;
+  if(!tenant || !escPodeEditar()) return;
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_contas_dados', { p_tenant:tenant }); }catch(e){ r = { error:{ message:'' } }; }
+  if(escEstado.tenant !== tenant) return;
+  if(r.error){
+    if(escSemPermissao(r.error)){ openModal('Editar conta a pagar', `<p id="escContaErro" class="dono-erro" role="alert"></p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button></div>`); document.querySelector('#modalRoot .modal').classList.add('janela-padrao', 'janela-m', 'esc-conta-janela'); await escContaSemPermissao(); return; }
+    toast(ESC_SEM_REDE, 'erro'); return;
+  }
+  const dados = r.data || {};
+  const conta = id ? (dados.contas || []).find(c => String(c.id) === String(id)) : null;
+  if(id && !conta){ toast('Esta conta não existe mais. A lista foi atualizada.'); escContaRecarregar(); return; }
+  const c = conta || {};
+  const compra = !!conta && (dados.compras || []).map(String).includes(String(conta.id));
+  const forn = (dados.fornecedores || []).map(f => ({ v:String(f.id), t:f.nome || 'Sem nome' }));
+  const cats = (dados.categorias || []).map(x => ({ v:String(x.id), t:x.nome || 'Sem nome' }));
+  const formas = (dados.formas || []).map(x => ({ v:String(x), t:String(x) }));
+  const bancos = (dados.contasBancarias || []).map(x => ({ v:String(x), t:String(x) }));
+  const num = v => (v == null || v === '' || isNaN(Number(v))) ? '' : String(Number(v));
+  const pago = escVerdade(c.pago);
+  const nome = (escEu && escEu.nome) || 'Você';
+  openModal(conta ? 'Editar conta a pagar' : 'Nova conta a pagar', `<div class="esc-conta-form" id="escContaForm">
+      ${compra ? '<p class="sub esc-conta-compra">Conta lançada por uma compra: dá para corrigir os dados, mas não excluir.</p>' : ''}
+      <div class="field esc-conta-largo"><label for="escCtDescricao">Descrição</label><input id="escCtDescricao" maxlength="200" value="${h(c.descricao || '')}"></div>
+      <div class="field"><label for="escCtFornecedor">Fornecedor</label><select id="escCtFornecedor">${escOpcoes(forn, c.fornecedorId, 'Sem fornecedor')}</select></div>
+      <div class="field"><label for="escCtCategoria">Categoria</label><select id="escCtCategoria" onchange="escContaGrupo()">${escOpcoes(cats, c.categoriaId, 'Sem categoria')}</select></div>
+      <div class="field"><label for="escCtGrupo">Grupo do DRE</label><input id="escCtGrupo" readonly tabindex="-1" value="${h(escGrupoDre(dados, c.categoriaId) || '—')}"></div>
+      <div class="field"><label for="escCtValor">Valor</label><input id="escCtValor" type="number" inputmode="decimal" min="0.01" step="0.01" value="${h(num(c.valor))}"></div>
+      <div class="field"><label for="escCtVencimento">Vencimento</label><input id="escCtVencimento" type="date" value="${h(String(c.vencimento || '').slice(0, 10))}"></div>
+      <label class="kh-ligar esc-conta-pago"><input id="escCtPago" type="checkbox"${pago ? ' checked' : ''} onchange="escContaPago()"> Pago</label>
+      <div class="field"><label for="escCtPagoEm">Pago em</label><input id="escCtPagoEm" type="date" value="${h(String(c.dataPagamento || '').slice(0, 10))}"${pago ? '' : ' disabled'}></div>
+      <div class="field"><label for="escCtValorPago">Valor pago</label><input id="escCtValorPago" type="number" inputmode="decimal" min="0" step="0.01" value="${h(num(c.valorPago))}"${pago ? '' : ' disabled'}></div>
+      <div class="field"><label for="escCtForma">Forma de pagamento</label><select id="escCtForma">${escOpcoes(formas, c.formaPagamento, 'Sem forma')}</select></div>
+      <div class="field"><label for="escCtConta">Pago com a conta</label><select id="escCtConta">${escOpcoes(bancos, c.contaOrigem, bancos.length ? 'Escolha' : 'Nenhuma cadastrada')}</select></div>
+      <div class="field"><label for="escCtDocumento">Documento</label><input id="escCtDocumento" maxlength="80" value="${h(c.documento || '')}"></div>
+      <div class="field esc-conta-largo"><label for="escCtObs">Observação</label><textarea id="escCtObs" maxlength="500">${h(c.observacoes || '')}</textarea></div>
+      <p class="sub esc-conta-registro esc-conta-largo" data-esc-registro>Fica registrado: ${h(nome)} (escritório), com o valor antigo.</p>
+      <p id="escContaErro" class="dono-erro esc-conta-largo" role="alert"></p>
+    </div>
+    <div class="consumer-modal-actions">
+      <button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button>
+      ${conta && !compra ? `<button type="button" class="consumer-delete" data-esc-conta-acao data-esc-excluir onclick="escContaExcluir()">Excluir</button>` : ''}
+      <button type="button" class="consumer-save" data-esc-conta-acao data-esc-salvar onclick="escContaSalvar()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button>
+    </div>`);
+  document.querySelector('#modalRoot .modal').classList.add('janela-padrao', 'janela-m', 'esc-conta-janela');
+  document.getElementById('modalRoot').dataset.fecharFora = 'nao'; // formulário: só fecha por Cancelar ou pelo X
+  escConta = { id:conta ? String(conta.id) : null, tenant, dados, conta, compra, inicial:escContaLer() };
+  setTimeout(() => { const d = document.getElementById('escCtDescricao'); if(d) d.focus(); }, 0);
+}
+const escVerdade = v => !(v == null || v === false || v === 0 || v === '' || v === 'false');
+function escContaGrupo(){
+  const s = document.getElementById('escCtCategoria'), g = document.getElementById('escCtGrupo');
+  if(s && g && escConta) g.value = escGrupoDre(escConta.dados, s.value) || '—';
+}
+function escContaPago(){
+  const p = document.getElementById('escCtPago').checked, em = document.getElementById('escCtPagoEm'), vp = document.getElementById('escCtValorPago');
+  em.disabled = vp.disabled = !p;
+  if(p){
+    if(!em.value) em.value = escHoje();
+    if(!Number(vp.value)) vp.value = (Number(document.getElementById('escCtValor').value) || 0).toFixed(2);
+  }
+}
+// Valores dos controles como vão para a conta (mesmos campos de savePayableAccount em gestao/contas.js).
+function escContaLer(){
+  const v = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  const pago = !!(document.getElementById('escCtPago') || {}).checked;
+  const n = id => { const x = parseFloat(v(id)); return Number.isFinite(x) ? Math.round(x * 100) / 100 : null; };
+  return { descricao:v('escCtDescricao'), fornecedorId:v('escCtFornecedor') || null, categoriaId:v('escCtCategoria') || null,
+    valor:n('escCtValor'), vencimento:v('escCtVencimento'), pago, dataPagamento:pago ? v('escCtPagoEm') : '',
+    valorPago:pago ? (n('escCtValorPago') || 0) : 0, formaPagamento:v('escCtForma'), contaOrigem:v('escCtConta'),
+    documento:v('escCtDocumento'), observacoes:v('escCtObs') };
+}
+// Depois de gravar: as abas que mostram contas (Dia a dia e Pagamentos) leem de novo, em todos os meses do cliente
+// (a data de pagamento pode ter mudado de mês), e a aba atual é redesenhada.
+function escContaRecarregar(){
+  const t = escEstado.tenant + '|';
+  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|pagamentos)$/.test(k)) escCache.delete(k); });
+  escAbrirAba(escEstado.aba);
+}
+async function escContaEnviar(upserts, deletes){
+  const x = escConta;
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_contas_aplicar', { p_tenant:x.tenant, p_upserts:upserts, p_delete_ids:deletes }); }
+  catch(e){ r = { error:{ message:'' } }; }
+  if(escConta !== x) return false;
+  if(r.error){
+    if(escSemPermissao(r.error)){ await escContaSemPermissao(); return false; }
+    escContaMsg(escContaErro(r.error)); return false;
+  }
+  return true;
+}
+const escContaSalvar = singleFlight('escContaSalvar', async function(){
+  const x = escConta; if(!x) return;
+  const d = escContaLer();
+  if(!d.descricao || !(d.valor > 0) || !escDiaRe.test(d.vencimento)){ escContaMsg('Preencha descrição, valor e vencimento.'); return; }
+  if(d.pago && !escDiaRe.test(d.dataPagamento)){ escContaMsg('Preencha a data do pagamento.'); return; }
+  escContaMsg('');
+  let patch;
+  if(x.id){
+    // Só o que mudou na janela: o resto da conta fica como está no servidor.
+    patch = { id:x.id };
+    Object.keys(d).forEach(k => { if(JSON.stringify(d[k]) !== JSON.stringify(x.inicial[k])) patch[k] = d[k]; });
+    if(Object.keys(patch).length === 1){ closeModal(); escConta = null; return; }
+  } else {
+    patch = { id:uid(), tipo:'pagar', ...d, lancamento:escHoje(), frequencia:'Mensal', repetitionIndex:1, repetitionCount:1, createdAt:new Date().toISOString() };
+  }
+  if(!await escContaEnviar([patch], [])) return;
+  closeModal(); escConta = null;
+  toast(x.id ? 'Conta salva.' : 'Conta a pagar criada.');
+  escContaRecarregar();
+});
+const escContaExcluir = singleFlight('escContaExcluir', async function(){
+  const x = escConta; if(!x || !x.id || x.compra) return;
+  if(!await confirmarAcao('Excluir esta conta?', { message:'Ela sai das contas a pagar do estabelecimento. Fica registrado no histórico do dono.' })) return;
+  if(!await escContaEnviar([], [x.id])) return;
+  closeModal(); escConta = null;
+  toast('Conta excluída.');
+  escContaRecarregar();
+});
+
 const escritorioColarCodigo = singleFlight('escColar', async function(){
   const input = document.getElementById('escCodigoNovo'); if(!input) return;
   const codigo = (input.value||'').trim();
@@ -891,7 +1070,7 @@ const escritorioColarCodigo = singleFlight('escColar', async function(){
   await escritorioMostrarPainel(eu);
 });
 
-function escLimparPainel(){ escTenants = []; escCache = new Map(); escLendo = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia', filtro:null }; }
+function escLimparPainel(){ escEu = null; escConta = null; escTenants = []; escCache = new Map(); escLendo = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia', filtro:null }; }
 
 // 'sem permissao' (ligação removida, membro desligado ou sessão sem aal2): encerra a sessão e volta para a entrada.
 async function escritorioVoltarEntrada(){

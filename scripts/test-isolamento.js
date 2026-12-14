@@ -356,6 +356,57 @@ async function checarEscritorioEditar() {
   }
 }
 
+// ---------- 8: escritório edita contas a pagar (t-esc-editar, 14/12/2026, tarefa 4) ----------
+// Membro de um escritório com a chave ligada em A chama escritorio_contas_aplicar/escritorio_contas_dados
+// para B (vínculo sem a chave, ou sem vínculo): recusado, e as contas de B não mudam. Os atores de
+// sempre (dono/admin de B, sem estabelecimento, anon) também não editam A por elas.
+const ESC_ED = '00000000-0000-0000-0000-00000000e151';
+const MEMBRO_ED = '00000000-0000-0000-0000-0000000e1511';
+async function checarEscritorioContas() {
+  await client.query('begin');
+  try {
+    await client.query(`insert into auth.users(id,email) values ($1,'membro-ed@x') on conflict do nothing`, [MEMBRO_ED]);
+    await client.query(`insert into public.escritorios(id,nome) values ($1,'Esc Ed') on conflict (id) do nothing`, [ESC_ED]);
+    await client.query(`insert into public.escritorio_membros(escritorio_id,auth_uid,nome) values ($1,$2,'Membro Ed')`, [ESC_ED, MEMBRO_ED]);
+    await client.query(`insert into auth.mfa_factors(user_id,factor_type,status,friendly_name) values ($1,'totp','verified','iso')`, [MEMBRO_ED]);
+    await client.query(`insert into public.escritorio_clientes(escritorio_id,tenant_id,ativo,pode_editar) values ($1,'t-a',true,true),($1,'t-b',true,false)
+      on conflict (escritorio_id,tenant_id) do update set ativo=true, pode_editar=excluded.pode_editar`, [ESC_ED]);
+    await client.query(`insert into public.app_data(tenant_id,key,value) values ('t-b','cantina2:contas','[{"id":"cb1","tipo":"pagar","descricao":"de B"}]')
+      on conflict (tenant_id,key) do update set value=excluded.value`);
+    await client.query('set local role authenticated');
+    await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: MEMBRO_ED, role: 'authenticated', aal: 'aal2' })]);
+    const a = await q(`select public.escritorio_contas_aplicar('t-a', '[]'::jsonb, '[]'::jsonb)`);
+    check('membro com a chave em A chama escritorio_contas_aplicar em A (controle)', a.ok, a.err);
+    const up = await q(`select public.escritorio_contas_aplicar('t-b', '[{"id":"cb1","descricao":"mudado pelo escritório"}]'::jsonb, '[]'::jsonb)`);
+    check('membro com a chave em A não edita contas de B por escritorio_contas_aplicar', !up.ok, 'editou');
+    const del = await q(`select public.escritorio_contas_aplicar('t-b', '[]'::jsonb, '["cb1"]'::jsonb)`);
+    check('membro com a chave em A não exclui contas de B', !del.ok, 'excluiu');
+    const dd = await q(`select public.escritorio_contas_dados('t-b')`);
+    check('membro com a chave em A não lê escritorio_contas_dados de B', !dd.ok, 'leu');
+    const mc = await q(`select public._escritorio_conta_de_compra('t-b', '{}'::jsonb)`);
+    check('membro não chama _escritorio_conta_de_compra', !mc.ok, 'chamou');
+    await client.query('reset role');
+    const b = await q(`select value::text v from public.app_data where tenant_id='t-b' and key='cantina2:contas'`);
+    check('contas de B continuam iguais', b.ok && b.rows[0].v.includes('"de B"') && !b.rows[0].v.includes('mudado'), b.ok ? b.rows[0].v : b.err);
+  } finally {
+    await client.query('rollback');
+  }
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await client.query(`insert into public.app_data(tenant_id,key,value) values ('t-a','cantina2:contas','[{"id":"ca1","tipo":"pagar","descricao":"de A"}]')
+        on conflict (tenant_id,key) do update set value=excluded.value`);
+      await comoAtor(ator);
+      const r = await q(`select public.escritorio_contas_aplicar('t-a', '[{"id":"ca1","descricao":"mudado por ${ator}"}]'::jsonb, '[]'::jsonb)`);
+      check(`${ator} não edita contas de A por escritorio_contas_aplicar`, !r.ok, 'editou');
+      const d = await q(`select public.escritorio_contas_dados('t-a')`);
+      check(`${ator} não lê escritorio_contas_dados de A`, !d.ok, 'leu');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -371,6 +422,7 @@ async function main() {
   await checarDono();
   await checarContas();
   await checarEscritorioEditar();
+  await checarEscritorioContas();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);

@@ -21,7 +21,8 @@
 --   pode_editar (e mudancas no do dono). escritorio_remover desliga a chave, para
 --   o escritório religado por convite novo começar só consultando.
 --
--- As tarefas 3, 4 e 5 acrescentam funções neste mesmo arquivo.
+-- As tarefas 3, 4 e 5 acrescentam funções neste mesmo arquivo (tarefa 4: escritorio_contas_dados,
+-- escritorio_contas_aplicar e _escritorio_conta_de_compra).
 --
 -- RETESTE: na tela do PIN, Escritório de contabilidade: ligar "Escritório pode
 -- editar" -> o escritório vê a edição; desligar -> volta a só consultar.
@@ -332,14 +333,39 @@ revoke all on function public.escritorio_tenants() from public, anon;
 grant execute on function public.escritorio_tenants() to authenticated;
 
 -- ---------------------------------------------------------------------
+-- Tarefa 4 (t-esc-editar, 14/12/2026): conta de compra (interna, sem grant)
+-- ---------------------------------------------------------------------
+-- Conta lançada por uma compra: tem notaChave (notas-compra-nota.js grava uma por
+-- duplicata) ou o id dela está na lista notas_entrada.pagamento_contas (array de ids
+-- gravado por notas_entrada_marcar na etapa Pagamento). Revisão da tarefa 3: só a
+-- notaChave deixava a conta ligada só pela lista sair como "não é de compra" e o
+-- escritório podia excluí-la. A mesma regra vale para a tabela (compra) e para a
+-- recusa de excluir em escritorio_contas_aplicar.
+create or replace function public._escritorio_conta_de_compra(p_tenant text, p_conta jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select coalesce(p_conta->>'notaChave', '') <> ''
+      or exists (select 1 from public.notas_entrada n
+                  where n.tenant_id = p_tenant
+                    and jsonb_typeof(n.pagamento_contas) = 'array'
+                    and n.pagamento_contas ? (p_conta->>'id'));
+$function$;
+revoke all on function public._escritorio_conta_de_compra(text, jsonb) from public, anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------
 -- Tarefa 3 (t-esc-editar, 14/12/2026): escritorio_pagamentos com a forma
 -- ---------------------------------------------------------------------
 -- Mesmos campos de 20261206000000_escritorio_leitura.sql e mais:
 --   contas[].forma   nome da forma (formaPagamento, pelo mesmo _escritorio_forma_nome
 --                    das outras abas); '' quando a conta não tem forma (a página
 --                    mostra "Sem forma" para o escritório completar).
---   contas[].compra  true quando a conta veio de uma compra (tem notaChave): a
---                    janela de editar (tarefa 4) não deixa excluir essa conta.
+--   contas[].compra  true quando a conta veio de uma compra (notaChave ou id em
+--                    notas_entrada.pagamento_contas, _escritorio_conta_de_compra da
+--                    tarefa 4): a janela de editar não deixa excluir essa conta.
 --   saidas[].caixaId caixa do turno da saída (cashSessionId -> cashHistory.id);
 --                    null com o turno ainda aberto ou sem caixa por operador.
 --                    O filtro Caixa do painel usa este campo.
@@ -378,7 +404,7 @@ begin
            'vencimento', nullif(c->>'vencimento', ''), 'dataPagamento', c->>'dataPagamento',
            'valorPago', public._escritorio_valor_pago(c),
            'forma', coalesce(public._escritorio_forma_nome(c->>'formaPagamento', v_formas), ''),
-           'compra', coalesce(c->>'notaChave', '') <> '')
+           'compra', public._escritorio_conta_de_compra(p_tenant, c))
          order by x.dia, c->>'id'), '[]'::jsonb)
     into v_contas
   from (
@@ -411,6 +437,134 @@ $function$;
 revoke all on function public.escritorio_pagamentos(text, date) from public, anon;
 grant execute on function public.escritorio_pagamentos(text, date) to authenticated;
 
+-- ---------------------------------------------------------------------
+-- Tarefa 4 (t-esc-editar, 14/12/2026): o escritório edita contas a pagar
+-- ---------------------------------------------------------------------
+-- escritorio_contas_dados(p_tenant): o que a janela "Editar conta" precisa. Só com a
+--   chave ligada (_escritorio_pode_editar). contas = as contas a pagar como estão no
+--   bloco (a janela manda de volta só os campos mudados); compras = ids das contas de
+--   compra (sem Excluir); categorias (id, nome, parentId, grupoDre); fornecedores (id,
+--   nome); formas = nomes da lista de formas do estabelecimento (sem Fiado) + Boleto;
+--   contasBancarias = nomes do cadastro Financeiro › Contas Bancárias.
+-- escritorio_contas_aplicar(p_tenant, p_upserts, p_delete_ids): grava pela mesma
+--   _contas_mesclar do site (campo a campo, com a linha travada), com p_quem = nome do
+--   membro + " (escritório)" e p_bloquear_nota. Só conta a pagar (nova ou já gravada),
+--   só os campos da janela, nunca exclui conta de compra. Uma linha no audit_log
+--   (_escritorio_auditar, entity 'conta') por conta que mudou, com antes e depois.
+create or replace function public.escritorio_contas_dados(p_tenant text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare
+  v_contas jsonb;
+  v_formas jsonb;
+begin
+  perform public._escritorio_pode_editar(p_tenant);
+  select coalesce(jsonb_agg(c order by o), '[]'::jsonb) into v_contas
+    from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:contas')) with ordinality x(c, o)
+   where jsonb_typeof(c) = 'object' and c->>'tipo' = 'pagar';
+  select coalesce(jsonb_agg(n order by n), '[]'::jsonb) into v_formas
+    from (select distinct f->>'nome' as n
+            from jsonb_each(public._escritorio_formas(p_tenant)) e(k, f)
+           where coalesce(f->>'tipo', '') <> 'fiado' and coalesce(f->>'nome', '') <> ''
+          union
+          select 'Boleto') y;
+  return jsonb_build_object(
+    'contas', v_contas,
+    'compras', coalesce((select jsonb_agg(c->>'id') from jsonb_array_elements(v_contas) c
+                          where public._escritorio_conta_de_compra(p_tenant, c)), '[]'::jsonb),
+    'categorias', coalesce((select jsonb_agg(jsonb_build_object('id', e->>'id', 'nome', e->>'nome',
+                                     'parentId', e->>'parentId', 'grupoDre', e->>'grupoDre') order by e->>'nome')
+                              from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:contaCategorias')) e
+                             where jsonb_typeof(e) = 'object' and coalesce(e->>'id', '') <> ''), '[]'::jsonb),
+    'fornecedores', coalesce((select jsonb_agg(jsonb_build_object('id', e->>'id', 'nome', coalesce(nullif(e->>'nome', ''), e->>'razaoSocial'))
+                                     order by coalesce(nullif(e->>'nome', ''), e->>'razaoSocial'))
+                                from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:fornecedores')) e
+                               where jsonb_typeof(e) = 'object' and coalesce(e->>'id', '') <> ''), '[]'::jsonb),
+    'formas', v_formas,
+    'contasBancarias', coalesce((select jsonb_agg(distinct btrim(e->>'nome'))
+                                   from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:contasBancarias')) e
+                                  where jsonb_typeof(e) = 'object' and coalesce(btrim(e->>'nome'), '') <> ''), '[]'::jsonb));
+end;
+$function$;
+revoke all on function public.escritorio_contas_dados(text) from public, anon;
+grant execute on function public.escritorio_contas_dados(text) to authenticated;
+
+create or replace function public.escritorio_contas_aplicar(p_tenant text, p_upserts jsonb, p_delete_ids jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_up jsonb := coalesce(p_upserts, '[]'::jsonb);
+  v_del jsonb := coalesce(p_delete_ids, '[]'::jsonb);
+  v_campos text[] := array['id','tipo','descricao','fornecedorId','categoriaId','valor','vencimento','pago',
+                           'dataPagamento','valorPago','formaPagamento','contaOrigem','documento','observacoes',
+                           'lancamento','createdAt','frequencia','repetitionIndex','repetitionCount','desconto','juros'];
+  v_antes jsonb;
+  v_depois jsonb;
+  v_quem text;
+  v_ids text[];
+  v_id text;
+  a jsonb;
+  d jsonb;
+begin
+  perform public._escritorio_pode_editar(p_tenant);
+  if jsonb_typeof(v_up) <> 'array' or jsonb_typeof(v_del) <> 'array' then
+    raise exception 'contas invalidas';
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_del) e where jsonb_typeof(e) <> 'string') then
+    raise exception 'contas invalidas';
+  end if;
+  -- Só os campos da janela: o escritório não mexe em notaChave, carimbo nem em nada que o site usa por dentro.
+  if exists (select 1 from jsonb_array_elements(v_up) e, jsonb_object_keys(case when jsonb_typeof(e) = 'object' then e else '{}'::jsonb end) k
+              where k <> all(v_campos)) then
+    raise exception 'campo invalido';
+  end if;
+  select m.nome into v_quem from public.escritorio_membros m where m.auth_uid = auth.uid() and m.ativo limit 1;
+
+  -- Antes, com a linha travada (_contas_mesclar trava de novo na mesma transação).
+  select a2.value into v_antes from public.app_data a2
+   where a2.tenant_id = p_tenant and a2.key = 'cantina2:contas'
+   for update;
+  if jsonb_typeof(v_antes) <> 'array' then v_antes := '[]'::jsonb; end if;
+
+  -- Só conta a pagar: a que já existe tem de ser 'pagar' e a mandada não pode trocar o tipo.
+  if exists (select 1 from jsonb_array_elements(v_up) u
+              where (u ? 'tipo' and u->>'tipo' is distinct from 'pagar')
+                 or exists (select 1 from jsonb_array_elements(v_antes) c
+                             where c->>'id' = u->>'id' and c->>'tipo' is distinct from 'pagar'))
+     or exists (select 1 from jsonb_array_elements_text(v_del) i, jsonb_array_elements(v_antes) c
+                 where c->>'id' = i and c->>'tipo' is distinct from 'pagar') then
+    raise exception 'so conta a pagar';
+  end if;
+  if exists (select 1 from jsonb_array_elements_text(v_del) i, jsonb_array_elements(v_antes) c
+              where c->>'id' = i and public._escritorio_conta_de_compra(p_tenant, c)) then
+    raise exception 'conta de compra';
+  end if;
+
+  v_depois := public._contas_mesclar(p_tenant, v_up, v_del, coalesce(v_quem, 'Escritório') || ' (escritório)', true);
+
+  v_ids := array(select distinct x from (
+                   select u->>'id' as x from jsonb_array_elements(v_up) u
+                   union all select i from jsonb_array_elements_text(v_del) i) y where coalesce(x, '') <> '');
+  foreach v_id in array v_ids loop
+    a := (select c from jsonb_array_elements(v_antes) c where c->>'id' = v_id limit 1);
+    d := (select c from jsonb_array_elements(v_depois) c where c->>'id' = v_id limit 1);
+    if a is distinct from d then
+      perform public._escritorio_auditar(p_tenant, 'conta', v_id, a, d);
+    end if;
+  end loop;
+  return jsonb_build_object('ok', true);
+end;
+$function$;
+revoke all on function public.escritorio_contas_aplicar(text, jsonb, jsonb) from public, anon;
+grant execute on function public.escritorio_contas_aplicar(text, jsonb, jsonb) to authenticated;
+
 commit;
 
 -- =====================================================================
@@ -420,6 +574,9 @@ commit;
 -- escritorio_tenants de 20270102050000_escritorio_equipe.sql, escritorio_pagamentos de
 -- 20261206000000_escritorio_leitura.sql (tarefa 3) e audit_log_stamp de
 -- 20261119000000_lgpd_socios_banco.sql;
+-- drop function if exists public.escritorio_contas_aplicar(text, jsonb, jsonb);
+-- drop function if exists public.escritorio_contas_dados(text);
+-- drop function if exists public._escritorio_conta_de_compra(text, jsonb);
 -- drop function if exists public.escritorio_historico(uuid);
 -- drop function if exists public.escritorio_cliente_pode_editar(uuid, boolean);
 -- drop function if exists public._escritorio_auditar(text, text, text, jsonb, jsonb);
