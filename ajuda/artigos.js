@@ -118,6 +118,21 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['O botão voltar do navegador e o gesto de voltar do celular fazem o mesmo que o voltar do sistema: fecham a janela aberta ou voltam para a tela anterior. Eles não saem do Commandah.','As buscas não diferenciam acento: “acai” acha “Açaí”.','No celular, as listas com muitas colunas (por exemplo <b>Erros do Sistema</b>, <b>Diagnóstico de Serviços</b> e <b>[[Apps › Agendados]]</b>) mostram cada linha como um cartão, com os botões dentro dele. Backup e Ajuda ficam em blocos, um embaixo do outro.'] },
 
+{ id:'esqueci-a-senha', cat:'primeiros-passos', atualizado:'14/12/2026', popular:true, titulo:'Esqueci a senha: como criar uma nova?',
+  perfis:['Dono','Escritório de contabilidade','Gerente'],
+  intro:'Na tela de entrada, o botão <b>Esqueci a senha</b> fica logo abaixo do campo Senha. Funciona na entrada do estabelecimento, na do escritório de contabilidade e na página do dono. Chega um código de 6 números no seu e-mail; você digita o código e a senha nova no mesmo aparelho.',
+  passos:[
+    'Na tela de entrada, toque em <b>Esqueci a senha</b> (embaixo do campo Senha).',
+    'Confira o e-mail da conta, espere o quadro "não sou robô" e toque em <b>Mandar código</b>.',
+    'Abra o seu e-mail (pode ser no celular) e procure a mensagem do Commandah com o código de 6 números. Não achou? Olhe no Spam.',
+    'Digite os 6 números nas caixinhas (ou cole o código), escreva a senha nova com 8 letras ou mais e toque em <b>Salvar e entrar</b>.',
+    'Se a conta tem o aplicativo autenticador, ele pede o código do aplicativo antes de trocar a senha.'
+  ],
+  dicas:['O código vale por 1 hora e só uma vez. Não chegou ou venceu? Toque em <b>Não chegou? Mandar de novo</b>.','A senha nova precisa ser diferente da antiga.'],
+  atencao:['Ninguém do Commandah pede esse código. Não passe o código para outra pessoa.','Os colaboradores entram com PIN, não com senha: quem esqueceu o PIN fala com o administrador.'],
+  tags:['senha','esqueci','recuperar','trocar senha','código','e-mail','entrar'],
+  ver:['conta-do-dono-2fa','escritorio-acesso','dono-celular'] },
+
 { id:'primeiro-acesso', cat:'primeiros-passos', atualizado:'08/12/2026', titulo:'Implantação de um estabelecimento novo',
   perfis:['Dono','Administrador'],
   intro:'Depois do cadastro, o Commandah abre a Implantação em tela cheia: uma pergunta por vez, como no pedido pelo QR da mesa, e depois os primeiros passos até a primeira venda. O Caixa só aparece quando você terminar ou sair.',

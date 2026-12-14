@@ -75,6 +75,7 @@ function escritorioTelaEntrar(msg){
     <h2 class="esc-titulo">Entrar</h2>
     <div class="field"><label for="escEmail">E-mail</label><input id="escEmail" type="email" placeholder="seu@escritorio.com" autocomplete="username"></div>
     <div class="field"><label for="escSenha">Senha</label><input id="escSenha" type="password" autocomplete="current-password"></div>
+    <button type="button" class="ts-link esq-link" id="escEsqueci" onclick="esqAbrir('esc')">Esqueci a senha</button>
     <p id="escErro" class="dono-erro" role="alert">${h(msg||'')}</p>
     <div id="tsTurnstile" class="esc-turnstile"></div>
     <button type="button" class="btn btn-primary btn-block" id="escEntrarBtn" onclick="escritorioEntrar()">Entrar</button>

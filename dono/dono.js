@@ -74,12 +74,69 @@
   }
 
   function telaEntrar(aviso){
+    senhaPendente = null;
     telaForm('Página do dono', aviso ? `<span class="erro-msg">${esc(aviso)}</span>` : 'Entre com o e-mail e a senha do estabelecimento (dono) ou com a sua conta de gerente.',
-      campo('enEmail','E-mail','email','autocomplete="username" required')+campo('enSenha','Senha','password','autocomplete="current-password" required')+captchaHtml(),
+      campo('enEmail','E-mail','email','autocomplete="username" required')+campo('enSenha','Senha','password','autocomplete="current-password" required')+
+      '<p class="esq-linha"><button type="button" class="link" id="btEsqueci">Esqueci a senha</button></p>'+captchaHtml(),
       'Entrar', async msg=>{ if(await entrarComSenha(val('enEmail').trim(), val('enSenha'), msg)) seguir(); }, '',
       '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btGerente">Sou gerente: primeiro acesso com código</button></p>');
     montarCaptcha();
     document.getElementById('btGerente').addEventListener('click', telaGerentePrimeiro);
+    document.getElementById('btEsqueci').addEventListener('click', ()=>telaEsqueci(val('enEmail').trim()));
+  }
+
+  // t234 (14/12/2026, visual C): "Esqueci a senha" com código de 6 números por e-mail, igual à entrada do sistema
+  // (core/esqueci-senha.js). Conta com autenticador: a senha nova só é gravada depois do código do aplicativo
+  // (o Supabase exige sessão aal2), por isso ela espera em senhaPendente até o seguir() passar pelo telaCodigo.
+  const ESQ_DIGITOS = 6;
+  let senhaPendente = null;
+  function telaEsqueci(email){
+    telaForm('Recuperar senha', `Mandamos um código de ${ESQ_DIGITOS} números para o e-mail da conta.`,
+      campo('esEmail','E-mail','email','autocomplete="username" required value="'+esc(email||'')+'"')+captchaHtml(),
+      'Mandar código', async msg=>{
+        const e = val('esEmail').trim();
+        const captchaToken = tokenCaptcha(msg); if(!captchaToken) return;
+        const { error } = await sb.auth.resetPasswordForEmail(e, { captchaToken });
+        reiniciarCaptcha();
+        if(error){
+          const m = String(error.message||'') + ' ' + String(error.code||'');
+          msg.textContent = /rate|limit|seconds/i.test(m) ? 'Muitos pedidos seguidos. Espere alguns minutos e peça de novo.'
+            : /captcha/i.test(m) ? 'A verificação de segurança falhou. Aguarde o quadro e tente de novo.' : SEM_REDE;
+          return;
+        }
+        telaEsqCodigo(e);
+      }, '', '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btVoltarEnt">‹ Voltar para Entrar</button></p>');
+    montarCaptcha();
+    document.getElementById('btVoltarEnt').addEventListener('click', ()=>telaEntrar());
+  }
+  function telaEsqCodigo(email){
+    const caixas = Array.from({ length:ESQ_DIGITOS }, (_, i)=>`<input class="esq-dig" inputmode="numeric" autocomplete="${i===0?'one-time-code':'off'}" maxlength="${i===0?ESQ_DIGITOS:1}" aria-label="Número ${i+1} do código">`).join('');
+    telaForm('Senha nova', `Código enviado para <strong>${esc(email)}</strong>. Vale por 1 hora. Olhe também o Spam.`,
+      `<div class="campo"><span class="esq-rotulo" id="esqCodRotulo">Código do e-mail</span><div class="esq-cod" role="group" aria-labelledby="esqCodRotulo">${caixas}</div></div>`+
+      campo('esSenha','Senha nova (8 letras ou mais)','password','autocomplete="new-password" minlength="8" required'),
+      'Salvar e entrar', async msg=>{
+        const token = Array.from(document.querySelectorAll('.esq-dig')).map(c=>c.value).join('');
+        const senha = val('esSenha');
+        if(token.length !== ESQ_DIGITOS){ msg.textContent = `Digite os ${ESQ_DIGITOS} números do código que chegou no e-mail.`; return; }
+        if(senha.length < 8){ msg.textContent = 'A senha nova precisa ter pelo menos 8 caracteres.'; return; }
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type:'recovery' });
+        if(error || !data || !data.user){ msg.textContent = 'Código errado ou vencido. Confira os números ou toque em "Mandar de novo".'; return; }
+        senhaPendente = senha;
+        seguir();
+      }, '', '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btDeNovo">Não chegou? Mandar de novo</button></p>');
+    document.getElementById('btDeNovo').addEventListener('click', ()=>telaEsqueci(email));
+    const cx = Array.from(document.querySelectorAll('.esq-dig'));
+    const espalhar = (i, txt)=>{
+      const nums = String(txt||'').replace(/\D/g,'').slice(0, ESQ_DIGITOS - i).split('');
+      nums.forEach((n, k)=>{ cx[i+k].value = n; });
+      if(i + nums.length >= ESQ_DIGITOS) document.getElementById('esSenha').focus(); else cx[i + nums.length].focus();
+    };
+    cx.forEach((c, i)=>{
+      c.addEventListener('input', ()=>{ const v = c.value.replace(/\D/g,''); c.value = ''; if(v) espalhar(i, v); });
+      c.addEventListener('keydown', ev=>{ if(ev.key==='Backspace' && !c.value && i>0){ cx[i-1].value = ''; cx[i-1].focus(); ev.preventDefault(); } });
+      c.addEventListener('paste', ev=>{ const t = (ev.clipboardData && ev.clipboardData.getData('text')) || ''; if(/\d/.test(t)){ ev.preventDefault(); espalhar(i, t); } });
+    });
+    cx[0].focus();
   }
 
   // Gerente: código do dono + nome + e-mail + senha → função "dono" cria a conta; depois entra e cadastra o autenticador.
@@ -187,6 +244,17 @@
       const { data:lista } = await sb.auth.mfa.listFactors();
       const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
       if(f) return telaCodigo(f.id);
+    }
+    // t234: senha nova do "Esqueci a senha", gravada só agora (depois do código do autenticador, se a conta tiver).
+    if(senhaPendente){
+      const nova = senhaPendente; senhaPendente = null;
+      const { error:erroSenha } = await sb.auth.updateUser({ password:nova });
+      if(erroSenha){
+        const m = String(erroSenha.message||'') + ' ' + String(erroSenha.code||'');
+        try{ await sb.auth.signOut(); }catch(e){}
+        return telaEntrar(/different|same_password/i.test(m) ? 'A senha nova precisa ser diferente da antiga. Toque em "Esqueci a senha" e escolha outra.'
+          : 'Não foi possível trocar a senha. Toque em "Esqueci a senha" e peça outro código.');
+      }
     }
     const { data, error } = await sb.rpc('dono_eu');
     if(error) return abrirSemRede();

@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-14-esqueci-senha', data:'14/12/2026', itens:[
+    { titulo:'Esqueci a senha', texto:'A tela de entrada ganhou o botão Esqueci a senha, embaixo do campo Senha. Chega um código de 6 números no e-mail; é só digitar o código e a senha nova. Vale também para o escritório de contabilidade e para a página do dono.',
+      onde:'Tela de entrada › Esqueci a senha', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-13-anuncios-tv', data:'13/12/2026', itens:[
     { titulo:'Anúncios na TV pelo próprio sistema', texto:'Agora você cadastra os anúncios do Monitor de Pedidos e da TV da cozinha: um produto do cardápio (foto, nome e preço, com preço de promoção se quiser) ou uma arte pronta. Cada anúncio tem dias e horário, e a prévia mostra como fica na TV.',
       onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] }
