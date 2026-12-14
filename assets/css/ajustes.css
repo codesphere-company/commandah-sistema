@@ -2752,7 +2752,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .cm-conta .field{margin:0;width:150px;text-align:right}
 .cm-conta .field label{color:var(--c-text-3)}
 .cm-conta #cmAmount{font-size:var(--fs-2xl);font-weight:800;color:var(--c-primary-text);text-align:right}
-/* t234 (14/12/2026) Esqueci a senha, visual C: link embaixo da Senha, à direita; código em 6 caixas. */
+/* t234 (14/12/2026, dono) Esqueci a senha, visual C: link embaixo da Senha, à direita; código em 6 caixas. */
 .esq-link{align-self:flex-end;margin-top:calc(-1 * var(--sp-2))}
 .esc-caixa .esq-link{display:block;margin:calc(-1 * var(--sp-2)) 0 var(--sp-1) auto}
 .esq-cartao .login-brand--commandah{margin:0 0 var(--sp-2);justify-content:flex-start}

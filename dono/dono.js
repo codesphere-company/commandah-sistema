@@ -85,7 +85,7 @@
     document.getElementById('btEsqueci').addEventListener('click', ()=>telaEsqueci(val('enEmail').trim()));
   }
 
-  // t234 (14/12/2026, visual C): "Esqueci a senha" com código de 6 números por e-mail, igual à entrada do sistema
+  // t234 (14/12/2026, visual C escolhido pelo dono): "Esqueci a senha" com código de 6 números por e-mail, igual à entrada do sistema
   // (core/esqueci-senha.js). Conta com autenticador: a senha nova só é gravada depois do código do aplicativo
   // (o Supabase exige sessão aal2), por isso ela espera em senhaPendente até o seguir() passar pelo telaCodigo.
   const ESQ_DIGITOS = 6;
@@ -122,7 +122,7 @@
         const { data, error } = await sb.auth.verifyOtp({ email, token, type:'recovery' });
         if(error || !data || !data.user){ msg.textContent = 'Código errado ou vencido. Confira os números ou toque em "Mandar de novo".'; return; }
         senhaPendente = senha;
-        seguir();
+        await seguir(); // t234 (14/12/2026, dono, revisão): com await o formulário fica travado até gravar a senha e abrir
       }, '', '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btDeNovo">Não chegou? Mandar de novo</button></p>');
     document.getElementById('btDeNovo').addEventListener('click', ()=>telaEsqueci(email));
     const cx = Array.from(document.querySelectorAll('.esq-dig'));
@@ -245,10 +245,11 @@
       const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
       if(f) return telaCodigo(f.id);
     }
-    // t234: senha nova do "Esqueci a senha", gravada só agora (depois do código do autenticador, se a conta tiver).
+    // t234 (14/12/2026, dono): senha nova do "Esqueci a senha", gravada só agora (depois do código do autenticador, se a conta tiver).
     if(senhaPendente){
       const nova = senhaPendente; senhaPendente = null;
-      const { error:erroSenha } = await sb.auth.updateUser({ password:nova });
+      let erroSenha;
+      try{ ({ error:erroSenha } = await sb.auth.updateUser({ password:nova })); }catch(e){ erroSenha = e || { message:'' }; }
       if(erroSenha){
         const m = String(erroSenha.message||'') + ' ' + String(erroSenha.code||'');
         try{ await sb.auth.signOut(); }catch(e){}

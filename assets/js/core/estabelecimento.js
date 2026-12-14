@@ -44,7 +44,7 @@ function renderTenantSetup(modo){
   }
   tsTurnstileRemontar();
 }
-// t234: o cartão foi trocado (entrar, teste, esqueci a senha): tira o quadrinho antigo e monta no #tsTurnstile novo.
+// t234 (14/12/2026, dono — Esqueci a senha): o cartão foi trocado (entrar, teste, esqueci a senha): tira o quadrinho antigo e monta no #tsTurnstile novo.
 function tsTurnstileRemontar(){
   try{ if(window.turnstile && tsTurnstileWidgetId!=null && window.turnstile.remove) window.turnstile.remove(tsTurnstileWidgetId); }catch(e){}
   tsTurnstileWidgetId = null; tsCaptchaToken = null;
@@ -129,7 +129,7 @@ async function tenantSignIn(){
     if(erro) showTenantError(erro);
   } finally { btn.disabled=false; btn.textContent='Entrar'; resetTurnstile(); }
 }
-// t234: depois do e-mail e senha (ou da senha nova do "Esqueci a senha"): código do autenticador, estabelecimento e
+// t234 (14/12/2026, dono — Esqueci a senha): depois do e-mail e senha (ou da senha nova do "Esqueci a senha"): código do autenticador, estabelecimento e
 // abre o sistema. Devolve o texto do erro, ou nada quando entrou.
 async function tsEntrarDepoisDoLogin(userId){
   // Auditoria 11/11, item 3: conta do dono com verificação em duas etapas pede o código antes de seguir.
