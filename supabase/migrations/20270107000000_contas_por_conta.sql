@@ -55,6 +55,9 @@ begin
               where e ? 'tipo' and coalesce(e->>'tipo', '') not in ('pagar', 'receber')) then
     raise exception 'tipo de conta invalido';
   end if;
+  if (select count(*) <> count(distinct e->>'id') from jsonb_array_elements(v_up) e) then
+    raise exception 'conta repetida';
+  end if;
   v_del_ids := array(select jsonb_array_elements_text(v_del));
 
   insert into public.app_data (tenant_id, key, value)
@@ -107,21 +110,100 @@ set search_path to ''
 as $function$
 declare
   v_tenant text := public.current_tenant_id();
+  v_staff text;
   v_quem text;
 begin
   if v_tenant is null or not coalesce(public.is_admin_like(), false) then
     raise exception 'sem permissao para gravar contas';
   end if;
-  -- Nome do colaborador no login (staff_name, posto pelo staff-auth); o dono entra sem ele.
-  v_quem := coalesce(nullif(trim(nullif(current_setting('request.jwt.claims', true), '')::jsonb #>> '{user_metadata,staff_name}'), ''), 'dono');
+  -- Quem gravou vem do cadastro no servidor, não do user_metadata do login (o próprio usuário pode
+  -- mudar e não acompanha a troca de nome): dono pelo tenant_owners; colaborador pelo nome em
+  -- cantina2:users (id = tenant_staff.id), como no caixa por operador (cash_turno_nome).
+  if exists (select 1 from public.tenant_owners o where o.user_id = auth.uid() and o.tenant_id = v_tenant) then
+    v_quem := 'dono';
+  else
+    select s.id into v_staff from public.tenant_staff s
+     where s.auth_user_id = auth.uid() and s.tenant_id = v_tenant and s.active = true
+     limit 1;
+    v_quem := coalesce(public.cash_turno_nome(v_tenant, v_staff), 'colaborador');
+  end if;
   return public._contas_mesclar(v_tenant, p_upserts, p_delete_ids, v_quem, false);
 end;
 $function$;
 revoke all on function public.contas_apply(jsonb, jsonb) from public, anon;
 grant execute on function public.contas_apply(jsonb, jsonb) to authenticated;
 
+-- Escrita direta do blob fechada: um aparelho com a versão velha em cache (storageApi.set) ou a
+-- restauração de backup antiga regravaria a lista inteira e desfaria as edições do escritório.
+-- Agora cantina2:contas só muda por contas_apply (security definer, passa pela RLS). Mesmas policies
+-- de 20261108000000_perfil_garcom.sql, mais "key <> 'cantina2:contas'".
+drop policy if exists app_data_insert_por_papel on public.app_data;
+create policy app_data_insert_por_papel
+  on public.app_data
+  for insert
+  to authenticated
+  with check (
+    tenant_id = (select public.current_tenant_id())
+    and key <> 'cantina2:contas'
+    and public.app_data_key_class(key) <> 'auditoria'
+    and (
+      (select public.is_admin_like())
+      or (
+        (select public.current_staff_role()) in ('caixa', 'garcom')
+        and public.app_data_key_class(key) in ('pedidos','operacional')
+        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
+      )
+      or (
+        (select public.current_staff_role()) = 'cozinha'
+        and public.app_data_key_class(key) = 'pedidos'
+      )
+    )
+  );
+
+drop policy if exists app_data_update_por_papel on public.app_data;
+create policy app_data_update_por_papel
+  on public.app_data
+  for update
+  to authenticated
+  using (
+    tenant_id = (select public.current_tenant_id())
+    and key <> 'cantina2:contas'
+    and public.app_data_key_class(key) <> 'auditoria'
+    and (
+      (select public.is_admin_like())
+      or (
+        (select public.current_staff_role()) in ('caixa', 'garcom')
+        and public.app_data_key_class(key) in ('pedidos','operacional')
+        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
+      )
+      or (
+        (select public.current_staff_role()) = 'cozinha'
+        and public.app_data_key_class(key) = 'pedidos'
+      )
+    )
+  )
+  with check (
+    tenant_id = (select public.current_tenant_id())
+    and key <> 'cantina2:contas'
+    and public.app_data_key_class(key) <> 'auditoria'
+    and (
+      (select public.is_admin_like())
+      or (
+        (select public.current_staff_role()) in ('caixa', 'garcom')
+        and public.app_data_key_class(key) in ('pedidos','operacional')
+        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
+      )
+      or (
+        (select public.current_staff_role()) = 'cozinha'
+        and public.app_data_key_class(key) = 'pedidos'
+      )
+    )
+  );
+
 -- =====================================================================
 -- ROLLBACK
 -- =====================================================================
+-- rodar de novo os blocos app_data_insert_por_papel e app_data_update_por_papel de
+-- 20261108000000_perfil_garcom.sql (sem a linha key <> 'cantina2:contas');
 -- drop function if exists public.contas_apply(jsonb, jsonb);
 -- drop function if exists public._contas_mesclar(text, jsonb, jsonb, text, boolean);

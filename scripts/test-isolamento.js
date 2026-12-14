@@ -303,7 +303,7 @@ async function checarContas() {
       await client.query(`insert into public.app_data(tenant_id,key,value) values ('t-a','cantina2:contas','[{"id":"ca1","tipo":"pagar","descricao":"de A"}]')
         on conflict (tenant_id,key) do update set value=excluded.value`);
       await comoAtor(ator);
-      const r = await q(`select public.contas_apply('[{"id":"ca1","tipo":"pagar","descricao":"mudado por ${ator}"}]'::jsonb, '["ca1"]'::jsonb)`);
+      const r = await q(`select public.contas_apply('[{"id":"ca1","tipo":"pagar","descricao":"mudado por ${ator}"}]'::jsonb, '[]'::jsonb)`);
       const m = await q(`select public._contas_mesclar('t-a', '[]'::jsonb, '["ca1"]'::jsonb, 'x', false)`);
       check(`${ator} não chama _contas_mesclar`, !m.ok, 'chamou');
       await client.query('reset role');
@@ -311,7 +311,7 @@ async function checarContas() {
       check(`${ator} não mexe nas contas de A por contas_apply`, a.ok && a.rows[0].v.includes('"de A"') && !a.rows[0].v.includes('mudado'), a.ok ? a.rows[0].v : a.err);
       if (ator === 'ownerB' || ator === 'adminB') {
         const b = await q(`select value::text v from public.app_data where tenant_id='t-b' and key='cantina2:contas'`);
-        check(`${ator} grava contas_apply em B`, r.ok && b.ok && b.rows.length === 1, r.err || 'sem linha em B');
+        check(`${ator} grava contas_apply em B`, r.ok && b.ok && b.rows.length === 1 && b.rows[0].v.includes(`mudado por ${ator}`), r.err || (b.rows[0] ? b.rows[0].v : 'sem linha em B'));
       } else check(`${ator} não grava por contas_apply`, !r.ok, 'gravou');
     } finally {
       await client.query('rollback');
