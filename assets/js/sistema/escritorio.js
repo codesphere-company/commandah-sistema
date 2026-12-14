@@ -771,16 +771,18 @@ function escPintarDia(d){
 function escPintarCompras(lista){
   lista = Array.isArray(lista) ? lista : [];
   if(!lista.length) return escNada('Compras');
+  const ed = escPodeEditar(); // t-esc-editar (tarefa 5): Editar em cada compra com a chave ligada
   const linhas = lista.map(n => {
     const pags = (n.pagamentos || []).map(p => `<div>${h(escData(p.data))} · ${escTexto(p.forma)} · ${fmt(p.valor)}</div>`).join('') || '—';
     const arq = [
       n.temRecibo ? `<button type="button" class="btn btn-sm" data-recibo="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'recibo')">Ver recibo</button>` : '',
       n.temXml ? `<button type="button" class="btn btn-sm" data-xml="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'xml')">Ver XML</button>` : '',
     ].join('') || '—';
-    return `<tr>${escTd('Emissão', h(escData(n.emissao)))}${escTd('Fornecedor', escTexto(n.fornecedor))}${escTd('Origem', h(ESC_ORIGEM_COMPRA[n.origem] || n.origem || '—') + (n.conferida ? ' <span class="conf-situacao conf-s-confirmado">Conferida</span>' : ''))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Pagamento', pags)}${escTd('Arquivo', `<div class="esc-botoes">${arq}</div>`)}</tr>`;
+    const obs = n.obs ? `<small class="esc-nota">Escritório: ${h(n.obs)}</small>` : '';
+    return `<tr>${escTd('Emissão', h(escData(n.emissao)))}${escTd('Fornecedor', escTexto(n.fornecedor) + obs)}${escTd('Origem', h(ESC_ORIGEM_COMPRA[n.origem] || n.origem || '—') + (n.conferida ? ' <span class="conf-situacao conf-s-confirmado">Conferida</span>' : ''))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Pagamento', pags)}${escTd('Arquivo', `<div class="esc-botoes">${arq}</div>`)}${ed ? escTd('Editar', escBotaoEditarCompra(n), 'esc-td-acao') : ''}</tr>`;
   });
   return escTrilha('Compras', `${escPlural(lista.length, 'compra', 'compras')} · ${fmt(escSoma(lista, n => n.valor))}`)
-    + escTabela(['Emissão', 'Fornecedor', 'Origem', 'Valor', 'Pagamento', 'Arquivo'], linhas);
+    + escTabela(['Emissão', 'Fornecedor', 'Origem', 'Valor', 'Pagamento', 'Arquivo', ...(ed ? [['', false]] : [])], linhas);
 }
 
 // Pagamentos: contas a pagar pagas no mês (com categoria e grupo do DRE) e saídas manuais do caixa.
@@ -847,9 +849,12 @@ function escPintarConferencia(lista){
   if(!lista.length) return escNada('Conferência');
   const cont = { a_conferir:0, confirmado:0, nao_recebido:0 };
   lista.forEach(l => { const s = ESC_SITUACAO[l.situacao] ? l.situacao : 'a_conferir'; cont[s]++; });
+  // t-esc-editar (tarefa 5): com a chave ligada, cada linha ganha o seletor de situação (igual à tela do estabelecimento).
+  const ed = escPodeEditar();
   const linhas = lista.map(l => {
     const s = ESC_SITUACAO[l.situacao] ? l.situacao : 'a_conferir';
-    return `<tr data-chave="${h(l.chave)}">${escTd('Quando', h(escDataHora(l.at)))}${escTd('Origem', escTexto(l.origem))}${escTd('Forma', escTexto(l.forma))}${escTd('Quem', escTexto(l.quem))}${escTd('Valor', fmt(l.valor), 'num')}${escTd('Taxa', fmt(l.taxa), 'num')}${escTd('Líquido', fmt(l.liquido), 'num')}${escTd('Previsto', l.previsto ? h(escData(l.previsto)) : '—')}${escTd('Situação', `<span class="conf-situacao conf-s-${s}">${h(ESC_SITUACAO[s])}</span>${l.nota ? `<small class="esc-nota">${h(l.nota)}</small>` : ''}`)}</tr>`;
+    const sel = ed ? `<select class="esc-situacao-sel" data-esc-situacao data-atual="${s}" aria-label="${h('Situação do pagamento ' + (l.forma || '') + ' de ' + fmt(l.valor))}" onchange="escConferenciaEscolher(this)">${Object.keys(ESC_SITUACAO).map(k => `<option value="${k}"${k === s ? ' selected' : ''}>${h(ESC_SITUACAO[k])}</option>`).join('')}</select>` : '';
+    return `<tr data-chave="${h(l.chave)}">${escTd('Quando', h(escDataHora(l.at)))}${escTd('Origem', escTexto(l.origem))}${escTd('Forma', escTexto(l.forma))}${escTd('Quem', escTexto(l.quem))}${escTd('Valor', fmt(l.valor), 'num')}${escTd('Taxa', fmt(l.taxa), 'num')}${escTd('Líquido', fmt(l.liquido), 'num')}${escTd('Previsto', l.previsto ? h(escData(l.previsto)) : '—')}${escTd('Situação', `<span class="conf-situacao conf-s-${s}">${h(ESC_SITUACAO[s])}</span>${l.nota ? `<small class="esc-nota">${h(l.nota)}</small>` : ''}${sel}`, ed ? 'esc-td-situacao' : '')}</tr>`;
   });
   return escTrilha('Conferência', `${fmt(escSoma(lista, l => l.valor))} · ${cont.confirmado} confirmado(s) · ${cont.a_conferir} a conferir · ${cont.nao_recebido} não recebido(s)`)
     + escTabela(['Quando', 'Origem', 'Forma', 'Quem', 'Valor', 'Taxa', 'Líquido', 'Previsto', 'Situação'], linhas);
@@ -1091,6 +1096,159 @@ const escContaExcluir = singleFlight('escContaExcluir', async function(){
   escContaRecarregar();
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Conferência e compras editadas pelo escritório (t-esc-editar, 14/12/2026, tarefa 5; spec 5.2 e 5.5, maquete A).
+// Só com a chave ligada (escPodeEditar); o banco confere de novo (escritorio_conferencia_aplicar e
+// escritorio_compra_salvar, _escritorio_pode_editar). 'sem permissao' usa o mesmo tratamento da conta
+// (escContaSemPermissao: mensagem fixa, relê escritorio_tenants, tira os controles).
+
+// Conferência: a troca no seletor grava na hora; "Não recebido" pede a observação antes (obrigatória, como na tela
+// do estabelecimento). O seletor volta logo para a situação gravada: só muda quando o servidor confirmar.
+let escConfPendente = null; // { chave, tenant } aguardando a observação do "Não recebido"
+function escConferenciaEscolher(sel){
+  const tr = sel.closest('tr'), chave = tr && tr.dataset.chave, status = sel.value, atual = sel.dataset.atual || 'a_conferir';
+  if(!chave || status === atual) return;
+  sel.value = atual;
+  if(status !== 'nao_recebido'){ escConferenciaMarcar(chave, status, null); return; }
+  escConfPendente = { chave, tenant:escEstado.tenant };
+  openModal('Marcar como não recebido', `<div class="esc-conta-form esc-conf-form" id="escConfForm">
+      <div class="field esc-conta-largo"><label for="escConfNota">Observação (obrigatória)</label><textarea id="escConfNota" maxlength="500" placeholder="Ex.: não apareceu no extrato do dia"></textarea></div>
+      <p class="sub esc-conta-compra esc-conta-largo">É só um registro: a venda, o caixa e o fiado não mudam.</p>
+      <p class="sub esc-conta-registro esc-conta-largo">Fica registrado: ${h((escEu && escEu.nome) || 'Você')} (escritório), com o valor antigo.</p>
+      <p id="escContaErro" class="dono-erro esc-conta-largo" role="alert"></p>
+    </div>
+    <div class="consumer-modal-actions">
+      <button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="consumer-save" data-esc-conta-acao data-esc-conf-ok onclick="escConferenciaNaoRecebido()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Marcar</button>
+    </div>`);
+  document.querySelector('#modalRoot .modal').classList.add('janela-padrao', 'janela-m', 'esc-conta-janela');
+  document.getElementById('modalRoot').dataset.fecharFora = 'nao';
+  setTimeout(() => { const n = document.getElementById('escConfNota'); if(n) n.focus(); }, 0);
+}
+function escConferenciaNaoRecebido(){
+  const x = escConfPendente, nota = String((document.getElementById('escConfNota') || {}).value || '').trim();
+  if(!x || x.tenant !== escEstado.tenant){ closeModal(); return; }
+  if(!nota){ escContaMsg('Informe a observação: o que aconteceu com esse pagamento.'); return; }
+  escConferenciaMarcar(x.chave, 'nao_recebido', nota);
+}
+// Depois de gravar, a linha muda no que já foi lido (todos os meses guardados do cliente) e a aba é redesenhada do
+// guardado: sem ler o mês de novo (a conferência é a leitura mais pesada do painel).
+function escConferenciaNoCache(tenant, chave, status, nota){
+  [...escCache.keys()].filter(k => k.startsWith(tenant + '|') && k.endsWith('|conferencia')).forEach(k => {
+    const l = escCache.get(k);
+    if(Array.isArray(l)) escCache.set(k, l.map(x => x && x.chave === chave ? { ...x, situacao:status, nota:status === 'nao_recebido' ? nota : null } : x));
+  });
+}
+const escConferenciaMarcar = singleFlight('escConferenciaMarcar', async function(chave, status, nota){
+  const tenant = escEstado.tenant;
+  if(!tenant || !escPodeEditar()) return;
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_conferencia_aplicar', { p_tenant:tenant, p_keys:[chave], p_status:status, p_note:status === 'nao_recebido' ? nota : null }); }
+  catch(e){ r = { error:{ message:'' } }; }
+  if(escEstado.tenant !== tenant) return;
+  if(r.error){
+    if(escSemPermissao(r.error)){ await escContaSemPermissao(); return; }
+    const msg = /observacao/.test(String(r.error.message || '')) ? 'Informe a observação: o que aconteceu com esse pagamento.' : ESC_SEM_REDE;
+    if(document.getElementById('escConfForm')) escContaMsg(msg); else toast(msg, 'erro');
+    return;
+  }
+  if(document.getElementById('escConfForm')){ closeModal(); escConfPendente = null; }
+  escConferenciaNoCache(tenant, chave, status, nota);
+  toast(status === 'confirmado' ? 'Pagamento confirmado.' : status === 'nao_recebido' ? 'Pagamento marcado como não recebido.' : 'Pagamento de volta para conferir.');
+  if(escEstado.aba === 'conferencia') escAbrirAba('conferencia');
+});
+
+// Compras: Editar abre a janela no molde da conta (fornecedor do cadastro, emissão e observação do escritório).
+let escCompra = null; // { id, tenant, inicial:{campo:valor do controle} }
+const escBotaoEditarCompra = n => `<button type="button" class="btn btn-sm esc-btn-editar" data-esc-editar-compra="${h(n.id)}" aria-label="Editar compra de ${h(n.fornecedor || 'fornecedor')}" onclick="escCompraAbrir(${jsArg(String(n.id || ''))})"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>`;
+// A compra como veio de escritorio_compras, procurada nos meses guardados do cliente.
+function escCompraDoCache(tenant, id){
+  for(const [k, l] of escCache){
+    if(!k.startsWith(tenant + '|') || !k.endsWith('|compras') || !Array.isArray(l)) continue;
+    const n = l.find(x => x && String(x.id) === String(id));
+    if(n) return n;
+  }
+  return null;
+}
+async function escCompraAbrir(id){
+  const tenant = escEstado.tenant;
+  if(!tenant || !escPodeEditar()) return;
+  const n = escCompraDoCache(tenant, id);
+  if(!n){ toast('Esta compra não está mais na lista. A lista foi atualizada.'); escCompraRecarregar(); return; }
+  // Fornecedores do cadastro: os mesmos da janela da conta (escritorio_contas_dados, guardado até a próxima gravação).
+  let dados = escCache.get(tenant + '|dados');
+  if(!dados){
+    let r;
+    try{ r = await supabaseClient.rpc('escritorio_contas_dados', { p_tenant:tenant }); }catch(e){ r = { error:{ message:'' } }; }
+    if(escEstado.tenant !== tenant) return;
+    if(r.error){
+      if(escSemPermissao(r.error)){ openModal('Editar compra', `<p id="escContaErro" class="dono-erro" role="alert"></p><div class="consumer-modal-actions"><button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button></div>`); document.querySelector('#modalRoot .modal').classList.add('janela-padrao', 'janela-m', 'esc-conta-janela'); await escContaSemPermissao(); return; }
+      toast(ESC_SEM_REDE, 'erro'); return;
+    }
+    dados = r.data || {};
+    escCache.set(tenant + '|dados', dados);
+  }
+  const forn = (dados.fornecedores || []).map(f => ({ v:String(f.id), t:f.nome || 'Sem nome' }));
+  const nome = (escEu && escEu.nome) || 'Você';
+  const resumo = [ESC_ORIGEM_COMPRA[n.origem] || n.origem || '', n.fornecedor || '', fmt(n.valor)].filter(Boolean).join(' · ');
+  openModal('Editar compra', `<div class="esc-conta-form" id="escCompraForm">
+      <p class="sub esc-conta-compra esc-conta-largo">${h(resumo)}</p>
+      <div class="field"><label for="escCpFornecedor">Fornecedor</label><select id="escCpFornecedor">${escOpcoes(forn, n.fornecedorId || '', 'Sem fornecedor')}</select></div>
+      <div class="field"><label for="escCpEmissao">Emissão</label><input id="escCpEmissao" type="date" value="${h(escDiaDe(n.emissao))}"></div>
+      <div class="field esc-conta-largo"><label for="escCpObs">Observação do escritório</label><textarea id="escCpObs" maxlength="500">${h(n.obs || '')}</textarea></div>
+      <p class="sub esc-conta-compra esc-conta-largo">O valor e os itens da compra não mudam por aqui.</p>
+      <p class="sub esc-conta-registro esc-conta-largo" data-esc-registro>Fica registrado: ${h(nome)} (escritório), com o valor antigo.</p>
+      <p id="escContaErro" class="dono-erro esc-conta-largo" role="alert"></p>
+    </div>
+    <div class="consumer-modal-actions">
+      <button type="button" class="consumer-back" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="consumer-save" data-esc-conta-acao data-esc-compra-salvar onclick="escCompraSalvar()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button>
+    </div>`);
+  document.querySelector('#modalRoot .modal').classList.add('janela-padrao', 'janela-m', 'esc-conta-janela');
+  document.getElementById('modalRoot').dataset.fecharFora = 'nao';
+  escCompra = { id:String(n.id), tenant, inicial:escCompraLer() };
+  setTimeout(() => { const f = document.getElementById('escCpFornecedor'); if(f) f.focus(); }, 0);
+}
+function escCompraLer(){
+  const v = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  return { fornecedor_id:v('escCpFornecedor'), emissao:v('escCpEmissao'), contabilidade_obs:v('escCpObs') };
+}
+// Depois de gravar: Compras e Dia a dia (que soma as compras do dia) leem de novo em todos os meses do cliente
+// (a emissão pode ter mudado de mês).
+function escCompraRecarregar(){
+  const t = escEstado.tenant + '|';
+  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|compras)$/.test(k)) escCache.delete(k); });
+  escAbrirAba(escEstado.aba);
+}
+function escCompraErro(e){
+  const m = String((e && e.message) || e || '');
+  if(/fornecedor invalido/.test(m)) return 'Escolha um fornecedor do cadastro.';
+  if(/emissao invalida/.test(m)) return 'Data de emissão inválida.';
+  if(/observacao invalida/.test(m)) return 'A observação pode ter até 500 letras.';
+  if(/compra nao encontrada/.test(m)) return 'Esta compra não existe mais.';
+  return ESC_SEM_REDE;
+}
+const escCompraSalvar = singleFlight('escCompraSalvar', async function(){
+  const x = escCompra; if(!x) return;
+  const d = escCompraLer(), campos = {};
+  Object.keys(d).forEach(k => { if(d[k] !== x.inicial[k]) campos[k] = d[k]; });
+  if(!Object.keys(campos).length){ closeModal(); escCompra = null; return; }
+  if('fornecedor_id' in campos && !campos.fornecedor_id){ escContaMsg('Escolha um fornecedor do cadastro.'); return; }
+  if('emissao' in campos && !escDiaRe.test(campos.emissao)){ escContaMsg('Preencha a data de emissão.'); return; }
+  escContaMsg('');
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_compra_salvar', { p_tenant:x.tenant, p_nota:x.id, p_campos:campos }); }
+  catch(e){ r = { error:{ message:'' } }; }
+  if(escCompra !== x) return;
+  if(r.error){
+    if(escSemPermissao(r.error)){ await escContaSemPermissao(); return; }
+    escContaMsg(escCompraErro(r.error)); return;
+  }
+  closeModal(); escCompra = null;
+  toast('Compra salva.');
+  escCompraRecarregar();
+});
+
 const escritorioColarCodigo = singleFlight('escColar', async function(){
   const input = document.getElementById('escCodigoNovo'); if(!input) return;
   const codigo = (input.value||'').trim();
@@ -1108,7 +1266,7 @@ const escritorioColarCodigo = singleFlight('escColar', async function(){
   await escritorioMostrarPainel(eu);
 });
 
-function escLimparPainel(){ escEu = null; escConta = null; escTenants = []; escCache = new Map(); escLendo = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia', filtro:null }; }
+function escLimparPainel(){ escEu = null; escConta = null; escCompra = null; escConfPendente = null; escTenants = []; escCache = new Map(); escLendo = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia', filtro:null }; }
 
 // 'sem permissao' (ligação removida, membro desligado ou sessão sem aal2): encerra a sessão e volta para a entrada.
 async function escritorioVoltarEntrada(){

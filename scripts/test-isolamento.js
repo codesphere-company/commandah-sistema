@@ -407,6 +407,61 @@ async function checarEscritorioContas() {
   }
 }
 
+// t-esc-editar (14/12/2026, tarefa 5): escritorio_conferencia_aplicar e escritorio_compra_salvar. O membro com a chave
+// ligada só em A não marca pagamento nem edita compra de B; dono/admin/funcionário de B, sem tenant e anon não usam
+// as RPCs do escritório em A.
+const NOTA_ISO_A = '20000000-0000-0000-0000-0000000150a1', NOTA_ISO_B = '20000000-0000-0000-0000-0000000150b1';
+async function checarEscritorioConfCompras() {
+  const notas = `insert into public.notas_entrada(id,tenant_id,chave,origem,emitente_nome,emissao,valor,situacao,contabilidade_obs) values
+      ($1,'t-a','SN000000000000000000000000000150a1','sem_nota','Forn A',now(),10,'completa',null),
+      ($2,'t-b','SN000000000000000000000000000150b1','sem_nota','Forn B',now(),20,'completa',null)
+    on conflict (id) do update set contabilidade_obs=null`;
+  await client.query('begin');
+  try {
+    await client.query(`insert into auth.users(id,email) values ($1,'membro-ed@x') on conflict do nothing`, [MEMBRO_ED]);
+    await client.query(`insert into public.escritorios(id,nome) values ($1,'Esc Ed') on conflict (id) do nothing`, [ESC_ED]);
+    await client.query(`insert into public.escritorio_membros(escritorio_id,auth_uid,nome) values ($1,$2,'Membro Ed')`, [ESC_ED, MEMBRO_ED]);
+    await client.query(`insert into auth.mfa_factors(user_id,factor_type,status,friendly_name) values ($1,'totp','verified','iso')`, [MEMBRO_ED]);
+    await client.query(`insert into public.escritorio_clientes(escritorio_id,tenant_id,ativo,pode_editar) values ($1,'t-a',true,true),($1,'t-b',true,false)
+      on conflict (escritorio_id,tenant_id) do update set ativo=true, pode_editar=excluded.pode_editar`, [ESC_ED]);
+    await client.query(notas, [NOTA_ISO_A, NOTA_ISO_B]);
+    await client.query('set local role authenticated');
+    await client.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: MEMBRO_ED, role: 'authenticated', aal: 'aal2' })]);
+    const a = await q(`select public.escritorio_conferencia_aplicar('t-a', '["venda:iso:pix:0"]'::jsonb, 'confirmado', null)`);
+    check('membro com a chave em A marca a conferência de A (controle)', a.ok, a.err);
+    const ca = await q(`select public.escritorio_compra_salvar('t-a', $1::uuid, '{"contabilidade_obs":"ok"}'::jsonb)`, [NOTA_ISO_A]);
+    check('membro com a chave em A edita compra de A (controle)', ca.ok, ca.err);
+    const cb = await q(`select public.escritorio_conferencia_aplicar('t-b', '["venda:iso:pix:0"]'::jsonb, 'confirmado', null)`);
+    check('membro com a chave em A não marca a conferência de B', !cb.ok, 'marcou');
+    const nb = await q(`select public.escritorio_compra_salvar('t-b', $1::uuid, '{"contabilidade_obs":"mudado"}'::jsonb)`, [NOTA_ISO_B]);
+    check('membro com a chave em A não edita compra de B', !nb.ok, 'editou');
+    const nba = await q(`select public.escritorio_compra_salvar('t-a', $1::uuid, '{"contabilidade_obs":"mudado"}'::jsonb)`, [NOTA_ISO_B]);
+    check('membro com a chave em A não edita compra de B passando o tenant A', !nba.ok, 'editou');
+    const cd = await q(`select public._escritorio_conf_descricao('t-b', 'fiado:x', '{}'::jsonb)`);
+    check('membro não chama _escritorio_conf_descricao', !cd.ok, 'chamou');
+    await client.query('reset role');
+    const pb = await q(`select count(*)::int n from public.payment_checks where tenant_id='t-b' and payment_key='venda:iso:pix:0'`);
+    check('conferência de B sem marcação', pb.ok && pb.rows[0].n === 0, pb.ok ? String(pb.rows[0].n) : pb.err);
+    const ob = await q(`select contabilidade_obs from public.notas_entrada where id=$1`, [NOTA_ISO_B]);
+    check('compra de B continua igual', ob.ok && ob.rows[0].contabilidade_obs === null, ob.ok ? String(ob.rows[0].contabilidade_obs) : ob.err);
+  } finally {
+    await client.query('rollback');
+  }
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await client.query(notas, [NOTA_ISO_A, NOTA_ISO_B]);
+      await comoAtor(ator);
+      const r = await q(`select public.escritorio_conferencia_aplicar('t-a', '["venda:iso:pix:0"]'::jsonb, 'confirmado', null)`);
+      check(`${ator} não marca a conferência de A por escritorio_conferencia_aplicar`, !r.ok, 'marcou');
+      const c = await q(`select public.escritorio_compra_salvar('t-a', $1::uuid, '{"contabilidade_obs":"mudado"}'::jsonb)`, [NOTA_ISO_A]);
+      check(`${ator} não edita compra de A por escritorio_compra_salvar`, !c.ok, 'editou');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -423,6 +478,7 @@ async function main() {
   await checarContas();
   await checarEscritorioEditar();
   await checarEscritorioContas();
+  await checarEscritorioConfCompras();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);

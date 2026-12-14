@@ -1868,6 +1868,13 @@ body.esc-aberto #modalRoot .modal-overlay{z-index:270}
   .esc-conta-form{grid-template-columns:minmax(0,1fr)}
   .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{font-size:var(--fs-lg)}
 }
+/* t-esc-editar (14/12/2026, tarefa 5): seletor de situação na Conferência (44px, abaixo do selo da situação). */
+.esc-situacao-sel{display:block;width:100%;min-width:150px;min-height:var(--hit);margin-top:var(--sp-1);padding:0 var(--sp-2);border:1px solid var(--c-border-control);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-size:var(--fs-sm)}
+.esc-situacao-sel:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px}
+@media (max-width:640px){
+  .esc-tabela td.esc-td-situacao .esc-v{flex:1 1 auto;min-width:0;text-align:right}
+  .esc-situacao-sel{min-width:0;font-size:var(--fs-lg)}
+}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */

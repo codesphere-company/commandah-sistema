@@ -89,12 +89,16 @@ const escDonoEditar = singleFlight('escDonoEditar', async function(id, ligado, i
 const ESC_DONO_CAMPOS = { descricao:'Descrição', valor:'Valor', vencimento:'Vencimento', pago:'Pago', dataPagamento:'Pago em',
   valorPago:'Valor pago', formaPagamento:'Forma de pagamento', contaOrigem:'Pago com a conta', documento:'Documento',
   observacoes:'Observação', fornecedorId:'Fornecedor', categoriaId:'Categoria', status:'Situação', note:'Observação',
-  fornecedor_id:'Fornecedor', emissao:'Emissão', contabilidade_obs:'Observação' };
+  fornecedor_id:'Fornecedor', emissao:'Emissão', contabilidade_obs:'Observação do escritório' };
+// t-esc-editar (tarefa 5): situação da conferência com o nome da tela (payment_checks grava confirmado/nao_recebido).
+const ESC_DONO_SITUACAO = { a_conferir:'A conferir', confirmado:'Confirmado', nao_recebido:'Não recebido' };
 const ESC_DONO_IGNORAR = new Set(['atualizadoEm','atualizadoPor','createdAt']);
 
 function escDonoValor(campo, v){
   if(v === null || v === undefined || v === '') return '—';
   if(typeof v === 'boolean') return v ? 'Sim' : 'Não';
+  if(campo==='status' && ESC_DONO_SITUACAO[v]) return ESC_DONO_SITUACAO[v];
+  if((campo==='emissao' || campo==='vencimento' || campo==='dataPagamento') && /^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v).split('-').reverse().join('/');
   if((campo==='valor' || campo==='valorPago') && !isNaN(Number(v))) return fmt(v);
   if(typeof v === 'object') return JSON.stringify(v);
   return String(v);
