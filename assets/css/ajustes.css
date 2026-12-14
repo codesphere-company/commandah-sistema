@@ -1608,6 +1608,7 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .ncn-lado .ncn-acoes .op-btn{width:100%;justify-content:center;min-height:var(--hit)}
 .ncn-esc-box summary{cursor:pointer;min-height:var(--hit);display:flex;align-items:center;color:var(--c-text-2);font-size:var(--fs-sm)}
 .ncn-esc-box .ncn-escritorio{margin-top:6px}
+.ncn-esc-obs{margin:0 0 var(--sp-2);overflow-wrap:anywhere} /* t-esc-editar tarefa 5: observação do escritório antes do "Escritório conferiu" */
 .ncn-lado .ncn-desfazer .btn{width:100%}
 @media(max-width:900px){.ncn-lado{max-width:none}}
 .csn{display:grid;gap:18px}
@@ -1783,6 +1784,98 @@ body:has(#donoMfaCamada) .confirm-backdrop{z-index:1100}
 body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .esc-dono-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--c-border)}
 .esc-dono-item .sub{font-size:var(--fs-sm)}
+/* t-esc-editar (14/12/2026): chave "Escritório pode editar" e histórico na camada do dono (maquete A, quadro E). */
+.esc-dono-bloco{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 0 var(--sp-3);border-bottom:1px solid var(--c-border)}
+.esc-dono-bloco .esc-dono-item{border-bottom:0;padding-bottom:0}
+.esc-dono-editar.kh-ligar{display:flex;justify-content:space-between;gap:var(--sp-3);min-height:44px;margin:0;font-size:var(--fs-md);text-align:left}
+.esc-dono-editar span{display:flex;flex-direction:column;gap:2px}
+.esc-dono-editar small.sub{font-size:var(--fs-sm);margin:0}
+.esc-dono-editar input{flex:none}
+.esc-dono-hist-btn{align-self:flex-start;min-height:44px}
+.esc-hist-item{padding:var(--sp-2) 0;border-bottom:1px solid var(--c-border);text-align:left;overflow-wrap:anywhere}
+.esc-hist-item .sub{font-size:var(--fs-sm);margin:0}
+.esc-hist-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap}
+.esc-hist-mudou{font-size:var(--fs-sm);margin-top:2px}
+/* Histórico em openModal (janela-padrao): acima da camada do dono (z 1000) e abaixo da confirmação e do toast (1100). */
+body:has(#donoMfaCamada) #modalRoot .modal-overlay{z-index:1050}
+.esc-hist-janela>p.sub{margin:0 0 var(--sp-2)}
+.esc-hist-janela+.consumer-modal-actions button{min-height:44px}
+/* t-esc-editar (14/12/2026, tarefa 3): barra de filtro do painel (Período, Forma, Caixa) fixa abaixo das abas e
+   quadros Entrou/Saiu por forma no Dia a dia (maquete A). */
+.esc-filtro{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-lg);background:var(--c-surface)}
+.esc-filtro-rot{margin:0;font-size:var(--fs-xs);font-weight:600;color:var(--c-text-2)}
+.esc-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.esc-chip{min-height:var(--hit);padding:0 var(--sp-4);border:1px solid var(--c-border-control);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.esc-chip:hover{border-color:var(--c-primary)}
+.esc-chip[aria-pressed="true"]{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-text-inverse)}
+.esc-chip:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
+.esc-filtro-datas,.esc-filtro-campo{display:flex;align-items:center;gap:var(--sp-2)}
+.esc-filtro-campo{margin-left:var(--sp-1)}
+.esc-filtro input[type=date],.esc-filtro select{min-height:var(--hit);padding:0 var(--sp-3);font-size:var(--fs-sm)}
+.esc-filtro input[type=date]{width:140px}
+.esc-filtro select{min-width:120px}
+.esc-filtro-datas.esc-ativo input{border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary)}
+.esc-filtro-aviso{flex-basis:100%;margin:0}
+.esc-filtro-aviso:empty{display:none}
+.esc-es-grade{display:grid;gap:var(--sp-3);margin:0 0 var(--sp-2)}
+.esc-es-tit{margin:0 0 var(--sp-2);font-size:var(--fs-md);font-weight:700}
+.esc-es-entrou .esc-es-tit,.esc-es-entrou .esc-es-card b{color:var(--c-success)}
+.esc-es-saiu .esc-es-tit,.esc-es-saiu .esc-es-card b{color:var(--c-danger)}
+.esc-es-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.esc-es-card{padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);min-width:0}
+.esc-es-card .lab{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--c-text-2);overflow-wrap:anywhere}
+.esc-es-card b{display:block;font-size:var(--fs-xl);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.esc-es .hub-vazio{margin:0}
+.esc-sem-forma{color:var(--c-warning);font-weight:600}
+@media (min-width:641px){.esc-filtro{position:sticky;top:0;z-index:2;box-shadow:var(--sh-1)}}
+@media (max-width:640px){
+  .esc-filtro{padding:var(--sp-3) 10px}
+  .esc-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+  .esc-chip{padding:0 var(--sp-1)}
+  .esc-filtro-datas{width:100%}
+  .esc-filtro-datas input[type=date]{flex:1 1 0;width:auto;min-width:0;font-size:var(--fs-lg)}
+  .esc-filtro-campo{flex:1 1 140px;margin-left:0;min-width:0}
+  .esc-filtro-campo select{flex:1 1 auto;min-width:0;width:100%;font-size:var(--fs-lg)}
+  .esc-es-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .esc-es-card b{font-size:var(--fs-lg)}
+}
+/* t-esc-editar (14/12/2026, tarefa 4): selo "Pode editar"/"Só consulta", Editar nas contas pagas e janela
+   "Editar conta a pagar" (openModal, janela-padrao) por cima da página do escritório (z 260). */
+.esc-selo{display:inline-block;padding:2px var(--sp-2);border-radius:var(--r-pill);border:1px solid var(--c-border-control);background:var(--c-surface-2);color:var(--c-text-2);font-size:var(--fs-xs);font-weight:700;vertical-align:middle}
+.esc-selo-editar{border-color:var(--c-primary);background:var(--c-primary-soft);color:var(--c-primary-text)}
+.esc-contas-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);margin:22px 0 8px}
+.esc-contas-topo .esc-sub-titulo{margin:0}
+.esc-nova-linha{margin:var(--sp-2) 0}
+.esc-btn-editar{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--hit);white-space:nowrap}
+.esc-tabela td.esc-td-acao{text-align:right}
+@media (min-width:641px){.esc-tabela td.esc-td-acao{width:1%}}
+@media (max-width:640px){.esc-tabela td.esc-td-acao{justify-content:flex-end;padding-top:var(--sp-2)}.esc-tabela td.esc-td-acao::before{display:none}}
+body.esc-aberto #modalRoot .modal-overlay{z-index:270}
+.esc-conta-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3);text-align:left}
+.esc-conta-form .field{margin:0;min-width:0}
+.esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{width:100%;min-height:var(--hit);box-sizing:border-box}
+.esc-conta-form textarea{min-height:72px;resize:vertical}
+.esc-conta-largo{grid-column:1 / -1}
+.esc-conta-pago.kh-ligar{align-self:end;min-height:var(--hit);margin:0;font-size:var(--fs-md)}
+.esc-conta-compra,.esc-conta-registro{margin:0;font-size:var(--fs-sm)}
+.esc-conta-form .dono-erro{margin:0}
+.esc-conta-form .dono-erro:empty{display:none}
+.esc-conta-janela .consumer-modal-actions button{min-height:var(--hit)}
+.esc-abertas{margin:0 0 var(--sp-2)}
+.esc-abertas-ajuda{margin:0 0 var(--sp-2);font-size:var(--fs-sm)}
+.esc-tabela tr.esc-vencida td:first-child{color:var(--c-danger);font-weight:600}
+.esc-vencida-selo{display:inline-block;margin-left:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--c-danger-soft);color:var(--c-danger);font-size:var(--fs-xs);font-weight:700}
+@media (max-width:640px){
+  .esc-conta-form{grid-template-columns:minmax(0,1fr)}
+  .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{font-size:var(--fs-lg)}
+}
+/* t-esc-editar (14/12/2026, tarefa 5): seletor de situação na Conferência (44px, abaixo do selo da situação). */
+.esc-situacao-sel{display:block;width:100%;min-width:calc(var(--hit) * 3.5);min-height:var(--hit);margin-top:var(--sp-1);padding:0 var(--sp-2);border:1px solid var(--c-border-control);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-size:var(--fs-sm)}
+.esc-situacao-sel:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px}
+@media (max-width:640px){
+  .esc-tabela td.esc-td-situacao .esc-v{flex:1 1 auto;min-width:0;text-align:right}
+  .esc-situacao-sel{min-width:0;font-size:var(--fs-lg)}
+}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */

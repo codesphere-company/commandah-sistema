@@ -328,9 +328,12 @@ function notaCompraHtml(){
   const acoes = temAcoes ? `${resumo.length?`<ul class="ncn-resumo"><li class="ncn-resumo-tit">Ao confirmar:</li>${resumo.map(t=>`<li>✓ ${h(t)}</li>`).join('')}</ul>`:''}<div class="ncn-acoes">${bt('ncnConfirmar','Confirmar nota',`notaCompraConfirmar(${J})`,'btn btn-primary hub-acao')}
       ${Object.keys(faltam).filter(k=>faltam[k]).map(k=>bt('ncnEtapa-'+k, SO[k], `notaCompraEtapa(${J},${jsArg(k)})`)).join('')}
       ${sem?`<p class="sub ncn-falta">Escolha o que fazer com ${sem} ${sem===1?'item novo':'itens novos'} para dar entrada no estoque.</p>`:''}</div>` : '';
-  const escritorio = !podeContas || !acao && !n.contabilidade_em ? '' : n.contabilidade_em
+  // t-esc-editar (14/12/2026, tarefa 5): a observação gravada pelo escritório no painel dele (sem "Escritório conferiu")
+  // aparece aqui; o campo do "Escritório conferiu" já vem com ela, para não apagá-la ao marcar.
+  const obsEsc = n.contabilidade_obs && !n.contabilidade_em ? `<p class="sub ncn-esc-obs" data-ncn-esc-obs><b>Observação do escritório:</b> ${h(n.contabilidade_obs)}</p>` : '';
+  const escritorio = !podeContas || !acao && !n.contabilidade_em ? (podeContas ? obsEsc : '') : n.contabilidade_em
     ? `<p class="sub ncn-escritorio">Escritório conferiu em ${h(ncData(n.contabilidade_em))}${n.contabilidade_obs?': '+h(n.contabilidade_obs):''}.</p>`
-    : `<details class="ncn-esc-box"><summary>Escritório de contabilidade</summary><div class="ncn-escritorio"><div class="field"><label for="ncnObs">Observação do escritório</label><input id="ncnObs" maxlength="500" autocomplete="off"></div>${bt('ncnEscritorio','Escritório conferiu',`notaCompraEscritorio(${J},document.getElementById('ncnObs').value)`)}</div></details>`;
+    : `${obsEsc}<details class="ncn-esc-box"><summary>Escritório de contabilidade</summary><div class="ncn-escritorio"><div class="field"><label for="ncnObs">Observação do escritório</label><input id="ncnObs" maxlength="500" autocomplete="off" value="${h(n.contabilidade_obs||'')}"></div>${bt('ncnEscritorio','Escritório conferiu',`notaCompraEscritorio(${J},document.getElementById('ncnObs').value)`)}</div></details>`;
   const desfazer = n.estoque_em && podeIns ? `<div class="ncn-desfazer">${bt('ncnDesfazer','Desfazer entrada no estoque',`notaCompraDesfazer(${J})`,'btn btn-danger')}</div>` : '';
   // t-semnota: compra sem nota mostra a foto do recibo e, antes de qualquer etapa, Corrigir e Excluir.
   const nenhumaEtapa = !n.conferida_em && !n.pagamento_em && !n.estoque_em && !n.contabilidade_em;
