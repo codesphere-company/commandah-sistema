@@ -1799,6 +1799,45 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 body:has(#donoMfaCamada) #modalRoot .modal-overlay{z-index:1050}
 .esc-hist-janela>p.sub{margin:0 0 var(--sp-2)}
 .esc-hist-janela+.consumer-modal-actions button{min-height:44px}
+/* t-esc-editar (14/12/2026, tarefa 3): barra de filtro do painel (Período, Forma, Caixa) fixa abaixo das abas e
+   quadros Entrou/Saiu por forma no Dia a dia (maquete A). */
+.esc-filtro{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-lg);background:var(--c-surface)}
+.esc-filtro-rot{margin:0;font-size:var(--fs-xs);font-weight:600;color:var(--c-text-2)}
+.esc-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.esc-chip{min-height:var(--hit);padding:0 var(--sp-4);border:1px solid var(--c-border-control);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-text);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.esc-chip:hover{border-color:var(--c-primary)}
+.esc-chip[aria-pressed="true"]{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-text-inverse)}
+.esc-chip:focus-visible{outline:3px solid var(--c-focus);outline-offset:2px}
+.esc-filtro-datas,.esc-filtro-campo{display:flex;align-items:center;gap:var(--sp-2)}
+.esc-filtro-campo{margin-left:var(--sp-1)}
+.esc-filtro input[type=date],.esc-filtro select{min-height:var(--hit);padding:0 var(--sp-3);font-size:var(--fs-sm)}
+.esc-filtro input[type=date]{width:140px}
+.esc-filtro select{min-width:120px}
+.esc-filtro-datas.esc-ativo input{border-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary)}
+.esc-filtro-aviso{flex-basis:100%;margin:0}
+.esc-filtro-aviso:empty{display:none}
+.esc-es-grade{display:grid;gap:var(--sp-3);margin:0 0 var(--sp-2)}
+.esc-es-tit{margin:0 0 var(--sp-2);font-size:var(--fs-md);font-weight:700}
+.esc-es-entrou .esc-es-tit,.esc-es-entrou .esc-es-card b{color:var(--c-success)}
+.esc-es-saiu .esc-es-tit,.esc-es-saiu .esc-es-card b{color:var(--c-danger)}
+.esc-es-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.esc-es-card{padding:var(--sp-3);border:1px solid var(--c-border);border-radius:var(--r-md);background:var(--c-surface);min-width:0}
+.esc-es-card .lab{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--c-text-2);overflow-wrap:anywhere}
+.esc-es-card b{display:block;font-size:var(--fs-xl);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.esc-es .hub-vazio{margin:0}
+.esc-sem-forma{color:var(--c-warning);font-weight:600}
+@media (min-width:641px){.esc-filtro{position:sticky;top:0;z-index:2;box-shadow:var(--sh-1)}}
+@media (max-width:640px){
+  .esc-filtro{padding:var(--sp-3) 10px}
+  .esc-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+  .esc-chip{padding:0 var(--sp-1)}
+  .esc-filtro-datas{width:100%}
+  .esc-filtro-datas input[type=date]{flex:1 1 0;width:auto;min-width:0;font-size:var(--fs-lg)}
+  .esc-filtro-campo{flex:1 1 140px;margin-left:0;min-width:0}
+  .esc-filtro-campo select{flex:1 1 auto;min-width:0;width:100%;font-size:var(--fs-lg)}
+  .esc-es-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .esc-es-card b{font-size:var(--fs-lg)}
+}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */

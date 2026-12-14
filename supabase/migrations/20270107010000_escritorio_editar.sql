@@ -331,13 +331,94 @@ $function$;
 revoke all on function public.escritorio_tenants() from public, anon;
 grant execute on function public.escritorio_tenants() to authenticated;
 
+-- ---------------------------------------------------------------------
+-- Tarefa 3 (t-esc-editar, 14/12/2026): escritorio_pagamentos com a forma
+-- ---------------------------------------------------------------------
+-- Mesmos campos de 20261206000000_escritorio_leitura.sql e mais:
+--   contas[].forma   nome da forma (formaPagamento, pelo mesmo _escritorio_forma_nome
+--                    das outras abas); '' quando a conta não tem forma (a página
+--                    mostra "Sem forma" para o escritório completar).
+--   contas[].compra  true quando a conta veio de uma compra (tem notaChave): a
+--                    janela de editar (tarefa 4) não deixa excluir essa conta.
+--   saidas[].caixaId caixa do turno da saída (cashSessionId -> cashHistory.id);
+--                    null com o turno ainda aberto ou sem caixa por operador.
+--                    O filtro Caixa do painel usa este campo.
+create or replace function public.escritorio_pagamentos(p_tenant text, p_mes date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare
+  v_ini date;
+  v_prox date;
+  v_cats jsonb;
+  v_forn jsonb;
+  v_hist jsonb;
+  v_contas jsonb;
+  v_saidas jsonb;
+  v_formas jsonb;
+begin
+  perform public._escritorio_pode(p_tenant);
+  if p_mes is null then raise exception 'mes invalido'; end if;
+  v_ini := date_trunc('month', p_mes)::date;
+  v_prox := (v_ini + interval '1 month')::date;
+  v_formas := public._escritorio_formas(p_tenant);
+  v_cats := public._escritorio_bloco(p_tenant, 'cantina2:contaCategorias');
+  v_forn := public._escritorio_bloco(p_tenant, 'cantina2:fornecedores');
+  v_hist := public._escritorio_bloco(p_tenant, 'cantina2:cashHistory');
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', c->'id', 'descricao', c->'descricao',
+           'categoria', cat->>'nome',
+           'grupoDre', case when cat is null then ''
+                            else coalesce(nullif(cat->>'grupoDre', ''), nullif(pai->>'grupoDre', ''), '') end,
+           'fornecedor', f->>'nome',
+           'vencimento', nullif(c->>'vencimento', ''), 'dataPagamento', c->>'dataPagamento',
+           'valorPago', public._escritorio_valor_pago(c),
+           'forma', coalesce(public._escritorio_forma_nome(c->>'formaPagamento', v_formas), ''),
+           'compra', coalesce(c->>'notaChave', '') <> '')
+         order by x.dia, c->>'id'), '[]'::jsonb)
+    into v_contas
+  from (
+    select c, public._escritorio_dia(c->>'dataPagamento') as dia
+    from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:contas')) c
+    where jsonb_typeof(c) = 'object' and c->>'tipo' = 'pagar' and public._escritorio_verdade(c->'pago')
+  ) x
+  left join lateral (select e from jsonb_array_elements(v_cats) e where e->>'id' = c->>'categoriaId' limit 1) k(cat) on true
+  left join lateral (select e from jsonb_array_elements(v_cats) e where e->>'id' = cat->>'parentId' limit 1) p(pai) on true
+  left join lateral (select e from jsonb_array_elements(v_forn) e where e->>'id' = c->>'fornecedorId' limit 1) fo(f) on true
+  where x.dia >= v_ini and x.dia < v_prox;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', e->'id', 'at', e->'at', 'categoria', nullif(e->>'categoria', ''), 'pessoa', nullif(e->>'pessoa', ''),
+           'descricao', coalesce(nullif(e->>'description', ''), nullif(e->>'reason', '')),
+           'valor', public._escritorio_num(e->'amount'), 'forma', public._escritorio_forma_nome(e->>'method', v_formas),
+           'caixaId', t.caixa)
+         order by public._escritorio_ts(e->>'at'), e->>'id'), '[]'::jsonb)
+    into v_saidas
+  from jsonb_array_elements(public._escritorio_bloco(p_tenant, 'cantina2:cashMovements')) e
+  left join lateral (
+    select nullif(hh->>'caixaId', '') as caixa from jsonb_array_elements(v_hist) hh
+    where jsonb_typeof(hh) = 'object' and hh->>'id' = e->>'cashSessionId' limit 1) t on true
+  where jsonb_typeof(e) = 'object' and e->>'type' = 'sangria' and coalesce(e->>'origin', '') = ''
+    and public._escritorio_dia(e->>'at') >= v_ini and public._escritorio_dia(e->>'at') < v_prox;
+
+  return jsonb_build_object('contas', v_contas, 'saidas', v_saidas);
+end;
+$function$;
+revoke all on function public.escritorio_pagamentos(text, date) from public, anon;
+grant execute on function public.escritorio_pagamentos(text, date) to authenticated;
+
 commit;
 
 -- =====================================================================
 -- ROLLBACK
 -- =====================================================================
 -- reaplicar escritorio_do_dono e escritorio_remover de 20261205000000_escritorio_acesso.sql,
--- escritorio_tenants de 20270102050000_escritorio_equipe.sql e audit_log_stamp de
+-- escritorio_tenants de 20270102050000_escritorio_equipe.sql, escritorio_pagamentos de
+-- 20261206000000_escritorio_leitura.sql (tarefa 3) e audit_log_stamp de
 -- 20261119000000_lgpd_socios_banco.sql;
 -- drop function if exists public.escritorio_historico(uuid);
 -- drop function if exists public.escritorio_cliente_pode_editar(uuid, boolean);

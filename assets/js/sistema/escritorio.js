@@ -210,8 +210,10 @@ const ESC_TZ = 'America/Sao_Paulo';
 const ESC_SITUACAO = { a_conferir:'A conferir', confirmado:'Confirmado', nao_recebido:'Não recebido' };
 const ESC_ORIGEM_COMPRA = { brasilnfe:'Nota (busca automática)', xml_manual:'Nota (XML)', sem_nota:'Sem nota (recibo)' };
 const ESC_CATEGORIA = { funcionario:'Funcionário', diaria:'Diária' };
-let escEstado = { tenant:'', mes:'', aba:'dia' };
+// t-esc-editar (14/12/2026, tarefa 3): filtro = { atalho:'mes'|'hoje'|'ontem'|'7dias'|'periodo', de, ate, forma, caixa }.
+let escEstado = { tenant:'', mes:'', aba:'dia', filtro:null };
 let escCache = new Map();
+let escLendo = new Map(); // leituras em andamento por tenant|mês|aba (duas abas pedindo o mesmo mês leem uma vez)
 let escLeitura = 0;
 
 // Mês que abre: até o dia 10 o escritório ainda fecha o mês anterior; depois, o mês atual. 'aaaa-mm'.
@@ -248,7 +250,119 @@ function escTabela(cabecalho, linhas, rodape){
 function escTrilha(titulo, resumo){
   return `<div class="hub-trilha esc-trilha"><h2>${h(titulo)}</h2>${resumo ? `<span class="hub-saldo">${resumo}</span>` : ''}</div>`;
 }
-const escNada = titulo => escTrilha(titulo) + `<p class="hub-vazio esc-nada">${ESC_NADA}</p>`;
+// t-esc-editar (tarefa 3): com o filtro Mês o texto continua "neste mês"; nos outros períodos, "neste período".
+const escPorMes = () => !escEstado.filtro || escEstado.filtro.atalho === 'mes';
+const escNeste = () => escPorMes() ? 'neste mês' : 'neste período';
+const escNada = titulo => escTrilha(titulo) + `<p class="hub-vazio esc-nada">${escPorMes() ? ESC_NADA : 'Nada neste período.'}</p>`;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Barra de filtro (t-esc-editar, 14/12/2026, tarefa 3; maquete A "Filtro no topo, vale para todas as abas").
+// Período (Hoje, Ontem, 7 dias, Mês, De/Até com no máximo 62 dias), Forma e Caixa valem para todas as abas e ficam
+// ao trocar de aba. Decisão do plano (desvio do spec 5.2): as RPCs continuam por mês; o período é montado aqui com
+// o cache por tenant|mês|aba (mês já lido não é lido de novo) e recortado no navegador. Forma = nome exato; Caixa
+// só filtra o que tem caixa (caixas do Dia a dia e saídas do caixa).
+const ESC_MAX_DIAS = 62;
+const ESC_SEM_FORMA = 'Sem forma';
+const ESC_ATALHOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7dias', '7 dias'], ['mes', 'Mês']];
+const escDiaRe = /^\d{4}-\d{2}-\d{2}$/;
+function escHoje(){ return new Date().toLocaleDateString('en-CA', { timeZone:ESC_TZ }); }
+function escSomarDias(dia, n){ const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+// Dia (aaaa-mm-dd) de Brasília de uma data/hora gravada; 'aaaa-mm-dd' puro já é o dia.
+function escDiaDe(s){
+  const t = String(s || '');
+  if(escDiaRe.test(t)) return t;
+  const d = new Date(t);
+  return !t || isNaN(d) ? '' : d.toLocaleDateString('en-CA', { timeZone:ESC_TZ });
+}
+function escFiltroDoAtalho(atalho){
+  const hoje = escHoje();
+  if(atalho === 'hoje') return { atalho, de:hoje, ate:hoje };
+  if(atalho === 'ontem'){ const d = escSomarDias(hoje, -1); return { atalho, de:d, ate:d }; }
+  if(atalho === '7dias') return { atalho, de:escSomarDias(hoje, -6), ate:hoje };
+  const p = escPeriodoDoMes();
+  return { atalho:'mes', de:p.de, ate:p.ate };
+}
+// Primeiro dia de cada mês do período ('aaaa-mm-01'). Com 62 dias são até 3 meses (4 só num período que pula fevereiro).
+const escFiltroInicial = () => ({ ...escFiltroDoAtalho('mes'), forma:'', caixa:'' });
+function escMesesDoPeriodo(de, ate){
+  const out = [];
+  if(!escDiaRe.test(de || '') || !escDiaRe.test(ate || '') || de > ate) return out;
+  let [a, m] = de.split('-').map(Number);
+  const fim = ate.slice(0, 7);
+  for(let i = 0; i < 24; i++){
+    const k = a + '-' + String(m).padStart(2, '0');
+    out.push(k + '-01');
+    if(k >= fim) break;
+    if(++m > 12){ m = 1; a++; }
+  }
+  return out;
+}
+const escNomeCaixa = id => { const m = /^cx(\d+)$/.exec(String(id || '')); return m ? 'Caixa ' + m[1] : String(id || ''); };
+const escCaixaOrdem = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric:true });
+
+// Formas e caixas que aparecem nos meses do período já lidos (opções da barra).
+function escOpcoesFiltro(){
+  const f = escEstado.filtro || {}, formas = new Set(), caixas = new Set();
+  const add = v => { if(v) formas.add(String(v)); };
+  const lista = v => Array.isArray(v) ? v : [];
+  escMesesDoPeriodo(f.de, f.ate).forEach(m => {
+    const g = aba => escCache.get(escEstado.tenant + '|' + m.slice(0, 7) + '|' + aba);
+    lista(g('dia')).forEach(d => lista(d.caixas).forEach(c => { Object.keys(c.porForma || {}).forEach(add); if(c.caixaId) caixas.add(String(c.caixaId)); }));
+    const ven = g('vendas') || {}, pag = g('pagamentos') || {};
+    lista(ven.dias).forEach(d => Object.keys(d.porForma || {}).forEach(add));
+    lista(ven.fiadoRecebido).forEach(x => { if(!x.salario) add(x.forma || ESC_SEM_FORMA); });
+    lista(pag.contas).forEach(c => add(c.forma || ESC_SEM_FORMA));
+    lista(pag.saidas).forEach(s => { add(s.forma || ESC_SEM_FORMA); if(s.caixaId) caixas.add(String(s.caixaId)); });
+    lista(g('compras')).forEach(n => lista(n.pagamentos).forEach(p => add(p.forma || ESC_SEM_FORMA)));
+    lista(g('conferencia')).forEach(l => add(l.forma));
+  });
+  if(f.forma) formas.add(f.forma);
+  if(f.caixa) caixas.add(f.caixa);
+  return { formas:[...formas].sort((a, b) => a.localeCompare(b, 'pt-BR')), caixas:[...caixas].sort(escCaixaOrdem) };
+}
+
+function escBarraFiltroHtml(){
+  const f = escEstado.filtro || escFiltroInicial(), o = escOpcoesFiltro();
+  const op = (v, t, sel) => `<option value="${h(v)}"${sel ? ' selected' : ''}>${h(t)}</option>`;
+  const chips = ESC_ATALHOS.map(([id, nome]) =>
+    `<button type="button" class="esc-chip" data-atalho="${id}" aria-pressed="${f.atalho === id}" onclick="escFiltroMudar('atalho',${jsArg(id)})">${h(nome)}</button>`).join('');
+  return `<section id="escFiltro" class="esc-filtro" aria-label="Filtro">
+      <span class="esc-filtro-rot">Período</span>
+      <div class="esc-chips" role="group" aria-label="Período">${chips}</div>
+      <div class="esc-filtro-datas${f.atalho === 'periodo' ? ' esc-ativo' : ''}">
+        <input id="escFiltroDe" type="date" aria-label="De" value="${h(f.de)}" onchange="escFiltroMudar('de',this.value)">
+        <label for="escFiltroAte" class="esc-filtro-rot">até</label>
+        <input id="escFiltroAte" type="date" value="${h(f.ate)}" onchange="escFiltroMudar('ate',this.value)">
+      </div>
+      <div class="esc-filtro-campo"><label for="escFiltroForma" class="esc-filtro-rot">Forma</label>
+        <select id="escFiltroForma" onchange="escFiltroMudar('forma',this.value)">${op('', 'Todas', !f.forma)}${o.formas.map(x => op(x, x, x === f.forma)).join('')}</select></div>
+      <div class="esc-filtro-campo"><label for="escFiltroCaixa" class="esc-filtro-rot">Caixa</label>
+        <select id="escFiltroCaixa" onchange="escFiltroMudar('caixa',this.value)">${op('', 'Todos', !f.caixa)}${o.caixas.map(x => op(x, escNomeCaixa(x), x === f.caixa)).join('')}</select></div>
+      <p id="escFiltroAviso" class="dono-erro esc-filtro-aviso" role="alert"></p>
+    </section>`;
+}
+function escBarraAtualizar(){ const b = document.getElementById('escFiltro'); if(b) b.outerHTML = escBarraFiltroHtml(); }
+function escFiltroAviso(msg){ const el = document.getElementById('escFiltroAviso'); if(el) el.textContent = msg || ''; }
+
+// Muda um campo do filtro e redesenha a aba atual (mês já lido sai do cache, sem ler de novo).
+function escFiltroMudar(campo, valor){
+  const f = { ...(escEstado.filtro || escFiltroInicial()) };
+  if(campo === 'atalho') Object.assign(f, escFiltroDoAtalho(valor));
+  else if(campo === 'de' || campo === 'ate'){
+    const campoDe = document.getElementById('escFiltroDe'), campoAte = document.getElementById('escFiltroAte');
+    const de = campo === 'de' ? String(valor || '') : ((campoDe && campoDe.value) || f.de);
+    const ate = campo === 'ate' ? String(valor || '') : ((campoAte && campoAte.value) || f.ate);
+    if(!escDiaRe.test(de) || !escDiaRe.test(ate) || de > ate){ escFiltroAviso('Escolha um período válido.'); return; }
+    if((new Date(ate + 'T12:00:00Z') - new Date(de + 'T12:00:00Z')) / 864e5 + 1 > ESC_MAX_DIAS){ escFiltroAviso('Escolha no máximo 62 dias.'); return; }
+    Object.assign(f, { atalho:'periodo', de, ate });
+  } else if(campo === 'forma' || campo === 'caixa') f[campo] = String(valor || '');
+  else return;
+  escEstado.filtro = f;
+  // O campo Mês acompanha o fim do período: "Mês" depois de "Hoje" abre o mês de hoje.
+  if(f.atalho !== 'mes'){ escEstado.mes = f.ate.slice(0, 7); const m = document.getElementById('escMes'); if(m) m.value = escEstado.mes; }
+  escBarraAtualizar();
+  escAbrirAba(escEstado.aba);
+}
 
 async function escritorioMostrarPainel(eu){
   const { data, error } = await supabaseClient.rpc('escritorio_tenants');
@@ -267,6 +381,7 @@ async function escritorioMostrarPainel(eu){
   }
   if(!escTenants.some(t => t.tenant === escEstado.tenant)) escEstado.tenant = escTenants.length ? escTenants[0].tenant : '';
   if(!escEstado.mes) escEstado.mes = escMesPadrao();
+  if(!escEstado.filtro) escEstado.filtro = escFiltroInicial();
   const el = escCamada();
   const opcoes = escTenants.map(t => `<option value="${h(t.tenant)}"${t.tenant === escEstado.tenant ? ' selected' : ''}>${h(t.nome || t.tenant)}</option>`).join('');
   // Seletor só com 2+ clientes; com 1, o nome aparece e o select fica escondido (mesmo id para quem procura o cliente).
@@ -295,6 +410,7 @@ async function escritorioMostrarPainel(eu){
       ${novo}
     </section>
     ${abas}
+    ${escTenants.length ? escBarraFiltroHtml() : ''}
     <section id="escConteudo" class="hub-corpo esc-conteudo" aria-live="polite">${escTenants.length ? '' : `<p class="esc-vazio">${equipe ? 'Nenhum estabelecimento cadastrado.' : 'Nenhum cliente ligado. Digite acima o código que o estabelecimento mandou.'}</p>`}</section>
   </div>`;
   el.scrollTop = 0;
@@ -303,11 +419,155 @@ async function escritorioMostrarPainel(eu){
   if(escTenants.length) await escAbrirAba(escEstado.aba);
 }
 
-function escTrocarCliente(tenant){ escEstado.tenant = tenant; escAbrirAba(escEstado.aba); }
+// Trocar de cliente mantém período e forma; o caixa é de cada estabelecimento e volta para Todos.
+function escTrocarCliente(tenant){
+  escEstado.tenant = tenant;
+  if(escEstado.filtro) escEstado.filtro = { ...escEstado.filtro, caixa:'' };
+  escBarraAtualizar();
+  escAbrirAba(escEstado.aba);
+}
 function escTrocarMes(input){
   if(!/^\d{4}-\d{2}$/.test(input.value || '')){ input.value = escEstado.mes; return; }
   escEstado.mes = input.value;
+  escEstado.filtro = { ...(escEstado.filtro || escFiltroInicial()), ...escFiltroDoAtalho('mes') }; // t-esc-editar: mês escolhido = filtro Mês
+  escBarraAtualizar();
   escAbrirAba(escEstado.aba);
+}
+
+// t-esc-editar (tarefa 3): o Dia a dia lê também Vendas e Pagamentos (quadros Entrou/Saiu).
+const escAbasDaLeitura = aba => aba === 'dia' ? ['dia', 'vendas', 'pagamentos'] : [aba];
+const escChave = (tenant, mes, aba) => tenant + '|' + String(mes).slice(0, 7) + '|' + aba;
+// Um mês de uma aba: do cache ou da RPC (por mês). Erro sobe como exceção.
+async function escLerMes(tenant, mes, aba){
+  const chave = escChave(tenant, mes, aba);
+  if(escCache.has(chave)) return escCache.get(chave);
+  if(escLendo.has(chave)) return escLendo.get(chave);
+  const p = (async () => {
+    let r;
+    try{ r = await supabaseClient.rpc(ESC_ABAS.find(a => a[0] === aba)[2], { p_tenant:tenant, p_mes:String(mes).slice(0, 7) + '-01' }); }
+    catch(e){ r = { error:{ message:'' } }; }
+    if(r.error) throw r.error;
+    escCache.set(chave, r.data);
+    return r.data;
+  })();
+  escLendo.set(chave, p);
+  try{ return await p; } finally{ escLendo.delete(chave); }
+}
+// Lê cada mês do período (cache por mês) e junta: listas concatenadas, `dias` unidos por dia.
+async function escLerPeriodo(aba){
+  if(aba === 'dia'){
+    const [dias, vendas, pagamentos] = await Promise.all(escAbasDaLeitura('dia').map(a => escLerPeriodo(a === 'dia' ? 'dia-so' : a)));
+    return { dias, vendas, pagamentos };
+  }
+  const so = aba === 'dia-so' ? 'dia' : aba, f = escEstado.filtro || escFiltroInicial(), tenant = escEstado.tenant;
+  const meses = escMesesDoPeriodo(f.de, f.ate);
+  const partes = await Promise.all(meses.map(m => escLerMes(tenant, m, so)));
+  return escJuntar(so, partes);
+}
+function escJuntar(aba, partes){
+  if(partes.length === 1) return partes[0];
+  const lista = v => Array.isArray(v) ? v : [];
+  const num = v => Number(v) || 0;
+  if(aba === 'dia'){
+    const m = new Map();
+    partes.forEach(p => lista(p).forEach(d => {
+      const x = m.get(d.dia);
+      if(!x){ m.set(d.dia, { ...d, caixas:lista(d.caixas).slice(), saidas:lista(d.saidas).slice() }); return; }
+      x.caixas.push(...lista(d.caixas)); x.saidas.push(...lista(d.saidas));
+      const co = d.compras || {}, cp = d.contasPagas || {};
+      x.compras = { qtd:num((x.compras || {}).qtd) + num(co.qtd), total:num((x.compras || {}).total) + num(co.total) };
+      x.contasPagas = { qtd:num((x.contasPagas || {}).qtd) + num(cp.qtd), total:num((x.contasPagas || {}).total) + num(cp.total) };
+    }));
+    return [...m.values()].sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+  }
+  if(aba === 'vendas'){
+    const m = new Map(), nfce = { autorizadas:0, canceladas:0, valorAutorizado:0 }, fiado = [];
+    partes.forEach(p => {
+      p = p || {};
+      lista(p.dias).forEach(d => {
+        const x = m.get(d.dia);
+        if(!x){ m.set(d.dia, { ...d, porForma:{ ...(d.porForma || {}) } }); return; }
+        Object.entries(d.porForma || {}).forEach(([k, v]) => { x.porForma[k] = num(x.porForma[k]) + num(v); });
+        x.total = num(x.total) + num(d.total);
+      });
+      fiado.push(...lista(p.fiadoRecebido));
+      const n = p.nfce || {};
+      nfce.autorizadas += num(n.autorizadas); nfce.canceladas += num(n.canceladas); nfce.valorAutorizado += num(n.valorAutorizado);
+    });
+    return { dias:[...m.values()].sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0), fiadoRecebido:fiado, nfce };
+  }
+  if(aba === 'pagamentos') return { contas:[].concat(...partes.map(p => lista(p && p.contas))), saidas:[].concat(...partes.map(p => lista(p && p.saidas))) };
+  if(aba === 'funcionarios'){
+    const m = new Map();
+    partes.forEach(p => lista(p).forEach(x => {
+      const y = m.get(x.pessoa);
+      if(!y){ m.set(x.pessoa, { ...x, lancamentos:lista(x.lancamentos).slice() }); return; }
+      y.saidasCaixa = num(y.saidasCaixa) + num(x.saidasCaixa); y.descontadoSalario = num(y.descontadoSalario) + num(x.descontadoSalario);
+      y.lancamentos.push(...lista(x.lancamentos));
+    }));
+    return [...m.values()].sort((a, b) => String(a.pessoa).localeCompare(String(b.pessoa), 'pt-BR'));
+  }
+  return [].concat(...partes.map(lista));
+}
+
+// Recorta pelo filtro: dia (de..ate), forma (nome exato; vazio = "Sem forma") e caixa (só onde o item tem caixa).
+// Não mexe no que está no cache (devolve cópias).
+function escFiltrar(aba, dados){
+  const f = escEstado.filtro || escFiltroInicial();
+  const lista = v => Array.isArray(v) ? v : [];
+  const noDia = s => { const d = escDiaDe(s); return !!d && d >= f.de && d <= f.ate; };
+  const formaOk = nome => !f.forma || (nome || ESC_SEM_FORMA) === f.forma;
+  const caixaOk = id => !f.caixa || String(id || '') === f.caixa;
+  const soForma = obj => Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).filter(([k]) => formaOk(k)));
+  if(aba === 'dia'){
+    dados = Array.isArray(dados) ? { dias:dados } : (dados || {});
+    return {
+      dias:lista(dados.dias).filter(d => noDia(d.dia)).map(d => ({ ...d, caixas:lista(d.caixas).filter(c => caixaOk(c.caixaId)).map(c => ({ ...c, porForma:soForma(c.porForma) })) })),
+      vendas:escFiltrar('vendas', dados.vendas), pagamentos:escFiltrar('pagamentos', dados.pagamentos),
+    };
+  }
+  if(aba === 'vendas'){
+    const r = dados || {};
+    return { ...r,
+      dias:lista(r.dias).filter(d => noDia(d.dia)).map(d => {
+        if(!f.forma) return d;
+        const pf = soForma(d.porForma);
+        return { ...d, porForma:pf, total:escSoma(Object.values(pf), v => v) };
+      }).filter(d => !f.forma || Object.keys(d.porForma).length),
+      fiadoRecebido:lista(r.fiadoRecebido).filter(x => noDia(x.dia) && (!f.forma || (!x.salario && formaOk(x.forma)))),
+    };
+  }
+  if(aba === 'pagamentos'){
+    const r = dados || {};
+    return { contas:lista(r.contas).filter(c => noDia(c.dataPagamento) && formaOk(c.forma)), saidas:lista(r.saidas).filter(s => noDia(s.at) && formaOk(s.forma) && caixaOk(s.caixaId)) };
+  }
+  if(aba === 'compras'){
+    return lista(dados).filter(n => noDia(n.emissao)).map(n => f.forma ? { ...n, pagamentos:lista(n.pagamentos).filter(p => formaOk(p.forma)) } : n)
+      .filter(n => !f.forma || n.pagamentos.length);
+  }
+  if(aba === 'funcionarios'){
+    return lista(dados).map(p => {
+      const lanc = lista(p.lancamentos).filter(l => noDia(l.at));
+      return { ...p, lancamentos:lanc, saidasCaixa:escSoma(lanc.filter(l => l.origem !== 'salario'), l => l.valor), descontadoSalario:escSoma(lanc.filter(l => l.origem === 'salario'), l => l.valor) };
+    }).filter(p => p.lancamentos.length);
+  }
+  if(aba === 'conferencia') return lista(dados).filter(l => noDia(l.at) && formaOk(l.forma));
+  if(aba === 'notas') return lista(dados).filter(n => noDia(n.em));
+  return dados;
+}
+
+// Entrou = vendas por forma + fiado recebido (sem o descontado do salário, que não entra dinheiro).
+// Saiu = contas pagas por forma (vazio = "Sem forma"; a compra paga já é conta com notaChave, não soma de novo)
+// + saídas manuais do caixa por forma. Recebe o que já passou por escFiltrar.
+function escEntrouSaiu(vendas, pagamentos){
+  const entrou = {}, saiu = {}, lista = v => Array.isArray(v) ? v : [];
+  const soma = (o, k, v) => { k = k || ESC_SEM_FORMA; o[k] = Math.round(((o[k] || 0) + (Number(v) || 0)) * 100) / 100; };
+  lista(vendas && vendas.dias).forEach(d => Object.entries(d.porForma || {}).forEach(([k, v]) => soma(entrou, k, v)));
+  lista(vendas && vendas.fiadoRecebido).forEach(x => { if(!x.salario) soma(entrou, x.forma, x.valor); });
+  lista(pagamentos && pagamentos.contas).forEach(c => soma(saiu, c.forma, c.valorPago));
+  lista(pagamentos && pagamentos.saidas).forEach(s => soma(saiu, s.forma, s.valor));
+  const total = o => Math.round(Object.values(o).reduce((s, v) => s + v, 0) * 100) / 100;
+  return { entrou, saiu, totalEntrou:total(entrou), totalSaiu:total(saiu) };
 }
 
 async function escAbrirAba(aba){
@@ -317,30 +577,37 @@ async function escAbrirAba(aba){
   const el = document.getElementById('escConteudo');
   const { tenant, mes } = escEstado;
   if(!el || !tenant || !mes) return;
+  if(!escEstado.filtro) escEstado.filtro = escFiltroInicial();
   el.dataset.aba = aba; el.dataset.tenant = tenant;
-  const chave = tenant + '|' + mes + '|' + aba;
-  if(escCache.has(chave)){ escLeitura++; escPintar(el, aba, escCache.get(chave)); return; }
   const n = ++escLeitura;
   el.dataset.carregando = '1';
-  el.innerHTML = `<p class="hub-vazio">Carregando…</p>`;
-  let r;
-  try{ r = await supabaseClient.rpc(ESC_ABAS.find(a => a[0] === aba)[2], { p_tenant:tenant, p_mes:mes + '-01' }); }
-  catch(e){ r = { error:{ message:'' } }; }
-  if(!r.error) escCache.set(chave, r.data);
-  if(n !== escLeitura) return; // trocou de aba, mês ou cliente enquanto lia: a leitura nova pinta
-  if(r.error){
-    if(escSemPermissao(r.error)){ await escritorioVoltarEntrada(); return; }
+  const f = escEstado.filtro, meses = escMesesDoPeriodo(f.de, f.ate);
+  // Só mostra "Carregando…" quando falta ler algum mês; com tudo no cache pinta direto.
+  if(escAbasDaLeitura(aba).some(a => meses.some(m => !escCache.has(escChave(tenant, m, a))))) el.innerHTML = `<p class="hub-vazio">Carregando…</p>`;
+  let dados;
+  try{ dados = await escLerPeriodo(aba); }
+  catch(e){
+    if(n !== escLeitura) return; // trocou de aba, mês, filtro ou cliente enquanto lia: a leitura nova pinta
+    if(escSemPermissao(e)){ await escritorioVoltarEntrada(); return; }
     el.dataset.carregando = '';
     el.innerHTML = `<p class="hub-vazio">${h(ESC_SEM_REDE)}</p><button type="button" class="btn" onclick="escAbrirAba(${jsArg(aba)})">Tentar de novo</button>`;
     return;
   }
-  escPintar(el, aba, r.data);
+  if(n !== escLeitura) return;
+  escPintar(el, aba, escFiltrar(aba, dados));
+  // As opções de Forma e Caixa vêm do que já foi lido: redesenha a barra e devolve o foco ao mesmo controle.
+  const ativo = document.activeElement, naBarra = !!(ativo && ativo.closest && ativo.closest('#escFiltro'));
+  const alvo = naBarra ? (ativo.id ? '#' + ativo.id : ativo.dataset.atalho ? `[data-atalho="${ativo.dataset.atalho}"]` : '') : '';
+  escBarraAtualizar();
+  if(alvo){ const novo = document.querySelector('#escFiltro ' + alvo); if(novo) novo.focus(); }
 }
 
 function escPintar(el, aba, dados){
   const f = { dia:escPintarDia, compras:escPintarCompras, pagamentos:escPintarPagamentos, funcionarios:escPintarFuncionarios, vendas:escPintarVendas, conferencia:escPintarConferencia, notas:escPintarNotas }[aba];
   el.innerHTML = f(dados);
   el.dataset.carregando = '';
+  const ft = escEstado.filtro || {};
+  el.dataset.filtro = [ft.de, ft.ate, ft.forma, ft.caixa].join('|');
 }
 
 // Notas fiscais (01/12, pedido do dono): NFC-e de produção do mês e o pacote .zip com os XML de um período escolhido
@@ -355,7 +622,7 @@ function escPeriodoDoMes(){
 }
 function escPintarNotas(lista){
   lista = Array.isArray(lista) ? lista : [];
-  const per = escPeriodoDoMes();
+  const per = escEstado.filtro || escPeriodoDoMes(); // t-esc-editar: o XML abre no período do filtro
   const exportar = `<section class="hub-status esc-filtros esc-xml" aria-label="Baixar XML">
       <div class="field"><label for="escXmlDe">De</label><input id="escXmlDe" type="date" value="${h(per.de)}"></div>
       <div class="field"><label for="escXmlAte">Até</label><input id="escXmlAte" type="date" value="${h(per.ate)}"></div>
@@ -363,7 +630,7 @@ function escPintarNotas(lista){
       <p class="sub esc-xml-ajuda">Planilha com todas as notas do período e os XML das autorizadas e canceladas.</p>
     </section>`;
   const aut = lista.filter(n => n.status === 'autorizada'), canc = lista.filter(n => n.status === 'cancelada');
-  if(!lista.length) return escTrilha('Notas fiscais') + exportar + `<p class="hub-vazio esc-nada">Nenhuma NFC-e neste mês.</p>`;
+  if(!lista.length) return escTrilha('Notas fiscais') + exportar + `<p class="hub-vazio esc-nada">Nenhuma NFC-e ${escNeste()}.</p>`;
   escNotasLista = lista; escEstado.notas = 'autorizada'; // cada mês abre nas autorizadas
   return escTrilha('Notas fiscais', `${escPlural(aut.length, 'autorizada', 'autorizadas')} · ${fmt(escSoma(aut, n => n.valor))}${canc.length ? ' · ' + escPlural(canc.length, 'cancelada', 'canceladas') : ''}`)
     + exportar + escNotasMiolo();
@@ -383,7 +650,7 @@ function escNotasMiolo(){
   const ajuda = { autorizada:'Autorizadas são as notas válidas: transmitidas e aceitas pela SEFAZ.', cancelada:'Notas autorizadas e depois canceladas dentro do prazo.', rejeitada:'Notas que a SEFAZ recusou ou que não chegaram a ser enviadas. Não têm valor fiscal.' }[filtro];
   const numero = n => h(String(n.numero == null ? '—' : n.numero)) + (n.serie != null ? ` <small class="sub">série ${h(String(n.serie))}</small>` : '');
   let corpo;
-  if(!doGrupo.length) corpo = `<p class="hub-vazio esc-nada">Nenhuma nota ${{ autorizada:'autorizada', cancelada:'cancelada', rejeitada:'rejeitada' }[filtro]} neste mês.</p>`;
+  if(!doGrupo.length) corpo = `<p class="hub-vazio esc-nada">Nenhuma nota ${{ autorizada:'autorizada', cancelada:'cancelada', rejeitada:'rejeitada' }[filtro]} ${escNeste()}.</p>`;
   else if(filtro === 'rejeitada') corpo = escTabela(['Emissão', 'Situação', 'Valor', 'Motivo'], doGrupo.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Situação', h(ESC_NOTA_STATUS[n.status] || n.status || '—'))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Motivo', escTexto(n.motivo))}</tr>`));
   else corpo = escTabela(['Emissão', 'Número', 'Valor', 'Chave de acesso', 'Protocolo'], doGrupo.map(n => `<tr>${escTd('Emissão', h(escDataHora(n.em)))}${escTd('Número', numero(n))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Chave de acesso', n.chave ? `<small class="mono">${h(n.chave)}</small>` : '—')}${escTd('Protocolo', n.protocolo ? `<small class="mono">${h(n.protocolo)}</small>` : '—')}</tr>`));
   return `<div id="escNotasCaixa"><div class="seg-toggle esc-notas-filtro" role="group" aria-label="Situação das notas">${botoes}</div><p class="sub esc-notas-ajuda">${h(ajuda)}</p><div id="escNotasCorpo">${corpo}</div></div>`;
@@ -433,12 +700,38 @@ const escBaixarXml = singleFlight('escBaixarXml', async function(){
   finally{ const b = document.getElementById('escXmlBtn'); if(b){ b.disabled = false; b.textContent = 'Baixar XML (.zip)'; } }
 });
 
-// Dia a dia: um bloco por dia com caixas fechados, compras, contas pagas e saídas manuais do caixa.
-function escPintarDia(dias){
-  dias = Array.isArray(dias) ? dias : [];
-  if(!dias.length) return escNada('Dia a dia');
+// Forma da conta paga: vazia aparece "Sem forma" para o escritório completar (t-esc-editar).
+const escForma = v => v ? h(v) : `<span class="esc-sem-forma">${ESC_SEM_FORMA}</span>`;
+
+// Dia a dia (t-esc-editar, tarefa 3, maquete A): no alto os quadros Entrou e Saiu do período por forma; depois um
+// bloco por dia com os caixas fechados, as compras e as saídas manuais do caixa (como antes); por fim a tabela das
+// contas pagas (Pago em, Descrição, Forma, Categoria, Valor). Recebe { dias, vendas, pagamentos } já filtrados.
+function escPintarDia(d){
+  d = Array.isArray(d) ? { dias:d } : (d || {});
+  const lista = v => Array.isArray(v) ? v : [];
+  const f = escEstado.filtro || {}, es = escEntrouSaiu(d.vendas, d.pagamentos);
+  const contas = lista(d.pagamentos && d.pagamentos.contas), saidas = lista(d.pagamentos && d.pagamentos.saidas);
+  // Os blocos por dia: caixas e compras de escritorio_dia_a_dia; saídas de escritorio_pagamentos (que trazem o caixa).
+  const mapa = new Map();
+  const bloco = k => { if(!mapa.has(k)) mapa.set(k, { dia:k, caixas:[], compras:null, saidas:[] }); return mapa.get(k); };
+  lista(d.dias).forEach(x => {
+    if(lista(x.caixas).length) bloco(x.dia).caixas.push(...x.caixas);
+    const co = x.compras || {};
+    if(!f.forma && Number(co.qtd)) bloco(x.dia).compras = co; // compra não tem forma no Dia a dia: some com a forma escolhida
+  });
+  saidas.forEach(s => { const k = escDiaDe(s.at); if(k) bloco(k).saidas.push(s); });
+  const dias = [...mapa.values()].sort((a, b) => a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0);
+  if(!dias.length && !contas.length && !Object.keys(es.entrou).length && !Object.keys(es.saiu).length) return escNada('Dia a dia');
+  const quadro = (id, titulo, valores, total) => {
+    const formas = Object.entries(valores).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
+    return `<section class="esc-es esc-es-${id}" data-es="${id}" aria-label="${titulo}">
+      <h3 class="esc-es-tit">${titulo} · <span data-total>${fmt(total)}</span></h3>
+      ${formas.length ? `<div class="esc-es-cards">${formas.map(([k, v]) => `<div class="esc-es-card" data-forma="${h(k)}"><span class="lab">${h(k)}</span><b>${fmt(v)}</b></div>`).join('')}</div>`
+        : `<p class="hub-vazio">${id === 'entrou' ? 'Nada entrou' : 'Nada saiu'} ${escNeste()}.</p>`}
+    </section>`;
+  };
   const item = (titulo, sub, valor, cls) => `<div class="esc-item${cls ? ' ' + cls : ''}"><div class="esc-item-txt"><b>${titulo}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="esc-item-valor">${valor}</div></div>`;
-  return escTrilha('Dia a dia', escPlural(dias.length, 'dia com movimento', 'dias com movimento')) + `<div class="esc-dias">` + dias.map(d => {
+  const blocos = dias.map(d => {
     const linhas = [];
     (d.caixas || []).forEach(c => {
       const formas = Object.entries(c.porForma && typeof c.porForma === 'object' ? c.porForma : {})
@@ -450,15 +743,22 @@ function escPintarDia(dias){
       const sub = [`Esperado ${escDin(c.esperado)}`, c.semContagem ? '' : `Contado ${escDin(c.contado)}`, formas].filter(Boolean).join(' · ');
       linhas.push(item(`Caixa fechado${c.fechadoEm ? ' às ' + h(escHora(c.fechadoEm)) : ''}${c.fechadoPor ? ' por ' + h(c.fechadoPor) : ''}`, sub, valor));
     });
-    const co = d.compras || {}, cp = d.contasPagas || {};
+    const co = d.compras || {};
     if(Number(co.qtd)) linhas.push(item('Compras', escPlural(Number(co.qtd), 'nota', 'notas'), fmt(co.total)));
-    if(Number(cp.qtd)) linhas.push(item('Contas pagas', escPlural(Number(cp.qtd), 'conta', 'contas'), fmt(cp.total)));
     (d.saidas || []).forEach(s => {
-      const sub = [s.pessoa ? h(s.pessoa) : '', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '', s.forma ? h(s.forma) : ''].filter(Boolean).join(' · ');
+      const sub = [s.pessoa ? h(s.pessoa) : '', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '', s.forma ? h(s.forma) : '', s.caixaId ? h(escNomeCaixa(s.caixaId)) : ''].filter(Boolean).join(' · ');
       linhas.push(item(`Saída do caixa${escHora(s.at) ? ' às ' + h(escHora(s.at)) : ''}: ${escTexto(s.descricao)}`, sub, fmt(s.valor)));
     });
     return `<article class="esc-dia"><h3><span>${h(escData(d.dia))}</span> <small>${h(escSemana(d.dia))}</small></h3>${linhas.join('')}</article>`;
-  }).join('') + `</div>`;
+  }).join('');
+  const tc = escSoma(contas, c => c.valorPago);
+  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
+  return escTrilha('Dia a dia', escPlural(dias.length, 'dia com movimento', 'dias com movimento'))
+    + `<div class="esc-es-grade">${quadro('entrou', 'Entrou', es.entrou, es.totalEntrou)}${quadro('saiu', 'Saiu', es.saiu, es.totalSaiu)}</div>`
+    + `<h3 class="esc-sub-titulo">Caixas e saídas do caixa</h3>`
+    + (blocos ? `<div class="esc-dias">${blocos}</div>` : `<p class="hub-vazio">Nenhum caixa fechado nem saída do caixa ${escNeste()}.</p>`)
+    + `<h3 class="esc-sub-titulo">Contas pagas <small>${fmt(tc)}</small></h3>`
+    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Valor'], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`);
 }
 
 // Compras: notas e compras sem nota do mês; recibo e XML abrem um por vez (escritorio_compra_arquivo).
@@ -482,13 +782,14 @@ function escPintarPagamentos(r){
   const contas = (r && Array.isArray(r.contas)) ? r.contas : [], saidas = (r && Array.isArray(r.saidas)) ? r.saidas : [];
   if(!contas.length && !saidas.length) return escNada('Pagamentos');
   const tc = escSoma(contas, c => c.valorPago), ts = escSoma(saidas, s => s.valor);
-  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
+  // t-esc-editar (tarefa 3): coluna Forma nas contas pagas ("Sem forma" quando vazia).
+  const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}</tr>`);
   const ls = saidas.map(s => `<tr>${escTd('Quando', h(escDataHora(s.at)))}${escTd('Descrição', escTexto(s.descricao))}${escTd('Categoria', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '—')}${escTd('Pessoa', escTexto(s.pessoa))}${escTd('Forma', escTexto(s.forma))}${escTd('Valor', fmt(s.valor), 'num')}</tr>`);
   return escTrilha('Pagamentos', `Total ${fmt(tc + ts)}`)
     + `<h3 class="esc-sub-titulo">Contas pagas <small>${fmt(tc)}</small></h3>`
-    + (lc.length ? escTabela(['Pago em', 'Descrição', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor'], lc) : `<p class="hub-vazio">Nenhuma conta paga neste mês.</p>`)
+    + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor'], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`)
     + `<h3 class="esc-sub-titulo">Saídas do caixa <small>${fmt(ts)}</small></h3>`
-    + (ls.length ? escTabela(['Quando', 'Descrição', 'Categoria', 'Pessoa', 'Forma', 'Valor'], ls) : `<p class="hub-vazio">Nenhuma saída manual do caixa neste mês.</p>`);
+    + (ls.length ? escTabela(['Quando', 'Descrição', 'Categoria', 'Pessoa', 'Forma', 'Valor'], ls) : `<p class="hub-vazio">Nenhuma saída manual do caixa ${escNeste()}.</p>`);
 }
 
 // Funcionários: por pessoa, o que saiu do caixa (pagamento/diária) e o que foi descontado do salário.
@@ -507,26 +808,28 @@ function escPintarFuncionarios(lista){
 // Vendas: receita por dia e forma (sem fiado, que entra quando é recebido), fiado recebido e NFC-e do mês.
 function escPintarVendas(r){
   const dias = (r && Array.isArray(r.dias)) ? r.dias : [], fiado = (r && Array.isArray(r.fiadoRecebido)) ? r.fiadoRecebido : [];
-  const nf = (r && r.nfce) || {};
-  if(!dias.length && !fiado.length && !Number(nf.autorizadas) && !Number(nf.canceladas)) return escNada('Vendas');
+  // t-esc-editar (tarefa 3): a NFC-e vem somada por mês; só aparece com o filtro Mês (sem forma, que ela não tem).
+  const nf = (r && r.nfce) || {}, comNf = escPorMes() && !(escEstado.filtro && escEstado.filtro.forma);
+  const doPer = escPorMes() ? 'do mês' : 'do período';
+  if(!dias.length && !fiado.length && !(comNf && (Number(nf.autorizadas) || Number(nf.canceladas)))) return escNada('Vendas');
   const somaForma = {};
   dias.forEach(d => Object.entries(d.porForma || {}).forEach(([k, v]) => { somaForma[k] = (somaForma[k] || 0) + (Number(v) || 0); }));
   const formas = Object.keys(somaForma).sort((a, b) => somaForma[b] - somaForma[a] || a.localeCompare(b));
   const total = escSoma(dias, d => d.total), tf = escSoma(fiado.filter(x => !x.salario), x => x.valor);
   const ld = dias.map(d => `<tr>${escTd('Dia', `<b>${h(escData(d.dia))}</b> <small class="esc-semana">${h(escSemana(d.dia))}</small>`)}${formas.map(k => ((d.porForma || {})[k] != null ? escTd(k, fmt(d.porForma[k]), 'num') : escTd(k, '—', 'num esc-sem'))).join('')}${escTd('Total', `<b>${fmt(d.total)}</b>`, 'num')}</tr>`);
-  const rod = dias.length ? `<tfoot><tr>${escTd('Dia', 'Total do mês')}${formas.map(k => escTd(k, fmt(somaForma[k]), 'num')).join('')}${escTd('Total', fmt(total), 'num')}</tr></tfoot>` : '';
+  const rod = dias.length ? `<tfoot><tr>${escTd('Dia', 'Total ' + doPer)}${formas.map(k => escTd(k, fmt(somaForma[k]), 'num')).join('')}${escTd('Total', fmt(total), 'num')}</tr></tfoot>` : '';
   const lf = fiado.map(x => `<tr>${escTd('Dia', h(escData(x.dia)))}${escTd('Forma', h(x.forma || '—') + (x.salario ? ' <small class="esc-semana">não entra dinheiro</small>' : ''))}${escTd('Valor', fmt(x.valor), 'num')}</tr>`);
   return escTrilha('Vendas', `Receita ${fmt(total)}`)
     + `<div class="esc-resumo">
-        <div><span class="lab">Receita do mês</span><b>${fmt(total)}</b></div>
+        <div><span class="lab">Receita ${doPer}</span><b>${fmt(total)}</b></div>
         <div><span class="lab">Fiado recebido</span><b>${fmt(tf)}</b></div>
-        <div><span class="lab">NFC-e autorizadas</span><b>${Number(nf.autorizadas) || 0} · ${fmt(nf.valorAutorizado)}</b></div>
-        <div><span class="lab">NFC-e canceladas</span><b>${Number(nf.canceladas) || 0}</b></div>
+        ${comNf ? `<div><span class="lab">NFC-e autorizadas</span><b>${Number(nf.autorizadas) || 0} · ${fmt(nf.valorAutorizado)}</b></div>
+        <div><span class="lab">NFC-e canceladas</span><b>${Number(nf.canceladas) || 0}</b></div>` : ''}
       </div>`
     + `<h3 class="esc-sub-titulo">Receita por dia e forma</h3>`
-    + (ld.length ? escTabela(['Dia', ...formas.map(k => [k, true]), 'Total'], ld, rod) : `<p class="hub-vazio">Nenhuma venda neste mês.</p>`)
+    + (ld.length ? escTabela(['Dia', ...formas.map(k => [k, true]), 'Total'], ld, rod) : `<p class="hub-vazio">Nenhuma venda ${escNeste()}.</p>`)
     + `<h3 class="esc-sub-titulo">Fiado recebido <small>${fmt(tf)}</small></h3>`
-    + (lf.length ? escTabela(['Dia', 'Forma', 'Valor'], lf) : `<p class="hub-vazio">Nenhum fiado recebido neste mês.</p>`);
+    + (lf.length ? escTabela(['Dia', 'Forma', 'Valor'], lf) : `<p class="hub-vazio">Nenhum fiado recebido ${escNeste()}.</p>`);
 }
 
 // Conferência: os pagamentos que conferem (cartão, Pix...) com a situação marcada no Commandah.
@@ -588,7 +891,7 @@ const escritorioColarCodigo = singleFlight('escColar', async function(){
   await escritorioMostrarPainel(eu);
 });
 
-function escLimparPainel(){ escTenants = []; escCache = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia' }; }
+function escLimparPainel(){ escTenants = []; escCache = new Map(); escLendo = new Map(); escLeitura++; escEstado = { tenant:'', mes:'', aba:'dia', filtro:null }; }
 
 // 'sem permissao' (ligação removida, membro desligado ou sessão sem aal2): encerra a sessão e volta para a entrada.
 async function escritorioVoltarEntrada(){
