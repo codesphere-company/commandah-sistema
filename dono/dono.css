@@ -87,3 +87,9 @@ code,.codigo{font-family:ui-monospace,Consolas,monospace}
 .pessoa:first-of-type{border-top:0}
 .pessoa div{min-width:0}
 .pessoa .s{font-size:13px;overflow-wrap:anywhere}
+/* t234 (14/12/2026, dono) Esqueci a senha, visual C */
+.esq-linha{margin:-8px 0 4px;text-align:right}
+.esq-rotulo{font-weight:600;font-size:14px}
+.esq-cod{display:grid;grid-template-columns:repeat(6,minmax(0,48px));gap:8px}
+.esq-cod .esq-dig{height:52px;padding:0;text-align:center;font:inherit;font-size:20px;font-weight:700;border:1px solid #8B94A3;border-radius:10px;background:var(--cartao);color:var(--tinta)}
+.esq-cod .esq-dig:focus{outline:2px solid var(--roxo);outline-offset:1px}

@@ -2752,3 +2752,16 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .cm-conta .field{margin:0;width:150px;text-align:right}
 .cm-conta .field label{color:var(--c-text-3)}
 .cm-conta #cmAmount{font-size:var(--fs-2xl);font-weight:800;color:var(--c-primary-text);text-align:right}
+/* t234 (14/12/2026, dono) Esqueci a senha, visual C: link embaixo da Senha, à direita; código em 6 caixas. */
+.esq-link{align-self:flex-end;margin-top:calc(-1 * var(--sp-2))}
+.esc-caixa .esq-link{display:block;margin:calc(-1 * var(--sp-2)) 0 var(--sp-1) auto}
+.esq-cartao .login-brand--commandah{margin:0 0 var(--sp-2);justify-content:flex-start}
+.esq-cartao h1{margin:0;font-size:var(--fs-2xl);text-align:left}
+.esq-cartao .field,.esc-caixa .esq-cod{margin:0}
+.esc-caixa .ts-link{display:block;margin-top:var(--sp-2)}
+.esc-caixa .esq-apoio{margin:0 0 var(--sp-3)}
+.esq-apoio strong{color:var(--c-text)}
+.esq-rotulo{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--c-text);margin-bottom:var(--sp-1)}
+.esq-cod{display:grid;grid-template-columns:repeat(6,minmax(0,48px));gap:var(--sp-2)}
+.esq-cod .esq-dig{height:52px;padding:0;text-align:center;font-size:var(--fs-xl);font-weight:700;border:1px solid var(--c-border-input);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text)}
+.esq-cod .esq-dig:focus{outline:2px solid var(--c-focus);outline-offset:1px;border-color:var(--c-primary)}
