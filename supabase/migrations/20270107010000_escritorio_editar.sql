@@ -159,7 +159,6 @@ set search_path to ''
 as $function$
 declare
   v_tenant text;
-  v_nome text;
 begin
   select o.tenant_id into v_tenant from public.tenant_owners o where o.user_id = auth.uid();
   if v_tenant is null or not public.dono_sessao_ok() then
@@ -168,16 +167,20 @@ begin
   if p_ligado is null then
     raise exception 'chave invalida';
   end if;
-  update public.escritorio_clientes c
-     set pode_editar = p_ligado
-   where c.escritorio_id = p_escritorio and c.tenant_id = v_tenant and c.ativo;
-  if not found then
+  if not exists (select 1 from public.escritorio_clientes c
+                  where c.escritorio_id = p_escritorio and c.tenant_id = v_tenant and c.ativo) then
     raise exception 'escritorio nao ligado';
   end if;
-  select e.nome into v_nome from public.escritorios e where e.id = p_escritorio;
-  insert into public.audit_log (actor_name, action, entity, entity_id, meta)
-  values ('Dono', 'escritorio_pode_editar', 'escritorio', p_escritorio::text,
-          jsonb_build_object('escritorio', p_escritorio::text, 'ligado', p_ligado, 'nome', v_nome));
+  -- Revisão t-esc-editar: só grava (e só vai para o audit_log) quando o valor muda de verdade.
+  update public.escritorio_clientes c
+     set pode_editar = p_ligado
+   where c.escritorio_id = p_escritorio and c.tenant_id = v_tenant and c.ativo
+     and c.pode_editar is distinct from p_ligado;
+  if found then
+    insert into public.audit_log (actor_name, action, entity, entity_id, meta)
+    values ('Dono', 'escritorio_pode_editar', 'escritorio', p_escritorio::text,
+            jsonb_build_object('escritorio', p_escritorio::text, 'ligado', p_ligado));
+  end if;
   return jsonb_build_object('ok', true, 'pode_editar', p_ligado);
 end;
 $function$;

@@ -101,14 +101,18 @@ function escDonoValor(campo, v){
 }
 
 // "Campo: antes → depois" só dos campos que mudaram.
+// "Campo: antes → depois" só dos campos que mudaram. Nunca volta vazio (revisão t-esc-editar).
 function escDonoMudou(antes, depois){
-  const a = antes && typeof antes==='object' ? antes : {}, d = depois && typeof depois==='object' ? depois : {};
-  const campos = [...new Set([...Object.keys(a), ...Object.keys(d)])].filter(k=>!ESC_DONO_IGNORAR.has(k) && JSON.stringify(a[k])!==JSON.stringify(d[k]));
   if(!antes) return 'Criado';
   if(!depois) return 'Excluído';
+  const a = typeof antes==='object' ? antes : {}, d = typeof depois==='object' ? depois : {};
+  const campos = [...new Set([...Object.keys(a), ...Object.keys(d)])].filter(k=>!ESC_DONO_IGNORAR.has(k) && JSON.stringify(a[k])!==JSON.stringify(d[k]));
+  if(!campos.length) return 'Sem mudança visível';
   return campos.map(k=>`<div class="esc-hist-mudou"><b>${h(ESC_DONO_CAMPOS[k]||k)}:</b> ${h(escDonoValor(k,a[k]))} → ${h(escDonoValor(k,d[k]))}</div>`).join('');
 }
 
+// Janela no molde padrão (faixa roxa e rodapé), por cima da camada do dono (z-index em ajustes.css).
+// Voltar fecha a janela e a camada do dono continua aberta embaixo.
 async function escDonoHistorico(id, nome){
   let lista = null;
   try{
@@ -125,10 +129,12 @@ async function escDonoHistorico(id, nome){
       ${/^</.test(mud) ? mud : `<div class="esc-hist-mudou">${h(mud)}</div>`}
     </div>`;
   }).join('') : `<p class="sub">Nada mudado pelo escritório nos últimos 90 dias.</p>`;
-  donoCamada(`<h1>O que o escritório mudou</h1>
-    <p class="sub">${h(nome)} · últimos 90 dias</p>
-    ${itens}
-    <button type="button" class="btn btn-block esc-dono-voltar" data-esc-voltar onclick="abrirEscritorioDoDono()">Voltar</button>`);
+  openModal('O que o escritório mudou', `<div class="esc-hist-janela" id="escHistJanela">
+      <p class="sub">${h(nome)} · últimos 90 dias</p>
+      ${itens}
+    </div>
+    <div class="consumer-modal-actions"><button type="button" class="consumer-back" data-esc-voltar onclick="closeModal()">Voltar</button></div>`);
+  document.querySelector('#modalRoot .modal').classList.add('janela-padrao','janela-m');
 }
 
 async function escDonoCopiar(codigo){

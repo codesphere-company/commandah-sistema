@@ -1795,7 +1795,10 @@ body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .esc-hist-item .sub{font-size:var(--fs-sm);margin:0}
 .esc-hist-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap}
 .esc-hist-mudou{font-size:var(--fs-sm);margin-top:2px}
-.esc-dono-voltar{margin-top:var(--sp-3)}
+/* Histórico em openModal (janela-padrao): acima da camada do dono (z 1000) e abaixo da confirmação e do toast (1100). */
+body:has(#donoMfaCamada) #modalRoot .modal-overlay{z-index:1050}
+.esc-hist-janela>p.sub{margin:0 0 var(--sp-2)}
+.esc-hist-janela+.consumer-modal-actions button{min-height:44px}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */
