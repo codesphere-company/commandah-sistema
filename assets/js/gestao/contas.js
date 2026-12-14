@@ -1,13 +1,16 @@
 /* ============ CONTAS A PAGAR / RECEBER ============ */
 let contasTab = 'pagar';
+let contasVelha = false; // t-esc-editar (14/12/2026): abrir a tela relê as contas do servidor (contasReler)
 function openFinancialView(tab){
-  contasTab=tab;
+  contasTab=tab; contasVelha=true;
   activeRibbonAction=tab==='pagar'?'Contas a Pagar':tab==='receber'?'Contas a Receber':'Conta Corrente (Fiado)';
   switchView('contas');
 }
 function renderContas(){
   const el = document.getElementById('view-contas');
   if(contasTab!=='fiado' && !hasPerm('contas')) contasTab='fiado'; // caixa com 'receber-fiado' só vê o fiado
+  // t-esc-editar (14/12/2026): mostra o que outro aparelho ou o escritório mudou sem F5 (uma leitura ao abrir).
+  if(contasVelha && contasTab!=='fiado'){ contasVelha=false; contasReler().then(mudou=>{ if(mudou && activeView==='contas') renderContas(); }); }
   if(contasTab==='fiado'){ renderFiado(el); return; }
   if(contasTab==='pagar'){ renderAccountsPayable(el); return; }
   if(contasTab==='receber'){ renderAccountsReceivable(el); return; }

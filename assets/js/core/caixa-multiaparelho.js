@@ -73,6 +73,20 @@ function applyInsumosDiffLocal(list, d){
   const have = new Set(out.map(i=>i && i.id));
   return out.concat(d.upserts.filter(i=>!have.has(i.id) && 'name' in i));
 }
+// t-esc-editar (14/12/2026): a mesma diferença de insumosDiff, sem estoque, para as contas (pushContas, dados.js):
+// item novo vai inteiro; item existente vai só com os campos que mudaram (campo apagado vai como null).
+function diffPorId(baseMap, list){
+  const upserts = [], ids = new Set();
+  (list||[]).forEach(i=>{
+    if(!i || !i.id) return; ids.add(i.id);
+    const b = baseMap.get(i.id); if(b===JSON.stringify(i)) return;
+    if(b===undefined){ upserts.push(i); return; }
+    const base = JSON.parse(b), patch = { id:i.id };
+    new Set([...Object.keys(base), ...Object.keys(i)]).forEach(k=>{ if(k!=='id' && JSON.stringify(i[k])!==JSON.stringify(base[k])) patch[k] = i[k]===undefined ? null : i[k]; });
+    if(Object.keys(patch).length>1) upserts.push(patch);
+  });
+  return { upserts, deletes:[...baseMap.keys()].filter(id=>!ids.has(id)) };
+}
 async function pushInsumos(){
   const snapshot = JSON.parse(JSON.stringify(state.insumos||[]));
   const d = insumosDiff(insumosBase, snapshot);

@@ -90,6 +90,7 @@ async function carregarDados(){
     definirBaseDosMovimentos([]);
   } else definirBaseDosMovimentos(state.stockMovements); // 01/12: só as linhas novas sobem (pushStockMovements)
   setInsumosBase(state.insumos);
+  setContasBase(state.contas); // t-esc-editar (14/12/2026): save('contas') por diferença (pushContas)
   setProdutosAtivoBase(state.products); // 08/11: mescla do "active" no save('products') (caixa-multiaparelho.js)
   // Egress (26/11): a versão do catálogo que acabou de chegar; sem ela o poll de 30 s baixava tudo de novo.
   if(many && many[STORE.products] && !readFailed.products && typeof definirVersaoDosProdutos==='function') definirVersaoDosProdutos(many[STORE.products].version);
@@ -202,6 +203,48 @@ async function atualizarMovimentosDoServidor(){
     return true;
   }catch(e){ return false; }
 }
+/* t-esc-editar (14/12/2026): contas a pagar/receber gravadas por conta, como os insumos (BD-10). Regravar a lista
+   inteira desfazia a edição feita em outro aparelho ou pelo escritório de contabilidade. save('contas') manda só as
+   contas que mudaram desde a última leitura/gravação (contasBase, por id) para contas_apply (migration
+   20270107000000), que mescla campo a campo com trava e devolve a lista inteira. */
+let contasBase = new Map();
+function setContasBase(list){ contasBase = cashMovementsMap(list); }
+// Mesma regra do servidor: editada recebe os campos mudados, apagada sai, nova (com tipo) entra no fim.
+function aplicarContasLocal(list, d){
+  const up = new Map(d.upserts.map(c=>[c.id,c])), del = new Set(d.deletes);
+  const out = (list||[]).filter(c=>!(c && del.has(c.id))).map(c=>c && up.has(c.id) ? { ...c, ...up.get(c.id) } : c);
+  const have = new Set(out.map(c=>c && c.id));
+  return out.concat(d.upserts.filter(c=>!have.has(c.id) && 'tipo' in c));
+}
+async function pushContas(){
+  const snapshot = JSON.parse(JSON.stringify(state.contas||[]));
+  const d = diffPorId(contasBase, snapshot);
+  if(!d.upserts.length && !d.deletes.length) return;
+  const { data, error } = await supabaseClient.rpc('contas_apply', { p_upserts:d.upserts, p_delete_ids:d.deletes });
+  if(error) throw error;
+  const server = Array.isArray(data) ? data : [];
+  setContasBase(server);
+  // O que mudou neste aparelho enquanto a gravação ia e voltava continua pendente.
+  const later = diffPorId(cashMovementsMap(snapshot), state.contas||[]);
+  state.contas = aplicarContasLocal(server, later);
+}
+// Relê o bloco do servidor (Financeiro › Contas), mantendo por cima o que este aparelho mudou e ainda não gravou.
+// Devolve true se a lista mudou. Leitura vazia (RLS) ou com gravação no meio não troca nada.
+async function contasReler(){
+  if(!isCloudMode() || !storageApi) return false;
+  try{
+    const fila = saveQueues.contas;
+    await (fila||Promise.resolve()).catch(()=>{});
+    const r = await storageApi.get(STORE.contas);
+    if(!r || saveQueues.contas!==fila) return false;
+    const servidor = JSON.parse(r.value);
+    if(!Array.isArray(servidor)) return false;
+    const pend = diffPorId(contasBase, state.contas||[]), antes = JSON.stringify(state.contas||[]);
+    setContasBase(servidor);
+    state.contas = aplicarContasLocal(servidor, pend);
+    return JSON.stringify(state.contas)!==antes;
+  }catch(e){ return false; }
+}
 async function save(key){
   if(!STORE[key]){ toast('Erro interno: conjunto de dados desconhecido.'); return false; }
   // Venda sem internet (revisão final, 08/12): entrada provisória (PIN local) = a sessão que ficou no navegador pode ser
@@ -212,7 +255,7 @@ async function save(key){
   }
   const payload = JSON.stringify(state[key]);
   const previous = saveQueues[key] || Promise.resolve(true);
-  const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : storageApi.set(STORE[key], payload));
+  const operation = previous.catch(()=>false).then(()=> key==='cashMovements' && isCloudMode() ? pushCashMovements() : key==='insumos' && isCloudMode() ? pushInsumos() : key==='sales' && isCloudMode() ? pushSales() : key==='products' && isCloudMode() ? pushProducts() : key==='stockMovements' && isCloudMode() ? pushStockMovements() : key==='contas' && isCloudMode() ? pushContas() : storageApi.set(STORE[key], payload));
   saveQueues[key] = operation;
   // Venda sem internet (PR 1, 08/12): deu certo = a chave sai da fila do disco; falhou por rede = a diferença vai para ela.
   try{ await operation; clearSaveFailBanner(key); FilaEnvio.apagar(key); semInternet.caiu = false; return true; }

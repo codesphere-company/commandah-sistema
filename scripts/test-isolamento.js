@@ -293,6 +293,32 @@ async function checarDono() {
   }
 }
 
+// ---------- 6: contas por conta (t-esc-editar, 14/12/2026) ----------
+// contas_apply grava no estabelecimento do login: dono e admin de B gravam só em B e nunca tocam
+// as contas de A; _contas_mesclar (recebe o estabelecimento) não pode ser chamada pelo site.
+async function checarContas() {
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await client.query(`insert into public.app_data(tenant_id,key,value) values ('t-a','cantina2:contas','[{"id":"ca1","tipo":"pagar","descricao":"de A"}]')
+        on conflict (tenant_id,key) do update set value=excluded.value`);
+      await comoAtor(ator);
+      const r = await q(`select public.contas_apply('[{"id":"ca1","tipo":"pagar","descricao":"mudado por ${ator}"}]'::jsonb, '["ca1"]'::jsonb)`);
+      const m = await q(`select public._contas_mesclar('t-a', '[]'::jsonb, '["ca1"]'::jsonb, 'x', false)`);
+      check(`${ator} não chama _contas_mesclar`, !m.ok, 'chamou');
+      await client.query('reset role');
+      const a = await q(`select value::text v from public.app_data where tenant_id='t-a' and key='cantina2:contas'`);
+      check(`${ator} não mexe nas contas de A por contas_apply`, a.ok && a.rows[0].v.includes('"de A"') && !a.rows[0].v.includes('mudado'), a.ok ? a.rows[0].v : a.err);
+      if (ator === 'ownerB' || ator === 'adminB') {
+        const b = await q(`select value::text v from public.app_data where tenant_id='t-b' and key='cantina2:contas'`);
+        check(`${ator} grava contas_apply em B`, r.ok && b.ok && b.rows.length === 1, r.err || 'sem linha em B');
+      } else check(`${ator} não grava por contas_apply`, !r.ok, 'gravou');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -306,6 +332,7 @@ async function main() {
   await client.query('commit'); // semente fica gravada; o banco é descartável
   await checarEscritorio();
   await checarDono();
+  await checarContas();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);

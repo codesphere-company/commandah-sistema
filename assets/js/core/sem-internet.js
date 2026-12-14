@@ -128,6 +128,7 @@ async function carregarDadosSemInternet(visaoCopia){
   setCashMovementsBase(state.cashMovements);
   state.stockMovements = []; definirBaseDosMovimentos([]);
   setInsumosBase(state.insumos);
+  setContasBase(state.contas); // t-esc-editar (14/12/2026): base das contas = a cópia local (pushContas)
   setProdutosAtivoBase(state.products);
   const socios = await CopiaLocal.ler('socios');
   state.members = socios && Array.isArray(socios.membros) ? montarSocios(socios.membros, [], socios.lancamentos||[]) : [];
