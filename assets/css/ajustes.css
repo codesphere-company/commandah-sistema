@@ -1846,19 +1846,24 @@ body:has(#donoMfaCamada) #modalRoot .modal-overlay{z-index:1050}
 .esc-contas-topo .esc-sub-titulo{margin:0}
 .esc-nova-linha{margin:var(--sp-2) 0}
 .esc-btn-editar{display:inline-flex;align-items:center;gap:var(--sp-1);min-height:var(--hit);white-space:nowrap}
-.esc-tabela td.esc-td-acao{text-align:right;width:1%}
+.esc-tabela td.esc-td-acao{text-align:right}
+@media (min-width:641px){.esc-tabela td.esc-td-acao{width:1%}}
+@media (max-width:640px){.esc-tabela td.esc-td-acao{justify-content:flex-end;padding-top:var(--sp-2)}.esc-tabela td.esc-td-acao::before{display:none}}
 body.esc-aberto #modalRoot .modal-overlay{z-index:270}
 .esc-conta-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3);text-align:left}
 .esc-conta-form .field{margin:0;min-width:0}
 .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{width:100%;min-height:var(--hit);box-sizing:border-box}
 .esc-conta-form textarea{min-height:72px;resize:vertical}
-.esc-conta-form input[readonly]{background:var(--c-surface-2);color:var(--c-text-2)}
 .esc-conta-largo{grid-column:1 / -1}
 .esc-conta-pago.kh-ligar{align-self:end;min-height:var(--hit);margin:0;font-size:var(--fs-md)}
 .esc-conta-compra,.esc-conta-registro{margin:0;font-size:var(--fs-sm)}
 .esc-conta-form .dono-erro{margin:0}
 .esc-conta-form .dono-erro:empty{display:none}
 .esc-conta-janela .consumer-modal-actions button{min-height:var(--hit)}
+.esc-abertas{margin:0 0 var(--sp-2)}
+.esc-abertas-ajuda{margin:0 0 var(--sp-2);font-size:var(--fs-sm)}
+.esc-tabela tr.esc-vencida td:first-child{color:var(--c-danger);font-weight:600}
+.esc-vencida-selo{display:inline-block;margin-left:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--c-danger-soft);color:var(--c-danger);font-size:var(--fs-xs);font-weight:700}
 @media (max-width:640px){
   .esc-conta-form{grid-template-columns:minmax(0,1fr)}
   .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{font-size:var(--fs-lg)}

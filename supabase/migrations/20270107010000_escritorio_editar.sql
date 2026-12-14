@@ -188,6 +188,26 @@ $function$;
 revoke all on function public.escritorio_cliente_pode_editar(uuid, boolean) from public, anon;
 grant execute on function public.escritorio_cliente_pode_editar(uuid, boolean) to authenticated;
 
+-- Revisão t-esc-editar (tarefa 4): no histórico do dono, fornecedorId e categoriaId de conta aparecem pelo nome
+-- (cadastros atuais do estabelecimento); id que já não existe fica como está.
+create or replace function public._escritorio_hist_nomes(p jsonb, p_forn jsonb, p_cats jsonb)
+returns jsonb
+language sql
+immutable
+set search_path to ''
+as $function$
+  select case when jsonb_typeof(p) <> 'object' then p
+    else p
+      || case when p ? 'fornecedorId' and jsonb_typeof(p->'fornecedorId') = 'string' then coalesce((
+           select jsonb_build_object('fornecedorId', coalesce(nullif(e->>'nome', ''), e->>'razaoSocial'))
+           from jsonb_array_elements(p_forn) e where e->>'id' = p->>'fornecedorId' limit 1), '{}'::jsonb) else '{}'::jsonb end
+      || case when p ? 'categoriaId' and jsonb_typeof(p->'categoriaId') = 'string' then coalesce((
+           select jsonb_build_object('categoriaId', e->>'nome')
+           from jsonb_array_elements(p_cats) e where e->>'id' = p->>'categoriaId' limit 1), '{}'::jsonb) else '{}'::jsonb end
+  end;
+$function$;
+revoke all on function public._escritorio_hist_nomes(jsonb, jsonb, jsonb) from public, anon, authenticated, service_role;
+
 create or replace function public.escritorio_historico(p_escritorio uuid)
 returns jsonb
 language plpgsql
@@ -197,11 +217,15 @@ set search_path to ''
 as $function$
 declare
   v_tenant text;
+  v_forn jsonb;
+  v_cats jsonb;
 begin
   select o.tenant_id into v_tenant from public.tenant_owners o where o.user_id = auth.uid();
   if v_tenant is null or not public.dono_sessao_ok() then
     raise exception 'sem permissao';
   end if;
+  v_forn := public._escritorio_bloco(v_tenant, 'cantina2:fornecedores');
+  v_cats := public._escritorio_bloco(v_tenant, 'cantina2:contaCategorias');
   return coalesce((
     select jsonb_agg(jsonb_build_object(
              'at', x.at, 'pessoa', x.actor_name, 'entity', x.entity, 'entity_id', x.entity_id,
@@ -211,7 +235,8 @@ begin
                             when 'conferencia' then 'Conferência'
                             else coalesce(x.entity, 'Mudança') end
                           || coalesce(': ' || nullif(coalesce(x.meta->'depois'->>'descricao', x.meta->'antes'->>'descricao'), ''), ''),
-             'antes', x.meta->'antes', 'depois', x.meta->'depois')
+             'antes', case when x.entity = 'conta' then public._escritorio_hist_nomes(x.meta->'antes', v_forn, v_cats) else x.meta->'antes' end,
+             'depois', case when x.entity = 'conta' then public._escritorio_hist_nomes(x.meta->'depois', v_forn, v_cats) else x.meta->'depois' end)
            order by x.at desc)
     from (
       select a.at, a.actor_name, a.entity, a.entity_id, a.meta
@@ -578,6 +603,7 @@ commit;
 -- drop function if exists public.escritorio_contas_dados(text);
 -- drop function if exists public._escritorio_conta_de_compra(text, jsonb);
 -- drop function if exists public.escritorio_historico(uuid);
+-- drop function if exists public._escritorio_hist_nomes(jsonb, jsonb, jsonb);
 -- drop function if exists public.escritorio_cliente_pode_editar(uuid, boolean);
 -- drop function if exists public._escritorio_auditar(text, text, text, jsonb, jsonb);
 -- drop function if exists public._escritorio_pode_editar(text);

@@ -587,8 +587,8 @@ async function escAbrirAba(aba){
   const f = escEstado.filtro, meses = escMesesDoPeriodo(f.de, f.ate);
   // Só mostra "Carregando…" quando falta ler algum mês; com tudo no cache pinta direto.
   if(escAbasDaLeitura(aba).some(a => meses.some(m => !escCache.has(escChave(tenant, m, a))))) el.innerHTML = `<p class="hub-vazio">Carregando…</p>`;
-  let dados;
-  try{ dados = await escLerPeriodo(aba); }
+  let dados, abertas = null;
+  try{ [dados, abertas] = await Promise.all([escLerPeriodo(aba), aba === 'pagamentos' ? escAbertasLer(tenant) : null]); }
   catch(e){
     if(n !== escLeitura) return; // trocou de aba, mês, filtro ou cliente enquanto lia: a leitura nova pinta
     if(escSemPermissao(e)){ await escritorioVoltarEntrada(); return; }
@@ -597,7 +597,9 @@ async function escAbrirAba(aba){
     return;
   }
   if(n !== escLeitura) return;
-  escPintar(el, aba, escFiltrar(aba, dados));
+  const filtrados = escFiltrar(aba, dados);
+  if(aba === 'pagamentos') filtrados.abertas = abertas; // revisão t-esc-editar: em aberto não segue período nem forma
+  escPintar(el, aba, filtrados);
   // As opções de Forma e Caixa vêm do que já foi lido: redesenha a barra e devolve o foco ao mesmo controle.
   const ativo = document.activeElement, naBarra = !!(ativo && ativo.closest && ativo.closest('#escFiltro'));
   const alvo = naBarra ? (ativo.id ? '#' + ativo.id : ativo.dataset.atalho ? `[data-atalho="${ativo.dataset.atalho}"]` : '') : '';
@@ -784,14 +786,16 @@ function escPintarCompras(lista){
 // Pagamentos: contas a pagar pagas no mês (com categoria e grupo do DRE) e saídas manuais do caixa.
 function escPintarPagamentos(r){
   const contas = (r && Array.isArray(r.contas)) ? r.contas : [], saidas = (r && Array.isArray(r.saidas)) ? r.saidas : [];
-  if(!contas.length && !saidas.length) return escNada('Pagamentos') + (escPodeEditar() ? `<div class="esc-nova-linha">${escBotaoNova()}</div>` : '');
+  const abertas = escAbertasHtml(r && r.abertas);
+  if(!contas.length && !saidas.length) return escNada('Pagamentos') + abertas;
   const tc = escSoma(contas, c => c.valorPago), ts = escSoma(saidas, s => s.valor);
   // t-esc-editar (tarefa 3): coluna Forma nas contas pagas ("Sem forma" quando vazia).
   const ed = escPodeEditar();
   const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Grupo DRE', escTexto(c.grupoDre))}${escTd('Fornecedor', escTexto(c.fornecedor))}${escTd('Valor', fmt(c.valorPago), 'num')}${ed ? escTd('Editar', escBotaoEditar(c), 'esc-td-acao') : ''}</tr>`);
   const ls = saidas.map(s => `<tr>${escTd('Quando', h(escDataHora(s.at)))}${escTd('Descrição', escTexto(s.descricao))}${escTd('Categoria', s.categoria ? h(ESC_CATEGORIA[s.categoria] || s.categoria) : '—')}${escTd('Pessoa', escTexto(s.pessoa))}${escTd('Forma', escTexto(s.forma))}${escTd('Valor', fmt(s.valor), 'num')}</tr>`);
   return escTrilha('Pagamentos', `Total ${fmt(tc + ts)}`)
-    + escTituloContas(tc)
+    + abertas
+    + escTituloContas(tc, !abertas)
     + (lc.length ? `<div data-contas-pagas>${escTabela(['Pago em', 'Descrição', 'Forma', 'Categoria', 'Grupo DRE', 'Fornecedor', 'Valor', ...(ed ? [['', false]] : [])], lc)}</div>` : `<p class="hub-vazio">Nenhuma conta paga ${escNeste()}.</p>`)
     + `<h3 class="esc-sub-titulo">Saídas do caixa <small>${fmt(ts)}</small></h3>`
     + (ls.length ? escTabela(['Quando', 'Descrição', 'Categoria', 'Pessoa', 'Forma', 'Valor'], ls) : `<p class="hub-vazio">Nenhuma saída manual do caixa ${escNeste()}.</p>`);
@@ -894,8 +898,38 @@ function escSeloHtml(){
 function escSeloAtualizar(){ const s = document.querySelector('#escritorioApp [data-esc-selo]'); if(s) s.outerHTML = escSeloHtml(); }
 const escBotaoEditar = c => `<button type="button" class="btn btn-sm esc-btn-editar" data-esc-editar-conta="${h(c.id)}" aria-label="Editar ${h(c.descricao || 'conta')}" onclick="escContaAbrir(${jsArg(String(c.id || ''))})"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>`;
 const escBotaoNova = () => `<button type="button" class="btn btn-sm esc-btn-editar" data-esc-nova-conta onclick="escContaAbrir(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova conta a pagar</button>`;
-function escTituloContas(total){
-  return `<div class="esc-contas-topo"><h3 class="esc-sub-titulo">Contas pagas <small>${fmt(total)}</small></h3>${escPodeEditar() ? escBotaoNova() : ''}</div>`;
+function escTituloContas(total, comNova = true){
+  return `<div class="esc-contas-topo"><h3 class="esc-sub-titulo">Contas pagas <small>${fmt(total)}</small></h3>${comNova && escPodeEditar() ? escBotaoNova() : ''}</div>`;
+}
+// Revisão t-esc-editar (tarefa 4, pedido do dono "contas a pagar completas"): com a chave ligada, Pagamentos mostra
+// também as contas a pagar em aberto, de qualquer data (sem o período e sem a forma do filtro: ainda não foram
+// pagas), por vencimento; a vencida fica em vermelho. Editar nelas dá baixa (Pago, Pago em, Valor pago, Forma).
+// Vem de escritorio_contas_dados, guardado em escCache por tenant|dados até a próxima gravação.
+async function escAbertasLer(tenant){
+  if(!escPodeEditar()) return null;
+  const k = tenant + '|dados';
+  if(escCache.has(k)) return escCache.get(k);
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_contas_dados', { p_tenant:tenant }); }catch(e){ r = { error:{ message:'' } }; }
+  if(r.error) return null; // sem a seção (chave desligada há pouco ou sem rede); o resto da aba pinta normal
+  escCache.set(k, r.data || {});
+  return r.data || {};
+}
+function escAbertasHtml(dados){
+  if(!dados || !escPodeEditar()) return '';
+  const hoje = escHoje(), nome = (l, id) => ((l || []).find(x => String(x.id) === String(id)) || {}).nome || '';
+  const lista = (dados.contas || []).filter(c => !escVerdade(c.pago))
+    .sort((a, b) => String(a.vencimento || '9999').localeCompare(String(b.vencimento || '9999')) || String(a.id).localeCompare(String(b.id)));
+  const total = escSoma(lista, c => c.valor);
+  const linhas = lista.map(c => {
+    const venc = String(c.vencimento || '').slice(0, 10), vencida = escDiaRe.test(venc) && venc < hoje;
+    return `<tr data-aberta="${h(c.id)}"${vencida ? ' class="esc-vencida"' : ''}>${escTd('Vencimento', venc ? h(escData(venc)) + (vencida ? ' <span class="esc-vencida-selo">Vencida</span>' : '') : '—')}${escTd('Descrição', escTexto(c.descricao))}${escTd('Fornecedor', escTexto(nome(dados.fornecedores, c.fornecedorId)))}${escTd('Categoria', escTexto(nome(dados.categorias, c.categoriaId)))}${escTd('Valor', escDin(c.valor), 'num')}${escTd('Editar', escBotaoEditar(c), 'esc-td-acao')}</tr>`;
+  });
+  return `<section class="esc-abertas" data-contas-abertas aria-label="Contas a pagar em aberto">
+      <div class="esc-contas-topo"><h3 class="esc-sub-titulo">Contas a pagar em aberto <small>${fmt(total)}</small></h3>${escBotaoNova()}</div>
+      <p class="sub esc-abertas-ajuda">Todas as contas ainda não pagas, de qualquer data: o período e a forma do filtro não valem aqui. Para dar baixa, toque em Editar e marque Pago.</p>
+      ${linhas.length ? escTabela(['Vencimento', 'Descrição', 'Fornecedor', 'Categoria', 'Valor', ['', false]], linhas) : '<p class="hub-vazio">Nenhuma conta a pagar em aberto.</p>'}
+    </section>`;
 }
 // Mesmo nome sem acento e sem caixa: a conta gravada com 'pix' abre com "Pix" escolhido.
 const escSemAcento = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -943,6 +977,7 @@ async function escContaAbrir(id){
     toast(ESC_SEM_REDE, 'erro'); return;
   }
   const dados = r.data || {};
+  escCache.set(tenant + '|dados', dados);
   const conta = id ? (dados.contas || []).find(c => String(c.id) === String(id)) : null;
   if(id && !conta){ toast('Esta conta não existe mais. A lista foi atualizada.'); escContaRecarregar(); return; }
   const c = conta || {};
@@ -959,7 +994,7 @@ async function escContaAbrir(id){
       <div class="field esc-conta-largo"><label for="escCtDescricao">Descrição</label><input id="escCtDescricao" maxlength="200" value="${h(c.descricao || '')}"></div>
       <div class="field"><label for="escCtFornecedor">Fornecedor</label><select id="escCtFornecedor">${escOpcoes(forn, c.fornecedorId, 'Sem fornecedor')}</select></div>
       <div class="field"><label for="escCtCategoria">Categoria</label><select id="escCtCategoria" onchange="escContaGrupo()">${escOpcoes(cats, c.categoriaId, 'Sem categoria')}</select></div>
-      <div class="field"><label for="escCtGrupo">Grupo do DRE</label><input id="escCtGrupo" readonly tabindex="-1" value="${h(escGrupoDre(dados, c.categoriaId) || '—')}"></div>
+      <div class="field"><label for="escCtGrupo">Grupo do DRE</label><input id="escCtGrupo" disabled value="${h(escGrupoDre(dados, c.categoriaId) || '—')}"></div>
       <div class="field"><label for="escCtValor">Valor</label><input id="escCtValor" type="number" inputmode="decimal" min="0.01" step="0.01" value="${h(num(c.valor))}"></div>
       <div class="field"><label for="escCtVencimento">Vencimento</label><input id="escCtVencimento" type="date" value="${h(String(c.vencimento || '').slice(0, 10))}"></div>
       <label class="kh-ligar esc-conta-pago"><input id="escCtPago" type="checkbox"${pago ? ' checked' : ''} onchange="escContaPago()"> Pago</label>
@@ -1005,11 +1040,11 @@ function escContaLer(){
     valorPago:pago ? (n('escCtValorPago') || 0) : 0, formaPagamento:v('escCtForma'), contaOrigem:v('escCtConta'),
     documento:v('escCtDocumento'), observacoes:v('escCtObs') };
 }
-// Depois de gravar: as abas que mostram contas (Dia a dia e Pagamentos) leem de novo, em todos os meses do cliente
+// Depois de gravar: as abas que mostram contas (Dia a dia, Pagamentos e as em aberto) leem de novo, em todos os meses do cliente
 // (a data de pagamento pode ter mudado de mês), e a aba atual é redesenhada.
 function escContaRecarregar(){
   const t = escEstado.tenant + '|';
-  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|pagamentos)$/.test(k)) escCache.delete(k); });
+  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|pagamentos|dados)$/.test(k)) escCache.delete(k); });
   escAbrirAba(escEstado.aba);
 }
 async function escContaEnviar(upserts, deletes){
@@ -1027,8 +1062,11 @@ async function escContaEnviar(upserts, deletes){
 const escContaSalvar = singleFlight('escContaSalvar', async function(){
   const x = escConta; if(!x) return;
   const d = escContaLer();
-  if(!d.descricao || !(d.valor > 0) || !escDiaRe.test(d.vencimento)){ escContaMsg('Preencha descrição, valor e vencimento.'); return; }
-  if(d.pago && !escDiaRe.test(d.dataPagamento)){ escContaMsg('Preencha a data do pagamento.'); return; }
+  // Revisão t-esc-editar: conta nova confere tudo; conta já gravada confere só o que mudou na janela (conta antiga com
+  // valor 0 ou sem vencimento continua podendo receber a forma ou a categoria).
+  const mudou = k => !x.id || JSON.stringify(d[k]) !== JSON.stringify(x.inicial[k]);
+  if((mudou('descricao') && !d.descricao) || (mudou('valor') && !(d.valor > 0)) || (mudou('vencimento') && !escDiaRe.test(d.vencimento))){ escContaMsg('Preencha descrição, valor e vencimento.'); return; }
+  if(d.pago && (mudou('pago') || mudou('dataPagamento')) && !escDiaRe.test(d.dataPagamento)){ escContaMsg('Preencha a data do pagamento.'); return; }
   escContaMsg('');
   let patch;
   if(x.id){
