@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-13** — #646 (anúncios da TV) publicado, v=20261213a (ver "13/12/2026 — continuar daqui").
+Última atualização: **2026-12-14** — #648 (Esqueci a senha) e #649 (painel do escritório com filtros e edição) publicados, v=20261214o (ver "14/12/2026 — continuar daqui").
 
 ## O que é
 
@@ -157,6 +157,19 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 **Centro de controle — REMOVIDO em 01–02/12** (pedido do dono: avisos falsos por WhatsApp e CPU do banco). Crons `controle-avaliar`, `controle-limpar` e `plataforma-uso-diario` desligados (`cron.unschedule`), 40 avisos pendentes cancelados, coletor da VPS comentado no crontab (backup `/root/crontab.bak-01-12`), tela `?controle` e `core/sinal.js` fora do site (#445). **Banco:** migration `20261214000000_remover_centro_controle` apaga as 8 tabelas e 19 funções ("pode apagar as tabelas" do dono em 02/12); **APLICADA em 02/12 ~08:16** (#448, com o "pode" do dono de dia; repair feito; conferido: 0 tabelas e 0 funções). Ficam: vault `controle_segredo`/`vps_segredo` e a ação `alertas_enviar` da função `whatsapp` (sem cron que a chame). Specs antigos ficam em `docs/superpowers/` como histórico. Substituto: Grafana (ver Back › Monitoramento).
 
 ## Pendências (em ordem)
+
+**14/12/2026 — continuar daqui:**
+- **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
+  - Filtro no topo de todas as abas (`sistema/escritorio.js`): Período (Hoje, Ontem, 7 dias, Mês, De/Até até 62 dias; montado no navegador com cache por mês, sem RPC nova), Forma e Caixa. Dia a dia com **Entrou/Saiu por forma** (com Caixa escolhido os quadros dizem "(todos os caixas)"). Pagamentos com coluna Forma e **Contas a pagar em aberto**.
+  - Chave **Escritório pode editar** por escritório (`escritorio_clientes.pode_editar`, começa desligada; dono liga em Tela do PIN › Escritório de contabilidade). Com ela o escritório edita contas a pagar (editar, nova, excluir só lançada à mão, baixa), Conferência (A conferir/Confirmado/Não recebido, este exige obs.) e Compras (fornecedor, emissão, obs.; fornecedor não troca em compra já tratada). Nunca vendas, caixa, estoque, sócios, fiado, contas a receber. Tudo no `audit_log`; dono vê em **Ver o que o escritório mudou** (90 dias, antes → depois).
+  - **Contas gravadas por conta no servidor:** `contas_apply` / `_contas_mesclar` juntam por id com trava na linha do `app_data` (`pushContas` em `core/dados.js` manda só a diferença, em lotes de 500). Migrations **aplicadas e registradas em produção 14/12**: `20270107000000_contas_por_conta`, `20270107010000_escritorio_editar` e, depois dos aparelhos recarregarem, `20270107020000_contas_trava_blob` (policies `app_data_insert/update_por_papel`: o bloco `cantina2:contas` inteiro não grava mais direto; aparelho com site antigo não salva contas até recarregar). Cópia antes: `app_data` `backup:contas-antes-649` (149 contas). Roteiro e SQL: `../publicar-escritorio-649/`.
+  - Chave **LIGADA 14/12** nos dois escritórios do clube: "Personalli" (Ana, `8a638153…`) e "Personalli Contabilidade" (Daniel, `bf9fa7a3…`), com linha no `audit_log`. Dono avisou a Ana pelo WhatsApp.
+  - Bancada: t235 44/44, t236 55/55, t237 54/54, t238 72/72, t239 70/70, t116 51/51, isolamento 1141 ok; t117 12/13 (falha velha da main: texto "vale 7 dias e uma vez só"). Spec/plano: `docs/superpowers/specs|plans/2026-12-14-escritorio-filtros-edicao*`.
+  - Adiados (minors): cartões NFC-e somem fora de "Mês"; "N dias com movimento" ignora dias só com contas pagas; servidor não valida valor/vencimento/descrição da conta do escritório; CNPJ igual em dois fornecedores sem desempate; Sourcery do #649 deu falha e não foi lido.
+- **#648 Esqueci a senha** (tela de entrar do escritório e do dono, código de 6 números por e-mail; SMTP Resend `nao-responda@commandah.com.br`, 30/h). PUBLICADO 14/12, 53c228a, v=20261214b. Falta o dono testar de verdade.
+- **Falta:** retorno da Ana usando a edição; conferir o histórico do escritório.
+- **Lição:** `migration repair` precisa rodar numa pasta com os arquivos da migration E com `supabase/.temp` (copiar de `../commandah-sistema/supabase/.temp/`), com `--linked`; na `commandah-sistema` desatualizada dá `MigrationFileNotFoundError`. `audit_log` por SQL direto exige `tenant_id` e `request.jwt.claims` com `role: service_role` (senão "sem tenant resolvido").
+- **Limpar:** worktrees `../wt-esc-editar`, `../wt-esqueci`; bancada `db/data-esced`.
 
 **13/12/2026 — continuar daqui:**
 - **#646 Anúncios da TV cadastrados no sistema** (visual B das 4 maquetes: lista à esquerda e prévia da TV ao lado; canvas `https://claude.ai/artifact/7xWnQDiGPtreCduXNRu5gz`). **PUBLICADO 13/12 à tarde com o "sim" do dono**, merge e7769ed, v=20261213a.
