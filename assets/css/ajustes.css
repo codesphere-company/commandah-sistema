@@ -1608,6 +1608,7 @@ th.th-ordena.ativa{color:var(--c-primary-text)}
 .ncn-lado .ncn-acoes .op-btn{width:100%;justify-content:center;min-height:var(--hit)}
 .ncn-esc-box summary{cursor:pointer;min-height:var(--hit);display:flex;align-items:center;color:var(--c-text-2);font-size:var(--fs-sm)}
 .ncn-esc-box .ncn-escritorio{margin-top:6px}
+.ncn-esc-obs{margin:0 0 var(--sp-2);overflow-wrap:anywhere} /* t-esc-editar tarefa 5: observação do escritório antes do "Escritório conferiu" */
 .ncn-lado .ncn-desfazer .btn{width:100%}
 @media(max-width:900px){.ncn-lado{max-width:none}}
 .csn{display:grid;gap:18px}
@@ -1869,7 +1870,7 @@ body.esc-aberto #modalRoot .modal-overlay{z-index:270}
   .esc-conta-form .field input,.esc-conta-form .field select,.esc-conta-form .field textarea{font-size:var(--fs-lg)}
 }
 /* t-esc-editar (14/12/2026, tarefa 5): seletor de situação na Conferência (44px, abaixo do selo da situação). */
-.esc-situacao-sel{display:block;width:100%;min-width:150px;min-height:var(--hit);margin-top:var(--sp-1);padding:0 var(--sp-2);border:1px solid var(--c-border-control);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-size:var(--fs-sm)}
+.esc-situacao-sel{display:block;width:100%;min-width:calc(var(--hit) * 3.5);min-height:var(--hit);margin-top:var(--sp-1);padding:0 var(--sp-2);border:1px solid var(--c-border-control);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text);font-size:var(--fs-sm)}
 .esc-situacao-sel:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px}
 @media (max-width:640px){
   .esc-tabela td.esc-td-situacao .esc-v{flex:1 1 auto;min-width:0;text-align:right}

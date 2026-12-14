@@ -1226,6 +1226,8 @@ function escCompraErro(e){
   if(/emissao invalida/.test(m)) return 'Data de emissão inválida.';
   if(/observacao invalida/.test(m)) return 'A observação pode ter até 500 letras.';
   if(/compra nao encontrada/.test(m)) return 'Esta compra não existe mais.';
+  if(/compra cancelada/.test(m)) return 'Esta compra foi cancelada e não pode ser editada.';
+  if(/compra ja tratada/.test(m)) return 'Esta compra sem nota já foi conferida, paga ou entrou no estoque: para trocar o fornecedor, o estabelecimento precisa desfazer a entrada antes.';
   return ESC_SEM_REDE;
 }
 const escCompraSalvar = singleFlight('escCompraSalvar', async function(){

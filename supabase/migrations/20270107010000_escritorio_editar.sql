@@ -609,8 +609,8 @@ grant execute on function public.escritorio_contas_aplicar(text, jsonb, jsonb) t
 --   (o audit_log_stamp do escritório só aceita gravação por _escritorio_auditar).
 -- escritorio_compra_salvar(p_tenant, p_nota, p_campos): só fornecedor_id (precisa existir no cadastro de
 --   fornecedores), emissao ('AAAA-MM-DD', de 2020 até amanhã, como a compra sem nota) e contabilidade_obs (até 500).
---   Outro campo = 'campo invalido'. A emissão vai para a coluna (meio-dia em Brasília, como a compra sem nota) e
---   para dados.emissao (a tela da nota lê o dia de lá). Na compra sem nota o fornecedor é o da compra: troca
+--   Outro campo = 'campo invalido'; nota cancelada = 'compra cancelada'. A emissão troca só o dia, na coluna e em
+--   dados.emissao (a tela da nota lê o dia de lá), mantendo a hora. Na compra sem nota o fornecedor é o da compra: troca
 --   também emitente_nome, emitente_cnpj e dados (fornecedorId, emitente), como notas_entrada_sem_nota_salvar.
 --   Na nota com XML o emitente é o da nota e fica; muda só o fornecedor do cadastro ligado (fornecedor_id).
 --   audit_log entity 'compra' com antes e depois só dos campos que mudaram.
@@ -750,6 +750,10 @@ begin
   if v_nota.id is null then
     raise exception 'compra nao encontrada';
   end if;
+  -- Revisão t-esc-editar (tarefa 5): nota cancelada não se edita.
+  if v_nota.situacao = 'cancelada' then
+    raise exception 'compra cancelada';
+  end if;
   v_desc := coalesce(nullif(v_nota.emitente_nome, ''), 'Compra') || coalesce(' · nº ' || nullif(v_nota.numero, ''), '');
 
   if v_c ? 'fornecedor_id' then
@@ -760,6 +764,13 @@ begin
       raise exception 'fornecedor invalido';
     end if;
     if v_nota.fornecedor_id is distinct from v_fid then
+      -- Revisão t-esc-editar (tarefa 5): compra sem nota já tratada não troca de fornecedor (a troca mexe no emitente
+      -- e na chave dos vínculos); mesma condição e mesma mensagem de notas_entrada_sem_nota_salvar (20261128030000).
+      if v_nota.origem = 'sem_nota'
+         and (v_nota.conferida_em is not null or v_nota.pagamento_em is not null or v_nota.estoque_em is not null
+              or v_nota.contabilidade_em is not null) then
+        raise exception 'compra ja tratada: desfaca a entrada antes de corrigir';
+      end if;
       v_antes := v_antes || jsonb_build_object('fornecedor_id', v_nota.fornecedor_id);
       v_depois := v_depois || jsonb_build_object('fornecedor_id', v_fid);
       update public.notas_entrada set fornecedor_id = v_fid where id = v_nota.id;
@@ -794,9 +805,12 @@ begin
       v_antes := v_antes || jsonb_build_object('emissao', to_char(v_dia_antes, 'YYYY-MM-DD'));
       v_depois := v_depois || jsonb_build_object('emissao', to_char(v_dia, 'YYYY-MM-DD'));
       update public.notas_entrada n
-         set emissao = (v_dia::timestamp + interval '12 hours') at time zone 'America/Sao_Paulo',
-             dados = case when jsonb_typeof(n.dados) = 'object' and n.dados ? 'emissao'
-                          then n.dados || jsonb_build_object('emissao', to_char(v_dia, 'YYYY-MM-DD')) else n.dados end
+         -- Revisão t-esc-editar (tarefa 5): troca só o dia; a hora (de Brasília) e, em dados.emissao, a hora e o fuso do
+         -- XML ficam como estavam (a tela da nota lê o dia de dados.emissao; a lista e o painel, da coluna).
+         set emissao = (v_dia + coalesce((n.emissao at time zone 'America/Sao_Paulo')::time, time '12:00')) at time zone 'America/Sao_Paulo',
+             dados = case when jsonb_typeof(n.dados) = 'object' and n.dados->>'emissao' ~ '^\d{4}-\d{2}-\d{2}'
+                          then n.dados || jsonb_build_object('emissao', to_char(v_dia, 'YYYY-MM-DD') || substr(n.dados->>'emissao', 11))
+                          else n.dados end
        where n.id = v_nota.id;
     end if;
   end if;
