@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-14-escritorio-editar', data:'14/12/2026', itens:[
+    { titulo:'Escritório com filtros e edição liberada por você', texto:'O painel do escritório ganhou filtro por período, forma de pagamento e caixa, e o Dia a dia mostra o que entrou e o que saiu por forma. Se você ligar Escritório pode editar, o escritório ajusta contas a pagar, compras e conferência; vendas e caixa seguem só leitura. Um botão mostra tudo o que ele mudou nos últimos 90 dias.',
+      onde:'Tela do PIN › Escritório de contabilidade', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-14-esqueci-senha', data:'14/12/2026', itens:[
     { titulo:'Esqueci a senha', texto:'A tela de entrada ganhou o botão Esqueci a senha, embaixo do campo Senha. Chega um código de 6 números no e-mail; é só digitar o código e a senha nova. Vale também para o escritório de contabilidade e para a página do dono.',
       onde:'Tela de entrada › Esqueci a senha', perms:['config-sistema'] }
