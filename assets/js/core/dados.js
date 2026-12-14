@@ -216,14 +216,21 @@ function aplicarContasLocal(list, d){
   const have = new Set(out.map(c=>c && c.id));
   return out.concat(d.upserts.filter(c=>!have.has(c.id) && 'tipo' in c));
 }
+const CONTAS_LOTE = 500;
 async function pushContas(){
   const snapshot = JSON.parse(JSON.stringify(state.contas||[]));
   const d = diffPorId(contasBase, snapshot);
   if(!d.upserts.length && !d.deletes.length) return;
-  const { data, error } = await supabaseClient.rpc('contas_apply', { p_upserts:d.upserts, p_delete_ids:d.deletes });
-  if(error) throw error;
-  const server = Array.isArray(data) ? data : [];
-  setContasBase(server);
+  // Em lotes de até 500 (limite de contas_apply): a restauração de um backup muito diferente passa de 500 contas
+  // (t-esc-editar 14/12/2026, revisão final). Cada lote que deu certo já vira a base; se um falhar, o resto fica
+  // pendente e sobe na próxima gravação.
+  let server = null;
+  for(let i=0; i<Math.max(d.upserts.length, d.deletes.length); i+=CONTAS_LOTE){
+    const { data, error } = await supabaseClient.rpc('contas_apply', { p_upserts:d.upserts.slice(i, i+CONTAS_LOTE), p_delete_ids:d.deletes.slice(i, i+CONTAS_LOTE) });
+    if(error) throw error;
+    server = Array.isArray(data) ? data : [];
+    setContasBase(server);
+  }
   // O que mudou neste aparelho enquanto a gravação ia e voltava continua pendente.
   const later = diffPorId(cashMovementsMap(snapshot), state.contas||[]);
   state.contas = aplicarContasLocal(server, later);

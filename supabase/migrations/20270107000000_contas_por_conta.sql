@@ -133,77 +133,13 @@ $function$;
 revoke all on function public.contas_apply(jsonb, jsonb) from public, anon;
 grant execute on function public.contas_apply(jsonb, jsonb) to authenticated;
 
--- Escrita direta do blob fechada: um aparelho com a versão velha em cache (storageApi.set) ou a
--- restauração de backup antiga regravaria a lista inteira e desfaria as edições do escritório.
--- Agora cantina2:contas só muda por contas_apply (security definer, passa pela RLS). Mesmas policies
--- de 20261108000000_perfil_garcom.sql, mais "key <> 'cantina2:contas'".
-drop policy if exists app_data_insert_por_papel on public.app_data;
-create policy app_data_insert_por_papel
-  on public.app_data
-  for insert
-  to authenticated
-  with check (
-    tenant_id = (select public.current_tenant_id())
-    and key <> 'cantina2:contas'
-    and public.app_data_key_class(key) <> 'auditoria'
-    and (
-      (select public.is_admin_like())
-      or (
-        (select public.current_staff_role()) in ('caixa', 'garcom')
-        and public.app_data_key_class(key) in ('pedidos','operacional')
-        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
-      )
-      or (
-        (select public.current_staff_role()) = 'cozinha'
-        and public.app_data_key_class(key) = 'pedidos'
-      )
-    )
-  );
-
-drop policy if exists app_data_update_por_papel on public.app_data;
-create policy app_data_update_por_papel
-  on public.app_data
-  for update
-  to authenticated
-  using (
-    tenant_id = (select public.current_tenant_id())
-    and key <> 'cantina2:contas'
-    and public.app_data_key_class(key) <> 'auditoria'
-    and (
-      (select public.is_admin_like())
-      or (
-        (select public.current_staff_role()) in ('caixa', 'garcom')
-        and public.app_data_key_class(key) in ('pedidos','operacional')
-        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
-      )
-      or (
-        (select public.current_staff_role()) = 'cozinha'
-        and public.app_data_key_class(key) = 'pedidos'
-      )
-    )
-  )
-  with check (
-    tenant_id = (select public.current_tenant_id())
-    and key <> 'cantina2:contas'
-    and public.app_data_key_class(key) <> 'auditoria'
-    and (
-      (select public.is_admin_like())
-      or (
-        (select public.current_staff_role()) in ('caixa', 'garcom')
-        and public.app_data_key_class(key) in ('pedidos','operacional')
-        and key not in ('cantina2:orderCounter','cantina2:insumos','cantina2:cashSession','cantina2:cashHistory','cantina2:cashMovements')
-      )
-      or (
-        (select public.current_staff_role()) = 'cozinha'
-        and public.app_data_key_class(key) = 'pedidos'
-      )
-    )
-  );
+-- A trava da escrita direta do blob (policies de app_data com key <> 'cantina2:contas') ficou na
+-- 20270107020000_contas_trava_blob.sql, aplicada só depois de publicar o site novo: com ela no ar,
+-- o site velho não grava contas — t-esc-editar 14/12/2026.
 
 -- =====================================================================
 -- ROLLBACK
 -- =====================================================================
--- rodar de novo os blocos app_data_insert_por_papel e app_data_update_por_papel de
--- 20261108000000_perfil_garcom.sql (sem a linha key <> 'cantina2:contas');
+-- (antes, desfazer a 20270107020000_contas_trava_blob.sql, se aplicada; ver o ROLLBACK dela)
 -- drop function if exists public.contas_apply(jsonb, jsonb);
 -- drop function if exists public._contas_mesclar(text, jsonb, jsonb, text, boolean);

@@ -871,7 +871,7 @@ begin
              'pagamentos', coalesce((
                select jsonb_agg(jsonb_build_object(
                         'forma', public._escritorio_forma_nome(c->>'formaPagamento', v_formas), 'valor', public._escritorio_valor_pago(c),
-                        'data', nullif(c->>'dataPagamento', ''))
+                        'data', nullif(c->>'dataPagamento', ''), 'id', c->>'id')
                       order by c->>'dataPagamento', c->>'id')
                from jsonb_array_elements(v_contas) c
                where jsonb_typeof(c) = 'object' and c->>'tipo' = 'pagar' and public._escritorio_verdade(c->'pago')

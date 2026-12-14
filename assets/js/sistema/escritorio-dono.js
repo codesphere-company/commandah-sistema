@@ -104,7 +104,6 @@ function escDonoValor(campo, v){
   return String(v);
 }
 
-// "Campo: antes → depois" só dos campos que mudaram.
 // "Campo: antes → depois" só dos campos que mudaram. Nunca volta vazio (revisão t-esc-editar).
 function escDonoMudou(antes, depois){
   if(!antes) return 'Criado';

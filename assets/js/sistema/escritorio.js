@@ -757,10 +757,13 @@ function escPintarDia(d){
     return `<article class="esc-dia"><h3><span>${h(escData(d.dia))}</span> <small>${h(escSemana(d.dia))}</small></h3>${linhas.join('')}</article>`;
   }).join('');
   const tc = escSoma(contas, c => c.valorPago);
+  // t-esc-editar 14/12/2026 (revisão final): vendas, fiado recebido e contas não têm caixa, então com um Caixa escolhido
+  // Entrou/Saiu continuam somando todos os caixas; o título diz isso (o valor de cada caixa está em "Caixa fechado").
+  const todos = f.caixa ? ' (todos os caixas)' : '';
   const ed = escPodeEditar(); // t-esc-editar (tarefa 4): Editar em cada linha e Nova conta só com a chave ligada
   const lc = contas.map(c => `<tr>${escTd('Pago em', h(escData(c.dataPagamento)))}${escTd('Descrição', escTexto(c.descricao))}${escTd('Forma', escForma(c.forma))}${escTd('Categoria', escTexto(c.categoria))}${escTd('Valor', fmt(c.valorPago), 'num')}${ed ? escTd('Editar', escBotaoEditar(c), 'esc-td-acao') : ''}</tr>`);
   return escTrilha('Dia a dia', escPlural(dias.length, 'dia com movimento', 'dias com movimento'))
-    + `<div class="esc-es-grade">${quadro('entrou', 'Entrou', es.entrou, es.totalEntrou)}${quadro('saiu', 'Saiu', es.saiu, es.totalSaiu)}</div>`
+    + `<div class="esc-es-grade">${quadro('entrou', 'Entrou' + todos, es.entrou, es.totalEntrou)}${quadro('saiu', 'Saiu' + todos, es.saiu, es.totalSaiu)}</div>`
     + `<h3 class="esc-sub-titulo">Caixas e saídas do caixa</h3>`
     + (blocos ? `<div class="esc-dias">${blocos}</div>` : `<p class="hub-vazio">Nenhum caixa fechado nem saída do caixa ${escNeste()}.</p>`)
     + escTituloContas(tc)
@@ -773,7 +776,9 @@ function escPintarCompras(lista){
   if(!lista.length) return escNada('Compras');
   const ed = escPodeEditar(); // t-esc-editar (tarefa 5): Editar em cada compra com a chave ligada
   const linhas = lista.map(n => {
-    const pags = (n.pagamentos || []).map(p => `<div>${h(escData(p.data))} · ${escTexto(p.forma)} · ${fmt(p.valor)}</div>`).join('') || '—';
+    // Spec 5.2 "Editar … e nas contas dela" (t-esc-editar 14/12/2026, revisão final): cada pagamento da compra é uma conta
+    // a pagar; com a chave ligada, o lápis abre a mesma janela de Editar conta (Excluir não aparece: conta de compra).
+    const pags = (n.pagamentos || []).map(p => `<div class="esc-pag-compra">${h(escData(p.data))} · ${escTexto(p.forma)} · ${fmt(p.valor)}${ed && p.id ? ` <button type="button" class="btn btn-sm esc-btn-editar" data-esc-editar-conta="${h(p.id)}" aria-label="Editar pagamento da compra" onclick="escContaAbrir(${jsArg(String(p.id))})"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>` : ''}</div>`).join('') || '—';
     const arq = [
       n.temRecibo ? `<button type="button" class="btn btn-sm" data-recibo="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'recibo')">Ver recibo</button>` : '',
       n.temXml ? `<button type="button" class="btn btn-sm" data-xml="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'xml')">Ver XML</button>` : '',
@@ -1045,11 +1050,12 @@ function escContaLer(){
     valorPago:pago ? (n('escCtValorPago') || 0) : 0, formaPagamento:v('escCtForma'), contaOrigem:v('escCtConta'),
     documento:v('escCtDocumento'), observacoes:v('escCtObs') };
 }
-// Depois de gravar: as abas que mostram contas (Dia a dia, Pagamentos e as em aberto) leem de novo, em todos os meses do cliente
-// (a data de pagamento pode ter mudado de mês), e a aba atual é redesenhada.
+// Depois de gravar: as abas que mostram contas (Dia a dia, Pagamentos, Compras e as em aberto) leem de novo, em todos os meses do
+// cliente (a data de pagamento pode ter mudado de mês), e a aba atual é redesenhada. Compras entrou na revisão final
+// (t-esc-editar 14/12/2026): a aba mostra a forma e a data dos pagamentos da compra, que vêm das contas.
 function escContaRecarregar(){
   const t = escEstado.tenant + '|';
-  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|pagamentos|dados)$/.test(k)) escCache.delete(k); });
+  [...escCache.keys()].forEach(k => { if(k.startsWith(t) && /\|(dia|pagamentos|compras|dados)$/.test(k)) escCache.delete(k); });
   escAbrirAba(escEstado.aba);
 }
 async function escContaEnviar(upserts, deletes){
