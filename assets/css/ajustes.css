@@ -1783,6 +1783,19 @@ body:has(#donoMfaCamada) .confirm-backdrop{z-index:1100}
 body:has(#donoMfaCamada) #toastRoot{z-index:1100}
 .esc-dono-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--c-border)}
 .esc-dono-item .sub{font-size:var(--fs-sm)}
+/* t-esc-editar (14/12/2026): chave "Escritório pode editar" e histórico na camada do dono (maquete A, quadro E). */
+.esc-dono-bloco{display:flex;flex-direction:column;gap:var(--sp-2);padding:0 0 var(--sp-3);border-bottom:1px solid var(--c-border)}
+.esc-dono-bloco .esc-dono-item{border-bottom:0;padding-bottom:0}
+.esc-dono-editar.kh-ligar{display:flex;justify-content:space-between;gap:var(--sp-3);min-height:44px;margin:0;font-size:var(--fs-md);text-align:left}
+.esc-dono-editar span{display:flex;flex-direction:column;gap:2px}
+.esc-dono-editar small.sub{font-size:var(--fs-sm);margin:0}
+.esc-dono-editar input{flex:none}
+.esc-dono-hist-btn{align-self:flex-start;min-height:44px}
+.esc-hist-item{padding:var(--sp-2) 0;border-bottom:1px solid var(--c-border);text-align:left;overflow-wrap:anywhere}
+.esc-hist-item .sub{font-size:var(--fs-sm);margin:0}
+.esc-hist-topo{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap}
+.esc-hist-mudou{font-size:var(--fs-sm);margin-top:2px}
+.esc-dono-voltar{margin-top:var(--sp-3)}
 .esc-dono-codigo{font-size:var(--fs-xl);font-weight:700;letter-spacing:.08em;text-align:center;padding:14px 8px;margin:0 0 8px;border:1px dashed var(--c-border);border-radius:var(--r-sm);user-select:all;font-variant-numeric:tabular-nums}
 /* t-maq (30/11): Financeiro › Maquininhas (cadastros/maquininhas.js). Lista em linhas e formulário com um bloco por tipo. */
 /* 04/12: Maquininhas na grade padrão (op-window) e janela de editar no molde do cadastro (crud-modal) */

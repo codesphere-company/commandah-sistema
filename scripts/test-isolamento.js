@@ -319,6 +319,43 @@ async function checarContas() {
   }
 }
 
+// ---------- 7: chave "Escritório pode editar" e histórico (t-esc-editar, 14/12/2026) ----------
+// Um escritório ligado a A e a B: o dono de B não liga a chave do vínculo de A (só a do próprio B),
+// e escritorio_historico de B nunca devolve linha de A. Ninguém chama as internas.
+const ESC_ISO = '00000000-0000-0000-0000-00000000e150';
+async function checarEscritorioEditar() {
+  for (const ator of ATORES) {
+    await client.query('begin');
+    try {
+      await client.query(`insert into public.escritorios(id,nome) values ($1,'Esc Iso') on conflict (id) do nothing`, [ESC_ISO]);
+      await client.query(`insert into public.escritorio_clientes(escritorio_id,tenant_id,ativo,pode_editar) values ($1,'t-a',true,false),($1,'t-b',true,false)
+        on conflict (escritorio_id,tenant_id) do update set ativo=true, pode_editar=false`, [ESC_ISO]);
+      // Linha de histórico do escritório em A, gravada sem o carimbo (só para a leitura).
+      await client.query(`set local session_replication_role = replica`);
+      await client.query(`insert into public.audit_log(tenant_id,actor_role,actor_name,action,entity,entity_id,meta)
+        values ('t-a','escritorio','Iso (Esc Iso)','escritorio_editou','conta','conta-de-A',jsonb_build_object('escritorio',$1::text,'antes','{}'::jsonb,'depois','{}'::jsonb))`, [ESC_ISO]);
+      await client.query(`set local session_replication_role = origin`);
+      await comoAtor(ator);
+      const r = await q(`select public.escritorio_cliente_pode_editar($1::uuid, true)`, [ESC_ISO]);
+      const hi = await q(`select public.escritorio_historico($1::uuid)::text h`, [ESC_ISO]);
+      check(`${ator} não vê histórico de A por escritorio_historico`, !hi.ok || !hi.rows[0].h.includes('conta-de-A'), hi.ok ? hi.rows[0].h : '');
+      const pe = await q(`select public._escritorio_pode_editar('t-a')`);
+      check(`${ator} não chama _escritorio_pode_editar`, !pe.ok, 'chamou');
+      const au = await q(`select public._escritorio_auditar('t-a','conta','x','{}'::jsonb,'{}'::jsonb)`);
+      check(`${ator} não chama _escritorio_auditar`, !au.ok, 'chamou');
+      await client.query('reset role');
+      const a = await q(`select pode_editar from public.escritorio_clientes where escritorio_id=$1 and tenant_id='t-a'`, [ESC_ISO]);
+      check(`${ator} não liga a chave do escritório de A`, a.ok && a.rows[0].pode_editar === false, a.ok ? 'ligou' : a.err);
+      if (ator === 'ownerB') {
+        const b = await q(`select pode_editar from public.escritorio_clientes where escritorio_id=$1 and tenant_id='t-b'`, [ESC_ISO]);
+        check('ownerB liga a chave do próprio vínculo (B)', r.ok && b.ok && b.rows[0].pode_editar === true, r.err || '');
+      } else check(`${ator} não usa escritorio_cliente_pode_editar`, !r.ok, 'usou');
+    } finally {
+      await client.query('rollback');
+    }
+  }
+}
+
 async function main() {
   client = new Client({ database: process.env.PGDATABASE || 'commandah' });
   await client.connect();
@@ -333,6 +370,7 @@ async function main() {
   await checarEscritorio();
   await checarDono();
   await checarContas();
+  await checarEscritorioEditar();
 
   for (const t of esq.tabelas) {
     if (semeadas.has(t)) await checarTabela(esq, t);
