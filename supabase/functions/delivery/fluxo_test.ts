@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { acao, type Banco, buscar, type PedidoDb } from "./fluxo.ts";
+import { acao, type Banco, buscar, conectar, type PedidoDb } from "./fluxo.ts";
 import { ErroPlataforma, type Evento } from "./ifood.ts";
+import { mapearPedidoIfood } from "./regras.ts";
 import fixture from "./fixtures/pedido-delivery.json" with { type: "json" };
 
 const AGORA = Date.parse("2026-12-15T12:00:00Z");
@@ -9,7 +10,8 @@ const iso = (segAtras: number) => new Date(AGORA - segAtras * 1000).toISOString(
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
-function bancoFalso(opts: { lojas?: { tenant_id: string; merchant_id: string }[]; cfg?: Record<string, Any> } = {}) {
+function bancoFalso(opts: { lojas?: { tenant_id: string; merchant_id: string }[]; cfg?: Record<string, Any>; vinculos?: Any[]; todasLojas?: Any[] } = {}) {
+  const todasLojas: Any[] = opts.todasLojas ?? [];
   const pedidos: PedidoDb[] = [];
   const eventos = new Map<string, { processado: boolean; tenant_id: string | null; tipo: string }>();
   let seq = 0;
@@ -36,11 +38,15 @@ function bancoFalso(opts: { lojas?: { tenant_id: string; merchant_id: string }[]
     },
     pedidosNovos: (ts) => Promise.resolve(pedidos.filter((p) => p.status === "novo" && ts.includes(p.tenant_id))),
     configs: (ts) => Promise.resolve(Object.fromEntries(ts.filter((t) => opts.cfg?.[t]).map((t) => [t, opts.cfg![t]]))),
+    vinculos: (ts) => Promise.resolve((opts.vinculos || []).filter((v) => ts.includes(v.tenant_id))),
+    lojaPorMerchant: (pl, mid) => Promise.resolve(todasLojas.find((l) => l.plataforma === pl && l.merchant_id === mid) || null),
+    inserirLoja: (l) => { todasLojas.push({ ...l, id: "l" + (++seq), ligado: true }); return Promise.resolve(); },
+    religarLoja: (id) => { todasLojas.find((l) => l.id === id).ligado = true; return Promise.resolve(); },
   };
-  return { banco, pedidos, eventos };
+  return { banco, pedidos, eventos, todasLojas };
 }
 
-function ifoodFalso(opts: { eventos?: Evento[]; falhaPedido?: string[]; falhaAcao?: number; detalhe?: (id: string) => Any } = {}) {
+function ifoodFalso(opts: { eventos?: Evento[]; falhaPedido?: string[]; falhaAcao?: number; detalhe?: (id: string) => Any; falhaLoja?: number } = {}) {
   const chamadas: string[] = [];
   const acks: string[][] = [];
   const ok = (nome: string) => (id: string, ...r: unknown[]) => {
@@ -56,6 +62,10 @@ function ifoodFalso(opts: { eventos?: Evento[]; falhaPedido?: string[]; falhaAca
       return Promise.resolve(opts.detalhe ? opts.detalhe(id) : { ...structuredClone(fixture), id });
     },
     aceitar: ok("aceitar"), preparo: ok("preparo"), pronto: ok("pronto"), despachar: ok("despachar"), recusar: ok("recusar"),
+    loja: (id: string) => {
+      chamadas.push("loja:" + id);
+      return opts.falhaLoja ? Promise.reject(new ErroPlataforma(opts.falhaLoja, "x")) : Promise.resolve({ id, nome: "Ki Sabor" });
+    },
     motivosRecusa: (id: string) => { chamadas.push("motivos:" + id); return Promise.resolve([{ code: "501", description: "Sistema" }]); },
   };
   return { ifood: ifood as Any, chamadas, acks };
@@ -250,4 +260,58 @@ Deno.test("motivos devolve a lista e recusar exige motivo", async () => {
   assertEquals(r.body.ok, true);
   assertEquals(f.chamadas.at(-1), "recusar:o1:503");
   assertEquals(b.pedidos[0].status, "recusado");
+});
+
+// ---------- Etapa 4 ----------
+const MID = "cc17ccd3-22a3-484e-b69f-9540cfe26566";
+const dep = (b: Any, f: Any) => ({ banco: b.banco, ifood: f.ifood, agora: () => AGORA });
+
+Deno.test("segurar: item ligado na tela (delivery_vinculos) deixa aceitar sozinho", async () => {
+  const cfg = { "t-a": { aceite: "auto", rede_seg: 0, sem_vinculo: "segurar", sinal_em: iso(10) } };
+  const codigos = mapearPedidoIfood(structuredClone(fixture) as Any, "t-a").itens.map((i) => ({ tenant_id: "t-a", plataforma: "ifood", ext_codigo: String(i.ext_codigo) }));
+  const sem = bancoFalso({ cfg });
+  await buscar(dep(sem, ifoodFalso({ eventos: [ev("e1", "PLC", "o1")] })));
+  assertEquals(sem.pedidos[0].status, "novo");
+  const com = bancoFalso({ cfg, vinculos: codigos });
+  await buscar(dep(com, ifoodFalso({ eventos: [ev("e1", "PLC", "o1")] })));
+  assertEquals(com.pedidos[0].status, "aceito");
+});
+
+Deno.test("conectar: só dono e administrador", async () => {
+  const b = bancoFalso(); const f = ifoodFalso();
+  assertEquals((await conectar(dep(b, f), { tenantId: "t-a", papel: "caixa" }, { merchantId: MID })).status, 403);
+  assertEquals(f.chamadas, []);
+});
+
+Deno.test("conectar: código inválido não chama o iFood", async () => {
+  const b = bancoFalso(); const f = ifoodFalso();
+  assertEquals((await conectar(dep(b, f), { tenantId: "t-a", papel: "owner" }, { merchantId: "4393582" })).status, 400);
+  assertEquals(f.chamadas, []);
+});
+
+Deno.test("conectar: loja de outro estabelecimento nunca é tomada", async () => {
+  const b = bancoFalso({ todasLojas: [{ id: "l9", tenant_id: "t-b", plataforma: "ifood", merchant_id: MID, ligado: true }] });
+  const f = ifoodFalso();
+  const r = await conectar(dep(b, f), { tenantId: "t-a", papel: "owner" }, { merchantId: MID });
+  assertEquals(r.status, 409);
+  assertEquals(b.todasLojas[0].tenant_id, "t-b");
+  assertEquals(f.chamadas, []);
+});
+
+Deno.test("conectar: iFood não acha a loja = não liga", async () => {
+  const b = bancoFalso(); const f = ifoodFalso({ falhaLoja: 404 });
+  const r = await conectar(dep(b, f), { tenantId: "t-a", papel: "admin" }, { merchantId: MID });
+  assertEquals(r.body.ok, false);
+  assertEquals(b.todasLojas.length, 0);
+});
+
+Deno.test("conectar: liga a loja com o nome do iFood; de novo religa a desligada", async () => {
+  const b = bancoFalso(); const f = ifoodFalso();
+  const r = await conectar(dep(b, f), { tenantId: "t-a", papel: "owner" }, { merchantId: MID.toUpperCase() });
+  assertEquals(r.body, { ok: true, nome: "Ki Sabor" });
+  assertEquals(b.todasLojas.map((l: Any) => [l.tenant_id, l.merchant_id, l.nome, l.ligado]), [["t-a", MID, "Ki Sabor", true]]);
+  b.todasLojas[0].ligado = false;
+  await conectar(dep(b, f), { tenantId: "t-a", papel: "owner" }, { merchantId: MID });
+  assertEquals(b.todasLojas.length, 1);
+  assertEquals(b.todasLojas[0].ligado, true);
 });

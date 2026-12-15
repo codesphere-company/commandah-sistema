@@ -15,6 +15,11 @@ export const SINAL_VALIDO_MS = 2 * 60 * 1000;
 
 const r2 = (x: unknown) => Math.round((Number(x) || 0) * 100) / 100;
 const txt = (x: unknown, max = 500) => (x == null || x === "" ? null : String(x).slice(0, max));
+// Etapa 4: código para ligar o item a um produto. Código externo (PDV) ou EAN do app; sem nenhum, o nome
+// ("nome:" + minúsculas, espaços juntos), para o item ainda poder ser ligado na tela Configurar.
+// deno-lint-ignore no-explicit-any
+const codigoItem = (i: any) => txt(i?.externalCode, 120) || txt(i?.ean, 120) ||
+  txt(String(i?.name || "").trim().toLowerCase().replace(/\s+/g, " ") ? "nome:" + String(i.name).trim().toLowerCase().replace(/\s+/g, " ") : "", 120);
 
 const NOME_FORMA: Record<string, string> = {
   CASH: "Dinheiro", CREDIT: "Cartão", DEBIT: "Cartão", MEAL_VOUCHER: "Vale-refeição", FOOD_VOUCHER: "Vale-alimentação",
@@ -60,7 +65,7 @@ export function mapearPedidoIfood(o: any, tenantId: string): LinhaPedido {
       app: r2(o?.payments?.prepaid), entrega: pendente, formas,
     },
     itens: (o?.items || []).map((i: any) => ({
-      ext_codigo: txt(i.externalCode, 120), nome: String(i.name || "").slice(0, 200), qtd: Number(i.quantity) || 1,
+      ext_codigo: codigoItem(i), nome: String(i.name || "").slice(0, 200), qtd: Number(i.quantity) || 1,
       preco: r2(i.unitPrice), total: r2(i.totalPrice), obs: txt(i.observations, 300),
       opcoes: (i.options || []).map((op: any) => ({ nome: String(op.name || ""), grupo: txt(op.groupName, 120), qtd: Number(op.quantity) || 1, preco: r2(op.price) })),
       product_id: null,

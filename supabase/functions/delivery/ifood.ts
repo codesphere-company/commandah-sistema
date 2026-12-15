@@ -116,6 +116,11 @@ export function criarIfood(dep: DepIfood) {
       return (j && (j.reasons || j)) || [];
     },
     recusar: (id: string, codigo: string) => post(doPedido(id, "requestCancellation"), { reason: codigo }),
+    // Etapa 4 (Configurar): confere se a loja existe e autorizou o app (403/404 = não autorizou ou código errado).
+    async loja(merchantId: string): Promise<{ id: string; nome: string }> {
+      const j = await jsonOuNada(await api(`/merchant/v1.0/merchants/${encodeURIComponent(merchantId)}`));
+      return { id: String(j?.id || merchantId), nome: String(j?.name || j?.corporateName || "").slice(0, 120) };
+    },
   };
 }
 

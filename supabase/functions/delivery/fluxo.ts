@@ -9,7 +9,7 @@ import { type Conector, ErroPlataforma, type Evento } from "./ifood.ts";
 
 export type PedidoDb = {
   id: string; tenant_id: string; plataforma: string; ext_id: string; status: Status; entrega_por: string;
-  itens: { product_id?: string | null }[]; obs: string | null; criado_em: string;
+  itens: { product_id?: string | null; ext_codigo?: string | null }[]; obs: string | null; criado_em: string;
   aceito_em: string | null; aceito_por: string | null; pronto_em: string | null; saiu_em: string | null;
 };
 
@@ -25,6 +25,11 @@ export interface Banco {
   atualizar(id: string, de: Status, campos: Partial<PedidoDb>): Promise<boolean>;
   pedidosNovos(tenantIds: string[]): Promise<PedidoDb[]>;
   configs(tenantIds: string[]): Promise<Record<string, CfgAceite>>;
+  // etapa 4
+  vinculos(tenantIds: string[]): Promise<{ tenant_id: string; plataforma: string; ext_codigo: string }[]>;
+  lojaPorMerchant(plataforma: string, merchantId: string): Promise<{ id: string; tenant_id: string; ligado: boolean } | null>;
+  inserirLoja(l: { tenant_id: string; plataforma: string; merchant_id: string; nome: string }): Promise<void>;
+  religarLoja(id: string): Promise<void>;
 }
 
 export type Dep = { banco: Banco; ifood: Conector; agora(): number };
@@ -108,10 +113,13 @@ async function aceitarSozinho(dep: Dep, tenants: string[]): Promise<number> {
   const novos = await dep.banco.pedidosNovos(tenants);
   if (!novos.length) return 0;
   const cfgs = await dep.banco.configs(tenants);
+  // Etapa 4: item ligado na tela (delivery_vinculos) conta como vinculado para o "segurar" do decisor.
+  const ligados = new Set((await dep.banco.vinculos(tenants)).map((v) => `${v.tenant_id}|${v.plataforma}|${v.ext_codigo}`));
   let n = 0;
   for (const p of novos) {
     if (p.plataforma !== "ifood") continue;
-    const quem = decidirAceite(p, cfgs[p.tenant_id] || CFG_PADRAO, dep.agora());
+    const itens = (p.itens || []).map((i) => ({ ...i, product_id: i.product_id || (i.ext_codigo && ligados.has(`${p.tenant_id}|${p.plataforma}|${i.ext_codigo}`) ? "ligado" : null) }));
+    const quem = decidirAceite({ ...p, itens }, cfgs[p.tenant_id] || CFG_PADRAO, dep.agora());
     if (!quem) continue;
     try {
       await dep.ifood.aceitar(p.ext_id);
@@ -128,7 +136,7 @@ const ALVO: Record<string, Status> = {
   aceitar: "aceito", recusar: "recusado", preparo: "preparo", pronto: "pronto", despachar: "saiu", concluir: "concluido",
 };
 
-type Resposta = { status: number; body: { ok: boolean; erro?: string; motivos?: unknown } };
+type Resposta = { status: number; body: { ok: boolean; erro?: string; motivos?: unknown; nome?: string } };
 const erro = (status: number, msg: string): Resposta => ({ status, body: { ok: false, erro: msg } });
 
 export async function acao(
@@ -173,4 +181,33 @@ export async function acao(
     }
     throw e;
   }
+}
+
+// Etapa 4: liga a loja do iFood ao estabelecimento. Só dono e administrador. O código (UUID do Portal do Parceiro)
+// é conferido no iFood: só responde se a loja autorizou o Commandah. Loja de outro estabelecimento nunca é tomada.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function conectar(
+  dep: Dep,
+  quem: { tenantId: string; papel: string },
+  corpo: { merchantId?: unknown },
+): Promise<Resposta> {
+  if (quem.papel !== "owner" && quem.papel !== "admin") return erro(403, "Só o dono e o administrador conectam lojas.");
+  const mid = String(corpo.merchantId || "").trim().toLowerCase();
+  if (!UUID.test(mid)) return erro(400, "Código da loja inválido. Copie o ID da loja (com os tracinhos) no Portal do Parceiro do iFood.");
+  const ja = await dep.banco.lojaPorMerchant("ifood", mid);
+  if (ja && ja.tenant_id !== quem.tenantId) return erro(409, "Esta loja do iFood já está ligada a outro estabelecimento do Commandah.");
+  let nome = "";
+  try {
+    nome = (await dep.ifood.loja(mid)).nome;
+  } catch (e) {
+    if (e instanceof ErroPlataforma) {
+      console.error(`[delivery] conectar ${mid}:`, e.message);
+      if (e.status === 403 || e.status === 404) return erro(200, "O iFood não achou esta loja ou ela ainda não autorizou o Commandah. Confira o código e a autorização no Portal do Parceiro.");
+      return erro(200, `O iFood não respondeu agora (código ${e.status}). Tente de novo.`);
+    }
+    throw e;
+  }
+  if (ja) { if (!ja.ligado) await dep.banco.religarLoja(ja.id); }
+  else await dep.banco.inserirLoja({ tenant_id: quem.tenantId, plataforma: "ifood", merchant_id: mid, nome });
+  return { status: 200, body: { ok: true, nome } };
 }

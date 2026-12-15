@@ -3,12 +3,13 @@
 //    (env DELIVERY_SEGREDO = vault delivery_segredo). Sem JWT.
 //  - {rota:'acao', acao, id, motivo?}: botões da fila. Confere o JWT aqui (deploy com --no-verify-jwt,
 //    como a nfce): só dono, administrador e caixa. Cozinha e garçom só leem a fila.
+//  - {rota:'conectar', merchantId}: etapa 4, liga a loja do iFood ao estabelecimento (só dono e administrador).
 // Nesta etapa só existe o ambiente de teste do iFood (secrets IFOOD_TESTE_CLIENT_ID/SECRET).
 // Lógica em fluxo.ts (testada com deno test); aqui só banco, conector e permissões.
 
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
-import { acao, type Banco, buscar, type PedidoDb } from "./fluxo.ts";
+import { acao, type Banco, buscar, conectar, type PedidoDb } from "./fluxo.ts";
 import { criarIfood } from "./ifood.ts";
 import type { CfgAceite } from "./regras.ts";
 
@@ -42,18 +43,18 @@ async function donoSessaoOk(jwt: string, uid: string): Promise<boolean> {
 }
 
 // Quem pode mexer na fila: dono ou colaborador ativo administrador/caixa.
-async function caller(req: Request): Promise<{ tenantId: string; nome: string } | null> {
+async function caller(req: Request): Promise<{ tenantId: string; nome: string; papel: string } | null> {
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return null;
   const { data, error } = await admin.auth.getUser(jwt);
   if (error || !data?.user) return null;
   const uid = data.user.id;
   const { data: owner } = await admin.from("tenant_owners").select("tenant_id").eq("user_id", uid).maybeSingle();
-  if (owner) return (await donoSessaoOk(jwt, uid)) ? { tenantId: owner.tenant_id as string, nome: "Dono" } : null;
+  if (owner) return (await donoSessaoOk(jwt, uid)) ? { tenantId: owner.tenant_id as string, nome: "Dono", papel: "owner" } : null;
   const { data: staff } = await admin.from("tenant_staff").select("tenant_id, role, active").eq("auth_user_id", uid).maybeSingle();
   if (staff && staff.active && (staff.role === "admin" || staff.role === "caixa")) {
     const meta = data.user.user_metadata as { staff_name?: string } | undefined;
-    return { tenantId: staff.tenant_id as string, nome: meta?.staff_name || String(staff.role) };
+    return { tenantId: staff.tenant_id as string, nome: meta?.staff_name || String(staff.role), papel: String(staff.role) };
   }
   return null;
 }
@@ -117,6 +118,25 @@ const banco: Banco = {
     if (error) falhou(error, "config");
     return Object.fromEntries((data || []).map((c) => [c.tenant_id, c as CfgAceite]));
   },
+  async vinculos(tenants) {
+    const { data, error } = await admin.from("delivery_vinculos").select("tenant_id,plataforma,ext_codigo").in("tenant_id", tenants);
+    if (error) falhou(error, "vinculos");
+    return data || [];
+  },
+  async lojaPorMerchant(plataforma, merchantId) {
+    const { data, error } = await admin.from("delivery_lojas").select("id,tenant_id,ligado")
+      .eq("plataforma", plataforma).eq("merchant_id", merchantId).maybeSingle();
+    if (error) falhou(error, "loja ler");
+    return data;
+  },
+  async inserirLoja(l) {
+    const { error } = await admin.from("delivery_lojas").insert({ ...l, nome: l.nome || null, ligado: true, ambiente: AMBIENTE });
+    if (error) falhou(error, "loja inserir");
+  },
+  async religarLoja(id) {
+    const { error } = await admin.from("delivery_lojas").update({ ligado: true }).eq("id", id);
+    if (error) falhou(error, "loja religar");
+  },
 };
 
 const ifood = criarIfood({
@@ -139,7 +159,7 @@ const dep = { banco, ifood, agora: () => Date.now() };
 
 Deno.serve(comCors(async (req) => {
   if (req.method !== "POST") return json({ ok: false, erro: "Método não permitido." }, 405);
-  let corpo: { rota?: string; acao?: unknown; id?: unknown; motivo?: unknown };
+  let corpo: { rota?: string; acao?: unknown; id?: unknown; motivo?: unknown; merchantId?: unknown };
   try { corpo = await req.json(); } catch { return json({ ok: false, erro: "Pedido inválido." }, 400); }
 
   if (corpo.rota === "buscar") {
@@ -161,6 +181,18 @@ Deno.serve(comCors(async (req) => {
     } catch (e) {
       console.error("[delivery] acao:", (e as Error).message);
       return json({ ok: false, erro: "Não deu para concluir agora. Tente de novo." }, 500);
+    }
+  }
+
+  if (corpo.rota === "conectar") { // etapa 4: tela Configurar › Plataformas (dono e administrador; conferido em conectar)
+    const quem = await caller(req);
+    if (!quem) return json({ ok: false, erro: "Só o dono e o administrador conectam lojas." }, 403);
+    try {
+      const r = await conectar(dep, quem, corpo);
+      return json(r.body, r.status);
+    } catch (e) {
+      console.error("[delivery] conectar:", (e as Error).message);
+      return json({ ok: false, erro: "Não deu para conectar agora. Tente de novo." }, 500);
     }
   }
 

@@ -19,7 +19,7 @@ Deno.test("mapeia pedido delivery", () => {
   assertEquals(p.itens[0].ext_codigo, "ITEM001");
   assertEquals(p.itens[0].opcoes, [{ nome: "Bacon", grupo: "Adicionais", qtd: 1, preco: 2 }]);
   assertEquals(p.itens[0].product_id, null);
-  assertEquals(p.itens[1].ext_codigo, null);
+  assertEquals(p.itens[1].ext_codigo, "nome:refrigerante lata"); // etapa 4: sem código externo, código pelo nome
   assertEquals(p.prazo_aceite, "2026-10-05T18:42:52.266Z");
   assertEquals(Object.keys(p.cliente).sort(), ["localizador", "nome", "telefone"]);
   assertEquals(JSON.stringify(p.cliente).includes("12345678909"), false);
@@ -90,4 +90,12 @@ Deno.test("decidirAceite", () => {
   assertEquals(decidirAceite(ped(200), cfg({ rede_seg: 0 }), agora), null);
   assertEquals(decidirAceite(ped(10, { itens: [{ product_id: null }] }), cfg({ aceite: "auto", sem_vinculo: "segurar" }), agora), null);
   assertEquals(decidirAceite(ped(10, { status: "aceito" }), cfg({ aceite: "auto" }), agora), null);
+});
+
+Deno.test("etapa 4: item sem código externo ganha código pelo nome (para poder ligar a um produto)", () => {
+  // deno-lint-ignore no-explicit-any
+  const o: any = structuredClone(fixture);
+  o.items[0].externalCode = "ITEM001"; o.items[1].externalCode = ""; o.items[1].ean = ""; o.items[1].name = "  Refrigerante  LATA ";
+  const itens = mapearPedidoIfood(o, "t").itens;
+  assertEquals(itens.map((i) => i.ext_codigo), ["ITEM001", "nome:refrigerante lata"]);
 });
