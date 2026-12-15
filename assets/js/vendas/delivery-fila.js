@@ -52,3 +52,115 @@ function dlvDemo(agoraMs){
     { id:'demo-7302', plataforma:'99food', codigo_curto:'7302', status:'saiu', cliente:{nome:'Luciana R.'}, itens:[it(2,'Marmita média frango',26)], total:52, pagamento:{tipo:'entrega', forma:'Pix'}, entrega_por:'loja', aceito_em:em(-2400), saiu_em:em(-900), criado_em:em(-2460) }
   ];
 }
+
+/* ---------- Tela (visual A) ---------- */
+let dlvDados = null, dlvTimer = null;
+
+// Lê as lojas ligadas, a configuração e os pedidos do dia. Sem loja ligada (ou banco ainda sem as tabelas): demonstração.
+async function dlvCarregar(){
+  try {
+    const { data:lojas, error:e1 } = await supabaseClient.from('delivery_lojas').select('plataforma,nome,ligado').eq('ligado', true);
+    if(e1) throw e1;
+    if(!lojas || !lojas.length) return { lojas:[], config:null, pedidos:dlvDemo(Date.now()), demo:true };
+    const ini = new Date(); ini.setHours(0,0,0,0);
+    const { data:pedidos, error:e2 } = await supabaseClient.from('delivery_pedidos').select('*').gte('criado_em', ini.toISOString()).order('criado_em');
+    if(e2) throw e2;
+    const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,rede_seg').limit(1);
+    return { lojas, config:(cfg && cfg[0]) || null, pedidos:pedidos || [], demo:false };
+  } catch(e) {
+    return { lojas:[], config:null, pedidos:dlvDemo(Date.now()), demo:true };
+  }
+}
+
+function dlvMin(iso){ return iso ? Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)) + ' min' : '—'; }
+
+// Bloco de tempo à esquerda da linha: contagem nos grupos que pedem resposta, minutos ou hora nos outros.
+function dlvTempoHtml(p, g){
+  if(g==='novo' || g==='cancel'){
+    const ate = g==='novo' ? p.prazo_aceite : p.cancel_pedido_ate, r = dlvRelogio(ate, Date.now());
+    return `<div class="dlv-tempo dlv-tempo--urgente"><b data-dlv-ate="${h(ate||'')}">${r.texto}</b><small>${r.vencido ? 'prazo vencido' : (g==='novo' ? 'para aceitar' : 'para responder')}</small></div>`;
+  }
+  if(g==='preparo') return `<div class="dlv-tempo"><b>${dlvMin(p.aceito_em)}</b><small>em preparo</small></div>`;
+  if(g==='pronto') return `<div class="dlv-tempo"><b>${dlvMin(p.pronto_em || p.aceito_em)}</b><small>pronto</small></div>`;
+  return `<div class="dlv-tempo"><b>${p.saiu_em ? h(timeFmt(p.saiu_em)) : '—'}</b><small>saiu</small></div>`;
+}
+
+function dlvPlatHtml(pl){ return `<span class="dlv-plat dlv-plat--${h(pl)}">${h(DLV_PLATAFORMAS[pl] || pl)}</span>`; }
+
+// Botões da próxima ação de cada grupo (texto igual à maquete A).
+function dlvBotoes(p, g){
+  const b = (txt, acao, prim) => `<button class="ag-bt${prim ? ' ag-prim' : ''}${acao === 'recusar' || acao === 'cancelar' ? ' dlv-perigo' : ''}" onclick="dlvAcao(${jsArg(p.id)},${jsArg(acao)})">${txt}</button>`;
+  if(g==='novo') return b('Recusar','recusar') + b('Aceitar e imprimir','aceitar',1);
+  if(g==='cancel') return b('Manter pedido','manter') + b('Aceitar cancelamento','cancelar');
+  if(g==='preparo') return b('Reimprimir','reimprimir') + b('Marcar pronto','pronto',1);
+  if(g==='pronto') return p.entrega_por==='loja' ? b('Saiu para entrega','despachar',1) : b('Entregue ao entregador','despachar',1);
+  return b('Concluir','concluir',1);
+}
+
+function dlvLinhaHtml(p, g){
+  const itens = (p.itens || []).map(i => `${Number(i.qtd)||1}x ${i.nome || ''}`).join(' · ');
+  const pl = DLV_PLATAFORMAS[p.plataforma] || p.plataforma;
+  const pg = p.pagamento && p.pagamento.tipo === 'entrega' ? `${p.pagamento.forma || 'Pagar'} na entrega` : 'Pago no app';
+  const semV = (p.itens || []).filter(i => !i.product_id).map(i => i.nome || '');
+  return `<div class="ag-row">${dlvTempoHtml(p, g)}<div class="ag-info"><div class="ag-t1">#${h(p.codigo_curto || '')} · ${h((p.cliente && p.cliente.nome) || 'Cliente')}</div>
+    <div class="ag-t2">${h(itens)}</div>
+    <div class="dlv-tags">${dlvPlatHtml(p.plataforma)}<span class="ag-chip">${h(pg)}</span><span class="ag-chip">${h(p.entrega_por === 'loja' ? 'Entrega da loja' : 'Entrega ' + pl)}</span></div>
+    ${semV.length ? `<div class="dlv-aviso">Item ${h(semV.join(', '))} sem vínculo. Ligar a um produto</div>` : ''}</div>
+    <div class="ag-valor"><b>${h(fmt(p.total))}</b></div><div class="ag-acoes dlv-acoes">${dlvBotoes(p, g)}</div></div>`;
+}
+
+// Números do dia: pedidos, vendido, tempo médio de preparo e recusados ou cancelados.
+function dlvNumerosHtml(pedidos){
+  const validos = pedidos.filter(p => p.status !== 'recusado' && p.status !== 'cancelado');
+  const vendido = validos.reduce((s, p) => s + Math.round((Number(p.total) || 0) * 100), 0) / 100;
+  const preps = pedidos.filter(p => p.aceito_em && p.pronto_em).map(p => (Date.parse(p.pronto_em) - Date.parse(p.aceito_em)) / 60000);
+  const medio = preps.length ? Math.round(preps.reduce((a, b) => a + b, 0) / preps.length) + ' min' : '—';
+  const perdidos = pedidos.length - validos.length;
+  const n = (t, v) => `<div><span class="ag-t2">${t}</span><b>${h(String(v))}</b></div>`;
+  return `<div class="ag-card"><div class="ag-resumo">${n('Pedidos hoje', pedidos.length)}${n('Vendido hoje', fmt(vendido))}${n('Tempo médio de preparo', medio)}${n('Recusados ou cancelados', perdidos)}</div></div>`;
+}
+
+// Pedidos de delivery manual de antes da fase 1 que ainda estão abertos: continuam acessíveis até fechar.
+function dlvAntigosHtml(){
+  const antigos = (state.sales || []).filter(s => s.type === 'delivery' && s.status !== 'closed' && !s.canceled && !s.origem);
+  if(!antigos.length) return '';
+  const linhas = antigos.map(s => `<div class="ag-row"><div class="dlv-tempo"><b>#${h(String(s.orderNumber || '—'))}</b><small>manual</small></div><div class="ag-info"><div class="ag-t1">${h(s.customerName || 'Cliente')}</div><div class="ag-t2">${h(deliveryStatusLabel(s.deliveryStatus))}</div></div><div class="ag-valor"><b>${h(fmt(s.total))}</b></div><div class="ag-acoes dlv-acoes"><button class="ag-bt" onclick="openDeliveryModal(${jsArg(s.id)})">Abrir</button></div></div>`).join('');
+  return `<section class="ag-grupo"><div class="ag-gh"><h2>Pedidos manuais antigos</h2><span class="ag-t2">${antigos.length}</span></div><div class="ag-card">${linhas}</div></section>`;
+}
+
+function dlvDesenhar(){
+  const el = document.getElementById('view-delivery'); if(!el || !dlvDados) return;
+  const d = dlvDados;
+  const plats = d.demo ? ['ifood','99food','keeta'] : [...new Set(d.lojas.map(l => l.plataforma))];
+  const cfg = d.config || (d.demo ? { aceite:'manual', rede_seg:180 } : { aceite:'auto', rede_seg:180 });
+  const aceite = cfg.aceite === 'manual' ? (cfg.rede_seg ? `Aceite manual · rede de ${Math.round(cfg.rede_seg / 60)} min` : 'Aceite manual') : 'Aceite automático';
+  const grupos = dlvAgrupar(d.pedidos).map(g => `<section class="ag-grupo"><div class="ag-gh"><h2>${h(g.nome)}</h2><span class="ag-t2">${g.pedidos.length} pedido${g.pedidos.length > 1 ? 's' : ''}</span><span class="ag-gtot">${h(fmt(g.total))}</span></div>
+    <div class="ag-card${g.id === 'novo' ? ' dlv-grupo--urgente' : ''}">${g.pedidos.map(p => dlvLinhaHtml(p, g.id)).join('')}</div></section>`).join('');
+  el.innerHTML = `<div class="ag-tela"><div class="ag-topo"><div class="ag-topo-tit"><h1 class="ag-tit">Delivery</h1></div></div>
+    ${d.demo ? '<div class="dlv-faixa-demo">Demonstração: estes pedidos são de exemplo. Quando o iFood, a 99Food ou a Keeta estiverem conectados, os pedidos de verdade aparecem aqui.</div>' : ''}
+    <div class="ag-barra">${plats.map(pl => `<span class="dlv-ligada"><i></i>${dlvPlatHtml(pl)}${d.demo ? 'exemplo' : 'ligado'}</span>`).join('')}<span class="ag-chip">${h(aceite)}</span>
+      <div class="dlv-barra-dir"><button class="ag-bt" onclick="dlvAcao(null,'dia')">Pedidos do dia</button><button class="ag-bt" onclick="dlvAcao(null,'configurar')">Configurar</button></div></div>
+    ${dlvNumerosHtml(d.pedidos)}
+    <div class="ag-grupos">${grupos || '<p class="ag-vazio">Nenhum pedido aberto agora.</p>'}${dlvAntigosHtml()}</div></div>`;
+}
+
+// Atualiza só os relógios, a cada 1 s, enquanto a tela está visível.
+function dlvTique(){
+  const el = document.getElementById('view-delivery');
+  if(!el || !el.offsetParent){ clearInterval(dlvTimer); dlvTimer = null; return; }
+  el.querySelectorAll('[data-dlv-ate]').forEach(b => {
+    const r = dlvRelogio(b.dataset.dlvAte, Date.now()); b.textContent = r.texto;
+    if(r.vencido && b.nextElementSibling) b.nextElementSibling.textContent = 'prazo vencido';
+  });
+}
+
+async function renderDelivery(){
+  const el = document.getElementById('view-delivery'); if(!el) return;
+  if(!dlvDados) el.innerHTML = '<div class="ag-tela"><p class="ag-vazio">Carregando os pedidos…</p></div>';
+  dlvDados = await dlvCarregar();
+  dlvDesenhar();
+  if(!dlvTimer) dlvTimer = setInterval(dlvTique, 1000);
+}
+
+// Etapa 1: ainda não há conector. Os botões avisam; as ações reais chegam com a Edge Function (etapa 2).
+function dlvAcao(id, acao){ toast('Disponível quando uma plataforma estiver conectada.'); }

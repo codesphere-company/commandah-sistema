@@ -2879,4 +2879,5 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .dlv-aviso{margin-top:6px;padding:8px 12px;border-radius:var(--r-sm);background:var(--c-warning-soft);color:var(--c-warning);font-size:var(--fs-sm);font-weight:600}
 .dlv-faixa-demo{padding:12px 16px;border-radius:var(--r-md);background:var(--c-info-soft);color:var(--c-info);font-size:var(--fs-md);font-weight:600}
 .dlv-acoes{justify-content:flex-end}
+.ag-bt.dlv-perigo{color:var(--c-danger)}
 @media(max-width:600px){.dlv-tempo{width:72px}.dlv-acoes{flex:1 1 100%}.dlv-acoes .ag-bt{flex:1}.dlv-barra-dir{margin-left:0}}
