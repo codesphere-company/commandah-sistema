@@ -88,10 +88,14 @@ function conteudo(m: Item): { tipo: string; texto: string | null; arquivo: strin
   return null; // reaction, system, order...: não é conversa
 }
 
-async function registrar(tenant: string, jid: string, telefone: string, nome: string | null, c: NonNullable<ReturnType<typeof conteudo>>, quando: string) {
+type Origem = "sistema" | "celular" | "historico";
+// t-waconectar: origem 'celular' (eco do que o dono respondeu pelo app) e 'historico' (sincronia) usam o mesmo registro; no banco o eco
+// vira sempre saída "pelo celular" e o histórico não soma não lidas. A mesma mensagem que o sistema já gravou (mesmo id) não duplica.
+async function registrar(tenant: string, jid: string, telefone: string, nome: string | null, c: NonNullable<ReturnType<typeof conteudo>>, quando: string,
+  origem: Origem = "sistema", direcao: "entrada" | "saida" = "entrada") {
   const { error } = await admin.rpc("whatsapp_registrar_mensagem", {
-    p_tenant: tenant, p_jid: jid, p_telefone: telefone, p_nome: nome, p_evo_id: c.evoId, p_direcao: "entrada",
-    p_tipo: c.tipo, p_texto: c.texto, p_arquivo: c.arquivo, p_mime: c.mime, p_enviada_por: null, p_criada_em: quando,
+    p_tenant: tenant, p_jid: jid, p_telefone: telefone, p_nome: nome, p_evo_id: c.evoId, p_direcao: direcao,
+    p_tipo: c.tipo, p_texto: c.texto, p_arquivo: c.arquivo, p_mime: c.mime, p_enviada_por: null, p_criada_em: quando, p_origem: origem,
   });
   if (error) throw error;
 }
@@ -105,23 +109,95 @@ async function motivoSemCartao(tenant: string): Promise<string> { await marcarCa
 
 const SITUACAO_META: Record<string, string> = { sent: "enviada", delivered: "entregue", read: "lida", failed: "erro" };
 
-async function processar(tenant: string, cred: Cred, corpo: Item) {
-  for (const entry of lista(corpo.entry)) {
-    for (const change of lista(entry.changes)) {
-      if (change.field !== "messages") continue;
-      const v = obj(change.value);
-      // Outro número da mesma conta (WABA) não é deste estabelecimento.
-      const phoneId = txt(obj(v.metadata).phone_number_id);
-      if (phoneId && phoneId !== cred.phone) continue;
+const soDigitos = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+const quandoDe = (v: unknown) => { const t = Number(v); return new Date(Number.isFinite(t) && t > 0 ? t * 1000 : Date.now()).toISOString(); };
+
+// t-waconectar: eco do que o dono respondeu pelo app do WhatsApp (coexistência). Destino em "to"; vira bolha de saída "pelo celular".
+async function processarEcos(tenant: string, cred: Cred, v: Item) {
+  let algum = false;
+  for (const m of lista(v.message_echoes)) {
+    const para = soDigitos(m.to), c = conteudo(m);
+    if (!para || !c || !c.evoId) continue;
+    await registrar(tenant, `${para}@s.whatsapp.net`, para, null, c, quandoDe(m.timestamp), "celular", "saida");
+    algum = true;
+  }
+  if (algum) {
+    const { error } = await admin.from("whatsapp_instancias").update({ meta_ultimo_eco_em: new Date().toISOString() }).eq("tenant_id", tenant);
+    if (error) throw error;
+  }
+}
+
+// Histórico sincronizado: pedaços chegam fora de ordem; a hora de cada mensagem põe tudo no lugar. Direção: from = número da casa é saída.
+async function processarHistorico(tenant: string, cred: Cred, v: Item) {
+  const casa = soDigitos(obj(v.metadata).display_phone_number);
+  let progresso = -1;
+  for (const pedaco of lista(v.history)) {
+    const p = Number(obj(pedaco.metadata).progress);
+    if (Number.isFinite(p)) progresso = Math.max(progresso, Math.min(100, Math.max(0, Math.round(p))));
+    for (const th of lista(pedaco.threads)) {
+      const cliente = soDigitos(th.id);
+      for (const m of lista(th.messages)) {
+        const de = soDigitos(m.from), c = conteudo(m);
+        if (!c || !c.evoId) continue;
+        const saida = casa ? de === casa : (cliente ? de !== cliente : false);
+        const outro = saida ? (cliente || soDigitos(m.to)) : (de || cliente);
+        if (!outro) continue;
+        await registrar(tenant, `${outro}@s.whatsapp.net`, outro, null, c, quandoDe(m.timestamp), "historico", saida ? "saida" : "entrada");
+      }
+    }
+  }
+  if (progresso >= 0) {
+    // Só sobe: um pedaço atrasado (progress menor) não faz o contador voltar.
+    const { data } = await admin.from("whatsapp_instancias").select("meta_historico_progresso").eq("tenant_id", tenant).maybeSingle();
+    const atual = Number((data as { meta_historico_progresso: number | null } | null)?.meta_historico_progresso ?? -1);
+    if (progresso > atual) {
+      const { error } = await admin.from("whatsapp_instancias").update({ meta_historico_progresso: progresso }).eq("tenant_id", tenant);
+      if (error) throw error;
+    }
+  }
+}
+
+// Contatos da agenda do celular: entram na lista de conversas (nome e telefone) sem mensagem.
+async function processarContatos(tenant: string, v: Item) {
+  for (const s of lista(v.state_sync)) {
+    const ct = obj(s.contact), tel = soDigitos(ct.phone_number);
+    if (!tel || String(s.type || "contact") !== "contact" || String(s.action || "") === "remove") continue;
+    const nome = txt(ct.full_name) || txt(ct.first_name);
+    const { error } = await admin.from("whatsapp_conversas")
+      .upsert({ tenant_id: tenant, jid: `${tel}@s.whatsapp.net`, telefone: tel, ...(nome ? { nome_contato: nome } : {}) }, { onConflict: "tenant_id,jid" });
+    if (error) throw error;
+  }
+}
+
+// Conta saiu da Commandah (parceiro removido, número desconectado ou inativo no celular): a tela mostra o aviso para reconectar.
+async function processarConta(tenant: string, v: Item) {
+  const info = obj(v.disconnection_info), evento = String(v.event || "");
+  if (!["PARTNER_REMOVED", "ACCOUNT_DISCONNECTED"].includes(evento) && !Object.keys(info).length) return;
+  const motivo = (txt(info.reason) || evento || null)?.slice(0, 200) ?? null;
+  const { error } = await admin.from("whatsapp_instancias").update({ meta_desconectado_em: new Date().toISOString(), meta_desconectado_motivo: motivo }).eq("tenant_id", tenant);
+  if (error) throw error;
+}
+
+async function processarEntry(tenant: string, cred: Cred, entry: Item) {
+  for (const change of lista(entry.changes)) {
+    const v = obj(change.value);
+    // Outro número da mesma conta (WABA) não é deste estabelecimento.
+    const phoneId = txt(obj(v.metadata).phone_number_id);
+    if (phoneId && phoneId !== cred.phone) continue;
+    const campo = String(change.field || "");
+    if (campo === "smb_message_echoes") { await processarEcos(tenant, cred, v); continue; }
+    if (campo === "history") { await processarHistorico(tenant, cred, v); continue; }
+    if (campo === "smb_app_state_sync") { await processarContatos(tenant, v); continue; }
+    if (campo === "account_update") { await processarConta(tenant, v); continue; }
+    if (campo !== "messages") continue;
+    {
       const nomes = new Map<string, string>();
       for (const c of lista(v.contacts)) { const n = txt(obj(c.profile).name), id = txt(c.wa_id); if (n && id) nomes.set(id, n); }
       for (const m of lista(v.messages)) {
         const de = String(m.from || "").replace(/\D/g, "");
         const c = conteudo(m);
         if (!de || !c || !c.evoId) continue;
-        const ts = Number(m.timestamp);
-        const quando = new Date(Number.isFinite(ts) && ts > 0 ? ts * 1000 : Date.now()).toISOString();
-        await registrar(tenant, `${de}@s.whatsapp.net`, de, nomes.get(String(m.from)) || null, c, quando);
+        await registrar(tenant, `${de}@s.whatsapp.net`, de, nomes.get(String(m.from)) || null, c, quandoDe(m.timestamp));
       }
       for (const s of lista(v.statuses)) {
         const wamid = txt(s.id), sit = SITUACAO_META[String(s.status || "")];
@@ -143,6 +219,41 @@ async function processar(tenant: string, cred: Cred, corpo: Item) {
       }
     }
   }
+}
+
+async function processar(tenant: string, cred: Cred, corpo: Item) {
+  for (const entry of lista(corpo.entry)) await processarEntry(tenant, cred, entry);
+}
+
+// t-waconectar: webhook único do app da Commandah (?meta=app). A Meta manda tudo de todos os números num endereço só, assinado com o
+// app secret do projeto. Cada entry acha o estabelecimento pela WABA e pelo número; quem não achar é pulado (200, nada gravado).
+export async function webhookMetaApp(req: Request): Promise<Response> {
+  const appSecret = Deno.env.get("META_APP_SECRET") || "", verify = Deno.env.get("META_VERIFY_TOKEN") || "";
+  if (req.method === "GET") {
+    const q = new URL(req.url).searchParams;
+    const token = q.get("hub.verify_token") || "";
+    if (!verify || q.get("hub.mode") !== "subscribe" || !token || !iguais(bytes(token), bytes(verify))) return resposta({ ok: false }, 403);
+    return new Response(q.get("hub.challenge") || "", { status: 200, headers: { "Content-Type": "text/plain" } });
+  }
+  if (req.method !== "POST") return resposta({ ok: false, erro: "método" }, 405);
+  const cru = await req.text();
+  if (!(await assinaturaOk(cru, req.headers.get("x-hub-signature-256"), appSecret))) return resposta({ ok: false }, 401);
+  let corpo: Item;
+  try { corpo = obj(JSON.parse(cru)); } catch { return resposta({ ok: false, erro: "corpo inválido" }, 400); }
+  for (const entry of lista(corpo.entry)) {
+    const waba = txt(entry.id);
+    for (const change of lista(entry.changes)) {
+      const phone = txt(obj(obj(change.value).metadata).phone_number_id);
+      const { data, error } = await admin.rpc("whatsapp_meta_achar_tenant", { p_waba: waba, p_phone: phone });
+      if (error) throw error;
+      const tenant = typeof data === "string" && data ? data : null;
+      if (!tenant) continue;
+      const cred = await credenciais(tenant);
+      if (!cred) continue;
+      await processarEntry(tenant, cred, { ...entry, changes: [change] });
+    }
+  }
+  return resposta({ ok: true });
 }
 
 export async function webhookMeta(tenant: string, req: Request): Promise<Response> {

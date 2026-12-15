@@ -51,7 +51,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
 import { metaConectar } from "./conectar.ts";
-import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, custoMes, custoDetalhe, situacaoModelos, conferirCustoOntem, type NomeModelo, type Saida } from "./meta.ts";
+import { webhookMeta, webhookMetaApp, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, custoMes, custoDetalhe, situacaoModelos, conferirCustoOntem, type NomeModelo, type Saida } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -608,6 +608,9 @@ async function webhook(k: string, req: Request) {
   const tenantId = typeof corpo.instance === "string" ? corpo.instance : "";
   const linha = tenantId ? await lerLinha(tenantId) : null;
   if (!linha || !k || !iguais(k, linha.webhook_segredo)) return json({ ok: false }, 401);
+  // t-waconectar (R4): conexão pelo Facebook que parou no meio deixa a Evolution ligada; quem está no motor Meta não recebe da Evolution
+  // (as mensagens viriam em dobro com o webhook da Meta; motorDe tolera banco sem a coluna). Responde 200 para a Evolution não repetir.
+  if (await motorDe(tenantId) === "meta") return json({ ok: true, ignorado: "motor meta" });
   const evento = String(corpo.event || "").toLowerCase().replace(/_/g, ".");
   const data = corpo.data || {};
   if (evento === "messages.upsert") { await mensagensRecebidas(tenantId, corpo.data); return json({ ok: true }); }
@@ -971,7 +974,8 @@ Deno.serve(comCors(async (req) => {
   // t-wameta: webhook da Meta (GET de verificação e POST assinado), antes do caminho da Evolution. Erro = 500 para a Meta repetir.
   const metaTenant = new URL(req.url).searchParams.get("meta");
   if (metaTenant !== null) {
-    try { return await webhookMeta(metaTenant, req); } catch (e) {
+    // t-waconectar: ?meta=app é o webhook único do app da Commandah (todos os números); outro valor continua sendo o estabelecimento.
+    try { return await (metaTenant === "app" ? webhookMetaApp(req) : webhookMeta(metaTenant, req)); } catch (e) {
       console.error("[whatsapp] webhook meta:", e);
       return json({ ok: false, erro: "Erro no servidor do WhatsApp." }, 500);
     }
