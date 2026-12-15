@@ -443,6 +443,7 @@ function renderAll(){
   if(allowed.includes('cofre')&&activeView==='cofre') renderCofre(); // cofre (16/11)
   if(allowed.includes('balcao')) renderBalcao();
   if(allowed.includes('comandas')) renderComandas();
+  if(allowed.includes('delivery')&&typeof dlvSinal==='function'&&typeof isCloudMode==='function'&&isCloudMode()) dlvSinal(); // Delivery etapa 2 (15/12): sinal de vida do aparelho (aceite automático só com o Commandah aberto)
   if(allowed.includes('delivery')&&activeView==='delivery') renderDelivery(); // 15/12 (Delivery fase 1): a fila consulta o banco, só na própria tela
   if(allowed.includes('fila-atendimento')) renderFilaAtendimento();
   if(allowed.includes('agendamentos')) renderAgendamentos();
