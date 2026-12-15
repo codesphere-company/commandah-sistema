@@ -1141,8 +1141,8 @@ window.AJUDA_ARTIGOS = [
     '<b>Pronto</b>: toque em <b>Entregue ao entregador</b> (entrega do aplicativo) ou <b>Saiu para entrega</b> (entrega da loja).',
     '<b>Saiu para entrega</b>: toque em <b>Concluir</b> quando o cliente receber.'
   ],
-  dicas:['Os aplicativos cancelam sozinhos o pedido que não é aceito em 5 minutos. Por isso o padrão é o aceite automático.','Item com o aviso <b>sem vínculo</b> não está ligado a um produto do sistema. O pedido chega mesmo assim.','Pedidos de delivery feitos à mão antes desta tela continuam no fim da fila, em <b>Pedidos manuais antigos</b>.'],
-  atencao:['A conexão com os aplicativos está chegando. Por enquanto a tela mostra pedidos de exemplo e os botões ainda não mandam nada.'],
+  dicas:['Os aplicativos cancelam sozinhos o pedido que não é aceito a tempo (8 minutos no iFood, 5 nos outros). A contagem de cada pedido mostra quanto falta.','Para <b>Recusar</b>, escolha o motivo na lista do aplicativo. O aplicativo avisa o cliente; recusar demais pode gerar penalidade.','Os pedidos novos aparecem sozinhos na fila em até 30 segundos.','Item com o aviso <b>sem vínculo</b> não está ligado a um produto do sistema. O pedido chega mesmo assim.','Pedidos de delivery feitos à mão antes desta tela continuam no fim da fila, em <b>Pedidos manuais antigos</b>.'],
+  atencao:['O aceite automático só acontece se o Commandah estiver aberto em pelo menos um computador ou celular da loja. Com tudo fechado, o pedido espera alguém aceitar.','Se o aplicativo não responder, a fila avisa e o pedido fica como estava. Toque de novo em alguns segundos.','O iFood está ligado em teste. A 99Food e a Keeta chegam nas próximas atualizações; sem aplicativo ligado, a tela mostra pedidos de exemplo.'],
   atualizado:'15/12/2026' },
 
 /* ---------- 22 MARKETING ---------- */

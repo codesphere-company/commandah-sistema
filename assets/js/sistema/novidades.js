@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-delivery-ifood-teste', data:'15/12/2026', itens:[
+    { titulo:'Fila do Delivery ligada ao iFood (em teste)', texto:'Os botões da fila agora falam com o iFood: aceitar, recusar com o motivo, marcar pronto e saiu para entrega. Os pedidos novos aparecem sozinhos em até 30 segundos. O aceite automático só acontece com o Commandah aberto em algum aparelho da loja.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
   { id:'2026-12-15-delivery-fila', data:'15/12/2026', itens:[
     { titulo:'Nova tela do Delivery', texto:'O Delivery virou a fila dos pedidos do iFood, da 99Food e da Keeta: separados por etapa, com a contagem para aceitar, o aplicativo na cor dele e o botão do próximo passo. A conexão com os aplicativos está chegando; por enquanto a tela mostra pedidos de exemplo.',
       onde:'Apps › Delivery', perms:['delivery'] }
