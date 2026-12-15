@@ -678,7 +678,7 @@ async function situacao(tenantId: string, isAdmin: boolean) {
 // só { travado, perto } (o valor do gasto e do limite é assunto do administrador).
 async function situacaoMeta(tenantId: string, isAdmin: boolean) {
   const { data, error } = await admin.from("whatsapp_instancias")
-    .select("meta_numero_exibido, meta_nome_exibido, meta_qualidade, meta_limite_diario").eq("tenant_id", tenantId).maybeSingle();
+    .select("meta_numero_exibido, meta_nome_exibido, meta_qualidade, meta_limite_diario, meta_jeito, meta_desconectado_em, meta_desconectado_motivo, meta_ultimo_eco_em").eq("tenant_id", tenantId).maybeSingle();
   if (error) throw error;
   // Revisão final D2: erro ao ler o custo não derruba a situação inteira: custo null e a tela avisa.
   let c: Awaited<ReturnType<typeof custoMes>> | null = null;
@@ -687,6 +687,9 @@ async function situacaoMeta(tenantId: string, isAdmin: boolean) {
     ok: true, plano_pro: true, pode_conectar: isAdmin, motor: "meta", situacao: "conectado", meta_app: metaApp(),
     numero: data?.meta_numero_exibido ?? null, nome: data?.meta_nome_exibido ?? null,
     qualidade: data?.meta_qualidade ?? null, limite_diario: data?.meta_limite_diario ?? null,
+    // t-waconectar: a tela mostra o botão Conectar só fora do jeito "conectar" e as faixas de desconexão e de inatividade (só leitura).
+    meta_jeito: data?.meta_jeito ?? null, meta_desconectado_em: data?.meta_desconectado_em ?? null,
+    meta_desconectado_motivo: data?.meta_desconectado_motivo ?? null, meta_ultimo_eco_em: data?.meta_ultimo_eco_em ?? null,
     modelos: await situacaoModelos(tenantId),
     custo: !c ? null : isAdmin ? c : { travado: c.travado, perto: c.perto },
   });

@@ -7,6 +7,8 @@ let waPollTimer = null;
 // Revisão final (25/11): logo depois de ler o QR a conexão pode aparecer fechada por alguns segundos (reinício);
 // a tela continua conferindo mais alguns ciclos antes de parar.
 let waPollExtra = 0;
+// t-waconectar: ids públicos do app (situacao.meta_app); sem eles o botão Conectar WhatsApp oficial não aparece.
+let waAppConfig = null;
 const WA_FORA_DO_AR = 'Não foi possível falar com o WhatsApp agora. Tente de novo em alguns segundos.';
 
 async function waChamar(action){
@@ -44,6 +46,7 @@ async function waAtualizar(){
 function waDesenhar(s, erro){
   const box = document.getElementById('waBox'); if(!box) return;
   waPararPoll();
+  waAppConfig = s && s.meta_app && s.meta_app.app_id && s.meta_app.config_id ? s.meta_app : null;
   if(!s || !s.ok){ box.innerHTML = `<p class="wa-erro" role="alert">${h((s&&s.erro)||WA_FORA_DO_AR)}</p><button class="op-btn" type="button" onclick="waAtualizar()">Tentar de novo</button>`; return; }
   if(s.plano_pro===false){
     box.innerHTML = `<h3 style="margin:0 0 8px;font-size:17px">WhatsApp no Commandah faz parte do plano Pro</h3>
@@ -66,7 +69,7 @@ function waDesenhar(s, erro){
   const botoes = !s.pode_conectar ? `<p class="sub">Só o administrador conecta ou desconecta o número.</p>`
     : s.situacao==='conectado' ? `<button class="op-btn" type="button" id="waDesconectar" onclick="waDesconectar()">Desconectar</button>`
     : `<button class="op-btn primary" type="button" id="waConectar" onclick="waConectar()">${s.situacao==='aguardando_qr'?'Gerar QR de novo':'Conectar número'}</button>`;
-  box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="flex:1">Número da lanchonete</b>${chip}</div>${aviso}${corpo}${separado}<div style="display:flex;gap:10px;margin-top:12px">${botoes}</div>${waFiadoAutoHtml(s)}
+  box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="flex:1">Número da lanchonete</b>${chip}</div>${aviso}${corpo}${separado}<div class="wa-botoes">${botoes}${waBotaoConectarOficial(s)}</div>${waFiadoAutoHtml(s)}
     <p class="sub" style="margin-top:14px">Conexão feita com a Evolution API.</p>`;
   // Enquanto espera a leitura, confere a cada 3 s (para ao fechar a janela ou ao conectar).
   if(s.situacao==='aguardando_qr') waPollExtra = 4;
@@ -87,6 +90,14 @@ function waSalvarFiadoAuto(ligado){
   save('settings');
   logAction('WhatsApp: fiado automático ' + (ligado ? 'ligado' : 'desligado'));
   toast(ligado ? 'Fiado automático ligado.' : 'Fiado automático desligado.');
+}
+
+// t-waconectar: botão do assistente "Conectar com o Facebook". Só administrador, só com os ids do app e só fora do jeito "conectar"
+// (ou quando ele caiu: a faixa manda "conectar de novo aqui").
+function waBotaoConectarOficial(s){
+  if(!s.pode_conectar || !waAppConfig) return '';
+  if(s.motor==='meta' && s.meta_jeito==='conectar' && !s.meta_desconectado_em) return '';
+  return `<button class="op-btn primary" type="button" id="waConectarOficial" onclick="abrirConectarWhatsApp()">Conectar WhatsApp oficial</button>`;
 }
 
 async function waConectar(){
@@ -146,6 +157,7 @@ function waDesenharMeta(s, erro){
     <dl class="wa-meta-dados"><div><dt>Número</dt><dd>${s.numero ? h(waFormatarNumero(s.numero)) : '—'}</dd></div><div><dt>Nome exibido</dt><dd>${s.nome ? h(s.nome) : '—'}</dd></div>
       <div><dt>Qualidade</dt><dd><span class="tag ${q[1]}">${q[0]}</span></dd></div><div><dt>Limite diário da Meta</dt><dd>${waLimiteDiarioTxt(s.limite_diario)}</dd></div></dl>
     <h4 class="wa-meta-sub">Mensagens prontas</h4>${linhas || '<p class="sub">Nenhuma mensagem pronta encontrada.</p>'}
+    ${waBotaoConectarOficial(s) ? `<div class="wa-meta-conectar">${waBotaoConectarOficial(s)}</div>` : ''}
     ${pendentes ? `<p class="sub">${pendentes} ${pendentes===1 ? 'mensagem pronta ainda não está aprovada' : 'mensagens prontas ainda não estão aprovadas'}: essas não saem com a janela de 24 h fechada.</p>` : ''}
     <h4 class="wa-meta-sub">Limite do mês</h4>${limite}</div>${waFiadoAutoHtml(s)}
     <p class="sub" style="margin-top:14px">Conexão feita com a API oficial da Meta. Não precisa ler QR.</p>`;

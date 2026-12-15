@@ -360,16 +360,38 @@ function waDesenharChat(){
    Faixa no topo da conversa com "Dar baixa e desbloquear": abre o pagamento do fiado já com o valor da dívida e o Pix,
    sem maquininha (o Pix já caiu na chave do clube). Pagando tudo, o cliente fica liberado. A pessoa confere no banco. */
 const WA_COMPROVANTE_DIAS = 3;
+/* t-waconectar (15/12/2026): duas faixas de aviso da conexão pelo Facebook, no mesmo lugar do comprovante.
+   Desconectado: a Meta tirou o número (motivo PRIMARY_INACTIVITY = celular sem abrir o WhatsApp Business por dias).
+   Inatividade: o último eco do celular tem mais de WA_INATIVO_DIAS dias; abrir o app no celular evita a queda. */
+const WA_INATIVO_DIAS = 10;
+function waAvisoConexao(){
+  const m = waProCache && waProCache.meta; if(!m) return null;
+  if(m.meta_desconectado_em){
+    return String(m.meta_desconectado_motivo||'')==='PRIMARY_INACTIVITY'
+      ? { tipo:'desconectado', txt:'O WhatsApp desligou porque o celular ficou sem abrir o WhatsApp Business. Abra o app e conecte de novo.' }
+      : { tipo:'desconectado', txt:'WhatsApp desconectado. Conecte de novo em Configurar WhatsApp.' };
+  }
+  const eco = m.meta_jeito==='conectar' && m.meta_ultimo_eco_em ? waMs(m.meta_ultimo_eco_em) : 0;
+  if(eco && Date.now() - eco > WA_INATIVO_DIAS*864e5) return { tipo:'inativo', txt:'Abra o WhatsApp Business no celular para a ligação não cair.' };
+  return null;
+}
 function waDesenharFaixa(tela){
   const box = tela.querySelector('.wa-faixa'); if(!box) return;
+  const aviso = waAvisoConexao();
   const c = waAberta ? waConvs.find(x=>x.jid===waAberta) : null;
   const m = c && c.member_id ? (state.members||[]).find(x=>x.id===c.member_id) : null;
   const deve = m ? Math.max(0, Number(m.debt)||0) : 0;
   const desde = Date.now() - WA_COMPROVANTE_DIAS*864e5;
   const arquivo = m && deve > TOLERANCIA_CENTAVO && waMsgs.some(x=>x.direcao==='entrada' && (x.tipo==='imagem' || x.tipo==='documento') && waMs(x.criada_em) >= desde);
-  const chave = arquivo ? m.id + '|' + deve + '|' + memberBlockedByDebt(m) : '';
+  const chave = (aviso ? aviso.tipo : '') + '#' + (arquivo ? m.id + '|' + deve + '|' + memberBlockedByDebt(m) : '');
   if(box.dataset.chave===chave) return;
   box.dataset.chave = chave;
+  if(!arquivo && aviso){
+    box.innerHTML = `<span class="wa-faixa-ic" aria-hidden="true">${ICN.alert}</span><div class="wa-faixa-txt"><b>${aviso.tipo==='desconectado' ? 'WhatsApp desconectado' : 'Abra o WhatsApp Business'}</b><span>${h(aviso.txt)}</span></div>`
+      + (aviso.tipo==='desconectado' && waEhAdminMeta() ? `<button type="button" class="op-btn primary" onclick="openWhatsAppSettings()">Configurar WhatsApp</button>` : '');
+    box.classList.add('is-aviso'); box.setAttribute('role','alert'); box.hidden = false; return;
+  }
+  box.classList.remove('is-aviso'); box.removeAttribute('role');
   if(!arquivo){ box.hidden = true; box.innerHTML = ''; return; }
   const nome = typeof contaWhatsappPrimeiroNome==='function' ? contaWhatsappPrimeiroNome(m.name) : m.name;
   const pode = hasPerm('contas') || hasPerm('receber-fiado');
