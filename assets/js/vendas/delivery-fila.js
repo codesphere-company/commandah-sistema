@@ -34,6 +34,7 @@ function dlvAgrupar(pedidos){
 
 // Contagem até o prazo (aceite ou resposta ao cancelamento). Nunca negativa: passou do prazo = '0:00' e vencido.
 function dlvRelogio(ateIso, agoraMs){
+  if(!Number.isFinite(Date.parse(ateIso))) return { texto:'—', vencido:false }; // prazo nulo (revisão 15/12): nunca 'NaN:NaN'
   const resta = Math.max(0, Math.floor((Date.parse(ateIso) - agoraMs) / 1000));
   return { texto: Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0'), vencido: resta === 0 };
 }
@@ -63,7 +64,7 @@ async function dlvCarregar(){
     if(e1) throw e1;
     if(!lojas || !lojas.length) return { lojas:[], config:null, pedidos:dlvDemo(Date.now()), demo:true };
     const ini = new Date(); ini.setHours(0,0,0,0);
-    const { data:pedidos, error:e2 } = await supabaseClient.from('delivery_pedidos').select('*').gte('criado_em', ini.toISOString()).order('criado_em');
+    const { data:pedidos, error:e2 } = await supabaseClient.from('delivery_pedidos').select('id,plataforma,codigo_curto,status,cancel_pedido_ate,cliente,entrega_por,pagamento,itens,total,prazo_aceite,aceito_em,pronto_em,saiu_em,criado_em').gte('criado_em', ini.toISOString()).order('criado_em');
     if(e2) throw e2;
     const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,rede_seg').limit(1);
     return { lojas, config:(cfg && cfg[0]) || null, pedidos:pedidos || [], demo:false };

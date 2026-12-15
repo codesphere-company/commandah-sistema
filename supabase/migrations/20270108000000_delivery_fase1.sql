@@ -48,6 +48,8 @@ create table if not exists public.delivery_pedidos (
   prazo_aceite      timestamptz,
   aceito_em         timestamptz,
   aceito_por        text check (length(aceito_por) <= 120),
+  pronto_em         timestamptz,          -- tempo de preparo (números do dia) e bloco de tempo do grupo Pronto
+  saiu_em           timestamptz,
   sale_id           text,
   order_number      int,
   bruto             jsonb,
