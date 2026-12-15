@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-delivery-fila', data:'15/12/2026', itens:[
+    { titulo:'Nova tela do Delivery', texto:'O Delivery virou a fila dos pedidos do iFood, da 99Food e da Keeta: separados por etapa, com a contagem para aceitar, o aplicativo na cor dele e o botão do próximo passo. A conexão com os aplicativos está chegando; por enquanto a tela mostra pedidos de exemplo.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
   { id:'2026-12-14-escritorio-editar', data:'14/12/2026', itens:[
     { titulo:'Escritório com filtros e edição liberada por você', texto:'O painel do escritório ganhou filtro por período, forma de pagamento e caixa, e o Dia a dia mostra o que entrou e o que saiu por forma. Se você ligar Escritório pode editar, o escritório ajusta contas a pagar, compras e conferência; vendas e caixa seguem só leitura. Um botão mostra tudo o que ele mudou nos últimos 90 dias.',
       onde:'Tela do PIN › Escritório de contabilidade', perms:['config-sistema'] }

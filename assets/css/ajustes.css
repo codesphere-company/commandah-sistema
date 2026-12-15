@@ -2858,3 +2858,26 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .esq-cod{display:grid;grid-template-columns:repeat(6,minmax(0,48px));gap:var(--sp-2)}
 .esq-cod .esq-dig{height:52px;padding:0;text-align:center;font-size:var(--fs-xl);font-weight:700;border:1px solid var(--c-border-input);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-text)}
 .esq-cod .esq-dig:focus{outline:2px solid var(--c-focus);outline-offset:1px;border-color:var(--c-primary)}
+
+/* 15/12/2026 Delivery fase 1 (visual A, estilo C): fila dos pedidos do iFood, 99Food, Keeta e Rappi.
+   Reaproveita ag-*; aqui só o que é da fila. Maquete: claude.ai/artifact/6zVNAW94REMWPxqcf7AYDG */
+.dlv-plat{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:800;white-space:nowrap}
+.dlv-plat--ifood{background:var(--c-plat-ifood);color:var(--c-plat-ifood-texto)}
+.dlv-plat--99food{background:var(--c-plat-99food);color:var(--c-plat-99food-texto)}
+.dlv-plat--keeta{background:var(--c-plat-keeta);color:var(--c-plat-keeta-texto)}
+.dlv-plat--rappi{background:var(--c-plat-rappi);color:var(--c-plat-rappi-texto)}
+.dlv-ligada{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--c-border-control);background:var(--c-surface);font-size:var(--fs-sm);font-weight:600;color:var(--c-text-2)}
+.dlv-ligada i{width:8px;height:8px;border-radius:50%;background:var(--c-success)}
+.dlv-barra-dir{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.dlv-tempo{width:84px;flex:none;text-align:center;padding:6px 0;border-radius:var(--r-sm);background:var(--c-surface-3);line-height:1.15}
+.dlv-tempo b{display:block;font-size:var(--fs-xl);font-weight:800;font-variant-numeric:tabular-nums}
+.dlv-tempo small{display:block;font-size:var(--fs-xs);color:var(--c-text-3)}
+.dlv-tempo--urgente{background:var(--c-danger-soft)}
+.dlv-tempo--urgente b{color:var(--c-danger)}
+.ag-card.dlv-grupo--urgente{border:2px solid var(--c-danger)}
+.dlv-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.dlv-aviso{margin-top:6px;padding:8px 12px;border-radius:var(--r-sm);background:var(--c-warning-soft);color:var(--c-warning);font-size:var(--fs-sm);font-weight:600}
+.dlv-faixa-demo{padding:12px 16px;border-radius:var(--r-md);background:var(--c-info-soft);color:var(--c-info);font-size:var(--fs-md);font-weight:600}
+.dlv-acoes{justify-content:flex-end}
+.ag-bt.dlv-perigo{color:var(--c-danger)}
+@media(max-width:600px){.dlv-tempo{width:72px}.dlv-acoes{flex:1 1 100%}.dlv-acoes .ag-bt{flex:1}.dlv-barra-dir{margin-left:0}}

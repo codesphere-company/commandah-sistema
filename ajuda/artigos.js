@@ -26,6 +26,7 @@ window.AJUDA_ASSUNTOS = [
   { id:'relatorios', nome:'Relatórios', desc:'Vendas, caixas, recebimentos e DRE' },
   { id:'whatsapp', nome:'WhatsApp', desc:'Conversas, conta e cobrança do fiado' },
   { id:'cardapio', nome:'Cardápio digital (QR)', desc:'Cardápio na mesa e pedido pelo celular' },
+  { id:'delivery', nome:'Delivery', desc:'Pedidos do iFood, 99Food e Keeta numa fila só' },
   { id:'marketing', nome:'Marketing', desc:'Cupons de desconto' },
   { id:'equipe', nome:'Equipe e acesso', desc:'Colaboradores, perfis, PIN e segurança' },
   { id:'configuracoes', nome:'Configurações', desc:'Central de configurações e ajustes gerais' },
@@ -37,7 +38,7 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
-{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'08/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'15/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
   perfis:['Todos'],
   intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
   secoes:[
@@ -46,7 +47,7 @@ window.AJUDA_ARTIGOS = [
     { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, TEF (maquininhas e integração), Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Marketing', lista:['<b>Promoções e cupons</b>: um item só, com as abas Promoções, Fidelidade e Cupons.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
-    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e outros parceiros (em breve).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e Keeta numa fila só (a conexão está chegando; hoje a tela mostra um exemplo).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
@@ -1127,6 +1128,22 @@ window.AJUDA_ARTIGOS = [
   perfis:['Cliente'],
   intro:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código de 6 números no WhatsApp) ou visitante, escolhe os produtos e envia. O pedido vai para a cozinha como o do garçom.',
   atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
+
+/* ---------- 21b DELIVERY ---------- */
+{ id:'delivery-fila', cat:'delivery', titulo:'Como funciona a fila do Delivery?',
+  perfis:['Caixa','Administrador'],
+  intro:'Os pedidos do iFood, da 99Food e da Keeta caem numa fila só, separados pela etapa em que estão. Cada pedido mostra o tempo, o cliente, os itens, o aplicativo (na cor dele), o pagamento e o botão do próximo passo.',
+  onde:'[[Apps › Delivery]]',
+  passos:[
+    '<b>Aguardando aceite</b> fica no topo, com borda vermelha e a contagem até o prazo do aplicativo. Toque em <b>Aceitar e imprimir</b> ou em <b>Recusar</b>.',
+    '<b>Cliente pediu cancelamento</b>: escolha <b>Manter pedido</b> ou <b>Aceitar cancelamento</b> antes do prazo.',
+    '<b>Em preparo</b>: quando ficar pronto, toque em <b>Marcar pronto</b>. <b>Reimprimir</b> manda a ficha de novo.',
+    '<b>Pronto</b>: toque em <b>Entregue ao entregador</b> (entrega do aplicativo) ou <b>Saiu para entrega</b> (entrega da loja).',
+    '<b>Saiu para entrega</b>: toque em <b>Concluir</b> quando o cliente receber.'
+  ],
+  dicas:['Os aplicativos cancelam sozinhos o pedido que não é aceito em 5 minutos. Por isso o padrão é o aceite automático.','Item com o aviso <b>sem vínculo</b> não está ligado a um produto do sistema. O pedido chega mesmo assim.','Pedidos de delivery feitos à mão antes desta tela continuam no fim da fila, em <b>Pedidos manuais antigos</b>.'],
+  atencao:['A conexão com os aplicativos está chegando. Por enquanto a tela mostra pedidos de exemplo e os botões ainda não mandam nada.'],
+  atualizado:'15/12/2026' },
 
 /* ---------- 22 MARKETING ---------- */
 { id:'anuncios-tv', cat:'marketing', atualizado:'13/12/2026', titulo:'Como colocar anúncios e promoções na TV?',

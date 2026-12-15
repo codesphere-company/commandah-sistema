@@ -36,6 +36,12 @@
   --c-danger:#B42318;  --c-danger-soft:#FDECEA;
   --c-info:#2456A6;    --c-info-soft:#E7EFFB;
   --c-neutral-soft:#F0F2F5;
+  /* 15/12/2026 (Delivery fase 1): cor de cada empresa no nome, pedido do dono. Iguais nos dois temas (não estão no bloco escuro);
+     única exceção à regra "cor só para status". Rappi: cor escolhida pelo Claude, falta o ok do dono. */
+  --c-plat-ifood:#EA1D2C; --c-plat-ifood-texto:#FFFFFF;
+  --c-plat-99food:#FFDD00; --c-plat-99food-texto:#111111;
+  --c-plat-keeta:#3DD46E; --c-plat-keeta-texto:#111111;
+  --c-plat-rappi:#FF441F; --c-plat-rappi-texto:#FFFFFF;
   /* destaque invertido (aba/chip ativo, aviso flutuante): escuro no claro, claro no escuro */
   --c-strong:var(--c-text); --c-on-strong:var(--c-surface);
   /* Cores da marca do estabelecimento: applyBranding() sobrescreve estas 5 com as escolhidas em Configurações */
