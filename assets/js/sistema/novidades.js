@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-delivery-venda', data:'15/12/2026', itens:[
+    { titulo:'Pedido do iFood vira venda sozinho', texto:'O pedido aceito do iFood vai direto para a cozinha, sai na impressora e vira uma venda de delivery. Quando o pedido termina, toque em Receber na fila (pago no app: forma Pago no iFood). Se o app cancelar, a venda é cancelada e o estoque volta.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
   { id:'2026-12-15-delivery-ifood-teste', data:'15/12/2026', itens:[
     { titulo:'Fila do Delivery ligada ao iFood (em teste)', texto:'Os botões da fila agora falam com o iFood: aceitar, recusar com o motivo, marcar pronto e saiu para entrega. Os pedidos novos aparecem sozinhos em até 30 segundos. O aceite automático só acontece com o Commandah aberto em algum aparelho da loja.',
       onde:'Apps › Delivery', perms:['delivery'] }
