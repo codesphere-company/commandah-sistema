@@ -9,7 +9,8 @@ const DLV_GRUPOS = [
   { id:'cancel',  nome:'Cliente pediu cancelamento' },
   { id:'preparo', nome:'Em preparo' },
   { id:'pronto',  nome:'Pronto' },
-  { id:'saiu',    nome:'Saiu para entrega' }
+  { id:'saiu',    nome:'Saiu para entrega' },
+  { id:'receber', nome:'Concluído, falta receber' } // etapa 3: venda do pedido ainda aberta no caixa
 ];
 const DLV_PLATAFORMAS = { ifood:'iFood', '99food':'99Food', keeta:'Keeta', rappi:'Rappi' };
 
@@ -21,6 +22,7 @@ function dlvGrupoDe(p){
   if(st==='aceito' || st==='preparo') return 'preparo';
   if(st==='pronto') return 'pronto';
   if(st==='saiu') return 'saiu';
+  if(st==='concluido' && p._receber) return 'receber'; // etapa 3: dlvCarregar marca quando a venda está aberta
   return null; // concluido, recusado, cancelado
 }
 
@@ -65,8 +67,10 @@ async function dlvCarregar(){
     if(e1) throw e1;
     if(!lojas || !lojas.length) return { lojas:[], config:null, pedidos:dlvDemo(Date.now()), demo:true };
     const ini = new Date(); ini.setHours(0,0,0,0);
-    const { data:pedidos, error:e2 } = await supabaseClient.from('delivery_pedidos').select('id,plataforma,codigo_curto,status,cancel_pedido_ate,cliente,entrega_por,pagamento,itens,total,prazo_aceite,aceito_em,pronto_em,saiu_em,criado_em').gte('criado_em', ini.toISOString()).order('criado_em');
+    const { data:pedidos, error:e2 } = await supabaseClient.from('delivery_pedidos').select('id,plataforma,codigo_curto,status,cancel_pedido_ate,cliente,entrega_por,pagamento,itens,total,prazo_aceite,aceito_em,pronto_em,saiu_em,criado_em,sale_id,order_number').gte('criado_em', ini.toISOString()).order('criado_em');
     if(e2) throw e2;
+    // Etapa 3: concluído com a venda ainda aberta neste aparelho = falta receber no caixa.
+    (pedidos || []).forEach(p => { p._receber = !!(p.sale_id && (state.sales || []).some(s => s.id === p.sale_id && s.status === 'open' && !s.canceled)); });
     const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,rede_seg').limit(1);
     return { lojas, config:(cfg && cfg[0]) || null, pedidos:pedidos || [], demo:false };
   } catch(e) {
@@ -84,6 +88,7 @@ function dlvTempoHtml(p, g){
   }
   if(g==='preparo') return `<div class="dlv-tempo"><b>${dlvMin(p.aceito_em)}</b><small>em preparo</small></div>`;
   if(g==='pronto') return `<div class="dlv-tempo"><b>${dlvMin(p.pronto_em || p.aceito_em)}</b><small>pronto</small></div>`;
+  if(g==='receber') return `<div class="dlv-tempo"><b>${p.order_number ? '#' + h(String(p.order_number)) : '—'}</b><small>a receber</small></div>`;
   return `<div class="dlv-tempo"><b>${p.saiu_em ? h(timeFmt(p.saiu_em)) : '—'}</b><small>saiu</small></div>`;
 }
 
@@ -96,6 +101,7 @@ function dlvBotoes(p, g){
   if(g==='cancel') return b('Manter pedido','manter') + b('Aceitar cancelamento','cancelar');
   if(g==='preparo') return b('Reimprimir','reimprimir') + b('Marcar pronto','pronto',1);
   if(g==='pronto') return p.entrega_por==='loja' ? b('Saiu para entrega','despachar',1) : b('Entregue ao entregador','despachar',1);
+  if(g==='receber') return b('Receber','receber',1);
   return b('Concluir','concluir',1);
 }
 
@@ -104,7 +110,7 @@ function dlvLinhaHtml(p, g){
   const pl = DLV_PLATAFORMAS[p.plataforma] || p.plataforma;
   const pg = p.pagamento && p.pagamento.tipo === 'entrega' ? `${p.pagamento.forma || 'Pagar'} na entrega` : 'Pago no app';
   const semV = (p.itens || []).filter(i => !i.product_id).map(i => i.nome || '');
-  return `<div class="ag-row">${dlvTempoHtml(p, g)}<div class="ag-info"><div class="ag-t1">#${h(p.codigo_curto || '')} · ${h((p.cliente && p.cliente.nome) || 'Cliente')}</div>
+  return `<div class="ag-row">${dlvTempoHtml(p, g)}<div class="ag-info"><div class="ag-t1">#${h(p.codigo_curto || '')} · ${h((p.cliente && p.cliente.nome) || 'Cliente')}${p.order_number ? ` <span class="ag-t2">· venda #${h(String(p.order_number))}</span>` : ''}</div>
     <div class="ag-t2">${h(itens)}</div>
     <div class="dlv-tags">${dlvPlatHtml(p.plataforma)}<span class="ag-chip">${h(pg)}</span><span class="ag-chip">${h(p.entrega_por === 'loja' ? 'Entrega da loja' : 'Entrega ' + pl)}</span></div>
     ${semV.length ? `<div class="dlv-aviso">Item ${h(semV.join(', '))} sem vínculo. Ligar a um produto</div>` : ''}</div>
@@ -211,6 +217,11 @@ async function dlvRecusarConfirmar(id){
 function dlvAcao(id, acao){
   if(!dlvDados || dlvDados.demo){ toast('Disponível quando uma plataforma estiver conectada.'); return; }
   if(acao === 'recusar') return dlvRecusar(id);
+  if(acao === 'receber'){ // etapa 3: janela de pagamento normal do delivery (forma "Pago no iFood" para pedido pago no app)
+    const p = (dlvDados.pedidos || []).find(x => x.id === id);
+    if(!p || !p.sale_id || !(state.sales || []).some(s => s.id === p.sale_id)){ toast('A venda deste pedido ainda não chegou neste aparelho. Tente de novo em alguns segundos.'); return; }
+    return openDeliveryPayment(p.sale_id);
+  }
   if(DLV_ACOES_SERVIDOR.has(acao)) return dlvAcaoServidor(id, acao);
   toast('Esta ação chega numa próxima atualização do Delivery.');
 }
