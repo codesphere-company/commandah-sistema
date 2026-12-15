@@ -2,7 +2,8 @@
    Delivery fase 1, etapa 1 (15/12/2026): pedidos do iFood, 99Food, Keeta e Rappi numa fila só, no visual A
    (estilo C) escolhido pelo dono. Design: docs/superpowers/specs/2026-12-15-delivery-fase1-design.md.
    Maquete: https://claude.ai/artifact/6zVNAW94REMWPxqcf7AYDG. Nesta etapa ainda não há conector: sem plataforma
-   ligada, a tela mostra os pedidos de demonstração (dlvDemo). As regras abaixo são puras (teste t244). */
+   ligada, a tela mostra os pedidos de demonstração (dlvDemo). As regras abaixo são puras (teste t244).
+   Etapa 2 (15/12): os botões falam com o iFood pela Edge Function "delivery" e o aparelho manda sinal de vida. */
 const DLV_GRUPOS = [
   { id:'novo',    nome:'Aguardando aceite' },
   { id:'cancel',  nome:'Cliente pediu cancelamento' },
@@ -163,5 +164,64 @@ async function renderDelivery(){
   if(!dlvTimer) dlvTimer = setInterval(dlvTique, 1000);
 }
 
-// Etapa 1: ainda não há conector. Os botões avisam; as ações reais chegam com a Edge Function (etapa 2).
-function dlvAcao(id, acao){ toast('Disponível quando uma plataforma estiver conectada.'); }
+/* ---------- Ações (etapa 2, 15/12/2026) ----------
+   Os botões falam com a Edge Function "delivery" (rota acao), que chama a plataforma e só então muda o status.
+   Cancelamento pedido pelo cliente, reimpressão, Pedidos do dia e Configurar chegam nas próximas etapas. */
+const DLV_ACOES_SERVIDOR = new Set(['aceitar','preparo','pronto','despachar','concluir']);
+
+async function dlvChamar(corpo){
+  try{
+    const { data, error } = await supabaseClient.functions.invoke('delivery', { body:{ rota:'acao', ...corpo } });
+    if(error){
+      let j = null; try{ j = await error.context.json(); }catch(e){}
+      if(j && j.erro) return { ok:false, erro:j.erro };
+      return { ok:false, erro: /Failed to send|fetch/i.test(error.message||'') ? 'Sem conexão com o servidor. Confira a internet.' : 'Não deu para falar com o servidor agora. Tente de novo.' };
+    }
+    return data || { ok:false, erro:'Resposta vazia do servidor. Tente de novo.' };
+  }catch(e){ return { ok:false, erro:'Sem conexão com o servidor. Confira a internet.' }; }
+}
+
+// Trava de duplo clique por pedido ('dlv:'+id). Criada na primeira chamada: o arquivo também carrega sozinho (teste t244).
+function dlvAcaoServidor(id, acao, motivo){
+  if(!dlvAcaoServidor._f) dlvAcaoServidor._f = singleFlight('dlv', async function(id, acao, motivo){
+    const r = await dlvChamar({ acao, id, ...(motivo ? { motivo } : {}) });
+    if(!r.ok) toast(r.erro || 'Não deu certo. Tente de novo.');
+    await renderDelivery();
+    return r;
+  });
+  return dlvAcaoServidor._f(id, acao, motivo);
+}
+
+async function dlvRecusar(id){
+  const r = await dlvChamar({ acao:'motivos', id });
+  if(!r.ok){ toast(r.erro || 'Não deu para buscar os motivos. Tente de novo.'); return; }
+  const motivos = Array.isArray(r.motivos) ? r.motivos : [];
+  if(!motivos.length){ toast('A plataforma não mandou motivos de recusa. Tente de novo.'); return; }
+  openModal('Recusar pedido', `<p class="sub">Escolha o motivo. A plataforma avisa o cliente e recusar demais pode gerar penalidade.</p>
+    <div class="field"><label for="dlvMotivo">Motivo</label><select id="dlvMotivo">${motivos.map(m => `<option value="${h(String(m.code||''))}">${h(String(m.description||m.code||''))}</option>`).join('')}</select></div>
+    <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="ag-bt dlv-perigo" onclick="dlvRecusarConfirmar(${jsArg(id)})">Recusar pedido</button></div>`);
+}
+async function dlvRecusarConfirmar(id){
+  const sel = document.getElementById('dlvMotivo'); const motivo = sel && sel.value;
+  if(!motivo){ toast('Escolha o motivo.'); return; }
+  const r = await dlvAcaoServidor(id, 'recusar', motivo);
+  if(r && r.ok) closeModal();
+}
+
+function dlvAcao(id, acao){
+  if(!dlvDados || dlvDados.demo){ toast('Disponível quando uma plataforma estiver conectada.'); return; }
+  if(acao === 'recusar') return dlvRecusar(id);
+  if(DLV_ACOES_SERVIDOR.has(acao)) return dlvAcaoServidor(id, acao);
+  toast('Esta ação chega numa próxima atualização do Delivery.');
+}
+
+// Sinal de vida (etapa 2): sem sinal de nenhum aparelho há 2 min, o servidor não aceita pedido sozinho.
+// No máximo 1 chamada a cada 60 s; o próprio sinal se repete enquanto a página está aberta. Erro só no console.
+function dlvSinal(){
+  if(typeof supabaseClient === 'undefined' || !supabaseClient) return;
+  if(!dlvSinal._timer) dlvSinal._timer = setInterval(dlvSinal, 60000);
+  const agora = Date.now();
+  if(dlvSinal._ult && agora - dlvSinal._ult < 60000) return;
+  dlvSinal._ult = agora;
+  Promise.resolve(supabaseClient.rpc('delivery_sinal')).then(r => { if(r && r.error) console.warn('[delivery] sinal:', r.error.message); }, e => console.warn('[delivery] sinal:', e && e.message));
+}

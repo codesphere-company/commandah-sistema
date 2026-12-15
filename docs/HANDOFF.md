@@ -158,6 +158,15 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+0. **Delivery fase 1, etapa 2 — CONSTRUÍDA (15/12), aguarda o "sim" do dono para publicar:** branch `feat/delivery-etapa2` (worktree `../wt-delivery-e2`). Edge Function `supabase/functions/delivery/` (`regras.ts`, `ifood.ts`, `fluxo.ts`, `index.ts`; `npx -y deno@2 test supabase/functions/delivery/`), migration `20270109000000_delivery_etapa2.sql` (sinal de vida `delivery_config.sinal_em` + RPC `delivery_sinal()`, tabela `delivery_tokens`, cron `delivery-buscar` a cada 30 s e `delivery-limpar` 04:10), botões da fila e sinal de vida no front, ajuda e novidades. Bancada t244/t245/t246. Plano: `docs/superpowers/plans/2026-12-15-delivery-fase1-etapa2.md`; API: `docs/superpowers/notes/ifood-api.md`. Só ambiente de teste do iFood (app "Teste (C)", secrets `IFOOD_TESTE_CLIENT_ID/SECRET` já gravados). Sinal de vida cria a config com aceite **manual** (o automático liga na tela Configurar, etapa 4).
+   **Roteiro de publicação (cada passo só com o "sim" do dono):**
+   1. `openssl rand -hex 32` → `npx supabase secrets set DELIVERY_SEGREDO=<valor> --project-ref ezfoymdesmarpunmixbs` e no SQL: `select vault.create_secret('<valor>','delivery_segredo','Segredo do cron da função delivery');`
+   2. Migration `20270109000000` + `migration repair` (copiar o arquivo para a pasta principal, como na etapa 1).
+   3. `npx supabase functions deploy delivery --project-ref ezfoymdesmarpunmixbs --use-api --no-verify-jwt --yes` (a rota `acao` confere o JWT sozinha, como a `nfce`).
+   4. Ligar a loja de teste ao estabelecimento que o dono escolher (de teste, não o clube): `insert into delivery_lojas(tenant_id, plataforma, merchant_id, ligado, ambiente, conectado_em) values ('<tenant>','ifood','<merchantId da loja de teste>', true, 'teste', now());` (merchantId no Portal do Desenvolvedor › loja de teste).
+   5. Merge; conferir `?v=` no ar.
+   6. Gerar pedido de teste no portal do iFood; ver chegar na fila em até 30 s; aceitar, pronto; cancelar outro pelo portal. Se o polling der 404/403, trocar `CAMINHO_POLLING`/`CAMINHO_ACK` em `ifood.ts` para `/order/v1.0/orders:polling` e `/order/v1.0/orders:acknowledgment` (corpo `{"acknowledgedEventIds":[...]}`).
+
 **14/12/2026 — continuar daqui:**
 - **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
   - Filtro no topo de todas as abas (`sistema/escritorio.js`): Período (Hoje, Ontem, 7 dias, Mês, De/Até até 62 dias; montado no navegador com cache por mês, sem RPC nova), Forma e Caixa. Dia a dia com **Entrou/Saiu por forma** (com Caixa escolhido os quadros dizem "(todos os caixas)"). Pagamentos com coluna Forma e **Contas a pagar em aberto**.
@@ -271,7 +280,7 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 - **Robô de publicação:** o passo "Conferir no ar" do `publicar-cloudflare.yml` falha por cache (espera só 5 s), embora a versão entre no ar; conferir à mão com `curl -s https://commandah.com.br/ | grep -o "config.js?v=[0-9a-z]*"`. Vale aumentar a espera.
 - Conferir no clube: 1º envio de cobrança com Mercado Pago (QR e copia e cola do MP; pago, a baixa entra sozinha).
 - Achados do revisor no #561 não corrigidos (decisão do Claude): texto livre no `cobrar_fiado`, total da comanda pelo saldo do aparelho, cai na chave fixa se o MP falhar.
-- Delivery: aguardando o dono perguntar ao Ki Sabor (Maringá) qual app usam.
+- Delivery: ver item 0 das Pendências (etapa 2). Ki Sabor (Maringá) é o piloto previsto.
 
 **Plano dos R$ 7 mil/mês (doc do plano estratégico: Claude Doc Ur9Z2wo8iMcdiQqDFBToFV, só abre na conta do Commandah no claude.ai):** meta ~41 clientes na tabela (45 a 50 com fundadores), 4 a 6 vendas/mês.
 - Feito: reforço do WhatsApp (#547), trava por plano (#549), mensalidade pelo Mercado Pago (#550, no lugar do Asaas), mudar plano pelo painel (#555), abertura leve (#568).
