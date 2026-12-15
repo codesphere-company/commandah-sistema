@@ -30,7 +30,7 @@ function wacCamada(){
 
 // Entrada: botão "Conectar WhatsApp oficial" de Configurar WhatsApp. Só administrador (a função também confere).
 function abrirConectarWhatsApp(){
-  if(!currentUser || currentUser.role!=='admin'){ toast('Só o administrador conecta o WhatsApp.'); return; }
+  if(!waPodeConectar){ toast('Só o administrador conecta o WhatsApp.'); return; }
   const app = waAppConfig || (waProCache && waProCache.meta ? waProCache.meta.meta_app : null);
   wacAppAtual = app && app.app_id && app.config_id ? app : null;
   if(!wacAppAtual){ toast('A conexão com o Facebook ainda não está liberada para este sistema.'); return; }
@@ -243,6 +243,7 @@ function wacLinhaConversas(s){
     const n = Math.max(0, Math.min(100, Math.round(s.historico)));
     return `<span class="wac-barra-linha"><progress class="wac-barra" max="100" value="${n}" aria-label="Conversas chegando"></progress><b>${n}%</b></span>`;
   }
+  if(s.historico==='falhou') return 'Não deu para pedir agora';
   return 'Pedidas ao celular: chegam aos poucos';
 }
 function wacLinhaModelos(m){

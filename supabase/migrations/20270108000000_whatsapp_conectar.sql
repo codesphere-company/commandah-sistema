@@ -186,10 +186,10 @@ begin
       telefone     = coalesce(excluded.telefone, whatsapp_conversas.telefone),
       nome_contato = coalesce(whatsapp_conversas.nome_contato, excluded.nome_contato),
       -- Só a conversa que ainda não tem nenhuma mensagem ao vivo acompanha o histórico; senão o histórico não reordena nada.
-      ultima_texto   = case when v_quando >= whatsapp_conversas.ultima_em and not exists (
+      ultima_texto   = case when (whatsapp_conversas.ultima_em is null or v_quando >= whatsapp_conversas.ultima_em) and not exists (
                               select 1 from public.whatsapp_mensagens x where x.tenant_id = p_tenant and x.jid = p_jid and x.origem <> 'historico')
                             then excluded.ultima_texto else whatsapp_conversas.ultima_texto end,
-      ultima_direcao = case when v_quando >= whatsapp_conversas.ultima_em and not exists (
+      ultima_direcao = case when (whatsapp_conversas.ultima_em is null or v_quando >= whatsapp_conversas.ultima_em) and not exists (
                               select 1 from public.whatsapp_mensagens x where x.tenant_id = p_tenant and x.jid = p_jid and x.origem <> 'historico')
                             then excluded.ultima_direcao else whatsapp_conversas.ultima_direcao end,
       ultima_em      = case when not exists (

@@ -8,7 +8,7 @@ let waPollTimer = null;
 // a tela continua conferindo mais alguns ciclos antes de parar.
 let waPollExtra = 0;
 // t-waconectar: ids públicos do app (situacao.meta_app); sem eles o botão Conectar WhatsApp oficial não aparece.
-let waAppConfig = null;
+let waAppConfig = null, waPodeConectar = false;   // waPodeConectar: o servidor disse pode_conectar (dono ou administrador)
 const WA_FORA_DO_AR = 'Não foi possível falar com o WhatsApp agora. Tente de novo em alguns segundos.';
 
 async function waChamar(action){
@@ -47,6 +47,7 @@ function waDesenhar(s, erro){
   const box = document.getElementById('waBox'); if(!box) return;
   waPararPoll();
   waAppConfig = s && s.meta_app && s.meta_app.app_id && s.meta_app.config_id ? s.meta_app : null;
+  waPodeConectar = !!(s && s.pode_conectar === true);
   if(!s || !s.ok){ box.innerHTML = `<p class="wa-erro" role="alert">${h((s&&s.erro)||WA_FORA_DO_AR)}</p><button class="op-btn" type="button" onclick="waAtualizar()">Tentar de novo</button>`; return; }
   if(s.plano_pro===false){
     box.innerHTML = `<h3 style="margin:0 0 8px;font-size:17px">WhatsApp no Commandah faz parte do plano Pro</h3>
@@ -153,7 +154,7 @@ function waDesenharMeta(s, erro){
   } else {
     limite = `<div class="wa-limite-cfg">${c.travado ? `<p class="wa-erro" role="alert">Limite do mês atingido: só saem respostas grátis até o administrador liberar.</p>` : `<p class="sub">O limite do mês é definido pelo administrador.</p>`}</div>`;
   }
-  box.innerHTML = `<div class="wa-meta-cfg"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="flex:1">API oficial do WhatsApp</b><span class="tag tag-green">Conectado · API oficial</span></div>${aviso}
+  box.innerHTML = `<div class="wa-meta-cfg"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b style="flex:1">API oficial do WhatsApp</b>${s.meta_desconectado_em ? `<span class="tag tag-red">Desconectado · API oficial</span>` : `<span class="tag tag-green">Conectado · API oficial</span>`}</div>${aviso}
     <dl class="wa-meta-dados"><div><dt>Número</dt><dd>${s.numero ? h(waFormatarNumero(s.numero)) : '—'}</dd></div><div><dt>Nome exibido</dt><dd>${s.nome ? h(s.nome) : '—'}</dd></div>
       <div><dt>Qualidade</dt><dd><span class="tag ${q[1]}">${q[0]}</span></dd></div><div><dt>Limite diário da Meta</dt><dd>${waLimiteDiarioTxt(s.limite_diario)}</dd></div></dl>
     <h4 class="wa-meta-sub">Mensagens prontas</h4>${linhas || '<p class="sub">Nenhuma mensagem pronta encontrada.</p>'}

@@ -556,8 +556,8 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).
   const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid: para, modelo, categoria: def.categoria, preco });
   if (error) console.error("[whatsapp] gravar cobrança:", error.message);
-  // t-waconectar: modelo saiu = o cartão está ok (só mexe se estava marcado como faltando).
-  const { error: e3 } = await admin.from("whatsapp_instancias").update({ meta_cartao_ok: true }).eq("tenant_id", tenant).eq("meta_cartao_ok", false);
+  // t-waconectar: modelo saiu = o cartão está ok (só mexe se estava faltando ou sem saber (null)).
+  const { error: e3 } = await admin.from("whatsapp_instancias").update({ meta_cartao_ok: true }).eq("tenant_id", tenant).or("meta_cartao_ok.is.null,meta_cartao_ok.eq.false");
   if (e3) console.error("[whatsapp] cartão da Meta:", e3.message);
   return { ok: true, wamid, quando, jid: para };
 }

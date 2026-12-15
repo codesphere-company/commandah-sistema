@@ -16,11 +16,12 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 export type Passo = "dados" | "token" | "numero" | "webhooks" | "contatos" | "historico" | "modelos" | "gravar" | "evolution";
 export type SituacaoConectar = {
   numero: string; nome: string; celular_junto: boolean;
-  contatos: "pedido" | "ok" | "falhou"; historico: number | "recusado" | "pedido";
+  contatos: "pedido" | "ok" | "falhou"; historico: number | "recusado" | "pedido" | "falhou";
   modelos: { aprovados: number; em_analise: number; recusados: number }; cartao_ok: boolean | null;
 };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const JA_PEDIDO = 2593108; // a Meta já recebeu esse pedido de sincronia (conta como feito)
 const HISTORICO_RECUSADO = 2593109; // o dono do número não aceitou compartilhar o histórico (na hora de conectar, no celular)
 const URL_COBRANCA = "https://app.commandah.com.br/pagar?c={{1}}";
 
@@ -75,18 +76,23 @@ async function handleImagem(cred: Cred): Promise<string | null> {
 
 // ---------- etapas ----------
 // code -> token. Sem Authorization (o client_secret do app vai na consulta; nunca vai para o log).
-async function trocarCodigo(code: string): Promise<string | null> {
+// usado = a Meta disse que o code já foi usado (code 100, subcode 36009): a tela repetiu o pedido depois de uma falha mais adiante.
+async function trocarCodigo(code: string): Promise<{ token: string | null; usado: boolean }> {
   const id = Deno.env.get("META_APP_ID") || "", segredo = Deno.env.get("META_APP_SECRET") || "";
-  if (!id || !segredo) { console.error("[whatsapp] conectar: META_APP_ID/META_APP_SECRET não configurados"); return null; }
+  if (!id || !segredo) { console.error("[whatsapp] conectar: META_APP_ID/META_APP_SECRET não configurados"); return { token: null, usado: false }; }
   try {
     const q = new URLSearchParams({ client_id: id, client_secret: segredo, code });
     const r = await fetch(`${graphUrl()}/oauth/access_token?${q}`, { signal: AbortSignal.timeout(10000) });
     const b = obj(await r.json().catch(() => ({})));
-    if (!r.ok) { console.error("[whatsapp] conectar: troca do code: Graph", r.status, "code", Number(obj(b.error).code) || "?"); return null; }
-    return txt(b.access_token);
+    if (!r.ok) {
+      const e = obj(b.error);
+      console.error("[whatsapp] conectar: troca do code: Graph", r.status, "code", Number(e.code) || "?");
+      return { token: null, usado: Number(e.code) === 100 && Number(e.error_subcode) === 36009 };
+    }
+    return { token: txt(b.access_token), usado: false };
   } catch (e) {
     console.error("[whatsapp] conectar: troca do code:", (e as Error).name);
-    return null;
+    return { token: null, usado: false };
   }
 }
 
@@ -106,11 +112,11 @@ async function numeroDaConta(token: string, waba: string): Promise<string | null
 type Linha = {
   meta_jeito: string | null; meta_waba_id: string | null; meta_phone_id: string | null; meta_numero_exibido: string | null; meta_nome_exibido: string | null;
   meta_coexistencia: boolean; meta_sync_contatos_em: string | null; meta_sync_historico_em: string | null; meta_historico_progresso: number | null;
-  meta_historico_recusado: boolean; meta_cartao_ok: boolean | null;
+  meta_historico_recusado: boolean; meta_cartao_ok: boolean | null; meta_desconectado_em: string | null;
 };
 async function lerLinha(tenant: string): Promise<Linha | null> {
   const { data, error } = await admin.from("whatsapp_instancias").select(
-    "meta_jeito, meta_waba_id, meta_phone_id, meta_numero_exibido, meta_nome_exibido, meta_coexistencia, meta_sync_contatos_em, meta_sync_historico_em, meta_historico_progresso, meta_historico_recusado, meta_cartao_ok")
+    "meta_jeito, meta_waba_id, meta_phone_id, meta_numero_exibido, meta_nome_exibido, meta_coexistencia, meta_sync_contatos_em, meta_sync_historico_em, meta_historico_progresso, meta_historico_recusado, meta_cartao_ok, meta_desconectado_em")
     .eq("tenant_id", tenant).maybeSingle();
   if (error) throw error;
   return data as Linha | null;
@@ -128,30 +134,35 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
   let phone = txt(b.phone_number_id);   // R8: o evento da coexistência só traz o waba_id; sem phone_number_id o número vem da conta (passo 1)
   const idOk = (v: string | null) => !!v && /^[0-9A-Za-z_-]{3,64}$/.test(v);
   if (!code || code.length > 2000 || !idOk(waba) || (phone !== null && !idOk(phone))) return json({ ok: false, erro: "Dados do Facebook incompletos. Comece de novo." }, 400);
-  let contatosFalhou = false, modelos = { aprovados: 0, em_analise: 0, recusados: 0 };
+  let contatosFalhou = false, historicoFalhou = false, modelos = { aprovados: 0, em_analise: 0, recusados: 0 };
   const situacao = async (): Promise<SituacaoConectar> => {
     const l = await lerLinha(tenant);
     return {
       numero: l?.meta_numero_exibido ?? "", nome: l?.meta_nome_exibido ?? "", celular_junto: !!l?.meta_coexistencia,
       contatos: contatosFalhou ? "falhou" : l?.meta_sync_contatos_em ? "ok" : "pedido",
-      historico: l?.meta_historico_recusado ? "recusado" : l?.meta_historico_progresso != null ? l.meta_historico_progresso : "pedido",
+      historico: l?.meta_historico_recusado ? "recusado" : historicoFalhou ? "falhou" : l?.meta_historico_progresso != null ? l.meta_historico_progresso : "pedido",
       modelos, cartao_ok: l?.meta_cartao_ok ?? null,
     };
   };
   const falha = async (passo: Passo, erro: string) => json({ ok: false, passo_falhou: passo, erro, situacao: await situacao() });
 
   try {
-    // 1 + 7. Token (uma vez) e gravação logo em seguida. Tentar de novo com o mesmo número que já tem token pula a troca.
+    // 1 + 7. Token e gravação logo em seguida. R12: sempre tenta trocar o code primeiro (reconexão depois de desconectar traz code novo).
+    // Só cai no token guardado se a Meta disser que o code já foi usado (tela repetiu depois de uma falha) E a conexão não está desconectada.
     let linha = await lerLinha(tenant);
     let cred: Cred | null = null;
-    // Sem phone_number_id e com a conta já ligada por aqui: o número é o que já está gravado (token guardado, sem nova troca).
-    if (!phone && linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba) phone = linha.meta_phone_id;
-    if (phone && linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && linha.meta_phone_id === phone) cred = await credenciais(tenant);
+    const reconexao = !!linha?.meta_desconectado_em;
+    const mesmaConta = !!linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && (!phone || linha.meta_phone_id === phone);
+    const troca = await trocarCodigo(code!);
+    const token = troca.token;
+    if (!token && troca.usado && mesmaConta && !reconexao) {
+      cred = await credenciais(tenant);
+      if (cred && !phone) phone = linha!.meta_phone_id;
+    }
     if (!cred) {
-      const token = await trocarCodigo(code!);
       if (!token) return await falha("token", "Não deu para entrar com o Facebook. Comece de novo.");
       if (!phone) {
-        // O número da conta: tem de haver exatamente um (a Meta lista os números do cliente no WABA dele).
+        // O número da conta: tem de haver exatamente um (a Meta lista os números do cliente no WABA dele). Token novo: sempre consulta.
         phone = await numeroDaConta(token, waba!);
         if (!phone) return await falha("dados", "Não achamos o número dessa conta. Tente de novo.");
       }
@@ -163,6 +174,9 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
       limparCache(tenant);
       cred = await credenciais(tenant);
       if (!cred) return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
+      // Reconexão (estava desconectado): contatos e histórico valem de novo, então a sincronia é pedida outra vez.
+      if (reconexao && !(await atualizar(tenant, { meta_sync_contatos_em: null, meta_sync_historico_em: null, meta_historico_progresso: null, meta_historico_recusado: false, meta_desconectado_em: null, meta_desconectado_motivo: null })))
+        return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
       linha = await lerLinha(tenant);
     }
     const c = cred;
@@ -182,19 +196,22 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     // precisar de nova tentativa). Falha aqui não desfaz nada.
     try { await desligarEvolution(tenant); } catch (e) { console.error("[whatsapp] conectar: desligar Evolution:", (e as Error).message); }
 
-    // 4 e 5. Contatos e histórico: só com o celular junto, e uma vez por tipo (a Meta recusa a segunda).
+    // 4 e 5. Contatos e histórico: só com o celular junto, e uma vez por tipo (a Meta recusa a segunda). R13: não bloqueiam; falha vai para
+    // a situação (a tela avisa) e a conexão segue para os modelos. Erro 2593108 (já pedido) conta como feito.
     if (celularJunto) {
       const pedir = (tipo: string) => graph(c, "POST", `/${encodeURIComponent(phone!)}/smb_app_data`, { messaging_product: "whatsapp", sync_type: tipo });
       if (!linha?.meta_sync_contatos_em) {
         const r = await pedir("smb_app_state_sync");
-        if (!r.ok) { contatosFalhou = true; return await falha("contatos", "Não deu para pedir os contatos do celular. Tente de novo."); }
-        await atualizar(tenant, { meta_sync_contatos_em: new Date().toISOString() });
+        if (r.ok || Number(obj(r.body.error).code) === JA_PEDIDO) {
+          if (!(await atualizar(tenant, { meta_sync_contatos_em: new Date().toISOString() }))) contatosFalhou = true;
+        } else contatosFalhou = true;
       }
       if (!linha?.meta_sync_historico_em && !linha?.meta_historico_recusado) {
         const r = await pedir("history");
-        if (r.ok) await atualizar(tenant, { meta_sync_historico_em: new Date().toISOString() });
-        else if (Number(obj(r.body.error).code) === HISTORICO_RECUSADO) await atualizar(tenant, { meta_historico_recusado: true });
-        else return await falha("historico", "Não deu para pedir o histórico de conversas. Tente de novo.");
+        const cod = Number(obj(r.body.error).code);
+        if (r.ok || cod === JA_PEDIDO) { if (!(await atualizar(tenant, { meta_sync_historico_em: new Date().toISOString() }))) historicoFalhou = true; }
+        else if (cod === HISTORICO_RECUSADO) { if (!(await atualizar(tenant, { meta_historico_recusado: true }))) historicoFalhou = true; }
+        else historicoFalhou = true;
       }
     }
 
@@ -223,7 +240,7 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     if (erros) return await falha("modelos", `Não deu para criar ${erros} modelo${erros > 1 ? "s" : ""} de mensagem. Tente de novo.`);
 
     // Tudo certo: só agora a conexão conta como feita (o RPC não marca; uma parada no meio deixa meta_conectado_em vazio).
-    if (!(await atualizar(tenant, { meta_conectado_em: new Date().toISOString() }))) return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
+    if (!(await atualizar(tenant, { meta_conectado_em: new Date().toISOString(), meta_desconectado_em: null, meta_desconectado_motivo: null }))) return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
     console.log(`[whatsapp] conectar: ${tenant} ligado ao Facebook por ${quem}`);
     return json({ ok: true, situacao: await situacao() });
   } catch (e) {

@@ -26,7 +26,7 @@ async function contaWhatsappDestino(m){
   try {
     // t-wameta: no motor Meta lê também a última entrada (janela de 24 h) para mostrar o custo antes de mandar.
     const meta = typeof waMotorMeta==='function' && waMotorMeta();
-    const r = await supabaseClient.from('whatsapp_conversas').select(meta ? 'jid,telefone,ultima_em,ultima_entrada_em' : 'jid,telefone,ultima_em').eq('member_id', m.id).order('ultima_em', { ascending:false }).limit(1);
+    const r = await supabaseClient.from('whatsapp_conversas').select(meta ? 'jid,telefone,ultima_em,ultima_entrada_em' : 'jid,telefone,ultima_em').eq('member_id', m.id).order('ultima_em', { ascending:false, nullsFirst:false }).limit(1);
     if(!r.error && r.data && r.data[0]) return { jid:r.data[0].jid, tel:r.data[0].telefone || m.phone || '', entrada:meta ? (r.data[0].ultima_entrada_em || null) : undefined };
   } catch(e){ /* sem conversa: segue para o telefone */ }
   const jid = waJidDoTelefone(m.phone);

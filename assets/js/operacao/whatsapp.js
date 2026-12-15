@@ -231,7 +231,7 @@ async function waCarregarConversas(completo){
   const desde = !completo && waCarregou ? waMaisNovo(waConvs, 'ultima_em') : null;
   // t-wameta: a janela de 24 h conta da última entrada; a coluna só é pedida no motor Meta (Evolution: a mesma consulta de sempre).
   let q = supabaseClient.from('whatsapp_conversas').select(waMotorMeta() ? WA_COLS_CONV + ',ultima_entrada_em' : WA_COLS_CONV);
-  q = desde ? q.gt('ultima_em', desde) : q.order('ultima_em', { ascending:false }).limit(200);
+  q = desde ? q.gt('ultima_em', desde) : q.order('ultima_em', { ascending:false, nullsFirst:false }).limit(200);
   const { data, error } = await q;
   if(error || !Array.isArray(data)) return;
   if(desde){
