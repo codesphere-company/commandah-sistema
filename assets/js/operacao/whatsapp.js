@@ -386,7 +386,8 @@ function waDesenharFaixa(tela){
   const chave = (aviso ? aviso.tipo : '') + '#' + (arquivo ? m.id + '|' + deve + '|' + memberBlockedByDebt(m) : '');
   if(box.dataset.chave===chave) return;
   box.dataset.chave = chave;
-  if(!arquivo && aviso){
+  // Desconectado tem prioridade sobre o comprovante (nada sai com o número fora); a de inatividade só aparece sem comprovante.
+  if(aviso && (aviso.tipo==='desconectado' || !arquivo)){
     box.innerHTML = `<span class="wa-faixa-ic" aria-hidden="true">${ICN.alert}</span><div class="wa-faixa-txt"><b>${aviso.tipo==='desconectado' ? 'WhatsApp desconectado' : 'Abra o WhatsApp Business'}</b><span>${h(aviso.txt)}</span></div>`
       + (aviso.tipo==='desconectado' && waEhAdminMeta() ? `<button type="button" class="op-btn primary" onclick="openWhatsAppSettings()">Configurar WhatsApp</button>` : '');
     box.classList.add('is-aviso'); box.setAttribute('role','alert'); box.hidden = false; return;

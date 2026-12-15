@@ -144,8 +144,9 @@ window.addEventListener('message', ev=>{
   if(typeof d==='string'){ try { d = JSON.parse(d); } catch(e){ return; } }
   if(!d || d.type!=='WA_EMBEDDED_SIGNUP' || !/^FINISH/.test(String(d.event||''))) return;
   const x = d.data || {};
+  // Coexistência (Meta): o evento traz só o waba_id; o phone_number_id, se vier, segue junto (a função acha o número pela conta).
   const waba = String(x.waba_id||'').trim(), phone = String(x.phone_number_id||'').trim();
-  if(!waba || !phone) return;
+  if(!waba) return;
   wacDados.waba_id = waba; wacDados.phone_number_id = phone;
   wacTentarConectar();
 });
@@ -172,7 +173,7 @@ function wacAoVoltarDaMeta(resp){
 
 function wacTentarConectar(){
   if(!wacEsperando || wacOcupado) return;
-  if(!wacDados.code || !wacDados.waba_id || !wacDados.phone_number_id) return;
+  if(!wacDados.code || !wacDados.waba_id) return;
   clearTimeout(wacTimerIds); wacTimerIds = null;
   wacEsperando = false;
   wacConectarAgora();
@@ -218,7 +219,9 @@ const wacConectarAgora = singleFlight('wacConectar', async ()=>{
   if(!document.getElementById('wacCamada')) return;
   wacOcupado = true; wacFalha = null;
   wacMostrar(3);
-  const r = await wacInvocar({ action:'meta_conectar', code:wacDados.code, waba_id:wacDados.waba_id, phone_number_id:wacDados.phone_number_id });
+  const corpo = { action:'meta_conectar', code:wacDados.code, waba_id:wacDados.waba_id };
+  if(wacDados.phone_number_id) corpo.phone_number_id = wacDados.phone_number_id;
+  const r = await wacInvocar(corpo);
   wacOcupado = false;
   if(!document.getElementById('wacCamada')) return;
   if(r && r.ok && r.situacao){

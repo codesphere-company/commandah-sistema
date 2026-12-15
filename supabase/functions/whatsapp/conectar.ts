@@ -13,7 +13,7 @@ import { credenciais, limparCache, graph, graphUrl, lista, obj, txt, MODELOS, VA
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-export type Passo = "token" | "numero" | "webhooks" | "contatos" | "historico" | "modelos" | "gravar" | "evolution";
+export type Passo = "dados" | "token" | "numero" | "webhooks" | "contatos" | "historico" | "modelos" | "gravar" | "evolution";
 export type SituacaoConectar = {
   numero: string; nome: string; celular_junto: boolean;
   contatos: "pedido" | "ok" | "falhou"; historico: number | "recusado" | "pedido";
@@ -90,6 +90,19 @@ async function trocarCodigo(code: string): Promise<string | null> {
   }
 }
 
+async function numeroDaConta(token: string, waba: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${graphUrl()}/${encodeURIComponent(waba)}/phone_numbers?fields=id`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+    const b = obj(await r.json().catch(() => ({})));
+    if (!r.ok) { console.error("[whatsapp] conectar: phone_numbers: Graph", r.status); return null; }
+    const ids = lista(b.data).map((x) => txt(x.id)).filter((x): x is string => !!x && /^[0-9A-Za-z_-]{3,64}$/.test(x));
+    return ids.length === 1 ? ids[0] : null;
+  } catch (e) {
+    console.error("[whatsapp] conectar: phone_numbers:", (e as Error).name);
+    return null;
+  }
+}
+
 type Linha = {
   meta_jeito: string | null; meta_waba_id: string | null; meta_phone_id: string | null; meta_numero_exibido: string | null; meta_nome_exibido: string | null;
   meta_coexistencia: boolean; meta_sync_contatos_em: string | null; meta_sync_historico_em: string | null; meta_historico_progresso: number | null;
@@ -111,9 +124,10 @@ async function atualizar(tenant: string, campos: Record<string, unknown>): Promi
 const SIT_CONTA: Record<string, "aprovados" | "em_analise" | "recusados"> = { APPROVED: "aprovados", PENDING: "em_analise", IN_APPEAL: "em_analise", REJECTED: "recusados" };
 
 export async function metaConectar(tenant: string, quem: string, b: Record<string, unknown>, desligarEvolution: (tenant: string) => Promise<void>): Promise<Response> {
-  const code = txt(b.code), waba = txt(b.waba_id), phone = txt(b.phone_number_id);
+  const code = txt(b.code), waba = txt(b.waba_id);
+  let phone = txt(b.phone_number_id);   // R8: o evento da coexistência só traz o waba_id; sem phone_number_id o número vem da conta (passo 1)
   const idOk = (v: string | null) => !!v && /^[0-9A-Za-z_-]{3,64}$/.test(v);
-  if (!code || code.length > 2000 || !idOk(waba) || !idOk(phone)) return json({ ok: false, erro: "Dados do Facebook incompletos. Comece de novo." }, 400);
+  if (!code || code.length > 2000 || !idOk(waba) || (phone !== null && !idOk(phone))) return json({ ok: false, erro: "Dados do Facebook incompletos. Comece de novo." }, 400);
   let contatosFalhou = false, modelos = { aprovados: 0, em_analise: 0, recusados: 0 };
   const situacao = async (): Promise<SituacaoConectar> => {
     const l = await lerLinha(tenant);
@@ -130,10 +144,17 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     // 1 + 7. Token (uma vez) e gravação logo em seguida. Tentar de novo com o mesmo número que já tem token pula a troca.
     let linha = await lerLinha(tenant);
     let cred: Cred | null = null;
-    if (linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && linha.meta_phone_id === phone) cred = await credenciais(tenant);
+    // Sem phone_number_id e com a conta já ligada por aqui: o número é o que já está gravado (token guardado, sem nova troca).
+    if (!phone && linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba) phone = linha.meta_phone_id;
+    if (phone && linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && linha.meta_phone_id === phone) cred = await credenciais(tenant);
     if (!cred) {
       const token = await trocarCodigo(code!);
       if (!token) return await falha("token", "Não deu para entrar com o Facebook. Comece de novo.");
+      if (!phone) {
+        // O número da conta: tem de haver exatamente um (a Meta lista os números do cliente no WABA dele).
+        phone = await numeroDaConta(token, waba!);
+        if (!phone) return await falha("dados", "Não achamos o número dessa conta. Tente de novo.");
+      }
       const { error } = await admin.rpc("whatsapp_meta_conectar_gravar", { p_tenant: tenant, p_token: token, p_waba: waba, p_phone: phone, p_numero: null, p_nome: null, p_qualidade: null });
       if (error) {
         console.error("[whatsapp] conectar: gravar:", (error as { code?: string }).code || "?");
