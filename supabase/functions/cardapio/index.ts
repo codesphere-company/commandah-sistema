@@ -292,7 +292,7 @@ Deno.serve(comCors(async (req: Request) => {
         img = p ? imagemDeDataUrl(p.image) : null;
       }
       if (!img) return new Response("", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
-      return new Response(img.bytes, { status: 200, headers: {
+      return new Response(img.bytes as BodyInit, { status: 200, headers: {
         "Content-Type": img.mime, "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
       } });
