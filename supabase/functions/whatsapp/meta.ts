@@ -127,7 +127,7 @@ async function processarEcos(tenant: string, cred: Cred, v: Item) {
   }
 }
 
-// Histórico sincronizado: pedaços chegam fora de ordem; a hora de cada mensagem põe tudo no lugar. Direção: from = número da casa é saída.
+// Histórico sincronizado: pedaços chegam fora de ordem; a hora de cada mensagem põe tudo no lugar. Direção: o thread.id é o cliente (from diferente dele = saída); display_phone_number é só texto de exibição (9º dígito, máscara) e vale apenas sem thread.id.
 async function processarHistorico(tenant: string, cred: Cred, v: Item) {
   const casa = soDigitos(obj(v.metadata).display_phone_number);
   let progresso = -1;
@@ -139,7 +139,7 @@ async function processarHistorico(tenant: string, cred: Cred, v: Item) {
       for (const m of lista(th.messages)) {
         const de = soDigitos(m.from), c = conteudo(m);
         if (!c || !c.evoId) continue;
-        const saida = casa ? de === casa : (cliente ? de !== cliente : false);
+        const saida = cliente ? de !== cliente : (casa ? de === casa : false);
         const outro = saida ? (cliente || soDigitos(m.to)) : (de || cliente);
         if (!outro) continue;
         await registrar(tenant, `${outro}@s.whatsapp.net`, outro, null, c, quandoDe(m.timestamp), "historico", saida ? "saida" : "entrada");
