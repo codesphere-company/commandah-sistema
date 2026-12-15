@@ -84,6 +84,7 @@ as $$
 declare
   v_ws constant text := chr(32) || chr(9) || chr(13) || chr(10);
   v_nome text := 'whatsapp_meta_token:' || p_tenant;
+  v_mudou boolean;
   v_id uuid;
   v_era_meta boolean;
 begin
@@ -95,6 +96,9 @@ begin
   end if;
 
   select i.motor = 'meta' into v_era_meta from public.whatsapp_instancias i where i.tenant_id = p_tenant;
+  select (i.meta_waba_id is distinct from btrim(p_waba) or i.meta_phone_id is distinct from btrim(p_phone)) into v_mudou
+    from public.whatsapp_instancias i where i.tenant_id = p_tenant;
+  v_mudou := coalesce(v_mudou, false);
 
   select s.id into v_id from vault.secrets s where s.name = v_nome;
   if v_id is null then
@@ -103,12 +107,20 @@ begin
     perform vault.update_secret(v_id, btrim(p_token, v_ws));
   end if;
 
-  insert into public.whatsapp_instancias (tenant_id, webhook_segredo, motor, meta_app, meta_jeito, meta_coexistencia, meta_conectado_em,
+  -- meta_conectado_em NÃO é marcado aqui: a função whatsapp o marca no fim, quando todas as etapas deram certo (uma conexão que
+  -- parou no meio fica sem a data). Trocar de número (waba ou phone diferente) zera as sincronias e o cartão: valiam para o número antigo.
+  insert into public.whatsapp_instancias (tenant_id, webhook_segredo, motor, meta_app, meta_jeito, meta_coexistencia,
                                           meta_waba_id, meta_phone_id, meta_numero_exibido, meta_nome_exibido, meta_qualidade)
   values (p_tenant, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''),
-          'meta', 'commandah', 'conectar', true, now(), btrim(p_waba), btrim(p_phone), p_numero, p_nome, p_qualidade)
+          'meta', 'commandah', 'conectar', true, btrim(p_waba), btrim(p_phone), p_numero, p_nome, p_qualidade)
   on conflict (tenant_id) do update
-    set motor = 'meta', meta_app = 'commandah', meta_jeito = 'conectar', meta_coexistencia = true, meta_conectado_em = now(),
+    set meta_conectado_em = case when v_mudou then null else public.whatsapp_instancias.meta_conectado_em end,
+        meta_sync_contatos_em = case when v_mudou then null else public.whatsapp_instancias.meta_sync_contatos_em end,
+        meta_sync_historico_em = case when v_mudou then null else public.whatsapp_instancias.meta_sync_historico_em end,
+        meta_historico_recusado = case when v_mudou then false else public.whatsapp_instancias.meta_historico_recusado end,
+        meta_historico_progresso = case when v_mudou then null else public.whatsapp_instancias.meta_historico_progresso end,
+        meta_cartao_ok = case when v_mudou then null else public.whatsapp_instancias.meta_cartao_ok end,
+        motor = 'meta', meta_app = 'commandah', meta_jeito = 'conectar', meta_coexistencia = true,
         meta_waba_id = excluded.meta_waba_id, meta_phone_id = excluded.meta_phone_id,
         meta_numero_exibido = excluded.meta_numero_exibido, meta_nome_exibido = excluded.meta_nome_exibido,
         meta_qualidade = excluded.meta_qualidade,

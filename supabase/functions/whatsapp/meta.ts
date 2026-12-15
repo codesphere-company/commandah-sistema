@@ -169,7 +169,7 @@ export async function webhookMeta(tenant: string, req: Request): Promise<Respons
 // ---------------------------------------------------------------------------------------------------------------------
 export type NomeModelo = "conta_comanda" | "cobranca_fiado" | "cobranca_link" | "nota_fiscal" | "extrato_mes" | "cardapio_link"
   | "pix_pagamento" | "consumo_liberado" | "pagamento_recebido" | "codigo_acesso";
-export type ErroEnvio = "janela_fechada" | "modelo_pendente" | "limite_meta" | "limite_mes" | "dados" | "falha";
+export type ErroEnvio = "imagem" | "janela_fechada" | "modelo_pendente" | "limite_meta" | "limite_mes" | "dados" | "falha";
 // jid = o do WhatsApp (contacts[0].wa_id da resposta da Graph: pode vir sem o 9), onde a saída ficou gravada.
 export type Saida = { ok: true; wamid: string; quando: string; jid: string } | { ok: false; erro: ErroEnvio };
 
@@ -190,6 +190,9 @@ export const VARIAVEIS: Record<NomeModelo, { corpo: string[]; botao?: string; ca
   pagamento_recebido: { corpo: ["nome", "valor", "forma"], categoria: "utility" },
   codigo_acesso: { corpo: ["codigo"], botao: "codigo", categoria: "authentication" },
 };
+// R3 (t-waconectar): só estes dois modelos têm cabeçalho de imagem (a comanda com o QR). O envio segue o modelo, não quem chama:
+// os outros nunca levam cabeçalho, mesmo que venha imagem; estes dois sem imagem nem chegam à Meta.
+export const COM_CABECALHO_IMAGEM: ReadonlySet<NomeModelo> = new Set<NomeModelo>(["conta_comanda", "cobranca_fiado"]);
 export const MODELOS = Object.keys(VARIAVEIS) as NomeModelo[];
 export const ehModelo = (v: unknown): v is NomeModelo => typeof v === "string" && Object.prototype.hasOwnProperty.call(VARIAVEIS, v);
 
@@ -404,6 +407,8 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
     if (!x) return { ok: false, erro: "dados" };
     v[k] = x.slice(0, 1024);
   }
+  const usaImagem = COM_CABECALHO_IMAGEM.has(modelo);
+  if (usaImagem && !imagemPng) return { ok: false, erro: "imagem" };
   const cred = await credenciais(tenant);
   if (!cred) return { ok: false, erro: "falha" };
   // Revisão final I5: authentication (código do cardápio) a Meta cobra mesmo com a janela aberta: preço cheio e trava sempre.
@@ -421,7 +426,7 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   }
   if (!(await modeloAprovado(tenant, modelo))) return { ok: false, erro: "modelo_pendente" };
   const components: Item[] = [];
-  if (imagemPng) {
+  if (usaImagem && imagemPng) {
     const id = await subirMidia(cred, imagemPng, "image/png", "comanda.png");
     if (!id) return { ok: false, erro: "falha" };
     components.push({ type: "header", parameters: [{ type: "image", image: { id } }] });
@@ -436,10 +441,13 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
     return { ok: false, erro: erroGraph(r, "enviar_modelo") };
   }
   const para = jidDaResposta(r, jid);
-  const quando = await gravarSaida(tenant, nome, para, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
+  const quando = await gravarSaida(tenant, nome, para, wamid, usaImagem ? "imagem" : "texto", PREVIA[modelo](v), null, usaImagem ? "image/png" : null);
   // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).
   const { error } = await admin.from("whatsapp_cobrancas_meta").insert({ tenant_id: tenant, wamid, jid: para, modelo, categoria: def.categoria, preco });
   if (error) console.error("[whatsapp] gravar cobrança:", error.message);
+  // t-waconectar: modelo saiu = o cartão está ok (só mexe se estava marcado como faltando).
+  const { error: e3 } = await admin.from("whatsapp_instancias").update({ meta_cartao_ok: true }).eq("tenant_id", tenant).eq("meta_cartao_ok", false);
+  if (e3) console.error("[whatsapp] cartão da Meta:", e3.message);
   return { ok: true, wamid, quando, jid: para };
 }
 

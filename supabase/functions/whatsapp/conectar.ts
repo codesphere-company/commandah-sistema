@@ -4,7 +4,8 @@
 //   1 token (code -> access_token, uma vez só: o code só vale uma vez)   2 número (nome, qualidade, celular junto?)
 //   3 webhooks (subscribed_apps)   4 contatos (smb_app_data smb_app_state_sync)   5 histórico (smb_app_data history)
 //   6 modelos (os 10, só os que faltam)   7 gravar (token no Vault + motor Meta; vem logo depois da 1, para as etapas seguintes
-//   usarem credenciais())   8 evolution (desliga a instância antiga; falha só vai para o log).
+//   usarem credenciais(); meta_conectado_em só é marcado no fim, quando tudo deu certo)   8 evolution (desliga a instância antiga;
+//   roda logo depois dos webhooks, sem depender dos modelos; falha só vai para o log).
 // Coexistência: NUNCA chamar POST /<phone>/register. smb_app_data é uma vez por tipo (a Meta recusa a segunda).
 // Token só no Vault e no cabeçalho Authorization; nunca em log nem em resposta.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
@@ -54,8 +55,8 @@ function corpoModelo(nome: NomeModelo, handle: string | null): Item {
   return { name: nome, language: "pt_BR", category: def.categoria.toUpperCase(), components };
 }
 
-// Exemplo de imagem para o cabeçalho (upload retomável da Graph: /<app>/uploads e /<sessão>). null = não deu: o modelo vai sem
-// cabeçalho e a Meta responde o erro, que vira passo "modelos" falhado.
+// Exemplo de imagem para o cabeçalho (upload retomável da Graph: /<app>/uploads e /<sessão>). null = não deu: conta_comanda e
+// cobranca_fiado NÃO são criados (sem cabeçalho de imagem o envio com a comanda seria recusado) e o passo "modelos" falha.
 async function handleImagem(cred: Cred): Promise<string | null> {
   const app = Deno.env.get("META_APP_ID") || "";
   if (!app) return null;
@@ -156,6 +157,10 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     const w = await graph(c, "POST", `/${encodeURIComponent(waba!)}/subscribed_apps`);
     if (!w.ok) return await falha("webhooks", "Não deu para ligar o recebimento de mensagens. Tente de novo.");
 
+    // 8. Evolution: o número agora é da Meta; a instância antiga sai já aqui (não espera contatos, histórico nem modelos, que podem
+    // precisar de nova tentativa). Falha aqui não desfaz nada.
+    try { await desligarEvolution(tenant); } catch (e) { console.error("[whatsapp] conectar: desligar Evolution:", (e as Error).message); }
+
     // 4 e 5. Contatos e histórico: só com o celular junto, e uma vez por tipo (a Meta recusa a segunda).
     if (celularJunto) {
       const pedir = (tipo: string) => graph(c, "POST", `/${encodeURIComponent(phone!)}/smb_app_data`, { messaging_product: "whatsapp", sync_type: tipo });
@@ -182,16 +187,22 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     if (faltam.some((m) => TEXTOS[m].imagem)) handle = await handleImagem(c);
     let erros = 0;
     for (const m of faltam) {
+      if (TEXTOS[m].imagem && !handle) { erros++; console.error("[whatsapp] conectar: modelo", m, "não criado: sem exemplo de imagem para o cabeçalho"); continue; }
       const r: Graph = await graph(c, "POST", `/${encodeURIComponent(waba!)}/message_templates`, corpoModelo(m, handle));
       if (r.ok) status.set(m, "PENDING");
-      else { erros++; console.error("[whatsapp] conectar: criar modelo", m, "code", Number(obj(r.body.error).code) || "?"); }
+      else {
+        // Código, subcódigo e mensagem da Meta para dar para corrigir o texto do modelo (nunca token nem corpo inteiro).
+        const e = obj(r.body.error);
+        erros++;
+        console.error("[whatsapp] conectar: modelo", m, "recusado: Graph", r.status, "code", Number(e.code) || "?", "subcode", Number(e.error_subcode) || "?", "-", String(e.message || "").slice(0, 200));
+      }
     }
     limparCache(tenant);
     for (const m of MODELOS) { const k = SIT_CONTA[status.get(m) || ""]; if (k) modelos[k]++; }
     if (erros) return await falha("modelos", `Não deu para criar ${erros} modelo${erros > 1 ? "s" : ""} de mensagem. Tente de novo.`);
 
-    // 8. Evolution: o número agora é da Meta; a instância antiga sai. Falha aqui não desfaz nada.
-    try { await desligarEvolution(tenant); } catch (e) { console.error("[whatsapp] conectar: desligar Evolution:", (e as Error).message); }
+    // Tudo certo: só agora a conexão conta como feita (o RPC não marca; uma parada no meio deixa meta_conectado_em vazio).
+    if (!(await atualizar(tenant, { meta_conectado_em: new Date().toISOString() }))) return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
     console.log(`[whatsapp] conectar: ${tenant} ligado ao Facebook por ${quem}`);
     return json({ ok: true, situacao: await situacao() });
   } catch (e) {

@@ -492,6 +492,7 @@ const deBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt
 // Saída com erro -> resposta. 409 = o usuário precisa mudar algo (janela, modelo, limite); 400 = dados do modelo.
 function respostaErroMeta(r: Extract<Saida, { ok: false }>, extra: Record<string, unknown> = {}): Response {
   if (r.erro === "dados") return json({ ok: false, erro: "Faltam dados para a mensagem pronta.", ...extra }, 400);
+  if (r.erro === "imagem") return json({ ok: false, erro: "Falta a imagem da comanda para a mensagem pronta.", ...extra }, 400);
   if (r.erro === "falha") return json({ ok: false, erro: FORA_DO_AR, ...extra }, 503);
   return json({ ok: false, erro: r.erro, ...extra }, 409);
 }

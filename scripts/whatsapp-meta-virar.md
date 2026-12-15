@@ -27,20 +27,20 @@ Enquanto o estabelecimento estiver com `motor = 'evolution'` (padrão), nada mud
 
 Nomes exatos, em português do Brasil (`pt_BR`), categoria na Meta:
 
-| Nome | Categoria | Variáveis do corpo | Botão |
-| --- | --- | --- | --- |
-| `conta_comanda` | utility | nome, valor, pix | |
-| `cobranca_fiado` | utility | nome, valor, pix | |
-| `pix_pagamento` | utility | nome, valor, pix | |
-| `nota_fiscal` | utility | data, link | |
-| `extrato_mes` | utility | nome, mes, compras, total | |
-| `cardapio_link` | utility | link | |
-| `cobranca_link` | utility | valor | link (variável `link`) |
-| `consumo_liberado` | utility | nome | |
-| `pagamento_recebido` | utility | nome, valor, forma | |
-| `codigo_acesso` | authentication | codigo | copiar código (variável `codigo`) |
+| Nome | Categoria | Cabeçalho | Variáveis do corpo | Botão |
+| --- | --- | --- | --- | --- |
+| `conta_comanda` | utility | imagem (a comanda) | nome, valor, pix | |
+| `cobranca_fiado` | utility | imagem (a comanda) | nome, valor, pix | |
+| `pix_pagamento` | utility | nenhum | nome, valor, pix | |
+| `nota_fiscal` | utility | nenhum | data, link | |
+| `extrato_mes` | utility | nenhum | nome, mes, compras, total | |
+| `cardapio_link` | utility | nenhum | link | |
+| `cobranca_link` | utility | nenhum | valor | link (variável `link`) |
+| `consumo_liberado` | utility | nenhum | nome | |
+| `pagamento_recebido` | utility | nenhum | nome, valor, forma | |
+| `codigo_acesso` | authentication | nenhum | codigo | copiar código (variável `codigo`) |
 
-A ordem das variáveis é a ordem de `{{1}}`, `{{2}}`... no texto. A fonte da verdade é `VARIAVEIS` em `supabase/functions/whatsapp/meta.ts`: conferir lá antes de criar. A prévia que fica na conversa de cada um está em `PREVIA` no mesmo arquivo.
+Só `conta_comanda` e `cobranca_fiado` têm cabeçalho de imagem; o envio segue o modelo (os outros nunca levam cabeçalho, e esses dois sem imagem nem chegam à Meta). A ordem das variáveis é a ordem de `{{1}}`, `{{2}}`... no texto. A fonte da verdade é `VARIAVEIS` em `supabase/functions/whatsapp/meta.ts`: conferir lá antes de criar. A prévia que fica na conversa de cada um está em `PREVIA` no mesmo arquivo.
 
 ## Passo 1. O dono cria o portfólio empresarial e o app da Meta
 
