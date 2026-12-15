@@ -84,7 +84,7 @@ async function motorMeta(tenant: string): Promise<boolean> {
   return !!data && data.motor === "meta";
 }
 async function destinoWhatsapp(tenant: string, m: Obj): Promise<string | null> {
-  const { data } = await admin.from("whatsapp_conversas").select("jid, ultima_em").eq("tenant_id", tenant).eq("member_id", m.id).order("ultima_em", { ascending: false }).limit(1);
+  const { data } = await admin.from("whatsapp_conversas").select("jid, ultima_em").eq("tenant_id", tenant).eq("member_id", m.id).order("ultima_em", { ascending: false, nullsFirst: false }).limit(1);
   if (data && data[0] && typeof data[0].jid === "string") return data[0].jid as string;
   const jid = jidDoTelefone(m.phone);
   // Meta: o número vai como está (a Evolution é que confere o jid registrado).
