@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-delivery-configurar', data:'15/12/2026', itens:[
+    { titulo:'Configurar o Delivery', texto:'Em Configurar você conecta a loja do iFood, escolhe o aceite automático ou manual (com aceite sozinho depois de alguns minutos), a impressora, as vias e o som de pedido novo, e liga os itens do aplicativo aos produtos do sistema. Na fila, item sem produto ganhou o botão Ligar a um produto, e Reimprimir manda a ficha de novo.',
+      onde:'Apps › Delivery › Configurar', perms:['delivery'] }
+  ]},
   { id:'2026-12-15-delivery-venda', data:'15/12/2026', itens:[
     { titulo:'Pedido do iFood vira venda sozinho', texto:'O pedido aceito do iFood vai direto para a cozinha, sai na impressora e vira uma venda de delivery. Quando o pedido termina, toque em Receber na fila (pago no app: forma Pago no iFood). Se o app cancelar, a venda é cancelada e o estoque volta.',
       onde:'Apps › Delivery', perms:['delivery'] }

@@ -3,7 +3,8 @@
    (estilo C) escolhido pelo dono. Design: docs/superpowers/specs/2026-12-15-delivery-fase1-design.md.
    Maquete: https://claude.ai/artifact/6zVNAW94REMWPxqcf7AYDG. Nesta etapa ainda não há conector: sem plataforma
    ligada, a tela mostra os pedidos de demonstração (dlvDemo). As regras abaixo são puras (teste t244).
-   Etapa 2 (15/12): os botões falam com o iFood pela Edge Function "delivery" e o aparelho manda sinal de vida. */
+   Etapa 2 (15/12): os botões falam com o iFood pela Edge Function "delivery" e o aparelho manda sinal de vida.
+   Etapa 4 (15/12): aviso de item sem produto com "Ligar a um produto", Reimprimir e Configurar (vendas/delivery-config.js). */
 const DLV_GRUPOS = [
   { id:'novo',    nome:'Aguardando aceite' },
   { id:'cancel',  nome:'Cliente pediu cancelamento' },
@@ -71,8 +72,9 @@ async function dlvCarregar(){
     if(e2) throw e2;
     // Etapa 3: concluído com a venda ainda aberta neste aparelho = falta receber no caixa.
     (pedidos || []).forEach(p => { p._receber = !!(p.sale_id && (state.sales || []).some(s => s.id === p.sale_id && s.status === 'open' && !s.canceled)); });
-    const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,rede_seg').limit(1);
-    return { lojas, config:(cfg && cfg[0]) || null, pedidos:pedidos || [], demo:false };
+    const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,rede_seg,impressora,vias,som,sem_vinculo').limit(1);
+    const { data:vinculos } = await supabaseClient.from('delivery_vinculos').select('plataforma,ext_codigo,product_id');
+    return { lojas, config:(cfg && cfg[0]) || null, pedidos:pedidos || [], vinculos:vinculos || [], demo:false };
   } catch(e) {
     return { lojas:[], config:null, pedidos:dlvDemo(Date.now()), demo:true };
   }
@@ -105,15 +107,25 @@ function dlvBotoes(p, g){
   return b('Concluir','concluir',1);
 }
 
+// Etapa 4: itens do pedido sem produto (nem ligado na tela, nem com Código PDV igual ao código do app). Mesma regra do processador.
+function dlvSemProduto(p, vinculos, produtos){
+  const ligados = new Set((vinculos || []).filter(v => v && v.plataforma === p.plataforma).map(v => String(v.ext_codigo)));
+  return (p.itens || []).filter(i => {
+    const cod = i && i.ext_codigo ? String(i.ext_codigo) : '';
+    if(cod && ligados.has(cod)) return false;
+    return !(cod && (produtos || []).some(x => x && x.active !== false && String(x.pdvCode || '') === cod));
+  });
+}
+
 function dlvLinhaHtml(p, g){
   const itens = (p.itens || []).map(i => `${Number(i.qtd)||1}x ${i.nome || ''}`).join(' · ');
   const pl = DLV_PLATAFORMAS[p.plataforma] || p.plataforma;
   const pg = p.pagamento && p.pagamento.tipo === 'entrega' ? `${p.pagamento.forma || 'Pagar'} na entrega` : 'Pago no app';
-  const semV = (p.itens || []).filter(i => !i.product_id).map(i => i.nome || '');
+  const semV = (dlvDados && !dlvDados.demo ? dlvSemProduto(p, dlvDados.vinculos, state.products) : (p.itens || []).filter(i => !i.product_id)).map(i => i.nome || ''); // demonstração: pelos dados de exemplo
   return `<div class="ag-row">${dlvTempoHtml(p, g)}<div class="ag-info"><div class="ag-t1">#${h(p.codigo_curto || '')} · ${h((p.cliente && p.cliente.nome) || 'Cliente')}${p.order_number ? ` <span class="ag-t2">· venda #${h(String(p.order_number))}</span>` : ''}</div>
     <div class="ag-t2">${h(itens)}</div>
     <div class="dlv-tags">${dlvPlatHtml(p.plataforma)}<span class="ag-chip">${h(pg)}</span><span class="ag-chip">${h(p.entrega_por === 'loja' ? 'Entrega da loja' : 'Entrega ' + pl)}</span></div>
-    ${semV.length ? `<div class="dlv-aviso">Item ${h(semV.join(', '))} sem vínculo. Ligar a um produto</div>` : ''}</div>
+    ${semV.length ? `<div class="dlv-aviso"><span>${h(semV.join(', '))} sem produto ligado</span><button class="ag-bt" onclick="dlvAcao(${jsArg(p.id)},'ligar')">Ligar a um produto</button></div>` : ''}</div>
     <div class="ag-valor"><b>${h(fmt(p.total))}</b></div><div class="ag-acoes dlv-acoes">${dlvBotoes(p, g)}</div></div>`;
 }
 
@@ -164,6 +176,7 @@ function dlvTique(){
 
 async function renderDelivery(){
   const el = document.getElementById('view-delivery'); if(!el) return;
+  if(typeof dlvCfg !== 'undefined' && dlvCfg) return; // etapa 4: Configurar aberto; não apaga o que está sendo editado
   if(!dlvDados) el.innerHTML = '<div class="ag-tela"><p class="ag-vazio">Carregando os pedidos…</p></div>';
   dlvDados = await dlvCarregar();
   dlvDesenhar();
@@ -172,7 +185,7 @@ async function renderDelivery(){
 
 /* ---------- Ações (etapa 2, 15/12/2026) ----------
    Os botões falam com a Edge Function "delivery" (rota acao), que chama a plataforma e só então muda o status.
-   Cancelamento pedido pelo cliente, reimpressão, Pedidos do dia e Configurar chegam nas próximas etapas. */
+   Cancelamento pedido pelo cliente e Pedidos do dia chegam nas próximas etapas. */
 const DLV_ACOES_SERVIDOR = new Set(['aceitar','preparo','pronto','despachar','concluir']);
 
 async function dlvChamar(corpo){
@@ -215,6 +228,7 @@ async function dlvRecusarConfirmar(id){
 }
 
 function dlvAcao(id, acao){
+  if(acao === 'configurar') return dlvConfigAbrir('plat'); // etapa 4: abre mesmo sem loja ligada (é por ali que se conecta)
   if(!dlvDados || dlvDados.demo){ toast('Disponível quando uma plataforma estiver conectada.'); return; }
   if(acao === 'recusar') return dlvRecusar(id);
   if(acao === 'receber'){ // etapa 3: janela de pagamento normal do delivery (forma "Pago no iFood" para pedido pago no app)
@@ -223,6 +237,9 @@ function dlvAcao(id, acao){
     return openDeliveryPayment(p.sale_id);
   }
   if(DLV_ACOES_SERVIDOR.has(acao)) return dlvAcaoServidor(id, acao);
+  const ped = (dlvDados.pedidos || []).find(x => x.id === id);
+  if(acao === 'reimprimir' && ped) return dlvReimprimir(ped);
+  if(acao === 'ligar' && ped) return dlvLigarItens(ped);
   toast('Esta ação chega numa próxima atualização do Delivery.');
 }
 

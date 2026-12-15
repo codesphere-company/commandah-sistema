@@ -9,6 +9,7 @@
    dlvVendaDoPedido) testadas na bancada (t247). */
 const DLV_NOME_PLAT = { ifood:'iFood', '99food':'99Food', keeta:'Keeta', rappi:'Rappi' };
 let dlvProcOcupado = false;
+let dlvCfgAtual = null; // etapa 4: delivery_config lida a cada volta (impressora, vias, som, aceite)
 
 function dlvSouProcessador(){
   return !!(isCloudMode() && currentUser && hasPerm('caixa') && hasPerm('delivery'));
@@ -31,6 +32,48 @@ function dlvLinhasDoPedido(p, vinculos, produtos){
       ? { productId:prod.id, name:prod.name, price:preco, qty:qtd, notes, estacao:prod.estacao || 'cozinha' }
       : { productId:null, name:String(it.nome || 'Item do app').slice(0, 120), price:preco, qty:qtd, notes, estacao:'cozinha', avulso:true };
   });
+}
+
+// Etapa 4: fichas do pedido agrupadas por estação. Impressora da configuração (vazia = a da estação, como no
+// garçom) e vias de 1 a 3 (cada via repete o grupo inteiro).
+function dlvJobsImpressao(items, cfg, impressoras){
+  const grupos = {};
+  (items || []).forEach(i => { const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
+  const fixa = cfg && cfg.impressora ? (impressoras || []).find(x => x && x.nome === cfg.impressora) : null;
+  const vias = Math.min(3, Math.max(1, Math.round(Number(cfg && cfg.vias) || 1)));
+  const jobs = Object.keys(grupos).map(estacao => {
+    const pr = fixa || resolvePrinterFor(estacao, 'caixa');
+    return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null };
+  });
+  const todas = [];
+  for(let v = 0; v < vias; v++) jobs.forEach(j => todas.push({ ...j }));
+  return todas;
+}
+
+// Etapa 4: Reimprimir da fila (grupo Em preparo). Usa os itens da venda do pedido neste aparelho e a configuração
+// lida pela fila (mais nova que a da última volta do processador).
+function dlvReimprimir(p){
+  const s = p && p.sale_id ? (state.sales || []).find(x => x.id === p.sale_id) : null;
+  if(!s){ toast('A venda deste pedido ainda não chegou neste aparelho. Tente de novo em alguns segundos.'); return false; }
+  const itens = (s.items || []).filter(i => !i.canceled && !i.weight);
+  if(!itens.length){ toast('Este pedido não tem itens para imprimir.'); return false; }
+  const plat = DLV_NOME_PLAT[p.plataforma] || p.plataforma;
+  printNovoPedidoTickets(plat + ' #' + (p.codigo_curto || ''), '', 'Delivery ' + plat, dlvJobsImpressao(itens, (typeof dlvDados !== 'undefined' && dlvDados && dlvDados.config) || dlvCfgAtual, state.impressoras), s.orderNumber);
+  logAction('Delivery ' + plat + ' #' + (p.codigo_curto || '') + ' reimpresso');
+  return true;
+}
+
+// Etapa 4: som de pedido novo (aceite manual), pelo WebAudio, sem arquivo. Toca a cada volta enquanto houver pedido aguardando.
+function dlvBip(){
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext; if(!Ctx) return;
+    const ctx = dlvBip.ctx || (dlvBip.ctx = new Ctx());
+    [0, 0.25, 0.5].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 988; g.gain.value = 0.1;
+      o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
+    });
+  } catch(e){ /* navegador bloqueou o som antes do primeiro clique: fica só a fila */ }
 }
 
 // Venda de delivery aberta para o pedido (sem itens: entram pelo envio à cozinha).
@@ -86,10 +129,7 @@ async function dlvProcessarPedido(id, vinculos){
       const foi = items.length > 0 && await sendItemsToKitchen(s.id, items, who, 'delivery', 'Delivery ' + plat, { cozinhaConfirmada:true });
       if(foi){
         items.forEach(i => { i.sent = true; });
-        const grupos = {};
-        items.forEach(i => { const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
-        const jobs = Object.keys(grupos).map(estacao => { const pr = resolvePrinterFor(estacao, 'caixa'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
-        printNovoPedidoTickets(who, '', 'Delivery ' + plat, jobs, s.orderNumber);
+        printNovoPedidoTickets(who, '', 'Delivery ' + plat, dlvJobsImpressao(items, dlvCfgAtual, state.impressoras), s.orderNumber);
       } else {
         toast('Pedido ' + who + ' virou a venda #' + s.orderNumber + ', mas não foi para a cozinha. Abra o pedido e envie.', 'erro');
       }
@@ -127,6 +167,12 @@ async function dlvProcTick(){
   dlvProcOcupado = true;
   try {
     const desde = new Date(Date.now() - 2 * 86400000).toISOString();
+    const { data:cfg } = await supabaseClient.from('delivery_config').select('aceite,impressora,vias,som').limit(1);
+    dlvCfgAtual = (cfg && cfg[0]) || null;
+    if(dlvCfgAtual && dlvCfgAtual.som && dlvCfgAtual.aceite === 'manual'){
+      const { data:aguardando } = await supabaseClient.from('delivery_pedidos').select('id').eq('status', 'novo').gte('criado_em', desde).limit(1);
+      if(aguardando && aguardando.length) dlvBip();
+    }
     const { data:novos, error } = await supabaseClient.from('delivery_pedidos').select('id').is('sale_id', null)
       .in('status', ['aceito','preparo','pronto','saiu','concluido']).gte('criado_em', desde).order('criado_em').limit(5);
     if(!error && novos && novos.length){
