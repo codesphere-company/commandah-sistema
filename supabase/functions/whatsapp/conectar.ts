@@ -1,0 +1,201 @@
+// WhatsApp oficial, "Conectar com o Facebook" (15/12/2026, t-waconectar, tarefa 2): ação meta_conectar.
+// O navegador entrega o code do Cadastro Incorporado (Embedded Signup) + waba_id + phone_number_id; aqui o Commandah troca o code
+// pelo token e faz o resto, em etapas que podem ser repetidas ("Tentar de novo"):
+//   1 token (code -> access_token, uma vez só: o code só vale uma vez)   2 número (nome, qualidade, celular junto?)
+//   3 webhooks (subscribed_apps)   4 contatos (smb_app_data smb_app_state_sync)   5 histórico (smb_app_data history)
+//   6 modelos (os 10, só os que faltam)   7 gravar (token no Vault + motor Meta; vem logo depois da 1, para as etapas seguintes
+//   usarem credenciais())   8 evolution (desliga a instância antiga; falha só vai para o log).
+// Coexistência: NUNCA chamar POST /<phone>/register. smb_app_data é uma vez por tipo (a Meta recusa a segunda).
+// Token só no Vault e no cabeçalho Authorization; nunca em log nem em resposta.
+import { createClient } from "npm:@supabase/supabase-js@2.117.0";
+import { credenciais, limparCache, graph, graphUrl, lista, obj, txt, MODELOS, VARIAVEIS, type Cred, type Graph, type Item, type NomeModelo } from "./meta.ts";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+export type Passo = "token" | "numero" | "webhooks" | "contatos" | "historico" | "modelos" | "gravar" | "evolution";
+export type SituacaoConectar = {
+  numero: string; nome: string; celular_junto: boolean;
+  contatos: "pedido" | "ok" | "falhou"; historico: number | "recusado" | "pedido";
+  modelos: { aprovados: number; em_analise: number; recusados: number }; cartao_ok: boolean | null;
+};
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const HISTORICO_RECUSADO = 2593109; // o dono do número não aceitou compartilhar o histórico (na hora de conectar, no celular)
+const URL_COBRANCA = "https://app.commandah.com.br/pagar?c={{1}}";
+
+// ---------- modelos: texto de cada um dos 10 (a Meta não aceita variável no começo nem no fim do corpo) ----------
+type Texto = { corpo: string; exemplos: string[]; imagem?: boolean };
+const TEXTOS: Record<NomeModelo, Texto> = {
+  conta_comanda: { imagem: true, corpo: "Olá, {{1}}! O valor da sua conta é {{2}}. Para pagar pelo Pix, copie o código abaixo e cole no app do seu banco: {{3}} Obrigado pela visita!", exemplos: ["Maria", "R$ 45,00", "00020126580014br.gov.bcb.pix"] },
+  cobranca_fiado: { imagem: true, corpo: "Olá, {{1}}! Passando para lembrar do valor em aberto: {{2}}. Para pagar pelo Pix, copie o código abaixo e cole no app do seu banco: {{3}} Qualquer dúvida, é só responder esta mensagem.", exemplos: ["Maria", "R$ 45,00", "00020126580014br.gov.bcb.pix"] },
+  pix_pagamento: { corpo: "Olá, {{1}}! O valor do seu Pix é {{2}}. Copie o código abaixo e cole no app do seu banco: {{3}} Obrigado!", exemplos: ["Maria", "R$ 45,00", "00020126580014br.gov.bcb.pix"] },
+  nota_fiscal: { corpo: "Sua nota fiscal de {{1}} está pronta. Para ver, acesse: {{2}} Obrigado pela preferência!", exemplos: ["15/12/2026", "https://www.sefaz.pr.gov.br/nota"] },
+  extrato_mes: { corpo: "Olá, {{1}}! Seu extrato de {{2}}: {{3}} compras, total de {{4}}. Obrigado pela preferência!", exemplos: ["Maria", "dezembro", "8", "R$ 120,00"] },
+  cardapio_link: { corpo: "Veja o nosso cardápio e faça o seu pedido: {{1}} Qualquer dúvida, é só responder esta mensagem.", exemplos: ["https://app.commandah.com.br/cardapio"] },
+  cobranca_link: { corpo: "Você tem uma cobrança de {{1}}. Toque no botão abaixo para pagar.", exemplos: ["R$ 45,00"] },
+  consumo_liberado: { corpo: "Olá, {{1}}! Seu consumo foi liberado. Bom proveito!", exemplos: ["Maria"] },
+  pagamento_recebido: { corpo: "Olá, {{1}}! Recebemos o seu pagamento de {{2}} ({{3}}). Obrigado!", exemplos: ["Maria", "R$ 45,00", "Pix"] },
+  codigo_acesso: { corpo: "", exemplos: [] },
+};
+// PNG 1x1 só para a Meta ter um exemplo do cabeçalho de imagem (o modelo real leva a comanda de cada cliente).
+const PNG_EXEMPLO = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+
+function corpoModelo(nome: NomeModelo, handle: string | null): Item {
+  const def = VARIAVEIS[nome], t = TEXTOS[nome];
+  const components: Item[] = [];
+  if (def.categoria === "authentication") {
+    components.push({ type: "BODY", add_security_recommendation: true }, { type: "FOOTER", code_expiration_minutes: 10 },
+      { type: "BUTTONS", buttons: [{ type: "OTP", otp_type: "COPY_CODE", text: "Copiar código" }] });
+  } else {
+    if (t.imagem && handle) components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: [handle] } });
+    components.push({ type: "BODY", text: t.corpo, example: { body_text: [t.exemplos] } });
+    if (def.botao) components.push({ type: "BUTTONS", buttons: [{ type: "URL", text: "Pagar agora", url: URL_COBRANCA, example: [URL_COBRANCA.replace("{{1}}", "abc123")] }] });
+  }
+  return { name: nome, language: "pt_BR", category: def.categoria.toUpperCase(), components };
+}
+
+// Exemplo de imagem para o cabeçalho (upload retomável da Graph: /<app>/uploads e /<sessão>). null = não deu: o modelo vai sem
+// cabeçalho e a Meta responde o erro, que vira passo "modelos" falhado.
+async function handleImagem(cred: Cred): Promise<string | null> {
+  const app = Deno.env.get("META_APP_ID") || "";
+  if (!app) return null;
+  const a = await graph(cred, "POST", `/${encodeURIComponent(app)}/uploads?file_length=${PNG_EXEMPLO.length}&file_type=image%2Fpng`);
+  const id = a.ok ? txt(a.body.id) : null;
+  if (!id) return null;
+  try {
+    const r = await fetch(graphUrl() + "/" + id, { method: "POST", headers: { Authorization: `Bearer ${cred.token}`, file_offset: "0" }, body: PNG_EXEMPLO, signal: AbortSignal.timeout(10000) });
+    const b = obj(await r.json().catch(() => ({})));
+    return r.ok ? txt(b.h) : null;
+  } catch (e) {
+    console.error("[whatsapp] conectar: upload do exemplo:", (e as Error).name);
+    return null;
+  }
+}
+
+// ---------- etapas ----------
+// code -> token. Sem Authorization (o client_secret do app vai na consulta; nunca vai para o log).
+async function trocarCodigo(code: string): Promise<string | null> {
+  const id = Deno.env.get("META_APP_ID") || "", segredo = Deno.env.get("META_APP_SECRET") || "";
+  if (!id || !segredo) { console.error("[whatsapp] conectar: META_APP_ID/META_APP_SECRET não configurados"); return null; }
+  try {
+    const q = new URLSearchParams({ client_id: id, client_secret: segredo, code });
+    const r = await fetch(`${graphUrl()}/oauth/access_token?${q}`, { signal: AbortSignal.timeout(10000) });
+    const b = obj(await r.json().catch(() => ({})));
+    if (!r.ok) { console.error("[whatsapp] conectar: troca do code: Graph", r.status, "code", Number(obj(b.error).code) || "?"); return null; }
+    return txt(b.access_token);
+  } catch (e) {
+    console.error("[whatsapp] conectar: troca do code:", (e as Error).name);
+    return null;
+  }
+}
+
+type Linha = {
+  meta_jeito: string | null; meta_waba_id: string | null; meta_phone_id: string | null; meta_numero_exibido: string | null; meta_nome_exibido: string | null;
+  meta_coexistencia: boolean; meta_sync_contatos_em: string | null; meta_sync_historico_em: string | null; meta_historico_progresso: number | null;
+  meta_historico_recusado: boolean; meta_cartao_ok: boolean | null;
+};
+async function lerLinha(tenant: string): Promise<Linha | null> {
+  const { data, error } = await admin.from("whatsapp_instancias").select(
+    "meta_jeito, meta_waba_id, meta_phone_id, meta_numero_exibido, meta_nome_exibido, meta_coexistencia, meta_sync_contatos_em, meta_sync_historico_em, meta_historico_progresso, meta_historico_recusado, meta_cartao_ok")
+    .eq("tenant_id", tenant).maybeSingle();
+  if (error) throw error;
+  return data as Linha | null;
+}
+async function atualizar(tenant: string, campos: Record<string, unknown>): Promise<boolean> {
+  const { error } = await admin.from("whatsapp_instancias").update(campos).eq("tenant_id", tenant);
+  if (error) console.error("[whatsapp] conectar: gravar etapa:", error.message);
+  return !error;
+}
+
+const SIT_CONTA: Record<string, "aprovados" | "em_analise" | "recusados"> = { APPROVED: "aprovados", PENDING: "em_analise", IN_APPEAL: "em_analise", REJECTED: "recusados" };
+
+export async function metaConectar(tenant: string, quem: string, b: Record<string, unknown>, desligarEvolution: (tenant: string) => Promise<void>): Promise<Response> {
+  const code = txt(b.code), waba = txt(b.waba_id), phone = txt(b.phone_number_id);
+  const idOk = (v: string | null) => !!v && /^[0-9A-Za-z_-]{3,64}$/.test(v);
+  if (!code || code.length > 2000 || !idOk(waba) || !idOk(phone)) return json({ ok: false, erro: "Dados do Facebook incompletos. Comece de novo." }, 400);
+  let contatosFalhou = false, modelos = { aprovados: 0, em_analise: 0, recusados: 0 };
+  const situacao = async (): Promise<SituacaoConectar> => {
+    const l = await lerLinha(tenant);
+    return {
+      numero: l?.meta_numero_exibido ?? "", nome: l?.meta_nome_exibido ?? "", celular_junto: !!l?.meta_coexistencia,
+      contatos: contatosFalhou ? "falhou" : l?.meta_sync_contatos_em ? "ok" : "pedido",
+      historico: l?.meta_historico_recusado ? "recusado" : l?.meta_historico_progresso != null ? l.meta_historico_progresso : "pedido",
+      modelos, cartao_ok: l?.meta_cartao_ok ?? null,
+    };
+  };
+  const falha = async (passo: Passo, erro: string) => json({ ok: false, passo_falhou: passo, erro, situacao: await situacao() });
+
+  try {
+    // 1 + 7. Token (uma vez) e gravação logo em seguida. Tentar de novo com o mesmo número que já tem token pula a troca.
+    let linha = await lerLinha(tenant);
+    let cred: Cred | null = null;
+    if (linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && linha.meta_phone_id === phone) cred = await credenciais(tenant);
+    if (!cred) {
+      const token = await trocarCodigo(code!);
+      if (!token) return await falha("token", "Não deu para entrar com o Facebook. Comece de novo.");
+      const { error } = await admin.rpc("whatsapp_meta_conectar_gravar", { p_tenant: tenant, p_token: token, p_waba: waba, p_phone: phone, p_numero: null, p_nome: null, p_qualidade: null });
+      if (error) {
+        console.error("[whatsapp] conectar: gravar:", (error as { code?: string }).code || "?");
+        return await falha("gravar", (error as { code?: string }).code === "23505" ? "Esse número já está ligado a outro estabelecimento." : "Não deu para guardar a conexão. Tente de novo.");
+      }
+      limparCache(tenant);
+      cred = await credenciais(tenant);
+      if (!cred) return await falha("gravar", "Não deu para guardar a conexão. Tente de novo.");
+      linha = await lerLinha(tenant);
+    }
+    const c = cred;
+
+    // 2. Número: nome, qualidade e se o celular continua junto (is_on_biz_app = coexistência).
+    const n = await graph(c, "GET", `/${encodeURIComponent(phone!)}?fields=display_phone_number,verified_name,quality_rating,is_on_biz_app,platform_type`);
+    if (!n.ok) return await falha("numero", "Não deu para ler o número na Meta. Tente de novo.");
+    const celularJunto = n.body.is_on_biz_app === true;
+    if (!(await atualizar(tenant, { meta_numero_exibido: txt(n.body.display_phone_number), meta_nome_exibido: txt(n.body.verified_name),
+      meta_qualidade: txt(n.body.quality_rating), meta_coexistencia: celularJunto }))) return await falha("numero", "Não deu para guardar o número. Tente de novo.");
+
+    // 3. Webhooks: o app da Commandah passa a receber as mensagens deste número.
+    const w = await graph(c, "POST", `/${encodeURIComponent(waba!)}/subscribed_apps`);
+    if (!w.ok) return await falha("webhooks", "Não deu para ligar o recebimento de mensagens. Tente de novo.");
+
+    // 4 e 5. Contatos e histórico: só com o celular junto, e uma vez por tipo (a Meta recusa a segunda).
+    if (celularJunto) {
+      const pedir = (tipo: string) => graph(c, "POST", `/${encodeURIComponent(phone!)}/smb_app_data`, { messaging_product: "whatsapp", sync_type: tipo });
+      if (!linha?.meta_sync_contatos_em) {
+        const r = await pedir("smb_app_state_sync");
+        if (!r.ok) { contatosFalhou = true; return await falha("contatos", "Não deu para pedir os contatos do celular. Tente de novo."); }
+        await atualizar(tenant, { meta_sync_contatos_em: new Date().toISOString() });
+      }
+      if (!linha?.meta_sync_historico_em && !linha?.meta_historico_recusado) {
+        const r = await pedir("history");
+        if (r.ok) await atualizar(tenant, { meta_sync_historico_em: new Date().toISOString() });
+        else if (Number(obj(r.body.error).code) === HISTORICO_RECUSADO) await atualizar(tenant, { meta_historico_recusado: true });
+        else return await falha("historico", "Não deu para pedir o histórico de conversas. Tente de novo.");
+      }
+    }
+
+    // 6. Modelos: cria só os que a Meta ainda não tem (qualquer situação conta como "tem").
+    const lm = await graph(c, "GET", `/${encodeURIComponent(waba!)}/message_templates?fields=name,status&limit=200`);
+    if (!lm.ok) return await falha("modelos", "Não deu para ver os modelos de mensagem. Tente de novo.");
+    const status = new Map<string, string>();
+    for (const m of lista(lm.body.data)) { const nm = txt(m.name), st = txt(m.status); if (nm && st) status.set(nm, st.toUpperCase()); }
+    const faltam = MODELOS.filter((m) => !status.has(m));
+    let handle: string | null = null;
+    if (faltam.some((m) => TEXTOS[m].imagem)) handle = await handleImagem(c);
+    let erros = 0;
+    for (const m of faltam) {
+      const r: Graph = await graph(c, "POST", `/${encodeURIComponent(waba!)}/message_templates`, corpoModelo(m, handle));
+      if (r.ok) status.set(m, "PENDING");
+      else { erros++; console.error("[whatsapp] conectar: criar modelo", m, "code", Number(obj(r.body.error).code) || "?"); }
+    }
+    limparCache(tenant);
+    for (const m of MODELOS) { const k = SIT_CONTA[status.get(m) || ""]; if (k) modelos[k]++; }
+    if (erros) return await falha("modelos", `Não deu para criar ${erros} modelo${erros > 1 ? "s" : ""} de mensagem. Tente de novo.`);
+
+    // 8. Evolution: o número agora é da Meta; a instância antiga sai. Falha aqui não desfaz nada.
+    try { await desligarEvolution(tenant); } catch (e) { console.error("[whatsapp] conectar: desligar Evolution:", (e as Error).message); }
+    console.log(`[whatsapp] conectar: ${tenant} ligado ao Facebook por ${quem}`);
+    return json({ ok: true, situacao: await situacao() });
+  } catch (e) {
+    console.error("[whatsapp] conectar:", (e as Error).message);
+    return json({ ok: false, erro: "Erro no servidor do WhatsApp." }, 500);
+  }
+}

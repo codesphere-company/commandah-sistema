@@ -16,18 +16,27 @@ export type Cred = { waba: string; phone: string; token: string; appSecret: stri
 const CACHE_MS = 60_000;
 const cache = new Map<string, { cred: Cred; ate: number }>();
 
+// t-waconectar: quem acabou de conectar pelo Facebook ou trocou o token precisa que a próxima chamada leia o Vault de novo.
+export function limparCache(tenant: string) { cache.delete(tenant); cacheModelos.delete(tenant); }
+
 export async function credenciais(tenant: string): Promise<Cred | null> {
   const hit = cache.get(tenant);
   if (hit && hit.ate > Date.now()) return hit.cred;
   cache.delete(tenant);
-  const { data: inst, error: e1 } = await admin.from("whatsapp_instancias").select("motor").eq("tenant_id", tenant).maybeSingle();
+  const { data: inst, error: e1 } = await admin.from("whatsapp_instancias").select("motor, meta_app").eq("tenant_id", tenant).maybeSingle();
   if (e1) throw e1;
   if (!inst || inst.motor !== "meta") return null;
   const { data, error } = await admin.rpc("whatsapp_meta_ler", { p_tenant: tenant });
   if (error) throw error;
   const l = (Array.isArray(data) ? data[0] : data) as { waba: string; phone: string; token: string; app_secret: string; verify: string } | null;
-  if (!l || !l.token || !l.app_secret || !l.verify || !l.phone) return null;
-  const cred = { waba: l.waba, phone: l.phone, token: l.token, appSecret: l.app_secret, verify: l.verify };
+  if (!l || !l.token || !l.phone) return null;
+  // t-waconectar: no app da Commandah (meta_app = 'commandah', conectado pelo Facebook) só o token é por estabelecimento; o app secret e o
+  // token de verificação são os secrets do projeto. No app próprio (manual) continuam os três no Vault.
+  const doApp = inst.meta_app === "commandah";
+  const appSecret = doApp ? (Deno.env.get("META_APP_SECRET") || "") : l.app_secret;
+  const verify = doApp ? (Deno.env.get("META_VERIFY_TOKEN") || "") : l.verify;
+  if (!appSecret || !verify) return null;
+  const cred = { waba: l.waba, phone: l.phone, token: l.token, appSecret, verify };
   cache.set(tenant, { cred, ate: Date.now() + CACHE_MS });
   return cred;
 }
@@ -52,10 +61,10 @@ function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
 }
 
-type Item = Record<string, unknown>;
-const obj = (v: unknown): Item => (v && typeof v === "object" ? v as Item : {});
-const txt = (v: unknown) => (typeof v === "string" && v ? v : null);
-const lista = (v: unknown): Item[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") as Item[] : []);
+export type Item = Record<string, unknown>;
+export const obj = (v: unknown): Item => (v && typeof v === "object" ? v as Item : {});
+export const txt = (v: unknown) => (typeof v === "string" && v ? v : null);
+export const lista = (v: unknown): Item[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") as Item[] : []);
 
 // Tipo, texto, arquivo e mime da mensagem de entrada. Mídia (imagem, documento, áudio) grava o media_id em evo_id: é com ele
 // que a tela baixa o arquivo na Graph API. Texto e demais tipos usam o wamid.
@@ -87,6 +96,13 @@ async function registrar(tenant: string, jid: string, telefone: string, nome: st
   if (error) throw error;
 }
 
+const MOTIVO_SEM_CARTAO = "131042 · Cadastre o cartão na Meta (Gerenciador do WhatsApp > Faturamento) para enviar modelos.";
+async function marcarCartao(tenant: string, ok: boolean) {
+  const { error } = await admin.from("whatsapp_instancias").update({ meta_cartao_ok: ok }).eq("tenant_id", tenant);
+  if (error) console.error("[whatsapp] cartão da Meta:", error.message);
+}
+async function motivoSemCartao(tenant: string): Promise<string> { await marcarCartao(tenant, false); return MOTIVO_SEM_CARTAO; }
+
 const SITUACAO_META: Record<string, string> = { sent: "enviada", delivered: "entregue", read: "lida", failed: "erro" };
 
 async function processar(tenant: string, cred: Cred, corpo: Item) {
@@ -116,7 +132,9 @@ async function processar(tenant: string, cred: Cred, corpo: Item) {
         if (sit === "erro") {
           const e0 = obj(lista(s.errors)[0]);
           const code = Number(e0.code), titulo = txt(e0.title) || txt(e0.message);
-          const motivo = [Number.isFinite(code) && code > 0 ? String(code) : null, titulo].filter(Boolean).join(" · ").slice(0, 200);
+          // t-waconectar: 131042 = a conta da Meta está sem forma de pagamento; sem cartão o modelo não sai (e o dono não sabe disso).
+          const motivo = code === 131042 ? await motivoSemCartao(tenant)
+            : [Number.isFinite(code) && code > 0 ? String(code) : null, titulo].filter(Boolean).join(" · ").slice(0, 200);
           if (motivo) {
             const { error: e2 } = await admin.from("whatsapp_mensagens").update({ erro_motivo: motivo }).eq("tenant_id", tenant).eq("evo_id", wamid);
             if (e2) console.error("[whatsapp] motivo do erro:", e2.message);
@@ -157,10 +175,10 @@ export type Saida = { ok: true; wamid: string; quando: string; jid: string } | {
 
 const PRAZO_MS = 10000;
 const JANELA_MS = 24 * 3600 * 1000;
-const graphUrl = () => (Deno.env.get("META_GRAPH_URL") || "https://graph.facebook.com/v23.0").replace(/\/+$/, "");
+export const graphUrl = () => (Deno.env.get("META_GRAPH_URL") || "https://graph.facebook.com/v23.0").replace(/\/+$/, "");
 
 // Variáveis do corpo de cada modelo, na ordem em que a Meta numera ({{1}}, {{2}}...). "botao" = variável do botão de link.
-const VARIAVEIS: Record<NomeModelo, { corpo: string[]; botao?: string; categoria: "utility" | "authentication" }> = {
+export const VARIAVEIS: Record<NomeModelo, { corpo: string[]; botao?: string; categoria: "utility" | "authentication" }> = {
   conta_comanda: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
   cobranca_fiado: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
   pix_pagamento: { corpo: ["nome", "valor", "pix"], categoria: "utility" },
@@ -189,8 +207,8 @@ const PREVIA: Record<NomeModelo, (v: Record<string, string>) => string> = {
   codigo_acesso: () => "Código de acesso enviado.",
 };
 
-type Graph = { ok: boolean; status: number; body: Item };
-async function graph(cred: Cred, method: string, caminho: string, corpo?: unknown): Promise<Graph> {
+export type Graph = { ok: boolean; status: number; body: Item };
+export async function graph(cred: Cred, method: string, caminho: string, corpo?: unknown): Promise<Graph> {
   const headers: Record<string, string> = { Authorization: `Bearer ${cred.token}` };
   let body: BodyInit | undefined;
   if (corpo instanceof FormData) body = corpo;
@@ -413,7 +431,10 @@ export async function enviarModelo(tenant: string, nome: string, jid: string, mo
   const r = await graph(cred, "POST", `/${encodeURIComponent(cred.phone)}/messages`,
     mensagem(jid, { type: "template", template: { name: modelo, language: { code: "pt_BR" }, components } }));
   const wamid = r.ok ? wamidDe(r) : "";
-  if (!wamid) return { ok: false, erro: erroGraph(r, "enviar_modelo") };
+  if (!wamid) {
+    if (Number(obj(r.body.error).code) === 131042) await marcarCartao(tenant, false); // t-waconectar: sem cartão na Meta
+    return { ok: false, erro: erroGraph(r, "enviar_modelo") };
+  }
   const para = jidDaResposta(r, jid);
   const quando = await gravarSaida(tenant, nome, para, wamid, imagemPng ? "imagem" : "texto", PREVIA[modelo](v), null, imagemPng ? "image/png" : null);
   // O envio já saiu: falha ao gravar o custo só vai para o log (repetir o pedido mandaria a mensagem em dobro).

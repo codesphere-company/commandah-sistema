@@ -42,6 +42,7 @@
 //          agendamento cobranca-mensagens (mensagens_cobranca entrega também a fila). Todo envio leva "delay"
 //          (a Evolution mostra "digitando..." antes). Saída não pedida (logout pelo celular, banimento) grava
 //          whatsapp_instancias.caiu_em, e o sistema mostra o aviso (whatsapp_queda).
+// t-waconectar (15/12/2026): POST { action: "meta_conectar", code, waba_id, phone_number_id } só dono/administrador (conectar.ts); situacao devolve meta_app.
 // t-wameta (09/12/2026): motor Meta. POST/GET <função>?meta=<tenant> = webhook assinado da Meta (meta.ts); sem ?meta= nada muda.
 //          Tarefa 5: limite do mês (padrão R$ 100; aviso a 80% = custo.perto; trava a 100% antes de chamar a Meta, erro 409 limite_mes).
 //          POST { action: "custo" } e { action: "limite_salvar", limite?, destravar_mes? } só dono/administrador (destrava vai ao audit_log);
@@ -49,6 +50,7 @@
 //          { action: "custo_conferir" } com x-segredo = COBRANCA_SEGREDO (pg_cron whatsapp-custo-conferir) grava o custo real de ontem.
 import { createClient } from "npm:@supabase/supabase-js@2.117.0";
 import { comCors } from "../_shared/cors.ts";
+import { metaConectar } from "./conectar.ts";
 import { webhookMeta, janelaAberta, enviarTextoMeta, enviarArquivoMeta, enviarModelo, midiaMeta, ehModelo, custoMes, custoDetalhe, situacaoModelos, conferirCustoOntem, type NomeModelo, type Saida } from "./meta.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -631,6 +633,9 @@ async function webhook(k: string, req: Request) {
   return json({ ok: true });
 }
 
+// t-waconectar: ids públicos do app da Commandah (o navegador abre o Cadastro Incorporado com eles). Vêm dos secrets do projeto.
+const metaApp = () => ({ app_id: Deno.env.get("META_APP_ID") || null, config_id: Deno.env.get("META_CONFIG_ID") || null });
+
 async function situacao(tenantId: string, isAdmin: boolean) {
   if (!(await planoPro(tenantId))) return json({ ok: true, plano_pro: false });
   if (await motorDe(tenantId) === "meta") return await situacaoMeta(tenantId, isAdmin);
@@ -659,6 +664,7 @@ async function situacao(tenantId: string, isAdmin: boolean) {
     situacao: linha ? linha.situacao : "desconectado",
     numero: linha ? linha.numero : null,
     qr: linha && linha.situacao === "aguardando_qr" ? linha.qr : null,
+    meta_app: metaApp(),
     ...(aviso ? { aviso } : {}),
   });
 }
@@ -674,7 +680,7 @@ async function situacaoMeta(tenantId: string, isAdmin: boolean) {
   let c: Awaited<ReturnType<typeof custoMes>> | null = null;
   try { c = await custoMes(tenantId); } catch (e) { console.error("[whatsapp] custo do mês:", (e as Error).message); }
   return json({
-    ok: true, plano_pro: true, pode_conectar: isAdmin, motor: "meta", situacao: "conectado",
+    ok: true, plano_pro: true, pode_conectar: isAdmin, motor: "meta", situacao: "conectado", meta_app: metaApp(),
     numero: data?.meta_numero_exibido ?? null, nome: data?.meta_nome_exibido ?? null,
     qualidade: data?.meta_qualidade ?? null, limite_diario: data?.meta_limite_diario ?? null,
     modelos: await situacaoModelos(tenantId),
@@ -761,6 +767,14 @@ async function desconectar(tenantId: string) {
   }
   if (await lerLinha(tenantId)) await gravar(tenantId, "desconectado", null, null);
   return json({ ok: true, situacao: "desconectado" });
+}
+
+// t-waconectar, etapa 8 do meta_conectar: a instância da Evolution sai (mesma rotina da ação desconectar). Sem instância ligada, nada a fazer.
+async function desligarEvolution(tenantId: string) {
+  const l = await lerLinha(tenantId);
+  if (!l || l.situacao === "desconectado") return;
+  const r = await desconectar(tenantId);
+  if (!r.ok) throw new Error("Evolution respondeu " + r.status);
 }
 
 // Centro de controle (27/11): manda os avisos da fila pela instância da plataforma. Os avisos vêm reservados pelo banco
@@ -1006,6 +1020,11 @@ Deno.serve(comCors(async (req) => {
       if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador vê o custo e muda o limite do WhatsApp." }, 403);
       if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
       return body.action === "custo" ? json({ ok: true, ...(await custoDetalhe(quem.tenantId)) }) : await limiteSalvar(quem.tenantId, quem.nome, body as Record<string, unknown>);
+    }
+    if (body.action === "meta_conectar") {
+      if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador conecta o WhatsApp." }, 403);
+      if (!(await planoPro(quem.tenantId))) return json({ ok: false, erro: "Plano Pro" }, 402);
+      return await metaConectar(quem.tenantId, quem.nome, body as Record<string, unknown>, desligarEvolution);
     }
     if (body.action === "conectar" || body.action === "desconectar") {
       if (!quem.isAdmin) return json({ ok: false, erro: "Só o administrador conecta ou desconecta o WhatsApp." }, 403);
