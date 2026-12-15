@@ -158,14 +158,20 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
-**15/12/2026 — WhatsApp oficial: Conectar com o Facebook (construído na branch `feat/whatsapp-meta`, NADA publicado, aguardando CNPJ e "sim" do dono).**
+**15/12/2026 — WhatsApp oficial: Conectar com o Facebook (construído na branch `feat/whatsapp-meta`, PR #606 rascunho, NADA publicado, aguardando Cartão CNPJ e "sim" do dono).**
+- **O que falta para publicar (atualizado 15/12 à tarde):**
+  1. **Cartão CNPJ com o nome novo.** O CNPJ do Commandah é o do MEI do dono (o mesmo que já está no site e no recibo); ele está passando de MEI para ME, então o número fica e a razão social muda. Quando o cartão sair: pôr razão social e endereço no rodapé de `vendas/index.html`, `vendas/privacidade.html`, `vendas/termos.html` e no recibo (`assets/js/sistema/assinatura.js`); só então verificar o portfólio na Meta (não verificar com o nome antigo).
+  2. **Passos do dono na Meta** (roteiro `scripts/whatsapp-meta-tech-provider.md`, passos 1–9): portfólio e verificação, app, Embedded Signup com `config_id`, domínio, webhook, revisão do app com vídeo, Tech Provider, 4 secrets.
+  3. **Publicação, cada passo com "sim":** conferir (leitura) duplicata de waba/phone em `whatsapp_instancias`; migrations `20270103040000`..`20270103070000` e depois `20270108000000`; deploy de `whatsapp` e `cardapio`; merge do #606 (às 07:00, regra do sistema).
+  4. **Primeiro teste real** (passo 11 do roteiro): conferir no console do Chrome, já com o app_id real, que a CSP não bloqueia nada; conferir a busca do número em `phone_numbers`.
+- **Já conferido 15/12:** `deno check` de `whatsapp` e `cardapio` OK (Deno 2.9.9 instalado); bancada t220–t227, t240–t243 verdes; Evolution t156 12/12, t150 17/17 e t207 42/42 (t150 e t207 estavam desatualizados também na main e foram corrigidos na bancada; `fake-evolution.js` ganhou `lentoEnvio`); CSP testada no Chrome com o SDK real (`connect.facebook.net/pt_BR/sdk.js`, `FB.init`, `getLoginStatus`, `FB.login`): nenhum bloqueio (com app_id de teste); `cardapio/index.ts` ordena `ultima_em` com `nullsFirst:false`.
+- **Decisão do dono em aberto:** uma conta da Meta (WABA) aceita um só estabelecimento (índice único em `meta_waba_id`); o mesmo dono com bar e lanchonete na mesma conta não dá.
 - Desenho `docs/superpowers/specs/2026-12-15-whatsapp-conectar-design.md`; roteiro do dono `scripts/whatsapp-meta-tech-provider.md` (portfólio, app, Embedded Signup, domínio, webhook, revisão, Tech Provider, 4 secrets, ordem de publicação). `scripts/whatsapp-meta-virar.md` virou reserva (jeito manual).
 - Construído: assistente na tela (visual B), troca do `code` e coexistência no servidor, webhook `?meta=app` (campos `messages`, `smb_message_echoes`, `history`, `smb_app_state_sync`, `account_update`), migration `20270108000000_whatsapp_conectar`, CSP, artigo da Central de Ajuda `whatsapp-conectar-facebook`, front `?v=20261215d`. Bancada t220–t227 e t240–t243.
 - O webhook da Evolution ignora estabelecimento com `motor='meta'` (coexistência, sem mensagem em dobro).
 - Inatividade: celular sem abrir ~14 dias desconecta (`PRIMARY_INACTIVITY`); aviso aos 10 dias. Desconectar só pelo app (Configurações › Conta › Plataforma comercial).
-- **Antes de publicar:** `deno check` em `whatsapp` e `cardapio` (deno não instalado neste PC); conferir (leitura) duplicata de waba/phone em `whatsapp_instancias` antes da `20270108000000` (índice único).
 - **Conferir no primeiro teste real:** o evento de coexistência traz só `waba_id`; o servidor busca o número em `GET /<waba>/phone_numbers` (1 número = ok; 0 ou mais de 1 falha no passo "dados").
-- **Pendências adiadas:** faixas leem `waProCache.meta` só no login; o chip da configuração diz "Conectado" mesmo desconectado; `phone_numbers` lê só a 1ª página; o timeout de 20 s nunca foi exercitado.
+- **Pendências adiadas:** faixas leem `waProCache.meta` só no login; `phone_numbers` lê só a 1ª página; o timeout de 20 s nunca foi exercitado; contatos/histórico que falham só são pedidos de novo numa reconexão; reset de `meta_sync_*` roda depois da RPC (se falhar, a nova tentativa não pede de novo).
 
 **14/12/2026 — continuar daqui:**
 - **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
