@@ -158,6 +158,8 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+0. **Delivery fase 1, etapa 2 — PRÓXIMA (15/12, plano pronto, aguarda o "ok" do dono para construir):** etapa 1 publicada em 15/12 (#652, migration `20270108000000`, tela Apps › Delivery com demonstração). Conta no Portal do Desenvolvedor do iFood criada (COMMANDAH TECNOLOGIA LTDA, 56.921.134/0001-08); usar o app de teste **"Teste (C)" centralizado**; secrets `IFOOD_TESTE_CLIENT_ID` e `IFOOD_TESTE_CLIENT_SECRET` já gravados no Supabase. Worktree `../wt-delivery-e2`, branch `feat/delivery-etapa2`. Plano: `docs/superpowers/plans/2026-12-15-delivery-fase1-etapa2.md` (6 tarefas: migration com sinal de vida, token e cron de 30 s; `regras.ts`; `ifood.ts`; rotas `buscar`/`acao`; botões da fila; ajuda e roteiro de publicação). Resumo da API do iFood (lido no portal; o site bloqueia leitura automática, o dono copia e cola): `docs/superpowers/notes/ifood-api.md`. Pontos: aceite em **8 min** no iFood (não 5); dois caminhos de polling na documentação (decidir na loja de teste); Deno via `npx -y deno@2 test`. Execução: o Claude faz sozinho (superpowers:executing-plans), como na etapa 1. Na publicação o dono escolhe o estabelecimento (de teste, não o clube) para ligar a loja de teste.
+
 **14/12/2026 — continuar daqui:**
 - **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
   - Filtro no topo de todas as abas (`sistema/escritorio.js`): Período (Hoje, Ontem, 7 dias, Mês, De/Até até 62 dias; montado no navegador com cache por mês, sem RPC nova), Forma e Caixa. Dia a dia com **Entrou/Saiu por forma** (com Caixa escolhido os quadros dizem "(todos os caixas)"). Pagamentos com coluna Forma e **Contas a pagar em aberto**.
@@ -271,7 +273,7 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 - **Robô de publicação:** o passo "Conferir no ar" do `publicar-cloudflare.yml` falha por cache (espera só 5 s), embora a versão entre no ar; conferir à mão com `curl -s https://commandah.com.br/ | grep -o "config.js?v=[0-9a-z]*"`. Vale aumentar a espera.
 - Conferir no clube: 1º envio de cobrança com Mercado Pago (QR e copia e cola do MP; pago, a baixa entra sozinha).
 - Achados do revisor no #561 não corrigidos (decisão do Claude): texto livre no `cobrar_fiado`, total da comanda pelo saldo do aparelho, cai na chave fixa se o MP falhar.
-- Delivery: aguardando o dono perguntar ao Ki Sabor (Maringá) qual app usam.
+- Delivery: ver item 0 das Pendências (etapa 2). Ki Sabor (Maringá) é o piloto previsto.
 
 **Plano dos R$ 7 mil/mês (doc do plano estratégico: Claude Doc Ur9Z2wo8iMcdiQqDFBToFV, só abre na conta do Commandah no claude.ai):** meta ~41 clientes na tabela (45 a 50 com fundadores), 4 a 6 vendas/mês.
 - Feito: reforço do WhatsApp (#547), trava por plano (#549), mensalidade pelo Mercado Pago (#550, no lugar do Asaas), mudar plano pelo painel (#555), abertura leve (#568).
