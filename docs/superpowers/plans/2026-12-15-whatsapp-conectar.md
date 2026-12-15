@@ -72,7 +72,7 @@
   - `'celular'` grava `saida`, `enviada_por='pelo celular'` e `origem='celular'`;
   - `authenticated` não executa as duas funções novas (42501).
 - [ ] **Step 2:** Rodar `node e2e/t240-waconectar-banco.js <repo>`. Esperado: falha, porque as colunas ainda não existem.
-- [ ] **Step 3:** Escrever a migration, com o bloco de rollback comentado no topo, como na `20270103000000`.
+- [ ] **Step 3:** Escrever a migration, com o bloco de rollback comentado no topo, como na `20270103040000`.
 - [ ] **Step 4:** Rodar t240 (tudo passa) e t220 (38/38).
 - [ ] **Step 5:** Rodar o isolamento: `bash scripts/banco-teste/montar.sh && node scripts/test-isolamento.js`. Esperado: ok.
 - [ ] **Step 6:** Commit `feat(whatsapp): banco do Conectar com o Facebook (t240)`.

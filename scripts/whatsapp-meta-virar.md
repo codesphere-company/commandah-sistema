@@ -16,10 +16,10 @@ Regras que valem o roteiro todo:
 **Ordem obrigatória: migrations ANTES do deploy das funções.** A função nova lê colunas e funções que só existem depois das migrations; publicada com o banco velho, ela cai para a Evolution quando falta a coluna `motor` (rede de segurança), mas a fila das cobranças (`cobranca_mensagens_reservar`) e a janela (`whatsapp_meta_janela`) dão erro. Não inverter.
 
 1. Migrations, nesta ordem:
-   - `20270103000000_whatsapp_meta.sql` (colunas do motor, Vault, custo, `whatsapp_meta_salvar`)
-   - `20270103010000_whatsapp_custo_cron.sql` (conferência do custo dos últimos dias)
-   - `20270103020000_cobranca_avisos_admin.sql` (avisos de recebimento ao administrador)
-   - `20270103030000_whatsapp_meta_correcoes.sql` (fila sem envio em dobro, janela pela chave do telefone, motivo do "não enviada")
+   - `20270103040000_whatsapp_meta.sql` (colunas do motor, Vault, custo, `whatsapp_meta_salvar`)
+   - `20270103050000_whatsapp_custo_cron.sql` (conferência do custo dos últimos dias)
+   - `20270103060000_cobranca_avisos_admin.sql` (avisos de recebimento ao administrador)
+   - `20270103070000_whatsapp_meta_correcoes.sql` (fila sem envio em dobro, janela pela chave do telefone, motivo do "não enviada")
 2. Só depois: deploy das funções `whatsapp` **e** `cardapio`. A `cardapio` importa `../whatsapp/meta.ts`: mudou o `meta.ts`, as duas precisam ser publicadas, senão o cardápio fica com a versão velha.
 3. Front publicado pelo PR (merge na `main`), no horário de publicação combinado.
 

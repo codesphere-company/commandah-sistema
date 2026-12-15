@@ -13,7 +13,7 @@
 --   drop function if exists public.whatsapp_meta_achar_tenant(text, text),
 --     public.whatsapp_meta_conectar_gravar(text, text, text, text, text, text, text),
 --     public.whatsapp_registrar_mensagem(text, text, text, text, text, text, text, text, text, text, text, timestamptz, text);
---   -- recriar whatsapp_registrar_mensagem (12 parâmetros) com o corpo de 20270103000000_whatsapp_meta.sql e o mesmo revoke/grant.
+--   -- recriar whatsapp_registrar_mensagem (12 parâmetros) com o corpo de 20270103040000_whatsapp_meta.sql e o mesmo revoke/grant.
 --   drop index if exists public.whatsapp_instancias_meta_waba_uniq, public.whatsapp_instancias_meta_phone_uniq;
 --   alter table public.whatsapp_mensagens drop column if exists origem;
 --   alter table public.whatsapp_instancias drop column if exists meta_jeito, drop column if exists meta_coexistencia,
@@ -138,7 +138,7 @@ revoke all on function public.whatsapp_meta_conectar_gravar(text, text, text, te
 grant execute on function public.whatsapp_meta_conectar_gravar(text, text, text, text, text, text, text) to service_role;
 
 -- ---------------------------------------------------------------------
--- whatsapp_registrar_mensagem: corpo de 20270103000000, mais p_origem
+-- whatsapp_registrar_mensagem: corpo de 20270103040000, mais p_origem
 --   'celular'  : eco do que o dono respondeu pelo app do WhatsApp. Sempre saída, enviada_por 'pelo celular'; não abre janela.
 --   'historico': mensagem antiga da sincronia (entrada ou saída). Não soma não lidas, não mexe em ultima_entrada_em e não sobe
 --                a conversa na lista/aviso. Conversa que só existe por histórico mostra a mensagem mais recente dele.

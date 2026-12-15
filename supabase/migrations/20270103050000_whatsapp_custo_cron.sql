@@ -1,5 +1,5 @@
 -- =====================================================================
--- 20270103010000_whatsapp_custo_cron.sql — t-wameta, tarefa 5 (09/12/2026)
+-- 20270103050000_whatsapp_custo_cron.sql — t-wameta, tarefa 5 (09/12/2026)
 -- 1) whatsapp_custo_detalhe: gasto do mês por modelo e por dia (tela de custo do dono/administrador).
 -- 2) Agendamento diário da conferência do custo: todo dia às 09:10 UTC (06:10 em Brasília; o pg_cron roda em UTC)
 --    o banco chama a Edge Function whatsapp com { "action": "custo_conferir" } e o cabeçalho x-segredo. A função busca na Meta o

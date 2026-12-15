@@ -77,6 +77,8 @@ Conferir sem ler valor: `npx supabase secrets list --project-ref <projeto>` (só
 
 ## Passo 10. Ordem de publicação (cada item com "sim")
 
+O Claude roda os itens técnicos; você só diz "sim" em cada um (os secrets do passo 9 você roda com `!`).
+
 1. **Antes de qualquer coisa**, `deno check` em `supabase/functions/whatsapp` e `supabase/functions/cardapio` (o deno não está instalado neste PC: instalar ou rodar onde houver).
 2. **Conferir o banco (só leitura)** antes da migration nova: não pode haver `waba` nem `phone` repetidos em `whatsapp_instancias` (a migration cria índice único e falharia):
    ```sql
@@ -84,11 +86,11 @@ Conferir sem ler valor: `npx supabase secrets list --project-ref <projeto>` (só
    select meta_phone_id, count(*) from whatsapp_instancias where meta_phone_id is not null group by 1 having count(*) > 1;
    ```
    As duas têm de voltar vazias.
-3. Migrations do WhatsApp, nesta ordem, cada uma com `migration repair`: `20270103000000_whatsapp_meta`, `20270103010000_whatsapp_custo_cron`, `20270103020000_cobranca_avisos_admin`, `20270103030000_whatsapp_meta_correcoes` e depois `20270108000000_whatsapp_conectar`. (As outras `20270103*` da pasta, `dono_*`, são de outro assunto; seguir a ordem do nome.)
+3. Migrations do WhatsApp, nesta ordem, cada uma com `migration repair`: `20270103040000_whatsapp_meta`, `20270103050000_whatsapp_custo_cron`, `20270103060000_cobranca_avisos_admin`, `20270103070000_whatsapp_meta_correcoes` e depois `20270108000000_whatsapp_conectar`. As `dono_*` (`20270103000000` e `20270103010000`) já estão na main e seguem o fluxo delas; se ainda não aplicadas em produção, aplicar antes, pela ordem do nome. A versão (número antes do nome) tem de ser única: conferir com `ls supabase/migrations` antes do push.
 4. Secrets (passo 9).
 5. Deploy das funções `whatsapp` **e** `cardapio` (a `cardapio` importa `../whatsapp/meta.ts`).
 6. Webhook (passo 5): agora a Meta consegue verificar a URL.
-7. **Merge** do PR às 07:00 (o front usa `?v=20261215d` ou o que o `bump-version` pôr no merge; o CSP libera `connect.facebook.net` e `www.facebook.com`).
+7. **Merge** do PR às 07:00 (o CSP libera `connect.facebook.net` e `www.facebook.com`).
 8. Entrada em NOVIDADES e artigo `whatsapp-conectar-facebook` na Central de Ajuda já vão no mesmo PR.
 
 ## Passo 11. Primeiro teste real (um estabelecimento, de dia, sem pressa)
