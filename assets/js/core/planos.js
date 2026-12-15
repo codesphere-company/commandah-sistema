@@ -81,7 +81,8 @@ function avisoDoPlano(recurso){
 // ---------- Teste grátis (08/12/2026, visual B) ----------
 // 'teste_vencido' = só consulta: o menu deixa só Relatórios (ver e exportar) e Minha Assinatura; o resto fica no
 // menu com o selo "Escolha um plano". O servidor recusa gravar (gatilho trava_teste_vencido).
-function planoSoConsulta(){ return !!(state && state.planoInfo && state.planoInfo.situacao==='teste_vencido'); }
+// 11/12 (dono): assinatura cancelada também fica só consulta (dados salvos), até escolher um plano e pagar.
+function planoSoConsulta(){ return !!(state && state.planoInfo && ['teste_vencido','cancelada'].includes(state.planoInfo.situacao)); }
 // Dias que faltam (Brasília). null = não está em teste com data.
 function testeDiasRestantes(){
   const i = state && state.planoInfo;
@@ -107,7 +108,7 @@ async function planoInfoAtualizar(){
   try { const r = await supabaseClient.rpc('meu_plano_info'); if(r && !r.error) novo = r.data; } catch(e){}
   if(!novo) return false;
   const a = state.planoInfo || {};
-  const mudou = ['plano','situacao','teste_ate','vence_em'].some(k=>String(a[k]||'')!==String(novo[k]||'')) || JSON.stringify(a.adicionais||[])!==JSON.stringify(novo.adicionais||[]);
+  const mudou = ['plano','situacao','teste_ate','vence_em','cancelar_em','troca_em','plano_proximo'].some(k=>String(a[k]||'')!==String(novo[k]||'')) || JSON.stringify(a.adicionais||[])!==JSON.stringify(novo.adicionais||[]);
   if(!mudou) return false;
   state.planoInfo = novo; itensConsultaCache = null;
   try { renderRibbonTabs(); renderRibbonToolbar(); } catch(e){}
@@ -117,12 +118,14 @@ async function planoInfoAtualizar(){
 // Erro do servidor ao gravar: TESTE_VENCIDO vira o aviso do teste (em vez da faixa genérica de falha ao salvar).
 function planoErroDeGravacao(e){
   const msg = String((e && (e.message || e.details)) || e || '');
-  if(!/TESTE_VENCIDO/.test(msg)) return false;
-  planoInfoAtualizar().finally(()=>{ if(state.planoInfo) state.planoInfo.situacao = 'teste_vencido'; avisoTesteAcabou(); });
+  const cancelada = /ASSINATURA_CANCELADA/.test(msg);
+  if(!cancelada && !/TESTE_VENCIDO/.test(msg)) return false;
+  planoInfoAtualizar().finally(()=>{ if(state.planoInfo) state.planoInfo.situacao = cancelada ? 'cancelada' : 'teste_vencido'; avisoTesteAcabou(); });
   return true;
 }
 function avisoTesteAcabou(){
-  openModal('Seu teste grátis acabou', `<p class="plano-aviso">Escolha um plano para continuar usando o Commandah. Seus dados estão salvos.</p>
+  const cancelada = !!(state.planoInfo && state.planoInfo.situacao==='cancelada');
+  openModal(cancelada ? 'Sua assinatura foi cancelada' : 'Seu teste grátis acabou', `<p class="plano-aviso">${cancelada ? 'Escolha um plano para voltar a usar o Commandah.' : 'Escolha um plano para continuar usando o Commandah.'} Seus dados estão salvos.</p>
     <p class="plano-aviso-sub">Enquanto isso, dá para ver e exportar tudo em Relatórios.</p>
     <div class="row cmd-mt12 plano-acoes"><button class="btn" onclick="closeModal()">Agora não</button>${isAdminUser() ? '<button class="btn btn-primary" onclick="openSubscriptionView()">Escolher plano</button>' : ''}</div>`);
 }

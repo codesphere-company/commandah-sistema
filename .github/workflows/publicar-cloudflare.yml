@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
-          rm -rf _site/.github _site/.gitignore _site/.gitattributes _site/wrangler.jsonc
+          rm -rf _site/.github _site/.gitignore _site/.gitattributes _site/wrangler.jsonc _site/worker.js
           test -f _site/index.html
           echo "Arquivos: $(find _site -type f | wc -l)"
       - name: Publicar
@@ -54,6 +54,7 @@ jobs:
         run: |
           sleep 5
           v=$(grep -o 'assets/js/core/config.js?v=[0-9a-z]*' index.html | head -1)
-          for s in https://commandah.com.br/ https://app.commandah.com.br/; do # t-app (09/12): confere os dois endereços
+          for s in https://commandah.com.br/sistema https://app.commandah.com.br/; do # t-app (09/12); 10/12: a raiz virou o site de vendas, o sistema antigo fica em /sistema
             curl -fsS "$s" | grep -q "$v" && echo "No ar em $s: $v" || { echo "::error::$s não mostra $v"; exit 1; }
           done
+          curl -fsS https://commandah.com.br/ | grep -q "56.921.134" && echo "Site de vendas no ar" || { echo "::error::commandah.com.br não mostra o site de vendas"; exit 1; }

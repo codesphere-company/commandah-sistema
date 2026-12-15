@@ -319,7 +319,10 @@ async function sendItemsToKitchen(saleId, items, who, source, local, opts){
   return true;
 }
 function kOrderAgeMin(createdAt){ return Math.max(0, Math.floor((Date.now()-new Date(createdAt).getTime())/60000)); }
-function kOrderAgeClass(mins){ return mins>=20?'kage-red':mins>=15?'kage-yellow':'kage-green'; }
+// 10/12 (dono, visual B da TV): cartão de cor sólida pelo tempo do pedido. Azul = novo (até 5 min),
+// verde a partir de 5, laranja a partir de 10, vermelho a partir de 20. A tela já se redesenha sozinha a cada poucos segundos.
+const KDS_CORES_MIN = { verde:5, laranja:10, vermelho:20 };
+function kOrderAgeClass(mins){ const c=KDS_CORES_MIN; return 'kc '+(mins>=c.vermelho?'kc-vermelho':mins>=c.laranja?'kc-laranja':mins>=c.verde?'kc-verde':'kc-azul'); }
 function fmtOpenDuration(mins){ if(mins<60) return mins+' min'; if(mins<1440){ const hrs=Math.floor(mins/60), rest=mins%60; return hrs+'h'+(rest?String(rest).padStart(2,'0')+'min':''); } const days=Math.floor(mins/1440), hrs=Math.floor((mins%1440)/60); return days+'d'+(hrs?' '+hrs+'h':''); }
 function comandaAgeClass(mins){ return mins>=120?'ctime-red':mins>=60?'ctime-yellow':'ctime-green'; }
 // Quantidade de copos (pedido do dono, 10/10): vale para toda bebida, não só para produto da
@@ -375,7 +378,7 @@ async function enviarPedidoComanda(sale, items, opts){
   const grupos = {};
   items.forEach(i=>{ const k = i.estacao || 'cozinha'; (grupos[k] = grupos[k] || []).push(i); });
   const jobs = Object.keys(grupos).map(estacao=>{ const pr = resolvePrinterFor(estacao, o.origem || 'app'); return { estacao, items:grupos[estacao], printer:pr ? pr.nome : null }; });
-  printNovoPedidoTickets(o.who, o.cota || '', o.local, jobs, sale.orderNumber, o.doCardapio ? { doCardapio:true } : undefined);
+  printNovoPedidoTickets(o.who, o.cota || '', o.local, jobs, sale.orderNumber, o.doCardapio ? { doCardapio:true } : o.fichaModo ? { fichaModo:o.fichaModo } : undefined); // 10/12: garçom escolhe junto ou uma por item
   return true;
 }
 function obsPedidoDe(items){ return [...new Set((items||[]).filter(i=>!i.canceled).map(i=>String(i.obsPedido||'').trim()).filter(Boolean))].join(' · '); }
@@ -443,7 +446,15 @@ function renderCozinha(){
   const fechada = !cozinhaAberta();
   const temAtivos = fechada && state.orders.some(o=>(o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && (kitchenStationFilter==='todas'||itemStation(i)===kitchenStationFilter)));
   const prox = fechada ? proximaAberturaCozinha() : '';
-  const feedHtml = fechada && kitchenViewTab==='ativos' && !temAtivos
+  // 10/12 (dono): no Modo TV, com promoções cadastradas (promocoes/<estabelecimento>/), a cozinha fechada passa as
+  // promoções como o Monitor de Pedidos. A caixa é a mesma entre um desenho e outro (o carrossel não recomeça).
+  // 10/12 noite (dono, prévia aprovada): cozinha aberta e nenhum pedido na tela = propaganda dos pratos (faixa "Cozinha aberta").
+  const tvMode = document.body.classList.contains('tv-mode');
+  const semPedido = !fechada && tvMode && kitchenViewTab==='ativos' && !state.orders.some(o=>(o.status==='pendente'||o.status==='preparo') && (o.items||[]).some(i=>!i.ready && (kitchenStationFilter==='todas'||itemStation(i)===kitchenStationFilter)));
+  const temSlides = !!(monitorPromos && monitorPromos.slides && monitorPromos.slides.length);
+  const kdsPromo = temSlides && tvMode && kitchenViewTab==='ativos' && ((fechada && !temAtivos) || semPedido);
+  const feedHtml = kdsPromo ? `<div class="kfeed"><div class="kds-promo-lugar"></div></div>`
+    : fechada && kitchenViewTab==='ativos' && !temAtivos
     ? `<div class="kfeed">${telaDescansoHtml(prox?'Abre '+prox:'', 'Cozinha fechada')}</div>`
     : (fechada && temAtivos ? `<div class="kfechada-faixa">Cozinha fechada${prox?' · abre '+h(prox):''}. Termine os pedidos que faltam.</div>` : '')
       + (kitchenViewTab==='prontos' ? renderKitchenReadyFeed() : renderKitchenActiveFeed());
@@ -452,7 +463,16 @@ function renderCozinha(){
     ${filterHtml}
     ${feedHtml}
   </div>${cozinhaDesfazerHtml()}`;
+  if(tvMode) monitorPromosCarregar();
+  const lugar = el.querySelector('.kds-promo-lugar');
+  if(lugar){
+    if(!kdsPromoBox){ kdsPromoBox = document.createElement('div'); kdsPromoBox.className = 'pn-fechada kds-promo'; }
+    lugar.replaceWith(kdsPromoBox);
+    const modo = fechada ? 'fechada' : 'aberta', chave = monitorPromosChave(monitorPromos.slides)+'#'+prox+'#'+modo;
+    if(kdsPromoBox.dataset.html!==chave || !kdsPromoBox._promoTimer){ kdsPromoBox.dataset.html = chave; monitorPromosMontar(kdsPromoBox, monitorPromos.slides, prox, modo); }
+  } else if(kdsPromoBox){ monitorPromosParar(kdsPromoBox); kdsPromoBox.dataset.html = ''; }
 }
+let kdsPromoBox = null;
 /* 03/12 (dono): "um botão para desfazer a última ação, pois quando clica errado e fecha o pedido dá para voltar".
    Guarda a última ação deste aparelho (Pronto ou Iniciar preparo) por 2 minutos; "Desfazer" desmarca os itens que
    ficaram prontos e volta a etapa. Se o pedido já mudou depois (outro aparelho, entregue), avisa e não mexe. */
@@ -490,6 +510,12 @@ function renderKitchenActiveFeed(){
     const items = o.items.map((item,idx)=>({item,idx})).filter(({item})=>!item.ready && (kitchenStationFilter==='todas' || itemStation(item)===kitchenStationFilter));
     return {o, items};
   }).filter(x=>x.items.length);
+  // 10/12 (dono): vários pedidos da mesma comanda (cota) ou da mesma mesa na tela ganham "1/2", "2/2"... antes do nome,
+  // na ordem em que chegaram. A chave é a comanda; pedido sem comanda usa o local.
+  const fracKey = o=>o.saleId ? 's:'+o.saleId : (String(o.local||'').trim() ? 'l:'+String(o.local).trim().toLowerCase() : '');
+  const fracTot = {}, fracPos = new Map();
+  orders.forEach(({o})=>{ const k = fracKey(o); if(k){ fracTot[k] = (fracTot[k]||0)+1; fracPos.set(o.id, fracTot[k]); } });
+  const fracHtml = o=>{ const k = fracKey(o); return k && fracTot[k]>1 ? `<span class="kfrac">${fracPos.get(o.id)}/${fracTot[k]}</span> ` : ''; };
   return `<div class="kfeed">${orders.length? orders.map(({o,items})=>{
     const ageMin = kOrderAgeMin(o.createdAt);
     // 30/11: pedido novo mostra só "Iniciar preparo"; depois de iniciado o botão vira "Pronto".
@@ -500,11 +526,8 @@ function renderKitchenActiveFeed(){
       <div class="kbody">
         <div class="khead">
           <div class="khead-left">
+            <div class="kwho-linha">${fracHtml(o)}${o.local?`<div class="klocal"><span class="icn">${ICN.mapPin}</span>${h(o.local)}</div>`:''}<span class="kagebadge">há ${ageMin} min</span></div>
             <div class="kwho">${h(o.who)}</div>
-            ${o.local?`<div class="klocal"><span class="icn">${ICN.mapPin}</span>${h(o.local)}</div>`:''}
-          </div>
-          <div class="khead-right">
-            <span class="kagebadge">há ${ageMin} min</span>
           </div>
         </div>
         <div class="ktime">${timeFmt(o.createdAt)} · ${o.source==='cardapio'?'Cardápio digital':o.source==='balcao'?'Balcão':o.source==='agendamento'?'Agendamento':o.source==='totem'?'Totem':o.source==='pedido-avulso'?'Novo Pedido':'Comanda'}</div>

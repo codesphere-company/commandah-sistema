@@ -41,13 +41,7 @@ function setLogPeriod(period){
 function exportLogsCsv(){const rows=[['Data/Hora','Usuário','Evento'],...state.logs.map(l=>[dataHoraBR(l.at),l.user,l.text])];const csv=rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='logs-'+todayStr()+'.csv';a.click();URL.revokeObjectURL(a.href);}
 function renderLogs(){
   const el = document.getElementById('view-logs');
-  if(activeRibbonAction==='Erros do Sistema'){
-    const list = state.clientErrors||[];
-    const rows = list.length ? list.map(x=>`<tr><td data-l="Data">${reportDateTime(x.at)}</td><td data-l="Usuário">${h(x.actor_name||'—')}</td><td class="cel-titulo" data-l="Erro">${h(x.message)}</td><td class="sub" data-l="Tela">${h(x.page||'')}</td><td class="sub" data-l="Onde">${h((x.source||'').split('/').pop()||'página')}${x.line?':'+x.line:''}</td><td class="sub" data-l="Versão">${x.app_version&&x.app_version.length>=16?h(x.app_version.slice(8,10)+'/'+x.app_version.slice(5,7)+' '+x.app_version.slice(11,16)):h(x.app_version||'')}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="empty">Nenhum erro registrado. Quando der erro em algum aparelho, ele aparece aqui.</td></tr>';
-    el.innerHTML=`<div class="workspace-gray"><section class="op-window"><header class="op-titlebar">Erros do Sistema</header><div class="op-toolbar"><span class="sub">Últimos 300 erros dos aparelhos (caixa, garçom, cozinha). Um erro repetido aparece uma vez por sessão.</span><span class="op-toolbar-spacer"></span><button class="op-btn" onclick="openLogsView('Erros do Sistema')"><span class="b-ic" aria-hidden="true">${ICN.refresh}</span> Atualizar</button></div><div class="finance-grid cel-cartoes" style="flex:1;min-height:0"><table><thead><tr><th>Data</th><th>Usuário</th><th>Erro</th><th>Tela</th><th>Onde</th><th>Versão</th></tr></thead><tbody>${rows}</tbody></table></div><footer class="op-footer"><span>Registros: ${list.length}</span></footer></section></div>`;
-    return;
-  }
+  if(activeRibbonAction==='Erros do Sistema'){ renderErrosSistema(el); return; }
   const isQueue=activeRibbonAction==='Fila de Eventos';
   if(isQueue){
     const queue=state.eventQueue||[],now=Date.now();let queueChanged=false;queue.forEach(e=>{if(e.expiresAt&&new Date(e.expiresAt).getTime()<now&&e.status==='pendente'){e.status='expirado';queueChanged=true;}});
@@ -75,3 +69,70 @@ function clearCompletedQueueEvents(){state.eventQueue=state.eventQueue.filter(x=
 function exportQueueCsv(){downloadCsvFile('fila-eventos.csv',[['ID','Inserida em','Nome','Tag','Mensagem','Tentativas','Status'],...(state.eventQueue||[]).map(e=>[e.id,e.at,e.name,e.tag,e.message,e.attempts,e.status])]);}
 function filterLogRows(){const from=document.getElementById('logFrom')?.value||'',to=document.getElementById('logTo')?.value||'',q=(document.getElementById('logSearch')?.value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');document.querySelectorAll('#logRows tr').forEach(r=>{if(r.classList.contains('empty'))return;const iso=r.dataset.date||'',inPeriod=(!from||iso>=from)&&(!to||iso<=to),matches=!q||r.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q);r.style.display=inPeriod&&matches?'':'none';});}
 
+
+/* ============ ERROS DO SISTEMA (11/12/2026, dono: visual A) ============
+   Placar (erros de verdade, avisos na tela, aparelhos) + um cartão por tipo de problema, com explicação simples,
+   quantas vezes, quem e quando, e o botão que resolve. Avisos do topo (source 'aviso do topo') são separados dos
+   erros; os repetidos viram um cartão só. Avisos com mais de 30 dias saem sozinhos (cron limpar-avisos-tela). */
+let errosFiltroPessoa = '', errosFiltroTela = '', errosGrupos = [];
+const ERROS_TIPOS = [
+  { re:/whatsapp (desconect|caiu)/i, titulo:'WhatsApp desconectado', texto:'Contas e cobranças não saíram até reconectar.', acao:['Reconectar WhatsApp',"switchView('whatsapp')"] },
+  { re:/sem internet/i, titulo:'Sem internet · vendendo neste computador', texto:'A venda sem internet entrou. Quando a internet volta, as vendas guardadas sobem sozinhas.' },
+  { re:/login por pin sem contato/i, titulo:'Sem internet ao entrar com o PIN', texto:'O aparelho não falou com o servidor na hora do login. Confira o Wi-Fi ou o cabo do caixa.' },
+  { re:/mudança de endereço/i, titulo:'Mudança de endereço sem resposta', texto:'O aparelho tentou ir para app.commandah.com.br e a internet não respondeu. Basta abrir de novo.' },
+  { re:/failed to fetch|networkerror|load failed|sem resposta|timeout/i, titulo:'Falha de rede numa tela', texto:'Uma tela pediu dados e a internet caiu no meio. Se repetir, confira a internet.' },
+  { re:/csp bloqueou/i, titulo:'Bloqueio de segurança do navegador', texto:'O navegador barrou um recurso da página. Mande para o suporte.' },
+  { re:/^script error\.?$/i, titulo:'Erro numa extensão ou página de fora', texto:'O navegador não diz onde foi. Se repetir, mande para o suporte.' }
+];
+function errosEhAviso(x){ return x.source==='aviso do topo' || /^Aviso (apareceu|sumiu)/.test(x.message||''); }
+function errosTipo(x){
+  const aviso = errosEhAviso(x);
+  const txt = String(x.message||'').replace(/^Aviso apareceu:\s*/,'').replace(/^Aviso sumiu depois de [\d,.]+ ?s:\s*/,'').replace(/[⚠]/g,'').trim();
+  const t = ERROS_TIPOS.find(k=>k.re.test(txt));
+  if(t) return { chave:(aviso?'a:':'e:')+t.titulo, aviso, ...t };
+  const curto = txt.replace(/\s+/g,' ').slice(0,90);
+  return { chave:(aviso?'a:':'e:')+curto, aviso, titulo:curto||'Erro sem mensagem', texto: aviso ? 'Aviso que apareceu no alto da tela.' : 'Erro de programa. Mande para o suporte para a gente corrigir.' };
+}
+function errosAparelho(x){ return (x.actor_name||'—')+'|'+(x.user_agent||''); }
+function errosAgrupar(list){
+  const m = new Map();
+  list.forEach(x=>{
+    const t = errosTipo(x); let g = m.get(t.chave);
+    if(!g){ g = { ...t, itens:[], pessoas:new Set() }; m.set(t.chave, g); }
+    g.itens.push(x); g.pessoas.add(x.actor_name||'—');
+  });
+  return [...m.values()].sort((a,b)=>(a.aviso-b.aviso) || (b.itens.length-a.itens.length));
+}
+function errosQuando(iso){ return iso ? dataHoraBR(iso).replace(/:\d\d$/,'').replace(/\/\d{4}/,'') : ''; }
+function errosMeta(g){ const n=g.itens.length, p=g.pessoas.size; return `${n} ${n===1?'vez':'vezes'} · ${p} ${p===1?'pessoa':'pessoas'} · última ${errosQuando(g.itens[0].at)}`; }
+function renderErrosSistema(el){
+  const todos = state.clientErrors||[];
+  const list = todos.filter(x=>(!errosFiltroPessoa || (x.actor_name||'—')===errosFiltroPessoa) && (!errosFiltroTela || (x.page||'').split(' / ')[0]===errosFiltroTela));
+  errosGrupos = errosAgrupar(list);
+  const nErros = list.filter(x=>!errosEhAviso(x)).length, nAvisos = list.length - nErros;
+  const aparelhos = new Set(list.map(errosAparelho)).size;
+  const pessoas = [...new Set(todos.map(x=>x.actor_name||'—'))].sort();
+  const telas = [...new Set(todos.map(x=>(x.page||'').split(' / ')[0]).filter(Boolean))].sort();
+  const opt = (v,cur,rot)=>`<option value="${h(v)}" ${v===cur?'selected':''}>${h(rot||v)}</option>`;
+  const cartoes = errosGrupos.map((g,i)=>`<div class="erros-cartao"><div class="erros-cartao-tit"><span class="erros-tag ${g.aviso?'erros-tag-aviso':'erros-tag-erro'}">${g.aviso?'AVISO':'ERRO'}</span><b>${h(g.titulo)}</b></div><span class="erros-texto">${h(g.texto)}</span><span class="erros-meta">${h(errosMeta(g))}</span><div class="erros-acoes">${g.acao?`<button class="btn btn-primary" onclick="${g.acao[1]}">${h(g.acao[0])}</button>`:''}<button class="btn" onclick="errosVerOcorrencias(${i})">Ver as ocorrências</button></div></div>`).join('');
+  el.innerHTML = `<div class="workspace-gray"><section class="op-window erros-janela"><header class="op-titlebar">Erros do Sistema</header>
+    <div class="op-toolbar erros-barra"><select class="input" aria-label="Período" onchange="errosMudarDias(this.value)">${[[1,'Hoje'],[7,'Últimos 7 dias'],[30,'Últimos 30 dias']].map(([v,r])=>`<option value="${v}" ${v===errosDias?'selected':''}>${r}</option>`).join('')}</select>
+    <select class="input" aria-label="Pessoa" onchange="errosFiltroPessoa=this.value;renderLogs()">${opt('',errosFiltroPessoa,'Todas as pessoas')}${pessoas.map(p=>opt(p,errosFiltroPessoa)).join('')}</select>
+    <select class="input" aria-label="Tela" onchange="errosFiltroTela=this.value;renderLogs()">${opt('',errosFiltroTela,'Todas as telas')}${telas.map(t=>opt(t,errosFiltroTela)).join('')}</select>
+    <span class="op-toolbar-spacer"></span>${COMMANDAH_WHATSAPP?`<a class="erros-suporte" href="${h(errosSuporteLink())}" target="_blank" rel="noopener"><span class="b-ic" aria-hidden="true">${ICN.chat}</span> Mandar para o suporte</a>`:''}</div>
+    <main class="erros-corpo"><div class="diag-placar"><div class="diag-num diag-num-corrigir"><b>${nErros}</b><span>${nErros===1?'erro de verdade':'erros de verdade'}</span></div><div class="diag-num diag-num-recomendado"><b>${nAvisos}</b><span>avisos na tela</span></div><div class="diag-num erros-num-aparelhos"><b>${aparelhos}</b><span>${aparelhos===1?'aparelho com problema':'aparelhos com problema'}</span></div></div>
+    ${cartoes ? `<div class="erros-cartoes">${cartoes}</div>` : '<div class="diag-vazio"><b>Nenhum erro nem aviso no período.</b><span class="sub">Quando der erro em algum aparelho, ele aparece aqui.</span></div>'}</main>
+    <footer class="op-footer"><span>Avisos com mais de 30 dias saem sozinhos</span><span>${errosDias===1?'Hoje':'Últimos '+errosDias+' dias'} · todos os aparelhos</span></footer></section></div>`;
+}
+async function errosMudarDias(v){ errosDias = Number(v)||7; await loadClientErrors(); renderLogs(); }
+function errosSuporteLink(){
+  const est = (state.settings && state.settings.clubName) || '';
+  const linhas = errosGrupos.slice(0,6).map(g=>`- ${g.aviso?'Aviso':'Erro'}: ${g.titulo} (${errosMeta(g)})`);
+  const texto = `Olá! Erros do Sistema${est?' de '+est:''}, ${errosDias===1?'hoje':'últimos '+errosDias+' dias'}:\n`+(linhas.length?linhas.join('\n'):'nenhum erro.');
+  return `https://wa.me/${COMMANDAH_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+}
+function errosVerOcorrencias(i){
+  const g = errosGrupos[i]; if(!g) return;
+  const rows = g.itens.slice(0,200).map(x=>`<tr><td data-l="Quando">${reportDateTime(x.at)}</td><td data-l="Pessoa">${h(x.actor_name||'—')}</td><td data-l="Tela">${h(x.page||'')}</td><td class="cel-titulo" data-l="Mensagem">${h(x.message)}</td><td class="sub" data-l="Onde">${h((x.source||'').split('/').pop()||'página')}${x.line?':'+x.line:''}</td></tr>`).join('');
+  openModal(g.titulo, `<p class="sub">${h(errosMeta(g))}${g.itens.length>200?' · mostrando as 200 mais novas':''}</p><div class="finance-grid cel-cartoes erros-ocorr"><table><thead><tr><th>Quando</th><th>Pessoa</th><th>Tela</th><th>Mensagem</th><th>Onde</th></tr></thead><tbody>${rows}</tbody></table></div><div class="consumer-modal-actions"><button class="consumer-back" onclick="closeModal()">Fechar</button></div>`, true);
+}

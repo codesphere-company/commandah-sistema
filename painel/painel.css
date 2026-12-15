@@ -44,6 +44,7 @@ tbody tr:hover{background:var(--roxo-suave)}
 .selo.erro{background:var(--erro-suave);border-color:transparent;color:var(--erro)}
 .selo.roxo{background:var(--roxo-suave);border-color:transparent;color:var(--roxo)}
 .bt{height:42px;padding:0 18px;border-radius:10px;border:1px solid var(--linha);background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--tinta)}
+a.bt{display:inline-flex;align-items:center;text-decoration:none}
 .bt:hover{border-color:var(--roxo);color:var(--roxo)}
 .bt-pri{background:var(--roxo);border-color:var(--roxo);color:#fff}
 .bt-pri:hover{background:var(--roxo-escuro);color:#fff}

@@ -307,6 +307,28 @@ export function servico(deps: Deps) {
       return { referencia, qrCode: qr.qrCode, expiraEm };
     },
 
+    // t-ctef-imprimir (10/12): ficha impressa na maquininha (Smart POS). Quem pode cobrar a venda pode imprimir.
+    // A ficha vem desenhada pelo navegador: PNG em base64 (só a parte depois de "base64,").
+    async imprimir(q: Quem, b: { terminalId: string; imagem: string }): Promise<{ ok: true; referencia: string }> {
+      podeCobrarVenda(q);
+      const imagem = String(b.imagem || "").replace(/^data:image\/png;base64,/, "");
+      if (!imagem) throw new ErroPublico(400, "Nada para imprimir.");
+      if (!/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(imagem)) throw new ErroPublico(400, "A ficha precisa ser uma imagem PNG.");
+      if (imagem.length > 700000) throw new ErroPublico(400, "Ficha grande demais para a maquininha.");
+      const terminal = b.terminalId ? await banco.terminal(b.terminalId) : null;
+      if (!terminal || terminal.tenant_id !== q.tenantId) throw new ErroPublico(404, "Maquininha não encontrada.");
+      const k = await conectorDo(q, String(terminal.conector_id || ""));
+      const { con, segredos } = await montar(k);
+      if (!con.imprimir) throw new ErroPublico(409, "Esta maquininha não imprime pelo Commandah.");
+      try { return { ok: true, ...(await con.imprimir(String(terminal.codigo || ""), imagem)) }; }
+      catch (e) {
+        console.error("[cobranca] imprimir:", limpar(e, segredos));
+        if (e instanceof ErroFornecedor && e.tipo === "credencial") throw new ErroPublico(502, "A chave da maquininha não está valendo. Fale com o Commandah.");
+        if (e instanceof ErroFornecedor && e.tipo === "fora_do_ar") throw new ErroPublico(502, "O serviço da maquininha não respondeu. Tente de novo.");
+        throw new ErroPublico(502, "A maquininha recusou a impressão.");
+      }
+    },
+
     async ativacao(q: Quem, referencia: string): Promise<{ situacao: "aguardando" | "ativada" | "expirada" | "falhou"; codigo?: string; motivo?: string }> {
       soAdmin(q);
       const a = /^[0-9a-f-]{36}$/i.test(referencia) ? await banco.ativacao(referencia) : null;
@@ -317,7 +339,7 @@ export function servico(deps: Deps) {
       return { situacao: "aguardando" };
     },
 
-    async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string; forma?: string; parcelas?: number; parcelamento?: string }, interno = false):
+    async cobrar(q: Quem, b: { origem: string; origemId: string; valorCentavos: number; capacidade: string; terminalId?: string; chave: string; expiraEm?: string; forma?: string; parcelas?: number; parcelamento?: string; vias?: string }, interno = false):
       Promise<{ cobranca: Linha; exibir?: Exibir }> {
       if (b && b.origem === "venda" && b.capacidade === "maquininha") podeCobrarVenda(q); else podeReceber(q);
       const valor = b.valorCentavos;
@@ -392,7 +414,7 @@ export function servico(deps: Deps) {
         const r = await con.criar({
           chave: c.chave, valorCentavos: c.valor_centavos, capacidade: b.capacidade as Capacidade, referencia,
           terminal: terminal ? terminal.codigo : undefined, expiraEm: b.expiraEm, descricao: `${b.origem} ${origemId}`.slice(0, 60),
-          forma, parcelas, parcelamento,
+          forma, parcelas, parcelamento, ...(b.vias === "perguntar" ? { vias: "perguntar" as const } : {}),
         });
         c = await situacao(c.id, { situacao: "aguardando" }, "criar", r.referencia);
         return { cobranca: c, exibir: r.exibir };

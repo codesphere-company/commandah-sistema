@@ -119,6 +119,7 @@ async function resolvePrintJob(id, action){
 }
 // Botão "Ver fila" do aviso de fila travada (core/avisos.js).
 function openPrintQueue(){
+  impSecao = 'fila';
   switchView('impressoras');
   setTimeout(()=>{ const el = document.getElementById('printQueueBox'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 80);
 }

@@ -9,6 +9,112 @@ const NOVIDADES = [
     { titulo:'WhatsApp oficial: janela de 24 h, mensagens prontas e custo', texto:'No WhatsApp oficial (API da Meta), cada conversa mostra quanto tempo falta da janela de 24 h (verde, laranja ou cinza). Com a janela fechada, a caixa de texto dá lugar a Escolher modelo, e cada botão de Enviar para o cliente mostra o custo antes. O dono e o administrador veem o gasto do mês com a Meta, destravam o limite e leem os avisos de recebimento. Mensagem que a Meta não entrega mostra o motivo.', onde:'Clientes › WhatsApp', perms:['whatsapp'] },
     { titulo:'Configurar WhatsApp mostra a API oficial', texto:'Para quem usa o WhatsApp oficial da Meta, Configurar WhatsApp agora mostra o número, a qualidade, o limite diário, a situação das mensagens prontas (Aprovado, Em análise ou Recusado) e o limite do mês, que o administrador muda e destrava ali mesmo.', onde:'Clientes › WhatsApp › Configurar WhatsApp', perms:['whatsapp'] }
   ]},
+  { id:'2026-12-14-escritorio-editar', data:'14/12/2026', itens:[
+    { titulo:'Escritório com filtros e edição liberada por você', texto:'O painel do escritório ganhou filtro por período, forma de pagamento e caixa, e o Dia a dia mostra o que entrou e o que saiu por forma. Se você ligar Escritório pode editar, o escritório ajusta contas a pagar, compras e conferência; vendas e caixa seguem só leitura. Um botão mostra tudo o que ele mudou nos últimos 90 dias.',
+      onde:'Tela do PIN › Escritório de contabilidade', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-14-esqueci-senha', data:'14/12/2026', itens:[
+    { titulo:'Esqueci a senha', texto:'A tela de entrada ganhou o botão Esqueci a senha, embaixo do campo Senha. Chega um código de 6 números no e-mail; é só digitar o código e a senha nova. Vale também para o escritório de contabilidade e para a página do dono.',
+      onde:'Tela de entrada › Esqueci a senha', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-13-anuncios-tv', data:'13/12/2026', itens:[
+    { titulo:'Anúncios na TV pelo próprio sistema', texto:'Agora você cadastra os anúncios do Monitor de Pedidos e da TV da cozinha: um produto do cardápio (foto, nome e preço, com preço de promoção se quiser) ou uma arte pronta. Cada anúncio tem dias e horário, e a prévia mostra como fica na TV.',
+      onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] }
+  ]},
+  { id:'2026-12-11-monitor-promo-prontos', data:'11/12/2026', itens:[
+    { titulo:'Propaganda do Monitor de Pedidos entra mais vezes', texto:'Agora a propaganda volta assim que não tem pedido esperando ou em preparo, igual ao Monitor de Cozinha. O nome que fica pronto ainda aparece com a animação antes de a propaganda voltar.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
+  { id:'2026-12-11-garcom-por-garcom', data:'11/12/2026', itens:[
+    { titulo:'Comanda separada por garçom no app', texto:'Em Já lançado, os itens da comanda aparecem agrupados por quem lançou. Toque no garçom para ver os itens dele; o Repetir continua em cada item.',
+      onde:'App do garçom › Comanda › Já lançado' }
+  ]},
+  { id:'2026-12-11-monitor-promo-aberta', data:'11/12/2026', itens:[
+    { titulo:'Monitor de Pedidos com promoções na cozinha aberta', texto:'Com a cozinha aberta e nenhum nome na TV, o Monitor de Pedidos passa as promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
+  { id:'2026-12-11-tv-acesa', data:'11/12/2026', itens:[
+    { titulo:'TV do Monitor sempre acesa', texto:'O Monitor de Pedidos passa um vídeo invisível e sem som para a TV não entrar em descanso.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
+  { id:'2026-12-11-monitor-leve', data:'11/12/2026', itens:[
+    { titulo:'Monitor de Pedidos mais leve na TV', texto:'A animação do pedido pronto continua a mesma, mas ficou mais leve para o navegador da TV não travar. O Monitor também pede para a tela da TV ficar acesa. Para aparelho muito fraco, há a opção Leve em Configurar.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['painel-senhas'] }
+  ]},
+  { id:'2026-12-11-pagamento-por-hora', data:'11/12/2026', itens:[
+    { titulo:'Pagamento de funcionário por hora', texto:'No pagamento de funcionário e na diária, digite a entrada e a saída: o sistema conta as horas (mesmo virando a noite) e o valor a pagar pelo valor da hora, que fica lembrado para cada pessoa. O valor ainda pode ser ajustado à mão.',
+      onde:'Caixa › Novo lançamento', perms:['caixa'] }
+  ]},
+  { id:'2026-12-11-novidades-por-dia', data:'11/12/2026', itens:[
+    { titulo:'Novidades separadas por dia', texto:'A janela do sino ficou mais curta: separa por dia (Hoje, Ontem), mostra só o título e o lugar de cada novidade e abre o texto ao tocar. O botão Ir para leva direto à tela. Aparecem os últimos 7 dias; Ver mais antigas mostra o resto.', onde:'Sino embaixo da logo' }
+  ]},
+  { id:'2026-12-11-tef-maquininhas', data:'11/12/2026', itens:[
+    { titulo:'Maquininhas e TEF numa tela só', texto:'As maquininhas saíram do menu e agora ficam na tela TEF. Numa página só: a lista das maquininhas com as taxas, se recebem pela TEF e o Em uso para desligar sem apagar; embaixo, quem recebe (ConnectTEF, Pix) e os ajustes. Para ligar ou trocar o código da TEF de uma maquininha, toque em Editar.', onde:'Financeiro › Recebimentos › TEF', perms:['pagamentos'] }
+  ]},
+  { id:'2026-12-11-areas-b', data:'11/12/2026', itens:[
+    { titulo:'Locais mostram quanto são usados e podem ser desligados', texto:'Em Locais e Áreas aparece quantos pedidos cada local teve em 30 dias, com filtro por Mesas, Espaços e Quiosques. Desligue o local que não usa: ele some da lista do garçom sem apagar. Adicionar vários cria Mesa 1 até Mesa 80 de uma vez. Quem Levou também tem Em uso, e nas Estações a saída (Imprimir, Tela ou Os dois) se escolhe na própria linha.', onde:'Configurações › Áreas e impressão', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-horario-um-lugar', data:'11/12/2026', itens:[
+    { titulo:'Horário da Cozinha num lugar só', texto:'O Horário da Cozinha saiu das abas de Configurações do Sistema. Ele fica em Configurações › Áreas e impressão, junto de Estações e Impressoras.', onde:'Configurações › Áreas e impressão › Horário da Cozinha', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-impressoras-nova', data:'11/12/2026', itens:[
+    { titulo:'Impressoras mostram se está tudo imprimindo', texto:'A tela de Impressoras mostra no alto se está tudo imprimindo. Se alguma área parou, aparece o motivo e o que fazer. Embaixo, O que imprime onde mostra cada área, a impressora, o computador e a última ficha, com Testar e Trocar. Computadores, fila, modelo da ficha e avançado ficam em botões.', onde:'Configurações › Impressoras', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-backup-novo', data:'11/12/2026', itens:[
+    { titulo:'Backup mostra se seus dados estão protegidos', texto:'A tela de Backup mostra no alto quando foi o último backup automático. Baixar uma cópia e as fotos ficam em dois botões. Recuperar dados agora é feito pelo suporte, a partir do backup automático, para nenhuma venda de hoje se perder.', onde:'Configurações › Backup', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-erros-sistema', data:'11/12/2026', itens:[
+    { titulo:'Erros do Sistema mais fácil de entender', texto:'O placar mostra quantos erros de verdade, quantos avisos e quantos aparelhos tiveram problema. Cada tipo vira um cartão com a explicação, quantas vezes aconteceu e o botão que resolve. Mandar para o suporte abre o WhatsApp com o resumo.', onde:'Configurações › Erros do Sistema', perms:['logs'] }
+  ]},
+  { id:'2026-12-11-sem-fila-eventos', data:'11/12/2026', itens:[
+    { titulo:'Fila de Eventos saiu do menu', texto:'A Fila de Eventos não era usada pelo sistema e saiu de Configurações. Erros do Sistema continua no mesmo lugar.', onde:'Configurações › Dados e registros', perms:['logs'] }
+  ]},
+  { id:'2026-12-11-ajuda-nova', data:'11/12/2026', itens:[
+    { titulo:'Ajuda nova: busca, Central de Ajuda e WhatsApp', texto:'A tela de Ajuda ficou mais simples. Escreva a dúvida na busca, abra todos os tópicos da Central de Ajuda ou fale com o suporte pelo WhatsApp. As folhas do Caixa, do Garçom e da Cozinha continuam lá para imprimir.', onde:'Ajuda' }
+  ]},
+  { id:'2026-12-11-assinatura-isento', data:'11/12/2026', itens:[
+    { titulo:'Minha Assinatura também para quem não paga mensalidade', texto:'Quem usa o Commandah sem mensalidade agora vê a mesma tela nova da Minha Assinatura, só para consulta: plano, adicionais inclusos, histórico e dados para a nota. Para mudar o plano, fale com o Commandah.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-minha-assinatura', data:'11/12/2026', itens:[
+    { titulo:'Minha Assinatura: trocar de plano, adicionais e cancelar', texto:'Minha Assinatura ganhou um menu à esquerda. Em Plano, subir libera na hora e cobra só a diferença até o vencimento; descer vale no próximo vencimento. Em Adicionais, liga e desliga NFC-e, WhatsApp e TEF. Também tem o histórico de pagamentos com recibo, trocar ou tirar o cartão, os dados para a nota e o cancelamento, que vale no fim do mês pago.', onde:'Configurações › Minha Assinatura', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-11-diagnostico', data:'11/12/2026', itens:[
+    { titulo:'Diagnóstico mostra o que está errado e como corrigir', texto:'Em Diagnóstico de Serviços, o placar em cima mostra quantos itens há para corrigir, quantos recomendados e quantos certos. Cada problema vira um cartão com os registros errados, como corrigir e um botão que leva direto ao lugar: abrir a ficha técnica do produto, acertar o estoque, limpar pedido solto da cozinha (com PIN de administrador) ou fazer o backup.', onde:'Configurações › Diagnóstico de Serviços', perms:['diagnostico'] }
+  ]},
+  { id:'2026-12-11-ficha-compacta', data:'11/12/2026', itens:[
+    { titulo:'TV da cozinha faz propaganda quando não há pedido', texto:'No Modo TV, com a cozinha aberta e nenhum pedido na tela, a TV passa as imagens das promoções com a faixa “Cozinha aberta · Peça pelo garçom ou no caixa”. Chegou pedido, as imagens saem na hora. Sem imagens cadastradas, a logo aparece numa placa clara.', onde:'Monitor de Cozinha › Modo TV', perms:['cozinha'] },
+    { titulo:'Ficha mostra 1/2, 2/2 ao lado da mesa', texto:'Quando o pedido tem mais de uma ficha na mesma estação, cada uma mostra ao lado da mesa a posição dela: 1/2, 2/2 e assim por diante. Na impressora Bematech da cozinha a ficha ficou mais curta: sem o nome da estação, sem linhas em branco e com menos papel no fim.', onde:'Fichas das estações' },
+    { titulo:'Cobrança para conferir avisa no sino', texto:'Cobrança paga na maquininha sem venda, com valor diferente ou paga duas vezes aparece no sino, com o botão Abrir Cobranças. O aviso pelo WhatsApp do clube deixa de ser usado.', onde:'Sino embaixo da logo e Financeiro › Cobranças', perms:['conferir-pagamentos'] },
+  ]},
+  { id:'2026-12-11-ficha-maquininha', data:'11/12/2026', itens:[
+    { titulo:'Fichas impressas na maquininha do garçom', texto:'Para eventos: o garçom cobra na maquininha e, depois de aprovado, as fichas saem nela mesma, uma para cada produto. Ligue em Cadastros › Colaboradores › Imprimir as fichas na maquininha.', perms:['config-sistema'] },
+  ]},
+  { id:'2026-12-11-ficha-tv', data:'11/12/2026', itens:[
+    { titulo:'Ficha nova: mesa, cliente e cota em destaque', texto:'A ficha das estações agora traz a mesa em letra grande no topo, o nome do cliente e a cota numa caixa. Os acompanhamentos, os copos e a observação de cada item vêm juntos numa caixa embaixo dele, e o “0 copos” saiu. O jeito antigo continua em Modelo da ficha › Produtos › Modelo › Clássico.', onde:'Configurações › Impressoras › Modelo da ficha', perms:['config-sistema'] },
+    { titulo:'Garçom escolhe: fichas tudo junto ou uma por item', texto:'No app do garçom, ao revisar o pedido, escolha como as fichas saem: tudo junto numa ficha ou uma ficha por item. A escolha fica guardada no celular. Na cozinha, cada item continua saindo numa ficha.', onde:'App do garçom › Revisar' },
+    { titulo:'Monitor da cozinha numera pedidos da mesma mesa', texto:'Quando há mais de um pedido da mesma comanda ou da mesma mesa na tela, cada cartão mostra 1/2, 2/2 e assim por diante antes do nome, na ordem em que chegaram.', onde:'Pedidos › Monitor de Cozinha' },
+    { titulo:'TV com promoções quando a cozinha fecha', texto:'Com a cozinha fechada, a TV passa as promoções do clube, uma a cada 5 segundos, com a faixa “Cozinha fechada” embaixo. Depois da última, o aviso ocupa a tela toda por 15 segundos. O logo agora aparece inteiro, numa placa clara.', onde:'Monitor de Pedidos e Monitor de Cozinha no Modo TV' }
+  ]},
+  { id:'2026-12-10-kds-cores', data:'10/12/2026', itens:[
+    { titulo:'Monitor da cozinha com cartões coloridos pelo tempo', texto:'Cada pedido ganha a cor do tempo de espera: azul é novo (até 5 min), verde a partir de 5 min, laranja a partir de 10 e vermelho a partir de 20. Na TV, o fundo fica azul-escuro para ler de longe.', onde:'Pedidos › Monitor de Cozinha', perms:['cozinha'] }
+  ]},
+  { id:'2026-12-10-sino', data:'10/12/2026', itens:[
+    { titulo:'Novidades no sino, embaixo da logo', texto:'As novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra quantas você ainda não viu; toque nele para ler. Ao lado fica o seu nome: toque para bloquear ou trocar de usuário.', onde:'Menu lateral, embaixo da logo' }
+  ]},
+  { id:'2026-12-10-pin-comanda-local', data:'10/12/2026', itens:[
+    { titulo:'Cancelar comanda com item na cozinha pede PIN de administrador', texto:'Cancelar a comanda inteira, quando algum item já foi para a cozinha, agora pede o PIN de um administrador, como o cancelar item. Sem nada enviado, cancela como antes.', onde:'Comandas › Mais Opções › Cancelar comanda', perms:['comandas'] },
+    { titulo:'Mesa / Local com busca em todo lugar', texto:'O campo Mesa / Local da comanda e o local do Delivery agora vêm em branco: digite o começo do nome ou o número da mesa e toque no local na lista.', onde:'Comandas e Delivery', perms:['comandas'] }
+  ]},
+  { id:'2026-12-10-pin-cozinha-local', data:'10/12/2026', itens:[
+    { titulo:'Tirar item que já foi para a cozinha pede PIN de administrador', texto:'Cancelar ou diminuir a quantidade de um item já enviado para a cozinha agora pede o PIN de um administrador, na própria janela. Item ainda pendente sai como antes. O nome de quem autorizou fica no histórico.', onde:'Comandas › comanda aberta', perms:['comandas'] },
+    { titulo:'Ficha: local de entrega em branco, com busca', texto:'Na Ficha, o local de entrega vem em branco. Digite o começo do nome ou o número da mesa e toque no local na lista. Sem escolher, continua retirar no balcão.', onde:'Ficha', perms:['balcao'] }
+  ]},
+  { id:'2026-12-11-wa-comprovante', data:'11/12/2026', itens:[
+    { titulo:'Comprovante pelo WhatsApp: dar baixa e desbloquear', texto:'Quando um cliente com fiado manda foto ou PDF pela conversa, aparece uma faixa verde no topo com o botão Dar baixa e desbloquear. Confira o Pix no app do banco antes: o botão abre o pagamento do fiado já com o valor e o Pix, e pagando tudo o cliente fica liberado.', onde:'Clientes › WhatsApp', perms:['contas','receber-fiado'] }
+  ]},
+  { id:'2026-12-10-pagina-dono', data:'10/12/2026', itens:[
+    { titulo:'Página do dono: o estabelecimento no celular', texto:'Em app.commandah.com.br/dono o dono vê, de longe e sem PIN, quanto vendeu hoje até agora, comandas abertas, cancelamentos, descontos, estornos, caixa, formas de pagamento, mais vendidos, venda por garçom e os últimos 7 dias. Entra com a conta dona. Pode liberar gerentes, só para olhar, com um código; o gerente entra com o aplicativo autenticador.', onde:'app.commandah.com.br/dono', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-09-endereco-app', data:'09/12/2026', itens:[
     { titulo:'O sistema mudou para app.commandah.com.br', texto:'O endereço do sistema agora é app.commandah.com.br. Cada aparelho muda sozinho e leva o que já estava configurado (caixa deste computador, TV, impressora e quem entrou por último). Troque o atalho dos favoritos e da tela inicial do celular.', onde:'Todos os aparelhos' }
   ]},
@@ -1138,25 +1244,93 @@ function marcarNovidadesVistas(ids){
 function novidadesDoUsuario(){
   return NOVIDADES.map(n=>({ ...n, itens:n.itens.filter(it=>!it.perms || it.perms.some(p=>hasPerm(p))) })).filter(n=>n.itens.length);
 }
-function htmlNovidades(lista){
-  return `<div class="novidades">${lista.map(n=>`<section class="novidades-dia"><div class="novidades-data">Atualizações de ${h(n.data)}</div>${n.itens.map(it=>`
-    <article class="novidades-item"><b>${h(it.titulo)}</b><p>${h(it.texto)}</p><div class="novidades-onde">Onde: ${h(it.onde)}</div></article>`).join('')}</section>`).join('')}</div>`;
+// 11/12 (dono, visual A de 4: "a tela das novidades do sino também está horrível"): a janela separa por dia
+// (Hoje, Ontem, dd/mm), mostra só o título e o caminho de cada item, abre o texto ao tocar (details) e tem o botão
+// "Ir para" quando o caminho bate com um item do menu que a pessoa pode abrir. Mostra os últimos 7 dias;
+// "Ver mais antigas" abre tudo. A primeira novidade ainda não vista vem aberta.
+let novidadesTodas = false;
+function novidadesDataNum(d){ const m = String(d||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Date.UTC(+m[3], +m[2]-1, +m[1]) : 0; }
+function novidadesRotuloDia(d){
+  const hoje = new Date(), h0 = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()), n = novidadesDataNum(d), curto = String(d||'').slice(0,5);
+  return n===h0 ? 'Hoje · '+curto : n===h0-86400000 ? 'Ontem · '+curto : curto;
 }
-// Ao entrar: só as novidades ainda não vistas por esta pessoa neste aparelho.
-function mostrarNovidadesAoEntrar(){
-  if(!currentUser) return;
+// Item do menu cujo nome aparece no caminho "Onde" (do fim para o começo), se a pessoa puder abrir.
+function novidadesIrPara(onde){
+  if(!onde || typeof RIBBON_TABS==='undefined' || !currentUser) return null;
+  const allowed = userPermissions(currentUser);
+  const itens = RIBBON_TABS.flatMap(t=>(t.groups||[]).flatMap(g=>g.items||[]));
+  const partes = String(onde).split(/\s*›\s*/).map(x=>x.trim().toLocaleLowerCase('pt-BR')).reverse();
+  for(const p of partes){
+    const it = itens.find(i=>String(i.label||'').toLocaleLowerCase('pt-BR')===p);
+    if(!it) continue;
+    const a = ribbonItemAction(it, allowed);
+    return a.enabled && !a.emConstrucao ? { label:it.label, onclick:a.onclick } : null;
+  }
+  return null;
+}
+function htmlNovidades(lista, naoVistas){
+  const limite = novidadesTodas ? 0 : Math.max(...lista.map(n=>novidadesDataNum(n.data))) - 6*86400000;
+  const visiveis = lista.filter(n=>novidadesDataNum(n.data)>=limite);
+  const dias = [];
+  visiveis.forEach(n=>{ let d = dias.find(x=>x.data===n.data); if(!d){ d = { data:n.data, itens:[] }; dias.push(d); } n.itens.forEach(it=>d.itens.push({ ...it, novo:naoVistas.has(n.id) })); });
+  let abriu = false;
+  const item = it=>{
+    const ir = novidadesIrPara(it.onde);
+    const aberto = it.novo && !abriu; if(aberto) abriu = true;
+    return `<details class="nov-item${it.novo?' nov-novo':''}" ${aberto?'open':''}><summary><span class="nov-tit">${it.novo?'<span class="tag nov-tag">Novo</span>':''}<b>${h(it.titulo)}</b></span>${it.onde?`<span class="nov-onde">${h(it.onde)}</span>`:''}</summary><p>${h(it.texto)}</p>${ir?`<button type="button" class="op-btn nov-ir" onclick="closeModal();${ir.onclick}">Ir para ${h(ir.label)}</button>`:''}</details>`;
+  };
+  const corpo = dias.map(d=>{ const novas = d.itens.filter(i=>i.novo).length;
+    return `<section class="nov-dia"><div class="nov-dia-cab"><b>${h(novidadesRotuloDia(d.data))}</b>${novas?`<span>${novas} nova${novas>1?'s':''}</span>`:''}</div>${d.itens.map(item).join('')}</section>`; }).join('');
+  const resto = lista.length - visiveis.length;
+  const rodape = `<div class="nov-rodape"><span>${novidadesTodas?'Mostrando todas as novidades':'Mostrando os últimos 7 dias'}</span>${resto?`<button type="button" class="op-btn" id="novMais" onclick="novidadesTodas=true;abrirNovidades(true)">Ver mais antigas</button>`:''}</div>`;
+  return `<div class="novidades">${corpo}</div>${rodape}`;
+}
+// 10/12 (dono, visual C): as novidades não abrem mais sozinhas ao entrar. O sino embaixo da logo mostra
+// quantas atualizações esta pessoa ainda não viu neste aparelho; tocar no sino abre a lista e zera o número.
+function novidadesNaoVistas(){
   const vistas = new Set(novidadesVistas());
-  const novas = novidadesDoUsuario().filter(n=>!vistas.has(n.id));
-  if(!novas.length) return;
-  marcarNovidadesVistas(novas.map(n=>n.id));
-  openModal('Novidades', htmlNovidades(novas));
-  document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
+  return novidadesDoUsuario().filter(n=>!vistas.has(n.id)).reduce((t,n)=>t+n.itens.length, 0);
 }
+// 10/12 noite (dono): cobrança para conferir (paga na maquininha sem venda, valor diferente...) avisa só no sino,
+// não mais no WhatsApp do clube. Conta as cobranças com motivo e ainda não conferidas (a mesma lista de Cobranças).
+let sinoConferir = 0;
+function sinoPodeConferir(){
+  return !!(currentUser && typeof hasPerm==='function' && hasPerm('conferir-pagamentos') && typeof isAdminUser==='function' && isAdminUser()
+    && typeof isCloudMode==='function' && isCloudMode() && typeof supabaseClient!=='undefined' && supabaseClient);
+}
+async function sinoConferirCarregar(){
+  if(!sinoPodeConferir()){ sinoConferir = 0; novidadesSinoAtualizar(); return; }
+  try{
+    const { count, error } = await supabaseClient.from('cobrancas').select('id', { count:'exact', head:true }).not('conferir','is',null).is('conferido_em',null);
+    if(!error) sinoConferir = count||0;
+  }catch(e){ /* sem rede: fica o número de antes */ }
+  novidadesSinoAtualizar();
+}
+setInterval(()=>{ if(typeof currentUser!=='undefined' && currentUser) sinoConferirCarregar(); }, 120000);
+function novidadesSinoAtualizar(){
+  const conf = currentUser && sinoPodeConferir() ? sinoConferir : 0;
+  const n = (currentUser ? novidadesNaoVistas() : 0) + conf, el = document.getElementById('wbSinoN');
+  if(el){ el.hidden = !n; el.textContent = n>9 ? '9+' : String(n); }
+  const sino = document.getElementById('btnNovidades');
+  if(sino) sino.setAttribute('aria-label', (n ? 'Novidades: '+n+' nova'+(n>1?'s':'') : 'Novidades')+(conf ? ', '+conf+' cobrança'+(conf>1?'s':'')+' para conferir' : ''));
+  const nome = currentUser ? String(currentUser.name||currentUser.username||'').trim() : '';
+  const qn = document.getElementById('wbQuemNome'), av = document.getElementById('wbAv');
+  if(qn) qn.textContent = nome || 'Usuário';
+  if(av) av.textContent = (nome||'?').charAt(0).toUpperCase();
+}
+// Ao entrar: só atualiza o sino (antes abria a janela com as novidades não vistas).
+function mostrarNovidadesAoEntrar(){ novidadesSinoAtualizar(); sinoConferirCarregar(); }
 // Ajuda › Novidades: todo o histórico que a pessoa pode ver.
-function abrirNovidades(){
+function abrirNovidades(mais){
+  if(!mais) novidadesTodas = false;
   const lista = novidadesDoUsuario();
-  if(!lista.length){ toast('Nenhuma novidade para o seu perfil.'); return; }
+  const conf = sinoPodeConferir() ? sinoConferir : 0;
+  if(!lista.length && !conf){ toast('Nenhuma novidade para o seu perfil.'); return; }
+  const vistas = new Set(novidadesVistas());
+  if(!mais) abrirNovidades.naoVistas = new Set(lista.filter(n=>!vistas.has(n.id)).map(n=>n.id));
   marcarNovidadesVistas(lista.map(n=>n.id));
-  openModal('Novidades', htmlNovidades(lista));
+  novidadesSinoAtualizar();
+  const aviso = conf ? `<div class="sino-conferir" role="alert"><div><b>${conf} cobrança${conf>1?'s':''} para conferir</b><span>Paga na maquininha sem venda, valor diferente ou pago duas vezes.</span></div><button type="button" class="btn btn-primary" onclick="closeModal();switchView('cobrancas')">Abrir Cobranças</button></div>` : '';
+  openModal('Novidades', aviso + (lista.length ? htmlNovidades(lista, abrirNovidades.naoVistas||new Set()) : ''));
   document.querySelector('#modalRoot .modal')?.classList.add('novidades-modal');
 }

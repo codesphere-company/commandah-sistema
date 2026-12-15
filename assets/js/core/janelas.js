@@ -159,7 +159,10 @@ function ligarRotulosDosCampos(root){
 (function(){
   let pendente=false;
   const agendar=()=>{ if(pendente) return; pendente=true; requestAnimationFrame(()=>{ pendente=false; ligarRotulosDosCampos(document); }); };
-  const iniciar=()=>{ agendar(); new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true}); };
+  // t-monitor-tv (11/12): o Monitor de Pedidos cria e tira dezenas de elementos por segundo na animação e não tem
+  // campo nenhum; varrer a página inteira a cada um travava o navegador da TV.
+  const doMonitor=r=>r.target && r.target.closest && r.target.closest('.pn-tv');
+  const iniciar=()=>{ agendar(); new MutationObserver(recs=>{ if(!recs.every(doMonitor)) agendar(); }).observe(document.body,{childList:true,subtree:true}); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 

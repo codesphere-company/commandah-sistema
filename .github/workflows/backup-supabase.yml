@@ -257,3 +257,16 @@ jobs:
             echo "::error::O backup nao restaurou igual a producao. Veja as linhas FALTOU/DIFERE acima."
             exit 1
           fi
+
+      # 11/12/2026 (tela de Backup, visual A): a tela do sistema mostra quando o backup deu certo ou falhou.
+      - name: Registrar no sistema que o backup deu certo
+        if: success()
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "insert into public.backup_execucoes(ok, detalhe) values (true, 'run ${{ github.run_id }}')"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+      - name: Registrar no sistema que o backup falhou
+        if: failure()
+        run: psql "$SUPABASE_DB_URL" -c "insert into public.backup_execucoes(ok, detalhe) values (false, 'run ${{ github.run_id }}')" || true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

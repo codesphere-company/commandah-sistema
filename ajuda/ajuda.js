@@ -15,7 +15,8 @@
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const tirarTags = s => String(s||'').replace(/<[^>]+>/g,' ');
-  const textoDo = a => [a.titulo, a.intro, a.onde, (a.passos||[]).join(' '), (a.dicas||[]).join(' '), (a.atencao||[]).join(' '),
+  const lista = v => v==null ? [] : [].concat(v); // 10/12: campo escrito como texto (não lista) derrubava a Central inteira
+  const textoDo = a => [a.titulo, a.intro, a.onde, lista(a.passos).join(' '), lista(a.dicas).join(' '), lista(a.atencao).join(' '),
     (a.secoes||[]).map(s=>s.h+' '+(s.p||'')+' '+(s.lista||[]).join(' ')).join(' '), (a.tags||[]).join(' ')].join(' ');
   const indice = ARTIGOS.map(a=>({a, titulo:norm(a.titulo), texto:norm(tirarTags(textoDo(a)))}));
   const nomeAssunto = id => { const s = assuntoPorId.get(id); return s ? s.num+' - '+s.nome : ''; };
@@ -60,14 +61,14 @@
     if(a.perfis && a.perfis.length) h += `<div class="perfis" aria-label="Quem usa">${a.perfis.map(p=>`<span class="perfil">${esc(p)}</span>`).join('')}</div>`;
     h += `<h2>Introdução</h2><p>${caminho(a.intro)}</p>`;
     if(a.onde) h += `<div class="onde"><b>Onde fica:</b><span>${caminho(a.onde)}</span></div>`;
-    if(a.passos && a.passos.length) h += `<hr><h2>Passo a passo</h2><ol>${a.passos.map(p=>`<li>${caminho(p)}</li>`).join('')}</ol>`;
+    if(a.passos && a.passos.length) h += `<hr><h2>Passo a passo</h2><ol>${[].concat(a.passos).map(p=>`<li>${caminho(p)}</li>`).join('')}</ol>`;
     (a.secoes||[]).forEach(s=>{
       h += `<h3>${esc(s.h)}</h3>`;
       if(s.p) h += `<p>${caminho(s.p)}</p>`;
       if(s.lista) h += `<${s.numerada?'ol':'ul'}>${s.lista.map(i=>`<li>${caminho(i)}</li>`).join('')}</${s.numerada?'ol':'ul'}>`;
     });
-    if(a.dicas && a.dicas.length) h += `<div class="dica"><span class="dica-tit">💡 Dica</span>${a.dicas.map(d=>`<p>${caminho(d)}</p>`).join('')}</div>`;
-    if(a.atencao && a.atencao.length) h += `<div class="atencao"><span class="dica-tit">⚠️ Atenção</span>${a.atencao.map(d=>`<p>${caminho(d)}</p>`).join('')}</div>`;
+    if(a.dicas && a.dicas.length) h += `<div class="dica"><span class="dica-tit">💡 Dica</span>${[].concat(a.dicas).map(d=>`<p>${caminho(d)}</p>`).join('')}</div>`;
+    if(a.atencao && a.atencao.length) h += `<div class="atencao"><span class="dica-tit">⚠️ Atenção</span>${[].concat(a.atencao).map(d=>`<p>${caminho(d)}</p>`).join('')}</div>`;
     return h;
   }
 

@@ -228,6 +228,7 @@ Deno.serve(comCors(async (req) => {
       case "consultar": return json(await regras.consultar(q, String(body.id || "")));
       case "cancelar": return json(await regras.cancelar(q, String(body.id || "")));
       case "vincular": return json(await regras.vincular(q, { ids: body.ids, vinculo: String(body.vinculo ?? "") }));
+      case "imprimir": return json(await regras.imprimir(q, { terminalId: String(body.terminalId || ""), imagem: typeof body.imagem === "string" ? body.imagem : "" }));
       case "tirar_da_venda": await regras.tirarDaVenda(q, String(body.id || "")); return json({ ok: true });
       case "cobrar_fiado": return json(await regras.cobrarFiado(q, { memberId: String(body.memberId || ""), fila: body.fila === true, texto: typeof body.texto === "string" ? body.texto.slice(0, 1000) : undefined }));
       case "config": await regras.configurar(q, { avisoFone: String(body.avisoFone ?? "") }); return json({ ok: true });

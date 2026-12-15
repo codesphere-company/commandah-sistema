@@ -2,13 +2,14 @@
 // "Teste grátis no seu negócio" (08/12: sem repetir o nome do logo) com nome, e-mail, senha e o anti-robô; o convite fica atrás de
 // "Tenho um código de convite". O endereço com ?teste abre direto no cadastro (link da página de vendas).
 let tsModo = null, tsComConvite = false;
+function tsMarcaHtml(){ return '<div class="login-brand login-brand--commandah"><img class="login-mark" src="assets/marca/horizontal-cor.svg" alt="Commandah"><img class="login-mark-dk" src="assets/marca/horizontal-cor-escuro.svg" alt=""></div>'; }
 function renderTenantSetup(modo){
   if(!modo) modo = tsModo || (/[?&]teste(=|&|$)/.test(location.search) ? 'teste' : 'entrar');
   tsModo = modo;
   const overlay = document.getElementById('tenantSetupOverlay');
   overlay.style.display = 'flex';
   overlay.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--c-bg);position:fixed;inset:0;z-index:999;padding:20px;overflow:auto;';
-  const marca = '<div class="login-brand login-brand--commandah"><img class="login-mark" src="assets/marca/horizontal-cor.svg" alt="Commandah"><img class="login-mark-dk" src="assets/marca/horizontal-cor-escuro.svg" alt=""></div>';
+  const marca = tsMarcaHtml();
   if(modo==='teste'){
     overlay.innerHTML = `<div class="login-box ts-cadastro">${marca}
     <span class="ts-selo">14 dias grátis · sem cartão</span>
@@ -31,6 +32,7 @@ function renderTenantSetup(modo){
     <p class="ts-apoio">Acesso do dono do estabelecimento.</p>
     <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
     <div class="field"><label for="tsPassword">Senha</label><input id="tsPassword" type="password" autocomplete="current-password"></div>
+    <button type="button" class="ts-link esq-link" id="tsEsqueci" onclick="esqAbrir('estab')">Esqueci a senha</button>
     <p id="tsError" class="sub ts-erro" role="alert" hidden></p>
     <div id="tsTurnstile" class="ts-turnstile"></div>
     <button class="btn btn-primary btn-block ts-comecar" id="tsSignInBtn" onclick="tenantSignIn()">Entrar</button>
@@ -40,6 +42,10 @@ function renderTenantSetup(modo){
     </div>
   </div>`;
   }
+  tsTurnstileRemontar();
+}
+// t234 (14/12/2026, dono — Esqueci a senha): o cartão foi trocado (entrar, teste, esqueci a senha): tira o quadrinho antigo e monta no #tsTurnstile novo.
+function tsTurnstileRemontar(){
   try{ if(window.turnstile && tsTurnstileWidgetId!=null && window.turnstile.remove) window.turnstile.remove(tsTurnstileWidgetId); }catch(e){}
   tsTurnstileWidgetId = null; tsCaptchaToken = null;
   renderTurnstileWidget();
@@ -119,19 +125,26 @@ async function tenantSignIn(){
   try{
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password, options: tsCaptchaToken ? { captchaToken: tsCaptchaToken } : {} });
     if(error){ showTenantError(/captcha/i.test(error.message||'') ? 'A verificação "não sou robô" falhou. Recarregue a página e tente de novo.' : 'E-mail ou senha incorretos.'); resetTurnstile(); return; }
-    // Auditoria 11/11, item 3: conta do dono com verificação em duas etapas pede o código antes de seguir.
-    if(await donoPrecisaCodigo() && !await pedirCodigoDoDono()){ showTenantError('Entrada cancelada. Digite a senha de novo para tentar outra vez.'); return; }
-    const resolved = await resolveTenantSession(data.user.id);
-    if(resolved && resolved.networkError){ showTenantError('Não foi possível falar com o servidor. Confira a internet e tente de novo.'); return; }
-    if(!resolved){ showTenantError('Essa conta ainda não tem um estabelecimento vinculado.'); return; }
-    sessionIsOwner = resolved.isOwner;
-    setTenantId(resolved.tenantId);
-    // Sem isto o loadAll rodava sem a nuvem: toda leitura falhava e a tela de colaboradores
-    // vinha vazia até recarregar (o boot só monta a nuvem quando já existe sessão salva).
-    storageApi = buildSupabaseStorageApi(supabaseClient, resolved.tenantId);
-    document.getElementById('tenantSetupOverlay').style.display = 'none';
-    startApp();
+    const erro = await tsEntrarDepoisDoLogin(data.user.id);
+    if(erro) showTenantError(erro);
   } finally { btn.disabled=false; btn.textContent='Entrar'; resetTurnstile(); }
+}
+// t234 (14/12/2026, dono — Esqueci a senha): depois do e-mail e senha (ou da senha nova do "Esqueci a senha"): código do autenticador, estabelecimento e
+// abre o sistema. Devolve o texto do erro, ou nada quando entrou.
+async function tsEntrarDepoisDoLogin(userId){
+  // Auditoria 11/11, item 3: conta do dono com verificação em duas etapas pede o código antes de seguir.
+  if(await donoPrecisaCodigo() && !await pedirCodigoDoDono()) return 'Entrada cancelada. Digite a senha de novo para tentar outra vez.';
+  const resolved = await resolveTenantSession(userId);
+  if(resolved && resolved.networkError) return 'Não foi possível falar com o servidor. Confira a internet e tente de novo.';
+  if(!resolved) return 'Essa conta ainda não tem um estabelecimento vinculado.';
+  sessionIsOwner = resolved.isOwner;
+  setTenantId(resolved.tenantId);
+  // Sem isto o loadAll rodava sem a nuvem: toda leitura falhava e a tela de colaboradores
+  // vinha vazia até recarregar (o boot só monta a nuvem quando já existe sessão salva).
+  storageApi = buildSupabaseStorageApi(supabaseClient, resolved.tenantId);
+  document.getElementById('tenantSetupOverlay').style.display = 'none';
+  startApp();
+  return '';
 }
 async function tenantSignUp(){
   // Auditoria 11/11 (A1): o cadastro público do Auth fica desligado. Quem cria o dono e o

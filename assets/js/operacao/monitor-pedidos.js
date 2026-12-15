@@ -32,19 +32,141 @@ function renderMonitorPedidos(){
   const d = monitorPedidosLista();
   monitorPedidos.sync(d);
   monitorPedidosFechada(el.querySelector('.pn-tv'), d);
+  monitorPromosCarregar();
 }
 /* 02/12 (pedido do dono): o Monitor fecha junto com a cozinha (Configurações › Horário da Cozinha). Fora do horário e
    sem pedido na fila ou em preparo, a TV mostra só o logo do estabelecimento e a próxima abertura ("Abre amanhã às
    11:00"), em cima do fundo. Pedido que ainda falta continua na tela até sair, como no Monitor de Cozinha. */
+// 11/12 (dono): "seguir o Monitor da Cozinha": com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as
+// promoções com a faixa "Cozinha aberta", igual ao Monitor de Cozinha no Modo TV. Chegou pedido, as promoções saem.
+// 11/12 noite (dono escolheu "igual à cozinha"): pronto não segura a propaganda. Com os prontos ficando 10 min na tela
+// e pedido a cada poucos minutos, a propaganda quase nunca entrava. O nome que fica pronto ainda aparece com a
+// animação (tv._festa) e fica MONITOR_FESTA_MS na tela antes de a propaganda voltar.
 function monitorPedidosFechada(tv, d){
   if(!tv) return;
+  const slides = monitorPromos && monitorPromos.slides || [];
   const fechada = !cozinhaAberta() && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo');
-  tv.classList.toggle('pn-fechado', fechada);
+  const festa = !!tv._festa || Date.now() < (tv._festaAte||0);
+  const promoAberta = !fechada && cozinhaAberta() && !festa && !(d.lista||[]).some(o=>o.st==='pendente'||o.st==='preparo') && slides.length>0;
+  tv.classList.toggle('pn-fechado', fechada || promoAberta);
   const box = tv.querySelector('.pn-fechada'); if(!box) return;
-  box.hidden = !fechada;
-  if(!fechada) return;
-  const prox = proximaAberturaCozinha(), html = telaDescansoHtml(prox ? 'Abre '+prox : '');
-  if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; }
+  box.hidden = !(fechada || promoAberta);
+  if(promoAberta){
+    const chave = monitorPromosChave(slides)+'#aberta';
+    if(box.dataset.html!==chave || !box._promoTimer){ box.dataset.html = chave; monitorPromosMontar(box, slides, '', 'aberta'); }
+    return;
+  }
+  if(!fechada){ monitorPromosParar(box); box.dataset.html = ''; return; }
+  const prox = proximaAberturaCozinha();
+  if(!slides.length){
+    monitorPromosParar(box);
+    const html = telaDescansoHtml(prox ? 'Abre '+prox : '');
+    if(box.dataset.html!==html){ box.innerHTML = html; box.dataset.html = html; box.classList.remove('pn-promo','pnp-cheia'); }
+    return;
+  }
+  const chave = monitorPromosChave(slides)+'#'+prox;
+  if(box.dataset.html===chave && box._promoTimer) return;
+  box.dataset.html = chave;
+  monitorPromosMontar(box, slides, prox);
+}
+/* 10/12 (pedido do dono, prévia C aprovada): com a cozinha fechada a TV passa as promoções, uma imagem a cada 5 s, com a
+   faixa "Cozinha fechada" embaixo. Depois da última, a faixa cresce até a tela toda por 15 s e volta a ser faixa.
+   As imagens ficam no próprio site, em promocoes/<estabelecimento>/ (lista.json diz quais e os tempos): o dono manda as
+   artes e elas entram por PR. Sem lista, a TV mostra o logo e a próxima abertura, como antes. O logo vai numa placa clara
+   (logo escuro sumia no fundo preto). */
+const MONITOR_FESTA_MS = 10000; // nome pronto fica 10 s na tela antes de a propaganda voltar
+/* 13/12 (pedido do dono, visual B): os anúncios agora vêm do cadastro (Promoções e cupons › Na TV, gestao/promocoes-tv.js),
+   com produto ou arte, dias e horário. A TV confere a lista a cada minuto (só a versão, poucos bytes) e baixa uma arte
+   só quando ela muda. Sem cadastro ainda, vale o jeito antigo (promocoes/<estabelecimento>/lista.json). */
+let monitorPromos = null; // { slides:[{k, src} | {k, p}], slide:ms, cheia:ms } ou { slides:[] }
+let monitorPromosFonte = null, monitorPromosArquivo = null, monitorPromosRelogio = null;
+const monitorPromosArtes = {}; // id do anúncio -> { img, src }
+function monitorPromosChave(slides){ return (slides||[]).map(s=>s.k).join('|'); }
+async function monitorPromosCarregar(){
+  if(monitorPromos) return;
+  monitorPromos = { slides:[] };
+  const t = typeof storageApi==='object' && storageApi && storageApi.tenantId; if(!t) { monitorPromos = null; return; }
+  if(!monitorPromosRelogio) monitorPromosRelogio = setInterval(()=>{ monitorPromosAtualizar().catch(e=>console.warn('[monitor] promoções', e)); }, 60000);
+  try{ await monitorPromosAtualizar(true); }catch(e){ console.warn('[monitor] promoções', e); }
+}
+// Depois de salvar no painel, a TV deste aparelho (se estiver aberta) relê na hora.
+function monitorPromosRecarregar(){ if(!monitorPromos) return; monitorPromosFonte = null; monitorPromosAtualizar().catch(()=>{}); }
+async function monitorPromosAtualizar(primeira){
+  let cfg = monitorPromosFonte ? monitorPromosFonte.cfg : null;
+  try{
+    let versao = null;
+    if(typeof storageApi.getVersions==='function'){ const v = await storageApi.getVersions([PROMO_TV_CHAVE]); versao = v && v[PROMO_TV_CHAVE]!=null ? v[PROMO_TV_CHAVE] : null; }
+    if(!monitorPromosFonte || versao==null || versao!==monitorPromosFonte.versao){ cfg = await promoTvLer(); monitorPromosFonte = { cfg, versao }; }
+  }catch(e){ if(primeira || !monitorPromosFonte) throw e; }
+  let slides = [], slide = 5000, cheia = 15000;
+  if(cfg){
+    slide = Math.min(120, Math.max(2, Number(cfg.segundos)||5))*1000;
+    for(const a of cfg.anuncios){
+      if(!a || !a.ligado || !promoTvNoHorario(a)) continue;
+      let src = '';
+      if(a.tipo==='arte'){
+        let c = monitorPromosArtes[a.id];
+        if(!c || c.img!==a.img){ try{ c = { img:a.img, src: await promoTvLerArte(a.id) }; monitorPromosArtes[a.id] = c; }catch(e){ if(!c) continue; } }
+        src = c.src;
+      }
+      const s = promoTvSlide(a, src); if(s) slides.push(s);
+    }
+  } else {
+    if(!monitorPromosArquivo){
+      monitorPromosArquivo = { slides:[] };
+      try{
+        const base = 'promocoes/'+encodeURIComponent(storageApi.tenantId)+'/';
+        const r = await fetch(base+'lista.json', { cache:'no-cache' });
+        if(r.ok){
+          const j = await r.json(), seg = (v, d)=>{ const n = Number(v); return Number.isFinite(n) && n>=2 && n<=120 ? n*1000 : d; };
+          monitorPromosArquivo = { slides:(Array.isArray(j.slides) ? j.slides : []).filter(s=>/^[\w.-]+\.(webp|jpe?g|png)$/i.test(String(s))).map(s=>({ k:'f:'+s, src:base+s })), slide:seg(j.segundosSlide, 5000), cheia:seg(j.segundosFechada, 15000) };
+        }
+      }catch(e){ /* sem lista: fica o logo */ }
+    }
+    ({ slides, slide = 5000, cheia = 15000 } = monitorPromosArquivo);
+  }
+  const mudou = !monitorPromos || monitorPromosChave(monitorPromos.slides)!==monitorPromosChave(slides) || monitorPromos.slide!==slide;
+  monitorPromos = { slides, slide, cheia };
+  if(mudou && (slides.length || !primeira)) monitorPromosRedesenhar();
+}
+function monitorPromosRedesenhar(){
+  const tv = document.querySelector('#view-monitor-pedidos .pn-tv');
+  if(tv) monitorPedidosFechada(tv, monitorPedidosLista());
+  if(typeof activeView!=='undefined' && activeView==='cozinha') renderCozinha();
+}
+function monitorPromosParar(box){ if(box && box._promoTimer){ clearTimeout(box._promoTimer); box._promoTimer = null; } }
+function monitorPromosPlacaHtml(){
+  const s = state.settings||{}, logo = s.brandLogo || s.brandLogoDark || '';
+  return logo ? `<span class="pnp-placa"><img src="${h(logo)}" alt=""></span>` : `<span class="pnp-placa">${ICN.brandmark(undefined,undefined,140)}</span>`;
+}
+// Um anúncio na tela: arte (imagem inteira sobre o fundo borrado) ou produto (foto à esquerda, nome e preço à direita).
+function monitorPromosSlideHtml(s, on){
+  const cl = on ? ' on' : '';
+  if(!s.p) return `<div class="pnp-slide${cl}"><div class="pnp-fundo" style="background-image:url('${h(s.src)}')"></div><img src="${h(s.src)}" alt="Promoção"></div>`;
+  const p = s.p;
+  return `<div class="pnp-slide pnp-prod${p.foto?'':' pnp-sem-foto'}${cl}">${p.foto?`<div class="pnp-fundo" style="background-image:url('${h(p.foto)}')"></div><div class="pnp-prod-foto"><img src="${h(p.foto)}" alt=""></div>`:''}
+    <div class="pnp-prod-tx">${p.frase?`<span class="pnp-frase">${h(p.frase)}</span>`:''}<b class="pnp-nome">${h(p.nome)}</b>${p.antigo?`<s class="pnp-antigo">${fmt(p.antigo)}</s>`:''}<span class="pnp-preco">${fmt(p.preco)}</span></div></div>`;
+}
+// modo 'aberta' (10/12 noite, dono): cozinha aberta e sem pedido na tela = propaganda dos pratos, faixa "Cozinha aberta",
+// sem a fase de tela cheia.
+function monitorPromosMontar(box, slides, prox, modo){
+  monitorPromosParar(box);
+  const aberta = modo==='aberta';
+  box.classList.add('pn-promo'); box.classList.remove('pnp-cheia');
+  box.innerHTML = `<div class="pnp-slides">${slides.map(s=>monitorPromosSlideHtml(s, false)).join('')}</div>
+    <div class="pnp-aviso">${monitorPromosPlacaHtml()}${aberta ? '<div class="pnp-tx">Cozinha aberta<small>Peça pelo garçom ou no caixa</small></div><span class="pnp-pilula">Peça já</span>'
+      : `<div class="pnp-tx">Cozinha fechada<small>Confira as nossas promoções</small></div>${prox ? `<span class="pnp-pilula">Abre ${h(prox)}</span>` : ''}`}</div>`;
+  const els = [...box.querySelectorAll('.pnp-slide')];
+  let k = -1;
+  const passo = ()=>{
+    if(!box.isConnected || box.hidden){ box._promoTimer = null; return; }
+    k = (k+1) % (els.length + (aberta ? 0 : 1));
+    const cheia = !aberta && k===els.length;
+    els.forEach((el, i)=>el.classList.toggle('on', i===k));
+    box.classList.toggle('pnp-cheia', cheia);
+    box._promoTimer = setTimeout(passo, cheia ? monitorPromos.cheia : monitorPromos.slide);
+  };
+  passo();
 }
 // O que o monitor mostra agora: só pedidos com item da estação Cozinha (02/12, pedido do dono; Churrasqueira e Bar ficam de
 // fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
@@ -69,18 +191,38 @@ function monitorPedidosCalmo(){
   if((state.settings.monitorPedidos||{}).animacao==='calma') return true;
   try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
 }
+/* t-monitor-tv (11/12, pedido do dono): o navegador da TV travava na animação. O dono quer a animação completa,
+   só mais leve de desenhar: confete e brasas por imagem pronta (drawImage) em vez de desenhar círculo a círculo,
+   brilho do fundo por imagem pronta em vez de 6 gradientes na tela toda, confete em até 1280 px de largura,
+   tela do confete sem limpar quando está vazia, ondas por transform (antes mexiam em largura e altura = refaz o
+   layout a cada quadro) e raios com transform (o "rotate" sozinho não existe em navegador de TV antigo).
+   Configurar › Animação "Leve" continua como opção para aparelho muito fraco (só por escolha, nunca sozinha). */
+function monitorPedidosLeve(){ return !monitorPedidosCalmo() && (state.settings.monitorPedidos||{}).animacao==='leve'; }
 function criarMonitorPedidos(tv){
   const $ = s=>tv.querySelector(s), cena = $('.pn-cena'), camada = $('.pn-camada'), esc = $('.pn-escuro'), raios = $('.pn-raios');
   const ST = ['pendente','preparo','pronto'], L = {}; [...ST,'ult'].forEach(s=>L[s] = $(`[data-l="${s}"]`));
   const rnd = (a,b)=>a+Math.random()*(b-a), espera = ms=>new Promise(r=>setTimeout(r,ms)), lerp = (a,b,t)=>a+(b-a)*t;
-  const TV = ()=>({ w:tv.clientWidth, h:tv.clientHeight }), un = ()=>TV().w/1400;
+  // t-monitor-tv: tamanho guardado (o ResizeObserver atualiza). Ler clientWidth a cada quadro, com animação rodando,
+  // obrigava o navegador a refazer o layout da tela toda a cada leitura (o maior gasto medido na explosão).
+  let tam = { w:tv.clientWidth, h:tv.clientHeight };
+  const TV = ()=>tam, un = ()=>tam.w/1400;
   const rect = e=>{ const a = tv.getBoundingClientRect(), b = e.getBoundingClientRect(); return { x:b.left-a.left, y:b.top-a.top, w:b.width, h:b.height, cx:b.left-a.left+b.width/2, cy:b.top-a.top+b.height/2 }; };
-  const fim = an=>an.finished.catch(()=>{});
+  // Navegador antigo (TV) não tem Animation.finished: espera o onfinish, com limite, para a fila nunca parar.
+  const fim = an=>{ if(!an) return Promise.resolve(); if(an.finished && typeof an.finished.then==='function') return an.finished.catch(()=>{});
+    return new Promise(r=>{ an.onfinish = r; an.oncancel = r; setTimeout(r, 4000); }); };
+  let leve = monitorPedidosLeve(), calmoAqui = monitorPedidosCalmo(), contaPart = 0; // guardados: matchMedia a cada quadro custava
+  const conferirLeve = ()=>{ leve = monitorPedidosLeve(); calmoAqui = monitorPedidosCalmo(); tv.classList.toggle('pn-leve', leve); }; conferirLeve();
+  // Imagens prontas: um círculo por cor, desenhado uma vez e carimbado com drawImage (bem mais barato que arc()+fill()).
+  const sprites = new Map();
+  function bola(c){ let s = sprites.get(c); if(!s){ s = document.createElement('canvas'); s.width = s.height = 32; const x = s.getContext('2d'); x.fillStyle = c; x.beginPath(); x.arc(16,16,16,0,7); x.fill(); sprites.set(c,s); } return s; }
+  let brilho = null;
+  function brilhoFundo(){ if(!brilho){ brilho = document.createElement('canvas'); brilho.width = brilho.height = 128; const x = brilho.getContext('2d'), q = x.createRadialGradient(64,64,0,64,64,64);
+    q.addColorStop(0,'rgba(255,122,20,.42)'); q.addColorStop(1,'rgba(255,80,0,0)'); x.fillStyle = q; x.fillRect(0,0,128,128); } return brilho; }
   const pedidos = new Map(); let fila = [], explodindo = false, parado = false, primeira = true, tema = '', foto = '';
 
   /* ---------- partículas ---------- */
   const fx = $('.pn-fx'), fc = fx.getContext('2d'); let P = [];
-  function part(o){ P.push({ x:0,y:0,vx:0,vy:0,g:0,a:.985,r:4,v:1,d:.02,c:'#fff',q:false,rot:0,vr:0,add:false, ...o }); if(P.length>1200) P.splice(0, P.length-1200); }
+  function part(o){ if(leve && (P.length>=300 || ++contaPart%4)) return; P.push({ x:0,y:0,vx:0,vy:0,g:0,a:.985,r:4,v:1,d:.02,c:'#fff',q:false,rot:0,vr:0,add:false, ...o }); if(P.length>1200) P.splice(0, P.length-1200); }
   function estouro(x, y, q, o={}){
     const u = un(), cs = o.c||['#FFF3C4','#FFD166','#FF9F1C','#FF5A1F','#A3D139'];
     for(let i=0;i<q;i++){ const an = rnd(o.a0??0,o.a1??6.283), f = rnd(o.f0??3,o.f1??22)*u;
@@ -109,32 +251,40 @@ function criarMonitorPedidos(tv){
     }
     g.addColorStop(0,'#1A0B07'); g.addColorStop(.55,'#4A1608'); g.addColorStop(1,'#B93A08'); bc.fillStyle = g; bc.fillRect(0,0,w,hh);
     bc.globalCompositeOperation = 'lighter';
-    for(let k=0;k<6;k++){ const x = w*(.5+.5*Math.sin(t/2600+k*1.9)), y = hh*(1.02+.05*Math.sin(t/900+k)), r = hh*(.42+.09*Math.sin(t/700+k*2)), q = bc.createRadialGradient(x,y,0,x,y,r);
-      q.addColorStop(0,'rgba(255,122,20,.42)'); q.addColorStop(1,'rgba(255,80,0,0)'); bc.fillStyle = q; bc.fillRect(0,0,w,hh); }
+    const gl = brilhoFundo();
+    for(let k=0;k<6;k++){ const x = w*(.5+.5*Math.sin(t/2600+k*1.9)), y = hh*(1.02+.05*Math.sin(t/900+k)), r = hh*(.42+.09*Math.sin(t/700+k*2));
+      bc.drawImage(gl, x-r, y-r, r*2, r*2); }
     B.forEach(b=>{ b.y -= .0052*b.s; if(b.y<-.03){ b.y = 1.03; b.x = Math.random(); }
       const x = b.x*w+Math.sin(t/600+b.f)*26*u*b.s, y = b.y*hh, r = (1.6+3*b.s)*u, al = Math.max(0,Math.min(1,b.y*1.25))*(.55+.45*Math.sin(t/130+b.f));
-      bc.fillStyle = `rgba(255,${120+90*b.s|0},50,${al*.22})`; bc.beginPath(); bc.arc(x,y,r*3.6,0,7); bc.fill();
-      bc.fillStyle = `rgba(255,${170+70*b.s|0},110,${al})`; bc.beginPath(); bc.arc(x,y,r,0,7); bc.fill(); });
-    bc.globalCompositeOperation = 'source-over';
+      if(!b.halo){ const n = Math.round(b.s*4)/4; b.halo = bola(`rgb(255,${120+90*n|0},50)`); b.miolo = bola(`rgb(255,${170+70*n|0},110)`); } // 5 tons, como antes
+      const rh = r*3.6; bc.globalAlpha = Math.max(0,al*.22); bc.drawImage(b.halo, x-rh, y-rh, rh*2, rh*2);
+      bc.globalAlpha = Math.max(0,Math.min(1,al)); bc.drawImage(b.miolo, x-r, y-r, r*2, r*2); });
+    bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
   }
-  let ult = 0, par = false, estatico = '';
+  let ult = 0, par = false, estatico = '', sujo = false;
+
   function quadro(t){
     if(parado) return;
     const k = Math.min(3,(t-ult)/16.7||1); ult = t; par = !par;
     const { w, h:alt } = TV();
     if(w && alt){
-      if(fx.width!==w || fx.height!==alt){ fx.width = w; fx.height = alt; }
+      const ex = leve ? .5 : Math.min(1, 1280/w), fw = Math.round(w*ex), fh = Math.round(alt*ex); // TV 1920: confete em 1280
+      if(fx.width!==fw || fx.height!==fh){ fx.width = fw; fx.height = fh; sujo = true; }
+      fc.setTransform(ex,0,0,ex,0,0);
       const bw = Math.min(960,w), bh = Math.round(bw*alt/w);
       if(bg.width!==bw || bg.height!==bh){ bg.width = bw; bg.height = bh; }
-      const calmo = monitorPedidosCalmo(), chave = bw+'x'+bh+tema;
+      const calmo = calmoAqui || leve, chave = bw+'x'+bh+tema;
       if(!tv.classList.contains('pn-tem-foto') && (calmo ? estatico!==chave : par)){ fundo(calmo ? 0 : t); estatico = calmo ? chave : ''; }
-      fc.clearRect(0,0,w,alt);
+      if(sujo || P.length) fc.clearRect(0,0,w,alt); // sem confete na tela, não limpa a tela cheia a cada quadro
+      sujo = P.length>0;
+      let modo = 'source-over'; fc.globalCompositeOperation = modo;
       P = P.filter(p=>{
-        p.vx *= Math.pow(p.a,k); p.vy = p.vy*Math.pow(p.a,k)+p.g*k; p.x += p.vx*k; p.y += p.vy*k; p.v -= p.d*k; p.rot += p.vr*k;
+        const ak = Math.pow(p.a,k); p.vx *= ak; p.vy = p.vy*ak+p.g*k; p.x += p.vx*k; p.y += p.vy*k; p.v -= p.d*k; p.rot += p.vr*k;
         if(p.v<=0) return false;
-        fc.globalAlpha = Math.min(1,p.v*1.4); fc.globalCompositeOperation = p.add?'lighter':'source-over'; fc.fillStyle = p.c;
-        if(p.q){ fc.save(); fc.translate(p.x,p.y); fc.rotate(p.rot); fc.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2); fc.restore(); }
-        else { fc.beginPath(); fc.arc(p.x,p.y,p.r*(.35+.65*p.v),0,7); fc.fill(); }
+        const m = p.add?'lighter':'source-over'; if(m!==modo){ modo = m; fc.globalCompositeOperation = m; }
+        fc.globalAlpha = Math.min(1,p.v*1.4);
+        if(p.q){ const c = Math.cos(p.rot)*ex, sn = Math.sin(p.rot)*ex; fc.setTransform(c,sn,-sn,c,p.x*ex,p.y*ex); fc.fillStyle = p.c; fc.fillRect(-p.r,-p.r*.6,p.r*2,p.r*1.2); fc.setTransform(ex,0,0,ex,0,0); }
+        else { fc.fillStyle = p.c; fc.beginPath(); fc.arc(p.x,p.y,p.r*(.35+.65*p.v),0,7); fc.fill(); }
         return true;
       });
       fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over';
@@ -211,7 +361,7 @@ function criarMonitorPedidos(tv){
     const rastro = ()=>{
       if(!vivo || parado) return;
       const f = (an.currentTime||0)/1350;
-      if(f>.2 && f<.76){ const r = rect(g); for(let i=0;i<5;i++) part({ x:r.cx+rnd(-.3,.3)*a.w*.6, y:r.cy+rnd(-.4,.4)*a.h, vx:rnd(-1,1)*u, vy:rnd(-.5,2)*u, g:.05*u, r:rnd(3,8)*u, d:rnd(.02,.04), c:['#FFD166','#FF9F1C','#FFF3C4'][i%3], add:true }); }
+      if(f>.2 && f<.76 && !leve){ const r = rect(g); for(let i=0;i<5;i++) part({ x:r.cx+rnd(-.3,.3)*a.w*.6, y:r.cy+rnd(-.4,.4)*a.h, vx:rnd(-1,1)*u, vy:rnd(-.5,2)*u, g:.05*u, r:rnd(3,8)*u, d:rnd(.02,.04), c:['#FFD166','#FF9F1C','#FFF3C4'][i%3], add:true }); }
       if(f>.45) g.className = 'pn-card pn-c-preparo';
       if(f>=.76 && !solo){ solo = true; poeira(b.x+b.w/2, b.y+b.h, b.w); baque(L.preparo); }
       requestAnimationFrame(rastro);
@@ -259,8 +409,33 @@ function criarMonitorPedidos(tv){
       p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
     }
   }
+  async function explodirLeve(p){
+    const soltos = [], { w, h:alt } = TV(), a = origem(p);
+    p.el.style.visibility = 'hidden';
+    try {
+      if((state.settings.monitorPedidos||{}).sound && typeof waBip==='function') waBip();
+      estouro(a.cx, a.cy, 80, { f0:4, f1:24, r0:4, r1:12 });
+      esc.animate([{ opacity:0 },{ opacity:1 }],{ duration:300, fill:'forwards' });
+      const G = montarGigante(p.nome); soltos.push(G);
+      const selo = document.createElement('div'); selo.className = 'pn-selo'; selo.textContent = 'Pedido pronto!'; camada.append(selo); soltos.push(selo);
+      selo.style.transform = 'translateX(-50%) rotate(-3deg)';
+      await Promise.all([
+        fim(G.animate([{ transform:'translate(-50%,-50%) scale(.3)', opacity:0 },{ transform:'translate(-50%,-50%) scale(1.08)', opacity:1, offset:.7 },{ transform:'translate(-50%,-50%) scale(1)', opacity:1 }],{ duration:600, easing:'ease-out', fill:'forwards' })),
+        fim(selo.animate([{ opacity:0 },{ opacity:1 }],{ duration:400, delay:350, fill:'forwards' }))
+      ]);
+      estouro(w/2, alt*.85, 80, { a0:3.4, a1:6, f0:6, f1:20 });
+      await espera(fila.length ? 1600 : 2800); // com mais nomes esperando, mostra por menos tempo
+      if(!parado) await Promise.all([G, selo].map(e=>fim(e.animate([{ opacity:1 },{ opacity:0 }],{ duration:400, fill:'forwards' }))));
+    } catch(e){ console.warn('[monitor]', e); }
+    finally {
+      soltos.forEach(e=>e.remove()); apagarPalco();
+      rearrumar(()=>{ porNaLista(p,'pronto',true); porChamado(p); });
+      p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
+    }
+  }
   async function explodir(p){
     if(monitorPedidosCalmo()){ p.ocup = true; p.el.classList.remove('pn-vivo'); return explodirCalmo(p); }
+    if(leve){ p.ocup = true; p.el.classList.remove('pn-vivo'); return explodirLeve(p); }
     p.ocup = true; p.el.classList.remove('pn-vivo');
     const { w, h:alt } = TV(), u = un(), a = origem(p), g = fantasma(p.el, a, p.st), soltos = [g];
     p.el.style.visibility = 'hidden';
@@ -271,12 +446,12 @@ function criarMonitorPedidos(tv){
       puxa(); await fim(g.animate(K,{ duration:1050, fill:'forwards' })); vivo = false; g.remove();
       if((state.settings.monitorPedidos||{}).sound && typeof waBip==='function') waBip();
       $('.pn-clarao').animate([{ opacity:.95 },{ opacity:0 }],{ duration:420, easing:'ease-out' });
-      for(let i=0;i<3;i++){ const o = document.createElement('div'); o.className = 'pn-onda'; o.style.left = a.cx+'px'; o.style.top = a.cy+'px'; tv.append(o); soltos.push(o);
-        fim(o.animate([{ width:0, height:0, opacity:1 },{ width:w*1.7+'px', height:w*1.7+'px', opacity:0 }],{ duration:900, delay:i*130, easing:'cubic-bezier(.1,.7,.3,1)', fill:'both' })).then(()=>o.remove()); }
+      for(let i=0;i<3;i++){ const o = document.createElement('div'); o.className = 'pn-onda'; o.style.left = a.cx+'px'; o.style.top = a.cy+'px'; o.style.width = o.style.height = w*1.7+'px'; tv.append(o); soltos.push(o);
+        fim(o.animate([{ transform:'translate(-50%,-50%) scale(0)', opacity:1 },{ transform:'translate(-50%,-50%) scale(1)', opacity:0 }],{ duration:900, delay:i*130, easing:'cubic-bezier(.1,.7,.3,1)', fill:'both' })).then(()=>o.remove()); }
       estouro(a.cx,a.cy,190,{ f0:4, f1:34, r0:3, r1:13 }); estouro(a.cx,a.cy,90,{ f0:2, f1:17, r0:4, r1:12, add:true });
       cena.animate(Array.from({ length:16 },(_,i)=>({ transform:`translate(${rnd(-1,1)*(16-i)*1.6*u}px,${rnd(-1,1)*(16-i)*1.6*u}px)` })).concat({ transform:'none' }),{ duration:620 });
       esc.animate([{ opacity:0 },{ opacity:1 }],{ duration:260, fill:'forwards' }); raios.animate([{ opacity:0 },{ opacity:1 }],{ duration:600, fill:'forwards' });
-      gira = raios.animate([{ rotate:'0deg' },{ rotate:'36deg' }],{ duration:6000, iterations:Infinity });
+      gira = raios.animate([{ transform:'rotate(0deg)' },{ transform:'rotate(36deg)' }],{ duration:6000, iterations:Infinity });
       const G = montarGigante(p.nome), letras = [...G.querySelectorAll('i')]; soltos.push(G);
       letras.forEach((e,i)=>{ const r = rect(e); e.animate([{ transform:`translate(${a.cx-r.cx}px,${a.cy-r.cy}px) scale(.04) rotate(${rnd(-540,540)}deg)`, opacity:0 },{ opacity:1, offset:.2 },{ transform:'translate(0,0) scale(1.22) rotate(0deg)', offset:.66 },{ transform:'scale(.94)', offset:.84 },{ transform:'none' }],{ duration:820, delay:60+i*26, easing:'cubic-bezier(.2,.75,.3,1)', fill:'backwards' }); });
       const selo = document.createElement('div'); selo.className = 'pn-selo'; selo.textContent = 'Pedido pronto!'; camada.append(selo); soltos.push(selo);
@@ -308,11 +483,15 @@ function criarMonitorPedidos(tv){
       p.el.style.visibility = ''; L.ult.querySelectorAll('.pn-card').forEach(e=>{ e.style.visibility = ''; }); p.ocup = false;
     }
   }
-  function apagarPalco(){ [esc,raios].forEach(e=>e.animate([{ opacity:1 },{ opacity:0 }],{ duration:300, fill:'forwards' })); }
+  // Some a partir de onde está: começar de 1 fazia os raios piscarem no fim da Leve e da Calma (eles nem tinham aparecido).
+  function apagarPalco(){ [esc,raios].forEach(e=>{ const o = +getComputedStyle(e).opacity||0; if(o>0) e.animate([{ opacity:o },{ opacity:0 }],{ duration:300, fill:'forwards' }); }); }
   async function rodar(){
     if(explodindo) return; explodindo = true;
+    tv._festa = true; monitorPedidosFechada(tv, monitorPedidosLista()); // tira a propaganda para o nome aparecer
     while(fila.length && !parado){ const p = fila.shift(); p.naFila = false; if(pedidos.get(p.id)===p) await explodir(p); }
     explodindo = false;
+    tv._festa = false; tv._festaAte = Date.now() + MONITOR_FESTA_MS;
+    setTimeout(()=>{ if(!parado) monitorPedidosFechada(tv, monitorPedidosLista()); }, MONITOR_FESTA_MS + 50);
     if(!parado) sync(monitorPedidosLista()); // o que mudou durante as animações
   }
   function sair(p){
@@ -324,6 +503,7 @@ function criarMonitorPedidos(tv){
 
   /* ---------- recebe os pedidos e anima só o que mudou ---------- */
   function sync({ lista, chamados }){
+    conferirLeve();
     if(primeira){
       primeira = false;
       lista.forEach(o=>{ const p = { id:o.id, nome:o.nome, el:cartao(o.nome) }; pedidos.set(p.id,p); porNaLista(p,o.st); });
@@ -348,8 +528,25 @@ function criarMonitorPedidos(tv){
     if(fila.length) rodar();
   }
 
-  const aoMudarTamanho = new ResizeObserver(()=>podar()); aoMudarTamanho.observe(tv);
-  const relogio = setInterval(()=>{ if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
+  const aoMudarTamanho = new ResizeObserver(()=>{ tam = { w:tv.clientWidth, h:tv.clientHeight }; podar(); }); aoMudarTamanho.observe(tv);
+  // t-monitor-tv (11/12): a TV entrava em descanso. Pede ao navegador para manter a tela acesa (Wake Lock, só em https);
+  // o navegador solta o pedido quando a aba some, então o relógio de 5 s pede de novo. Sem suporte: nada muda.
+  let telaAcesa = null;
+  const manterAcesa = ()=>{ if(parado || telaAcesa || document.hidden || !(navigator.wakeLock && navigator.wakeLock.request)) return;
+    telaAcesa = 'pedindo'; navigator.wakeLock.request('screen').then(t=>{ telaAcesa = t; t.addEventListener('release',()=>{ telaAcesa = null; }); }).catch(()=>{ telaAcesa = null; }); };
+  // t-tv-acesa (11/12): o navegador da TV do clube não tem Wake Lock e a TV continuou entrando em descanso. Um vídeo
+  // mudo de 2 s (preto, 64 px, quase invisível) tocando em repetição faz a TV entender que há vídeo passando.
+  // Pausou (aba escondida, economia)? O relógio de 5 s manda tocar de novo.
+  const video = document.createElement('video');
+  video.className = 'pn-acordado'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
+  video.setAttribute('muted',''); video.setAttribute('playsinline',''); video.setAttribute('aria-hidden','true');
+  [['assets/midia/tela-acesa.mp4','video/mp4'],['assets/midia/tela-acesa.webm','video/webm']].forEach(([src,type])=>{ const f = document.createElement('source'); f.src = src; f.type = type; video.append(f); });
+  tv.append(video);
+  const tocarVideo = ()=>{ if(!parado && video.paused && !document.hidden){ const t = video.play(); if(t && t.catch) t.catch(()=>{}); } };
+  // TV que bloqueia vídeo sem gesto (revisão do #641): o primeiro toque no controle remoto libera e manda tocar.
+  const liberar = ()=>tocarVideo(); ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, liberar, { passive:true }));
+  manterAcesa(); tocarVideo();
+  const relogio = setInterval(()=>{ manterAcesa(); tocarVideo(); if(!parado && currentUser){ const d = monitorPedidosLista(); sync(d); monitorPedidosFechada(tv, d); } }, 5000); // tira o pronto que passou do tempo; fecha/abre com o horário da cozinha
   requestAnimationFrame(quadro);
   return {
     sync,
@@ -359,7 +556,7 @@ function criarMonitorPedidos(tv){
       if(usa && src!==foto){ foto = src; $('.pn-foto').src = src; }
       tv.classList.toggle('pn-tem-foto', usa);
     },
-    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); }
+    parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; video.pause(); video.remove(); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, liberar)); }
   };
 }
 function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
@@ -370,8 +567,9 @@ function openMonitorPedidosConfig(){
   openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
     <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
     <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
-    <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma.</p></div>
+    <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'||c.animacao==='leve'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="leve" ${c.animacao==='leve'?'selected':''}>Leve (o nome entra inteiro, pouco confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma. Leve: para aparelho muito fraco.</p></div>
     <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
+    <div class="field"><label>Anúncios na TV</label><p class="sub">Promoções e produtos que passam quando não há pedido na tela. <button type="button" class="op-btn" onclick="closeModal();openMarketingView('tv')"><span class="b-ic" aria-hidden="true">${ICN.monitor}</span> Cadastrar anúncios</button></p></div>
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
   document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');
 }
@@ -395,6 +593,6 @@ function saveMonitorPedidosConfig(){
   if(!requirePerm('config-sistema'))return;
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:document.getElementById('monitorAnimacao').value==='calma'?'calma':'completa',fundo,fundoFoto:foto};
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto};
   monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
 }

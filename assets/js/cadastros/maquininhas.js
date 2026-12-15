@@ -1,4 +1,6 @@
 /* ============ MAQUININHAS (tela de cadastro) ============
+   11/12 (dono, visual A): a lista saiu daqui e fica na tela TEF (sistema/recebimentos.js, bloco Maquininhas);
+   este arquivo guarda a janela de editar, salvar, ligar/desligar e apagar.
    30/11 (t-maq, pedido do dono): Financeiro › Maquininhas, ao lado de Formas de Pagamento e com a
    mesma permissão ('pagamentos'). Cada maquininha tem um bloco por tipo (débito, crédito à vista,
    parcelado 2x–12x, Pix, vale); bloco desligado = a maquininha não faz aquilo e a opção não aparece
@@ -26,11 +28,6 @@ function resumoMaquininha(m){
   return partes.length ? partes.join(' · ') : 'Nenhum tipo ligado';
 }
 
-// 04/12 (pedido do dono, desenho docs/superpowers/specs/2026-12-04-telas-novas-padrao-design.md): a lista vira a grade
-// padrão dos cadastros (op-window, como Contas Bancárias): pesquisa, Editar, Desativar/Reativar e Nova maquininha na barra,
-// uma coluna por forma e a coluna TEF (ativada na ConnectTEF ou não). Toque marca a linha; duplo toque edita.
-let maqSelecionada = '';
-let maqBusca = '';
 function maqCelula(m, chave){
   const d = m[chave]; if(!d) return '—';
   const dias = Number(d.prazoDias)||0;
@@ -42,45 +39,8 @@ function maqCelulaParcelado(m){
   const faixa = ns.length===1 ? ns[0]+'x' : ns[0]+'x a '+ns[ns.length-1]+'x';
   return faixa+' · '+(jurosDoParcelado(m)==='administradora' ? 'com juros' : 'sem juros');
 }
-// TEF: só quando há fornecedor de recebimento cadastrado (recebimentosEstado é do administrador; sem ele, a coluna some).
-function maqTemTef(){ return typeof recebimentosEstado!=='undefined' && recebimentosEstado.carregado && recebimentosEstado.conectores.length>0; }
-function maqSituacaoTef(id){ return recebimentosEstado.terminais.some(t=>t.maquininha_id===id) ? '<span class="tag tag-green">Ativada</span>' : '<span class="tag tag-gray">Não ativada</span>'; }
-
-function renderMaquininhas(){
-  const el = document.getElementById('view-maquininhas');
-  if(!el) return;
-  // Quem está digitando na pesquisa não perde o foco por causa de um renderAll de fundo.
-  const foco = document.activeElement;
-  if(foco && foco.id==='maqBusca' && el.contains(foco)) return maqDesenharGrade();
-  const pode = podeEditarCatalogo();
-  const sel = (state.maquininhas||[]).find(m=>m && m.id===maqSelecionada) || null;
-  el.innerHTML = `<div class="workspace-gray"><section class="op-window maq-page">
-    <header class="op-titlebar"><span>Maquininhas</span></header>
-    <div class="op-toolbar"><div class="op-search"><input id="maqBusca" placeholder="Pesquisar maquininha..." aria-label="Pesquisar maquininha" value="${h(maqBusca)}" oninput="maqBusca=this.value;maqDesenharGrade()"></div><div class="op-toolbar-spacer"></div>
-      ${pode?`<button type="button" class="op-btn" id="maqExcluir" ${sel?'':'disabled'} onclick="maqSelecionada&&apagarMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button><button type="button" class="op-btn" id="maqEditar" ${sel?'':'disabled'} onclick="abrirEdicaoMaquininha(maqSelecionada)"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button><button type="button" class="op-btn" id="maqAlternar" ${sel?'':'disabled'} onclick="alternarMaquininha(maqSelecionada)">${sel && sel.ativa===false?'Reativar':'Desativar'}</button><button type="button" class="op-btn primary" id="maqNova" onclick="abrirEdicaoMaquininha(null)"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Nova maquininha</button>`:''}</div>
-    <div class="op-grid" id="maqGradeBox"></div>
-    <footer class="op-footer" id="maqRodape"></footer></section></div>`;
-  maqDesenharGrade();
-}
-function maqDesenharGrade(){
-  const box = document.getElementById('maqGradeBox'); if(!box) return;
-  const pode = podeEditarCatalogo();
-  const tef = maqTemTef();
-  const todas = Array.isArray(state.maquininhas) ? state.maquininhas.filter(Boolean) : [];
-  const b = maqBusca.trim().toLowerCase();
-  const lista = b ? todas.filter(m=>String(m.nome||'').toLowerCase().includes(b)) : todas;
-  const linha = m=>{
-    const ativa = m.ativa!==false;
-    return `<tr class="maq-linha ${m.id===maqSelecionada?'selected':''} ${ativa?'':'off'}" data-id="${h(m.id)}" tabindex="0" onclick="maqMarcar(${jsArg(m.id)})" ${pode?`ondblclick="abrirEdicaoMaquininha(${jsArg(m.id)})" onkeydown="if(event.key==='Enter')abrirEdicaoMaquininha(${jsArg(m.id)})"`:''}>
-      <td data-label="Nome"><b>${h(m.nome)}</b></td><td data-label="Débito">${maqCelula(m,'debito')}</td><td data-label="Crédito à vista">${maqCelula(m,'credito')}</td><td data-label="Parcelado">${h(maqCelulaParcelado(m))}</td><td data-label="Pix">${maqCelula(m,'pix')}</td><td data-label="Vale">${maqCelula(m,'vale')}</td>${tef?`<td data-label="TEF">${maqSituacaoTef(m.id)}</td>`:''}<td data-label="Situação">${ativa?'<span class="tag tag-green">Ativa</span>':'<span class="tag tag-gray">Desativada</span>'}</td></tr>`;
-  };
-  const vazio = todas.length ? 'Nenhuma maquininha com esse nome.' : (pode ? 'Nenhuma maquininha cadastrada. Sem maquininha, vale a taxa de cada forma de pagamento.' : AVISO_SO_CONSULTA);
-  const cols = 7 + (tef?1:0);
-  box.innerHTML = `<table class="maq-grade"><thead><tr><th>Nome</th><th>Débito</th><th>Crédito à vista</th><th>Parcelado</th><th>Pix</th><th>Vale</th>${tef?'<th>TEF</th>':''}<th>Situação</th></tr></thead><tbody>${lista.length?lista.map(linha).join(''):`<tr><td colspan="${cols}" class="empty">${h(vazio)}</td></tr>`}</tbody></table>`;
-  const rod = document.getElementById('maqRodape');
-  if(rod) rod.innerHTML = `<span>Registros: ${lista.length}</span><span>${pode?'Duplo clique abre a edição':h(AVISO_SO_CONSULTA)}</span>`;
-}
-function maqMarcar(id){ maqSelecionada = id; renderMaquininhas(); }
+// 11/12: a lista fica na tela TEF; quem chama renderMaquininhas depois de salvar redesenha aquela tela.
+function renderMaquininhas(){ if(activeView==='recebimentos' && typeof renderRecebimentos==='function') renderRecebimentos(); }
 
 // Janela de editar no molde da janela de cadastro (crud-modal): uma linha por forma (faz / taxa / dias), o juros do
 // parcelado na linha e as taxas por parcela embaixo. Desmarcar a forma desliga os campos dela (não some da janela).
@@ -119,7 +79,7 @@ function abrirEdicaoMaquininha(id){
   const taxas = taxasDoParcelado(m);
   const parc = m.parcelado;
   const juros = `<select id="maqJuros" aria-label="Juros do parcelado" ${parc?'':'disabled'}><option value="estabelecimento" ${jurosDoParcelado(m)!=='administradora'?'selected':''}>Sem juros para o cliente (a casa paga)</option><option value="administradora" ${jurosDoParcelado(m)==='administradora'?'selected':''}>Com juros para o cliente (a administradora cobra)</option></select>`;
-  const tef = maq && maqTemTef() ? `<p class="sub maq-tef">TEF: ${maqSituacaoTef(maq.id)} Ativar ou trocar em Financeiro › Recebimentos › TEF.</p>` : '';
+  const tef = maq && typeof recebimentosTefNaEdicaoHtml==='function' ? recebimentosTefNaEdicaoHtml(maq) : ''; // 11/12: ligar, trocar e desligar a TEF aqui
   openModal(maq?'Editar maquininha':'Nova maquininha', `<div class="crud-modal-body maq-form">
     <div class="grid2"><div class="field"><label for="maqNome">Nome</label><input id="maqNome" value="${h(m.nome)}" maxlength="40" placeholder="Ex.: Stone, Rede"></div>
     <div class="field"><label for="maqCnpj">CNPJ da credenciadora (opcional)</label><input id="maqCnpj" inputmode="numeric" value="${h(m.cnpjCredenciadora||'')}" maxlength="18" placeholder="Só os números"></div></div>
@@ -263,6 +223,5 @@ const apagarMaquininha = singleFlight('apagarMaquininha', async function(id){
   logAction('Apagou a maquininha "'+maq.nome+'"');
   closeModal();
   toast('Maquininha apagada.');
-  if(maqSelecionada===id) maqSelecionada = '';
   renderMaquininhas();
 });

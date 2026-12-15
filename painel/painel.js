@@ -124,7 +124,8 @@
         </div>
         <div>
           <div class="cartao"><h2 class="tit-cartao">Uso</h2>
-            <p>Último uso: <b>${dataHora(c.ultimo_uso)}</b><br>Vendas nos últimos 30 dias: <b>${Number(c.vendas_30d)||0}</b></p></div>
+            <p>Último uso: <b>${dataHora(c.ultimo_uso)}</b><br>Vendas nos últimos 30 dias: <b>${Number(c.vendas_30d)||0}</b></p>
+            <p><a class="bt" href="../?escritorio&cliente=${esc(encodeURIComponent(c.tenant_id))}" target="_blank" rel="noopener">Ver como o escritório</a></p></div>
           <div class="cartao"><h2 class="tit-cartao">Implantação <span class="selo ${im.cls}">${esc(im.txt)}</span></h2>
             ${c.atendimento ? `<ul class="passos">
               <li>Atendimento: ${[at.socios&&'sócios', at.mesas&&(at.qtdMesas+' mesas'), at.balcao&&'balcão com ficha'].filter(Boolean).map(esc).join(', ')||'—'}</li>

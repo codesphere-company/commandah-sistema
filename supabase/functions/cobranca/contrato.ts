@@ -20,6 +20,8 @@ export type PedidoCobranca = {
   forma?: FormaMaquininha; parcelas?: number; parcelamento?: Parcelamento;
   /** t-ctef: referência já gravada no banco ANTES do envio (fornecedor semConsulta): o aviso pode chegar antes da resposta. */
   referencia?: string;
+  /** t-ctef-vias (10/12, dono): "perguntar" = nenhuma via sai sozinha; a maquininha mostra as duas e pergunta. */
+  vias?: "perguntar";
 };
 export type Exibir = { tipo: "qr"; copiaECola: string } | { tipo: "link"; url: string } | { tipo: "terminal" };
 export type Resultado = { situacao: Situacao; valorPagoCentavos?: number; autorizacao?: Autorizacao; motivo?: string };
@@ -44,6 +46,9 @@ export interface Conector {
   testar(): Promise<{ ok: true } | { ok: false; motivo: string }>;
   /** t-ctef-ativar: QR Code que a maquininha lê para se ligar ao estabelecimento (o código dela chega no aviso). */
   gerarQr?(referencia: string): Promise<{ qrCode: string; expiraEm?: string }>;
+  /** t-ctef-imprimir (10/12): manda uma imagem (PNG em base64) para a impressora da maquininha (terminal = código dela).
+   *  Ausente: não imprime. */
+  imprimir?(terminal: string, imagemBase64: string): Promise<{ referencia: string }>;
 }
 
 export const SITUACOES: Situacao[] = ["criada", "aguardando", "paga", "recusada", "cancelada", "expirada", "devolvida", "desconhecida"];

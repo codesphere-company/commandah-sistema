@@ -45,6 +45,17 @@ html[data-theme="dark"] .wb-wordmark-dk,html[data-theme="dark"] .login-mark-dk{d
 .wb-right{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;padding:14px 16px 18px;border-top:1px solid var(--c-border);}
 .wb-dark{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm);color:var(--c-text-2);min-height:32px;}
 .wb-dark input{accent-color:var(--c-primary);width:18px;height:18px;}
+.wb-quem{display:flex;gap:8px;align-items:stretch;padding:0 14px 12px;}
+.wb-quem .wb-user{flex:1;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;min-width:0;}
+.wb-av{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c-text);color:var(--c-surface);display:grid;place-items:center;font-weight:800;font-size:12px;}
+.wb-quem-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+.wb-quem-txt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wb-quem-txt small{font-size:var(--fs-xs,12px);color:var(--c-text-2);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wb-quem-ic{flex:none;width:16px;height:16px;color:var(--c-text-2);}
+.wb-sino{position:relative;flex:none;width:44px;min-height:44px;display:grid;place-items:center;background:var(--c-surface);border:1px solid var(--c-border-strong);border-radius:var(--r-md);color:var(--c-text);cursor:pointer;}
+.wb-sino:hover{border-color:var(--c-primary);color:var(--c-primary-text);}
+.wb-sino svg{width:20px;height:20px;}
+.wb-sino-n{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d93a2b;color:#fff;font:800 11px/20px system-ui,sans-serif;text-align:center;border:2px solid var(--c-surface);}
 .wb-user{min-height:44px;padding:0 12px;background:var(--c-surface);border:1px solid var(--c-border-strong);color:var(--c-text);border-radius:var(--r-md);font-size:var(--fs-sm);font-weight:600;}
 .wb-user:hover{border-color:var(--c-primary);color:var(--c-primary-text);}
 
@@ -88,7 +99,8 @@ main{padding:24px 24px 44px;width:100%;max-width:none;margin:0;min-width:0;min-h
   .ribbon-tabs .sb-link{width:auto;white-space:nowrap;}
   .wb-right{flex-direction:row;align-items:center;border-top:0;padding:6px 10px;}
   .wb-dark{display:none;}
-  .wb-user{font-size:0;padding:0 12px;}.wb-user::before{content:"Bloquear";font-size:var(--fs-sm);}
+  .wb-quem{padding:6px 4px;order:3;}
+  .wb-quem-txt,.wb-quem-ic{display:none;}
   .ribbon-toolbar{padding:6px 8px;}
   .rb-group{padding:0 8px;}
   .ribbon-toolbar.reports-mode .rb-icons button{width:auto;min-width:76px;}

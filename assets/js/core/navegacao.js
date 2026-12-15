@@ -4,7 +4,7 @@ let activeViewRibbonTab = null, viewHistory = [];
 let activeRibbonAction = '';
 const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
   categorias:'Categorias',complementos:'Complementos e Tamanhos',observacoes:'Observações',perguntas:'Perguntas',fornecedores:'Fornecedores',pagamentos:'Formas de Pagamento',
-  contascategorias:'Categorias de Contas',contasbancarias:'Contas Bancárias',conferencia:'Conferência de pagamentos',recebimentos:'Recebimentos',cobrancas:'Cobranças',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
+  contascategorias:'Categorias de Contas',contasbancarias:'Contas Bancárias',conferencia:'Conferência de pagamentos',recebimentos:'TEF',cobrancas:'Cobranças',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
   'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
 function buildNav(){
   const allowed = userPermissions(currentUser);
@@ -148,6 +148,7 @@ function renderRibbonToolbar(){
 function openRibbonView(viewId,label){ activeRibbonAction=label||''; switchView(viewId); }
 function openReportView(label){activeRibbonAction=label;switchView('relatorios');}
 function switchView(viewId){
+  if(viewId==='maquininhas') viewId = 'recebimentos'; // 11/12: Maquininhas mora na tela TEF
   if(activeView&&activeView!==viewId){viewHistory.push({view:activeView,tab:activeViewRibbonTab||activeRibbonTab,action:activeRibbonAction});if(viewHistory.length>30)viewHistory.shift();}
   if(viewId==='balcao' && activeView!=='balcao') balcaoCategory = ''; // 26/11 (opção A do dono): a Ficha abre sempre nas categorias
   if(viewId==='notascompra' && activeView!=='notascompra' && typeof notasCompraFiltro!=='undefined') notasCompraFiltro = 'todas'; // 04/12 (dono): Notas de compra abrem sempre em Todas
@@ -285,13 +286,16 @@ if(typeof window!=='undefined' && window.addEventListener){
   window.addEventListener('error', e=>reportClientError(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack));
   window.addEventListener('unhandledrejection', e=>{ const r = e.reason; reportClientError((r && r.message) || String(r), 'promessa não tratada', 0, 0, r && r.stack); });
 }
+// 11/12 (visual A): a tela agrupa por tipo, então busca o período escolhido (avisos do topo são centenas por semana).
+let errosDias = 7;
 async function loadClientErrors(){
   state.clientErrors = [];
   if(!isCloudMode() || !supabaseClient) return;
   try{
+    const desde = new Date(Date.now() - errosDias*86400000).toISOString();
     const { data, error } = await supabaseClient.from('client_errors')
       .select('id,at,actor_name,message,source,line,page,app_version,user_agent')
-      .order('at',{ascending:false}).limit(300);
+      .gte('at', desde).order('at',{ascending:false}).limit(3000);
     if(!error && Array.isArray(data)) state.clientErrors = data;
   }catch(e){}
 }
@@ -343,7 +347,7 @@ function saveAppModuleConfig(name,count){state.settings.appModules=state.setting
 function testAppModuleConfig(name){const fields=[...document.querySelectorAll('[id^="appField"]')];if(fields.some(x=>!x.value.trim())){toast('Preencha os identificadores e credenciais antes do teste.');return;}toast('Requisitos locais preenchidos. A conexão real depende do serviço contratado.');}
 // openSubscriptionView: 06/12 foi para sistema/assinatura.js (mensalidade pelo Mercado Pago).
 // Destaca na faixa o atalho aberto (antes nem Promoções nem Cupons ficavam marcados).
-function openMarketingView(sub){ marketingSub=sub||'cupons'; activeRibbonAction={promocoes:'Promoções',fidelidade:'Fidelidade'}[marketingSub]||'Cupons'; switchView('cupons'); }
+function openMarketingView(sub){ marketingSub=sub||'cupons'; activeRibbonAction={promocoes:'Promoções',fidelidade:'Fidelidade',tv:'Promoções'}[marketingSub]||'Cupons'; switchView('cupons'); }
 function toggleMarketingRibbonMenu(kind){const anchor=event.currentTarget,existing=document.querySelector('.ribbon-flyout');if(existing){existing.remove();return;}const box=document.createElement('div'),r=anchor.getBoundingClientRect();box.className='ribbon-flyout';box.style.left=Math.max(4,Math.min(r.left,window.innerWidth-275))+'px';box.style.top=r.bottom+'px';box.innerHTML=`<button onclick="closeRibbonFlyout();openSmartCampaignConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar Serviço</button><button onclick="closeRibbonFlyout();openSmartCampaigns()"><span style="font-size:25px">📣</span> Campanhas</button>`;document.body.appendChild(box);}
 // Fidelidade: a tela antiga (openLoyaltyCampaign/saveLoyaltyCampaign) gravava settings.loyalty
 // com outro formato ({name,rate,days,enabled}) e apagava a configuração real de cupons.js
@@ -457,11 +461,11 @@ function renderAll(){
   if(allowed.includes('perguntas')) renderCrudView('view-perguntas','perguntas');
   if(allowed.includes('fornecedores')) renderCrudView('view-fornecedores','fornecedores');
   if(allowed.includes('pagamentos')) renderCrudView('view-pagamentos','paymentMethods');
-  if(allowed.includes('pagamentos') && activeView==='maquininhas') renderMaquininhas(); // t-maq (30/11)
+  // 11/12 (dono, visual A): Maquininhas e TEF numa tela só (view recebimentos); quem tem só 'pagamentos' vê as maquininhas.
   if(allowed.includes('contascategorias')) renderCrudView('view-contascategorias','contaCategorias');
   if(allowed.includes('contascategorias') && activeView==='contasbancarias') renderCrudView('view-contasbancarias','contasBancarias'); // 03/12
   if(allowed.includes('conferir-pagamentos') && activeView==='conferencia') renderConferencia(document.getElementById('view-conferencia'));
-  if(allowed.includes('config-sistema') && activeView==='recebimentos') renderRecebimentos(); // t-rec (03/12)
+  if((allowed.includes('config-sistema') || allowed.includes('pagamentos')) && activeView==='recebimentos') renderRecebimentos(); // t-rec (03/12)
   if(allowed.includes('conferir-pagamentos') && activeView==='cobrancas') renderCobrancas(document.getElementById('view-cobrancas')); // t-rec (03/12)
   if((allowed.includes('contas') || allowed.includes('insumos')) && activeView==='notascompra') renderNotasCompra(); // t-notas (27/11)
   if(allowed.includes('locais')) renderCrudView('view-locais','locais');

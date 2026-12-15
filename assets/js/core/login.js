@@ -379,8 +379,8 @@ function avisosAoEntrar(){
   setTimeout(()=>{ if(typeof cardapioAvisoAtualizar==='function') cardapioAvisoAtualizar(); }, 1500); // t-cardapio-aviso (27/11): assina o aviso de pedido já no login (sem esperar a volta de 30 s)
   if(typeof assinaturaFaixa==='function') assinaturaFaixa(); // 06/12: mensalidade vencida/suspensa (sistema/assinatura.js)
   avisoLgpdAoEntrar(); // item 6 (auditoria 11/11): anonimização automática dos próximos 7 dias
+  novidadesSinoAtualizar(); // 10/12: sino das novidades e nome de quem está usando
   if(pinTrocaObrigatoria || (currentUser.username==='admin' && currentUser.pin==='1234')) setTimeout(openForcedPinModal,0);
-  else setTimeout(mostrarNovidadesAoEntrar,0);
 }
 /* Logout de verdade: derruba TAMBÉM a sessão do Supabase.
    Antes só zerava currentUser — a sessão do operador que saiu continuava viva no

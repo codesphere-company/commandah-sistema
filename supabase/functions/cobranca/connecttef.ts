@@ -78,7 +78,11 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
         modoExecucao: "imediato", opcoes: { permitirMultiplasFormasPagamento: false },
         // 04/12 (pedido do dono): depois de aprovado, a maquininha pergunta a segunda via ("O operador escolhe a via no
         // terminal", doc ConnectTEF: comprovante.solicitarSegundaVia).
-        comprovante: { imprimir: { cliente: true, loja: false }, solicitarSegundaVia: true },
+        // t-ctef-vias (10/12, dono, Festa do Branco): "perguntar" = nada sai sozinho; a maquininha mostra a via do cliente e
+        // a da loja e pergunta (visualizar + solicitarSegundaVia, doc ConnectTEF "comprovante").
+        comprovante: p.vias === "perguntar"
+          ? { imprimir: { cliente: false, loja: false }, visualizar: { cliente: true, loja: true }, solicitarSegundaVia: true }
+          : { imprimir: { cliente: true, loja: false }, solicitarSegundaVia: true },
         // t-rec3 (03/12): o sistema decide forma e parcelas; parcelamento só no crédito com mais de 1 parcela (regra da API).
         ...(p.forma ? { formaPagamento: p.forma } : {}),
         ...(p.parcelas ? { parcelas: p.parcelas } : {}),
@@ -128,6 +132,19 @@ export function criarConnectTef(o: OpcoesConnectTef): Conector {
         return terminal ? { referencia, identificado: { codigo: terminal } } : { referencia };
       }
       // estorno.*, impressão: autênticos, sem efeito na cobrança.
+      return { referencia };
+    },
+
+    // t-ctef-imprimir (10/12, pedido do dono para a Festa do Branco): POST /v1/print-jobs (doc "Solicitar impressão" e
+    // coleção oficial). O conteúdo vai em base64 e precisa ser IMAGEM: texto em base64 derruba o app da maquininha
+    // ("Bitmap.getWidth() on a null object reference", teste no clube 10/12). O resultado chega no aviso
+    // (impressao.concluida / impressao.falhou) e não mexe em cobrança nenhuma.
+    async imprimir(terminal: string, imagemBase64: string) {
+      const smartposId = String(terminal || "").trim();
+      if (!smartposId) throw new ErroFornecedor("recusado", "ConnectTEF: maquininha sem código (smartposId)");
+      const referencia = (o.uuid || (() => crypto.randomUUID()))();
+      const r = await chamar("POST", "/v1/print-jobs", { referencia, documentoCliente: documento, smartposId, conteudo: { tipo: "base64", base64: String(imagemBase64 || "") } });
+      if (r.status < 200 || r.status >= 300) throw erroDe(r.status, r.json);
       return { referencia };
     },
 

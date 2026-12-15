@@ -63,7 +63,7 @@ function cardapioImprimirQrs(){
   document.getElementById('cardapioQrSheet')?.remove();
   const folha = document.createElement('div'); folha.id = 'cardapioQrSheet';
   const nome = (state.settings && state.settings.clubName) || 'Cardápio';
-  const itens = [{ id:'', nome:'Balcão' }].concat((state.locais || []).filter(l => l && l.id).map(l => ({ id:l.id, nome:l.nome || l.id })));
+  const itens = [{ id:'', nome:'Balcão' }].concat((state.locais || []).filter(l => l && l.id && !l.inativo).map(l => ({ id:l.id, nome:l.nome || l.id })));
   itens.forEach(it => {
     const card = document.createElement('div'); card.className = 'qr-cartao';
     const qr = document.createElement('div'); qr.className = 'qr-img';
