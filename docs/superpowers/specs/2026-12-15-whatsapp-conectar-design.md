@@ -146,3 +146,9 @@ Cada etapa é repetível sem estragar a anterior: conectar de novo com a mesma W
    - Recomendação: (a) agora e (b) quando houver volume.
 2. **Clube antes do CNPJ?** O Embedded Signup exige o app aprovado, então o clube só conecta depois dos itens 1–5. Até lá segue na Evolution com o ritmo do #547. Alternativa: publicar o PR #606 no jeito manual só para o clube. Mas isso tira o número do celular, contra a decisão de hoje.
 3. **Faixa de aviso de inatividade:** quantos dias sem mensagem do celular para avisar "abra o WhatsApp Business"? Proposta: 10 dias.
+
+## Decidido pelo dono (15/12, depois do spec)
+
+1. Pagamento: passo do cartão no assistente agora (cartão do estabelecimento na Meta); Solution Partner depois, com volume.
+2. Clube: conecta só depois do CNPJ e do app aprovado; até lá fica na Evolution.
+3. Aviso de inatividade: 10 dias sem eco do celular.
