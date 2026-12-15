@@ -105,6 +105,8 @@ async function autoEmitNfce(saleId){
   await refreshNfceSettings();
   const c = nfceSettings(); if(!c.autoEmitir) return;
   const sale = state.sales.find(x=>x.id===saleId); if(!nfceCanUse(sale)) return;
+  // Delivery etapa 3 (15/12): pedido de app (iFood etc.) não emite sozinho até o contador responder como fica a nota (intermediador).
+  if(sale.origem && sale.origem.plataforma) return;
   // Venda sem internet (passo 4, D3): a nota fica pendente neste computador e sai quando a internet voltar.
   const avisoPendente = ()=>toast('Sem internet: a nota fiscal deste pedido sai sozinha quando a internet voltar.');
   if(semInternetAgora()){ guardarNfcePendente(saleId); avisoPendente(); return; }
