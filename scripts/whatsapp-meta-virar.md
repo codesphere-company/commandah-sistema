@@ -1,5 +1,7 @@
 # Virada do WhatsApp para a API oficial da Meta (t-wameta)
 
+> **Nota (15/12/2026): este roteiro virou reserva.** O caminho principal agora é o **Conectar com o Facebook** (Commandah como Tech Provider): `scripts/whatsapp-meta-tech-provider.md`. Use este aqui só para quem não puder conectar pelo Facebook (conta Meta própria, token manual).
+
 Roteiro para o dono e o Claude, passo a passo. Vale para qualquer estabelecimento que troque da Evolution (não oficial) para a API oficial da Meta. Este arquivo não leva dado real: onde aparecer `<...>`, use o valor do estabelecimento na hora, direto no comando, e não grave em arquivo, commit ou conversa.
 
 Regras que valem o roteiro todo:

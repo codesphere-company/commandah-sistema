@@ -158,6 +158,15 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
 
 ## Pendências (em ordem)
 
+**15/12/2026 — WhatsApp oficial: Conectar com o Facebook (construído na branch `feat/whatsapp-meta`, NADA publicado, aguardando CNPJ e "sim" do dono).**
+- Desenho `docs/superpowers/specs/2026-12-15-whatsapp-conectar-design.md`; roteiro do dono `scripts/whatsapp-meta-tech-provider.md` (portfólio, app, Embedded Signup, domínio, webhook, revisão, Tech Provider, 4 secrets, ordem de publicação). `scripts/whatsapp-meta-virar.md` virou reserva (jeito manual).
+- Construído: assistente na tela (visual B), troca do `code` e coexistência no servidor, webhook `?meta=app` (campos `messages`, `smb_message_echoes`, `history`, `smb_app_state_sync`, `account_update`), migration `20270108000000_whatsapp_conectar`, CSP, artigo da Central de Ajuda `whatsapp-conectar-facebook`, front `?v=20261215d`. Bancada t220–t227 e t240–t243.
+- O webhook da Evolution ignora estabelecimento com `motor='meta'` (coexistência, sem mensagem em dobro).
+- Inatividade: celular sem abrir ~14 dias desconecta (`PRIMARY_INACTIVITY`); aviso aos 10 dias. Desconectar só pelo app (Configurações › Conta › Plataforma comercial).
+- **Antes de publicar:** `deno check` em `whatsapp` e `cardapio` (deno não instalado neste PC); conferir (leitura) duplicata de waba/phone em `whatsapp_instancias` antes da `20270108000000` (índice único).
+- **Conferir no primeiro teste real:** o evento de coexistência traz só `waba_id`; o servidor busca o número em `GET /<waba>/phone_numbers` (1 número = ok; 0 ou mais de 1 falha no passo "dados").
+- **Pendências adiadas:** faixas leem `waProCache.meta` só no login; o chip da configuração diz "Conectado" mesmo desconectado; `phone_numbers` lê só a 1ª página; o timeout de 20 s nunca foi exercitado.
+
 **14/12/2026 — continuar daqui:**
 - **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
   - Filtro no topo de todas as abas (`sistema/escritorio.js`): Período (Hoje, Ontem, 7 dias, Mês, De/Até até 62 dias; montado no navegador com cache por mês, sem RPC nova), Forma e Caixa. Dia a dia com **Entrou/Saiu por forma** (com Caixa escolhido os quadros dizem "(todos os caixas)"). Pagamentos com coluna Forma e **Contas a pagar em aberto**.
