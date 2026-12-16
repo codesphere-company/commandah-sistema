@@ -39,11 +39,15 @@ function openComanda(id, keepRequester){
   const s = state.sales.find(x=>x.id===id); if(!s) return;
   if(document.getElementById('modalRoot').innerHTML.trim()) closeModal();
   comandaAbertaId = id;
+  if(activeView==='mesas') comandaVeioDeMesas = true; // 16/12: fechar a comanda volta para o mapa de mesas
+  else if(activeView!=='comandas') comandaVeioDeMesas = false;
   if(activeView!=='comandas'){ switchView('comandas'); return; } // renderComandas desenha a comanda
   renderComandaDetail(id, keepRequester);
 }
+let comandaVeioDeMesas = false;
 function closeComandaView(){
   comandaAbertaId = null; removeFloatingComandaOptions();
+  if(comandaVeioDeMesas){ comandaVeioDeMesas = false; switchView('mesas'); return; }
   renderComandas();
 }
 /* Visual A, etapa 2 (pedido do dono, 22/10): um clique escolhe a comanda e mostra o resumo num
@@ -672,7 +676,7 @@ async function confirmNovoPedidoModal(saleId){
   // UX lote 3 (06/11): "enviado para a cozinha" aparecia junto com "Estação Bar sem impressora".
   // A confirmação diz só o que é certo; para onde cada ficha foi, quem diz é o aviso da impressão.
   toast('Pedido confirmado.');
-  closeModal(); openComanda(saleId, true); renderComandas();
+  closeModal(); if(activeView==='mesas') renderAll(); else { openComanda(saleId, true); renderComandas(); } // 16/12: pedido lançado pelo mapa de mesas fica no mapa
   if(typeof dcVoltarDoNovoPedido==='function') dcVoltarDoNovoPedido(saleId); // 04/12: veio do Dividir por produto
 }
 /* Ficha por unidade (01/12, pedido do dono): caixa e administrador escolhem, ao lado do botão de enviar, se o pedido
@@ -926,12 +930,13 @@ function imprimirComandaCompleta(saleId){
 }
 async function imprimirComandaEm(saleId, imp){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
-  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines, true)) toast('Comanda enviada para '+(imp.nome||imp.osName)+'.');
+  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines, true)){ toast('Comanda enviada para '+(imp.nome||imp.osName)+'.'); mesaContaPedida(saleId); }
 }
 function imprimirComandaAqui(saleId){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
   const win = window.open('', '_blank', 'width=380,height=600');
   if(!win){ toast('O navegador bloqueou a janela de impressão. Libere as janelas deste site e toque de novo.', 'error'); return; }
+  mesaContaPedida(saleId);
   win.document.write(`<html><head><title>Comanda</title></head><body style="margin:12px">${ticketLinesToHtml(buildTicketLines(d.who, d.cota, '', 'caixa', d.items, d.orderNumber, d.payLines, '', undefined, true), 48)}</body></html>`);
   win.document.close(); win.focus();
   setTimeout(()=>{ win.print(); }, 300);
