@@ -3014,16 +3014,19 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-ic{flex:none;position:relative}.pnt-ic i{display:none}
 .pnt-vazio{font-size:3.4cqh;opacity:.75;margin:1cqh 0}
 .pnt-sol,.pnt-bolhas{display:none}
-.pnt-faixa{flex:none;height:15cqh;display:flex;align-items:center;gap:2cqw;padding:0 2cqw;position:relative;z-index:2;box-sizing:border-box}
-.pnt-corre{flex:1;min-width:0;overflow:hidden}
-.pnt-trilho{display:inline-flex;white-space:nowrap;animation:pnt-corre 30s linear infinite;will-change:transform}
-.pnt-recado{display:inline-flex;align-items:center;gap:1.2cqw;padding:0 2.4cqw;font-size:4cqh;font-weight:800}
-.pnt-recado i{flex:none;width:1.4cqh;height:1.4cqh;border-radius:50%;background:currentColor}
-.pnt-qr{display:flex;align-items:center;gap:1cqw;flex:none}
+.pnt-faixa{flex:none;height:15cqh;display:grid;grid-template-columns:19cqw minmax(0,1fr) 19cqw;align-items:center;gap:1cqw;padding:0 2cqw;position:relative;z-index:2;box-sizing:border-box} /* coluna vazia à esquerda do mesmo tamanho do QR: o recado fica no meio da TV */
+.pnt-corre{grid-column:2;min-width:0;align-self:stretch;position:relative;overflow:hidden}
+.pnt-trilho{position:absolute;inset:0}
+.pnt-recado{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 3cqw;text-align:center;font-size:3.2cqh;line-height:1.2;font-weight:800;opacity:0;transition:opacity .6s} /* 16/12 (dono): um recado por vez, parado e centralizado */
+.pnt-recado.on{opacity:1}
+
+.pnt-qr{grid-column:3;justify-self:end;display:flex;align-items:center;gap:1cqw}
 .pnt-qr>span{font-size:2.4cqh;font-weight:800;text-align:right;line-height:1.1}
 .pnt-qr-img{width:12.5cqh;height:12.5cqh;background:#fff;padding:.8cqh;border-radius:1cqh;box-sizing:border-box}
 .pnt-qr-img img,.pn-tv .pnt-qr-img canvas{position:static;inset:auto;width:100%!important;height:100%!important;display:block} /* revisão do #670: o canvas do QR cobria a TV (.pn-tv canvas é absoluto) */
 .pnt-mais{margin:.6cqh 0 0;font-size:3.4cqh;opacity:.8}
+.pnt-fila{opacity:.62}.pnt-fila-tag{flex:none;font-size:2.6cqh;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap} /* 16/12: pedido ainda na fila (revisão do #670) */
+.pnt-placar .pnt-fila-tag{color:#9AA3B2}
 .pn-tema.pn-fechado .pnt-cena{visibility:hidden}
 .pn-tema .pn-fechada{background:#160B08;z-index:5}
 .pn-tema.pn-calmo *,.pn-tema.pn-calmo *::before,.pn-tema.pn-calmo *::after{animation:none!important}
@@ -3065,8 +3068,8 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-lanchonete:not(.pnt-fraca) .pnt-sol{animation:pnt-gira 14s linear infinite}
 .pnt-lanchonete .pnt-vazio{color:#8B5A2B}.pnt-lanchonete .pnt-pron .pnt-vazio{color:#FFE7A8}
 .pnt-lanchonete .pnt-faixa{background:#FFC529;color:#3A1D0E;border-top:.7cqh solid #3A1D0E}
-.pnt-lanchonete .pnt-recado{font-weight:400;font-size:4.6cqh;text-transform:uppercase;letter-spacing:.02em}
-.pnt-lanchonete .pnt-recado i{background:#C8102E}
+.pnt-lanchonete .pnt-recado{font-weight:400;font-size:3.6cqh;text-transform:uppercase;letter-spacing:.03em}
+
 /* F · Placar */
 .pnt-placar{background:#11141A;color:#F5F7FA;font-family:'Roboto Mono',ui-monospace,Consolas,monospace}
 .pnt-placa-topo{flex:none;display:flex;justify-content:space-between;align-items:center;margin:3cqh 3cqw 0;padding-bottom:1.6cqh;border-bottom:.35cqh solid #FFC529;font-size:4.6cqh;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#FFC529}
@@ -3086,7 +3089,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-placar .pnt-topo .pnt-lado{animation:pnt-pisca 1s steps(1) infinite}
 .pnt-placar .pnt-novo .pnt-flap{animation:pnt-vira .5s ease-in-out both}
 .pnt-placar .pnt-faixa{background:#FFC529;color:#11141A}
-.pnt-placar .pnt-recado{font-size:3.6cqh;font-weight:700;text-transform:uppercase}
+.pnt-placar .pnt-recado{font-size:2.9cqh;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 /* G · Neon */
 .pnt-neon{background-color:#1A1220;background-image:linear-gradient(335deg,rgba(255,255,255,.03) 23px,transparent 23px),linear-gradient(155deg,rgba(255,255,255,.03) 23px,transparent 23px),linear-gradient(335deg,rgba(255,255,255,.03) 23px,transparent 23px),linear-gradient(155deg,rgba(255,255,255,.03) 23px,transparent 23px);background-size:58px 58px;background-position:0 2px,4px 35px,29px 31px,34px 6px;font-family:Righteous,'Trebuchet MS',sans-serif}
 .pnt-neon .pnt-cena{padding:4cqh 3.5cqw;gap:3.5cqw}
@@ -3104,8 +3107,8 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-neon .pnt-novo{animation:pnt-liga 1.2s linear both}
 .pnt-neon .pnt-vazio{color:#D9C6E6}
 .pnt-neon .pnt-faixa{background:#0E0912;color:#FFD3EE;border-top:.35cqh solid #FF4FB5;box-shadow:0 -.7cqh 2.8cqh rgba(255,79,181,.45)}
-.pnt-neon .pnt-recado{font-weight:400;font-size:3.8cqh;text-shadow:0 0 1.1cqh #FF4FB5}
-.pnt-neon .pnt-recado i{background:#FF4FB5;box-shadow:0 0 1.3cqh #FF4FB5}
+.pnt-neon .pnt-recado{font-weight:400;font-size:3.2cqh;text-shadow:0 0 1.1cqh #FF4FB5}
+
 /* H · Piscina */
 .pnt-piscina{background:#FFF8E7;font-family:'Baloo 2','Trebuchet MS',sans-serif}
 .pnt-piscina .pnt-prep{flex:0 0 35%}
@@ -3132,7 +3135,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-piscina .pnt-faixa{background:#FFF8E7;color:#0670B8}
 .pnt-piscina .pnt-faixa::before{content:'';position:absolute;left:0;right:0;top:-3.9cqh;height:4cqh;background:#FFF8E7;-webkit-mask:radial-gradient(3.2cqh 2.5cqh at 50% 100%,#000 98%,transparent) 0 0/6.4cqh 4cqh repeat-x;mask:radial-gradient(3.2cqh 2.5cqh at 50% 100%,#000 98%,transparent) 0 0/6.4cqh 4cqh repeat-x}
 .pnt-piscina:not(.pnt-fraca) .pnt-faixa::before{animation:pnt-onda 2.4s linear infinite}
-.pnt-piscina .pnt-recado{font-size:4cqh}.pnt-piscina .pnt-recado i{background:#FFB020}
+.pnt-piscina .pnt-recado{font-size:3.4cqh}
 /* Coluna do vídeo de propaganda nas cores de cada visual */
 .pnt-lanchonete .pnv-coluna{background:#C8102E;border-left-color:#FFC529;font-family:Anton,Impact,sans-serif}
 .pnt-lanchonete .pnv-quadro{background:#FFF6E5;color:#C8102E;box-shadow:0 .8cqh 0 #8E0B21}.pnt-lanchonete .pnv-quadro b{font-weight:400;text-transform:uppercase}

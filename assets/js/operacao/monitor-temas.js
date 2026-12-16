@@ -18,16 +18,45 @@ const MONITOR_TEMAS = {
 const MONITOR_VISUAIS = [['colunas','Colunas com brasa ou piscina (o de antes)'],['numero','Número grande (o pronto ocupa a TV)'],
   ...Object.keys(MONITOR_TEMAS).map(k=>[k, MONITOR_TEMAS[k].nome])];
 const MONITOR_VISUAL_CHAVE = 'commandah:monitorVisual';
+const MONITOR_RECADO_MS = 6000;
 // WhatsApp do Commandah (o mesmo do site de vendas). A mensagem já vem escrita para o dono saber de onde veio.
 const MONITOR_WHATS_COMMANDAH = 'https://wa.me/5544997138363?text='+encodeURIComponent('Olá! Vi o Commandah no monitor de pedidos e quero saber mais.');
 const MONITOR_PROPAGANDA = ['Commandah: comandas, mesas, caixa e monitor de pedidos', 'Quer este sistema no seu negócio? Aponte a câmera para o QR'];
 
 function monitorVisualValido(v){ return MONITOR_VISUAIS.some(x=>x[0]===v); }
-function monitorVisualDaTv(){ try{ const v = localStorage.getItem(MONITOR_VISUAL_CHAVE); return monitorVisualValido(v) ? v : ''; }catch(e){ return ''; } }
-function monitorVisualAtual(){
-  const daTv = monitorVisualDaTv(); if(daTv) return daTv;
-  const v = (state.settings.monitorPedidos||{}).layout; return monitorVisualValido(v) ? v : 'colunas';
+function monitorEhTema(v){ return typeof v==='string' && Object.prototype.hasOwnProperty.call(MONITOR_TEMAS, v); } // 'constructor' etc. não valem
+// Revisão do #670 (adiado, resolvido 16/12): a escolha da TV é por estabelecimento. O mesmo navegador usado em outro
+// estabelecimento volta ao padrão de lá. A chave antiga, sem estabelecimento, de quem escolheu antes disso, passa
+// para a chave nova uma vez.
+function monitorVisualChaveTv(){ const t = typeof getTenantId==='function' ? getTenantId() : ''; return t ? MONITOR_VISUAL_CHAVE+':'+t : ''; }
+function monitorVisualDaTv(){
+  try{
+    const k = monitorVisualChaveTv(); if(!k) return '';
+    let v = localStorage.getItem(k);
+    const velho = localStorage.getItem(MONITOR_VISUAL_CHAVE);
+    if(velho!==null){ if(v===null && monitorVisualValido(velho)){ localStorage.setItem(k, velho); v = velho; } localStorage.removeItem(MONITOR_VISUAL_CHAVE); }
+    return monitorVisualValido(v) ? v : '';
+  }catch(e){ return ''; }
 }
+// Grava a escolha desta TV. Devolve false se o aparelho não deixou gravar (o Configurar avisa).
+function monitorVisualGravarTv(v){
+  try{
+    const k = monitorVisualChaveTv(); if(!k) return !monitorVisualValido(v);
+    if(monitorVisualValido(v)){ localStorage.setItem(k, v); return localStorage.getItem(k)===v; }
+    localStorage.removeItem(k); return true;
+  }catch(e){ try{ localStorage.removeItem(monitorVisualChaveTv()); }catch(e2){} return false; } // falhou: tira a escolha velha, vale o padrão (como o aviso diz)
+}
+/* Padrão do estabelecimento. Revisão do #670 (adiado, resolvido 16/12): os visuais novos ficam em `visual`, e
+   `layout` continua só com 'colunas' ou 'numero'. Assim uma aba aberta antes da atualização, que só conhece `layout` e
+   grava 'colunas' ou 'numero', não apaga o visual novo (o salvar dela copia os outros campos). Se essa aba escolher
+   Número grande, vale a escolha dela. Quem salvou pelo #670 tem o visual novo em `layout`, e ele continua valendo. */
+function monitorVisualPadrao(cfg){
+  cfg = cfg || state.settings.monitorPedidos || {};
+  if(monitorEhTema(cfg.layout)) return cfg.layout;
+  if(cfg.layout!=='numero' && monitorEhTema(cfg.visual)) return cfg.visual;
+  return cfg.layout==='numero' ? 'numero' : 'colunas';
+}
+function monitorVisualAtual(){ return monitorVisualDaTv() || monitorVisualPadrao(); }
 function monitorTemaFonte(tema){
   const t = MONITOR_TEMAS[tema]; if(!t || document.getElementById('pnt-fonte-'+tema)) return;
   const l = document.createElement('link'); l.id = 'pnt-fonte-'+tema; l.rel = 'stylesheet';
@@ -51,7 +80,7 @@ function monitorTemaFlaps(nome){
 }
 function criarMonitorTema(tv, tema){
   const L = { prep:tv.querySelector('[data-l="prep"]'), pron:tv.querySelector('[data-l="pron"]') };
-  let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '';
+  let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '', trocaRecado = null;
   tv.classList.toggle('pnt-fraca', monitorTvFraca());
   monitorTemaFonte(tema);
   // Faixa: recados do estabelecimento (Configurar) e a propaganda do Commandah. Repetida duas vezes para a volta não ter emenda.
@@ -61,10 +90,13 @@ function criarMonitorTema(tv, tema){
     const cfg = state.settings.monitorPedidos||{};
     const recados = String(cfg.recados||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);
     const itens = [...recados, ...MONITOR_PROPAGANDA];
-    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer o trilho reinicia a faixa
-    const um = itens.map(t=>`<span class="pnt-recado"><i aria-hidden="true"></i>${h(t)}</span>`).join('');
-    const trilho = tv.querySelector('.pnt-trilho'); trilho.innerHTML = um+um;
-    trilho.style.animationDuration = Math.max(20, itens.join('').length*0.22).toFixed(0)+'s';
+    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer reinicia a troca dos recados
+    // 16/12 (dono: "a escrita está bem grande e descentralizada"): em vez de correr, um recado por vez, parado e
+    // centralizado, trocando a cada MONITOR_RECADO_MS (troca só por opacidade, leve para Smart TV).
+    const trilho = tv.querySelector('.pnt-trilho');
+    trilho.innerHTML = itens.map((t,i)=>`<span class="pnt-recado${i===0?' on':''}">${h(t)}</span>`).join('');
+    clearInterval(trocaRecado); let r = 0;
+    if(itens.length>1) trocaRecado = setInterval(()=>{ const els = trilho.children; if(!els.length) return; els[r%els.length].classList.remove('on'); r++; els[r%els.length].classList.add('on'); }, MONITOR_RECADO_MS);
   };
   faixa();
   // Igual aos outros visuais (t-tv-acesa, 11/12): vídeo mudo em repetição + Wake Lock para a TV não descansar.
@@ -85,18 +117,21 @@ function criarMonitorTema(tv, tema){
   const api = {
     fundo(){ tv.classList.toggle('pnt-fraca', monitorTvFraca()); }, // revisão do #670: troca em "Este aparelho" vale na hora
     recarregarFaixa(){ faixa(); },
-    parar(){ parado = true; clearInterval(relogio); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
+    parar(){ parado = true; clearInterval(relogio); clearInterval(trocaRecado); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
     sync(d){
       const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
       const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
       // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
       const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
       const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
-      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
+      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
       const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
       vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
       const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
-      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${min(o)} min</span>`:''}</div>`).join('')
+      // Revisão do #670 (adiado, resolvido 16/12): pedido que a cozinha ainda não começou fica na mesma coluna, mas com
+      // a etiqueta "na fila" e mais apagado, para o cliente não achar que já está sendo feito.
+      const lado = o=>o.st==='pendente' ? '<span class="pnt-lado pnt-fila-tag">na fila</span>' : (tema==='placar' ? `<span class="pnt-lado">${min(o)} min</span>` : '');
+      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item${o.st==='pendente'?' pnt-fila':''}"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${lado(o)}</div>`).join('')
         + mais(todosPrep.length-prep.length) || '<p class="pnt-vazio">Nenhum pedido agora</p>';
       L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
         + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
