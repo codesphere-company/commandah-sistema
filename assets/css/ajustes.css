@@ -3313,3 +3313,4 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .mcfg-ad.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
 .mcfg-editor{border:1px solid var(--c-primary);border-radius:var(--r-md);margin:-4px 0 6px;padding-bottom:8px}
 .mcfg-editor .ptv-lado{flex-basis:100%}
+.mcfg-dupla{display:flex;flex-wrap:wrap;gap:var(--sp-3)}.mcfg-dupla>.field{flex:1 1 160px;min-width:0}

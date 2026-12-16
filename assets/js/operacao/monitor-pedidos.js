@@ -357,6 +357,9 @@ function monitorPromosMontar(box, slides, prox, modo){
 // fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
 function monitorPedidosLista(){
   const cfg = state.settings.monitorPedidos||{}, corte = Date.now()-(Number(cfg.minutes)||10)*60000;
+  // 16/12 noite (dono: "os que já saíram também fiquem só um tempo configurado aparecendo e depois limpe"): depois de
+  // sair do Pronto, o nome fica em Últimos que saíram por ultimosMin minutos (padrão 10) e some. Antes eram 3 horas.
+  const corteUlt = corte-(Number(cfg.ultimosMin)||10)*60000;
   const daCozinha = o=>(o.items||[]).filter(i=>!i.canceled && itemStation(i)==='cozinha');
   const misto = o=>(o.items||[]).some(i=>!i.canceled && itemStation(i)!=='cozinha');
   const etapa = o=>(o.status==='pendente'||o.status==='preparo') && misto(o) && daCozinha(o).every(i=>i.ready) ? 'pronto' : o.status;
@@ -364,7 +367,7 @@ function monitorPedidosLista(){
   const vivo = o=>daCozinha(o).length>0;
   const lista = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto' ? quando(o)>=corte
     : (o.status==='pendente'||o.status==='preparo') && daCozinha(o).some(i=>!i.ready)));
-  const chamados = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto'||o.status==='entregue') && (etapa(o)!==o.status || (o.statusHistory||[]).some(x=>x.to==='pronto')) && quando(o)>=Date.now()-3*3600000)
+  const chamados = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto'||o.status==='entregue') && (etapa(o)!==o.status || (o.statusHistory||[]).some(x=>x.to==='pronto')) && quando(o)>=corteUlt)
     .sort((a,b)=>quando(b)-quando(a)).slice(0,MONITOR_ULTIMOS);
   const simples = o=>({ id:o.id, nome:String(o.who||'').trim()||'Cliente', st:etapa(o), em:etapa(o)==='pronto'?-quando(o):new Date(o.createdAt).getTime() });
   return { lista:lista.map(simples).sort((a,b)=>a.em-b.em), chamados:chamados.map(simples) };

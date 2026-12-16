@@ -34,7 +34,7 @@ function openMonitorPedidosConfig(){
   let ap = 'auto'; try{ ap = localStorage.getItem(MONITOR_APARELHO_CHAVE)||'auto'; }catch(e){}
   monitorFotoNova = null; promoTvSel = null; promoTvRasc = null;
   mcfg = { minutes:Number(c.minutes)||10, sound:!!c.sound, visual:monitorVisualPadrao(c), tv:monitorVisualDaTv()||'', recados:c.recados||'',
-    ultimos:c.ultimos!==false, ultimosQtd:Number(c.ultimosQtd)||5, animPronto:c.animPronto||'', fundo:c.fundo||'brasa', aparelho:ap };
+    ultimos:c.ultimos!==false, ultimosQtd:Number(c.ultimosQtd)||5, ultimosMin:Number(c.ultimosMin)||10, animPronto:c.animPronto||'', fundo:c.fundo||'brasa', aparelho:ap };
   openModal('Configurar Monitor de Pedidos', `<div class="mcfg" id="mcfg">${mcfgHtml()}</div>`);
   document.querySelector('#modalRoot .modal').classList.add('mcfg-modal');
   mcfgDesenharPrevia();
@@ -54,7 +54,9 @@ function mcfgHtml(){
           <p class="sub mcfg-linha">Vale para Lanchonete, Placar, Neon e Piscina. “Do visual” usa a de cada um. <button type="button" class="op-btn" onclick="mcfgTestar()">▶ Testar animação</button></p></div>
         <div class="field"><label for="mcfgMin">Tempo que o nome fica em Pronto</label>${sel('mcfgMin',[3,5,10,15,20,30].concat([c.minutes]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(m=>[m,m+' minutos']),c.minutes,"mcfgCampo('minutes',Number(this.value))")}</div>
         ${chave('mcfgUlt',c.ultimos,'Mostrar “Últimos que saíram” embaixo do Pronto')}
-        <div class="field"><label for="mcfgQtd">Quantos últimos</label>${sel('mcfgQtd',[3,4,5,6,8].map(n=>[n,n]),c.ultimosQtd,"mcfgCampo('ultimosQtd',Number(this.value))")}</div>
+        <div class="mcfg-dupla"><div class="field"><label for="mcfgQtd">Quantos últimos</label>${sel('mcfgQtd',[3,4,5,6,8].map(n=>[n,n]),c.ultimosQtd,"mcfgCampo('ultimosQtd',Number(this.value))")}</div>
+          <div class="field"><label for="mcfgUltMin">Ficam nos últimos por</label>${sel('mcfgUltMin',[5,10,15,20,30,60].concat([c.ultimosMin]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(m=>[m,m+' minutos']),c.ultimosMin,"mcfgCampo('ultimosMin',Number(this.value))")}</div></div>
+        <p class="sub">Depois de sair do Pronto, o nome fica nos últimos por esse tempo e some.</p>
         ${chave('mcfgSom',c.sound,'Aviso sonoro quando fica pronto')}</section>
       <section class="mcfg-card"><h3>Recados do rodapé</h3><div class="field"><label for="mcfgRecados" class="mcfg-oculto">Recados</label><textarea id="mcfgRecados" rows="4" maxlength="400" placeholder="Um recado por linha (até 5)" oninput="mcfgCampo('recados',this.value)">${h(c.recados)}</textarea><p class="sub">Um por linha, até 5. A propaganda do Commandah entra junto.</p></div></section>
       <section class="mcfg-card"><h3>Este aparelho e fundo</h3>
@@ -148,7 +150,7 @@ function saveMonitorPedidosConfig(){
   const animacao = mcfg.animPronto==='calma' ? 'calma' : (antes.animacao && antes.animacao!=='calma' ? antes.animacao : 'completa');
   state.settings.monitorPedidos = { ...antes, minutes:Math.max(1, Number(mcfg.minutes)||10), sound:!!mcfg.sound, animacao, animPronto:mcfg.animPronto,
     ...(tema ? { layout:'colunas', visual:mcfg.visual } : { layout:mcfg.visual==='numero'?'numero':'colunas', visual:'' }), recados:String(mcfg.recados||'').slice(0,400),
-    ultimos:!!mcfg.ultimos, ultimosQtd:Math.min(8, Math.max(1, Number(mcfg.ultimosQtd)||5)), fundo:mcfg.fundo, fundoFoto:foto };
+    ultimos:!!mcfg.ultimos, ultimosQtd:Math.min(8, Math.max(1, Number(mcfg.ultimosQtd)||5)), ultimosMin:Math.min(120, Math.max(1, Number(mcfg.ultimosMin)||10)), fundo:mcfg.fundo, fundoFoto:foto };
   const tvGravou = monitorVisualGravarTv(mcfg.tv);
   try{ if(mcfg.aparelho==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, mcfg.aparelho); }catch(e){}
   if(mcfgPrevia){ mcfgPrevia.parar(); mcfgPrevia = null; }
