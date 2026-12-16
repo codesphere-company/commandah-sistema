@@ -32,7 +32,7 @@ function openMonitorPedidosConfig(){
   if(!requirePerm('config-sistema')) return;
   const c = state.settings.monitorPedidos||{};
   let ap = 'auto'; try{ ap = localStorage.getItem(MONITOR_APARELHO_CHAVE)||'auto'; }catch(e){}
-  monitorFotoNova = null;
+  monitorFotoNova = null; promoTvSel = null; promoTvRasc = null;
   mcfg = { minutes:Number(c.minutes)||10, sound:!!c.sound, visual:monitorVisualPadrao(c), tv:monitorVisualDaTv()||'', recados:c.recados||'',
     ultimos:c.ultimos!==false, ultimosQtd:Number(c.ultimosQtd)||5, animPronto:c.animPronto||'', fundo:c.fundo||'brasa', aparelho:ap };
   openModal('Configurar Monitor de Pedidos', `<div class="mcfg" id="mcfg">${mcfgHtml()}</div>`);
@@ -106,11 +106,14 @@ function mcfgDesenharAnuncios(){
   const el = document.getElementById('mcfgAds'); if(!el || !promoTv) return;
   const ic = a=>a.tipo==='video' ? '▶' : a.tipo==='arte' ? '▣' : '◧';
   const tipo = a=>a.tipo==='video' ? 'Vídeo · a cada '+(Number(a.cada)||10)+' min' : a.tipo==='arte' ? 'Arte' : 'Produto';
-  const linhas = promoTv.anuncios.map(a=>`<div class="mcfg-ad"><span class="mcfg-ad-ic" aria-hidden="true">${ic(a)}</span><span class="mcfg-ad-tx"><b>${h(promoTvNome(a))}</b><small>${h(tipo(a))} · ${h(promoTvQuando(a))}</small></span>
+  // O anúncio aberto (Editar ou Novo) mostra o editor de Promoções na TV logo abaixo dele, aqui mesmo.
+  const editor = ()=>`<div class="ptv-editor mcfg-editor" id="ptvEditor">${promoTvEditorHtml()}<button type="button" class="mcfg-link" onclick="mcfgAnuncioFechar()">Fechar o editor</button></div>`;
+  const linhas = promoTv.anuncios.map(a=>`<div class="mcfg-ad${promoTvSel===a.id?' on':''}"><span class="mcfg-ad-ic" aria-hidden="true">${ic(a)}</span><span class="mcfg-ad-tx"><b>${h(promoTvNome(a))}</b><small>${h(tipo(a))} · ${h(promoTvQuando(a))}</small></span>
     <label class="mcfg-chave mcfg-chave-so"><span class="mcfg-oculto">Ligado</span><input type="checkbox" role="switch" ${a.ligado?'checked':''} onchange="mcfgAnuncioLigar(${jsArg(a.id)},this.checked)"></label>
-    <button type="button" class="mcfg-link" onclick="mcfgAnuncioEditar(${jsArg(a.id)})">Editar</button></div>`).join('') || '<p class="sub">Nenhum anúncio ainda. Toque em <b>Novo anúncio</b>.</p>';
+    <button type="button" class="mcfg-link" onclick="mcfgAnuncioEditar(${jsArg(a.id)})">${promoTvSel===a.id?'Editando':'Editar'}</button></div>${promoTvSel===a.id&&promoTvRasc?editor():''}`).join('') + (promoTvSel==='novo'&&promoTvRasc?editor():'') || '<p class="sub">Nenhum anúncio ainda. Toque em <b>Novo anúncio</b>.</p>';
   el.innerHTML = `<div class="field mcfg-curto"><label for="mcfgSeg">Cada anúncio fica</label><select id="mcfgSeg" onchange="promoTvTempo(this.value)">${PROMO_TV_TEMPOS.map(s=>`<option value="${s}" ${Number(promoTv.segundos||5)===s?'selected':''}>${s} segundos</option>`).join('')}</select></div>
     <div class="mcfg-ads">${linhas}</div><p class="sub">Passam quando não há pedido na tela. O vídeo entra no meio dos pedidos, com os prontos ao lado.</p>`;
+  if(promoTvRasc && document.getElementById('ptvTela')) promoTvPrevia();
 }
 async function mcfgAnuncioLigar(id, on){
   if(!requirePerm('cupons')){ mcfgDesenharAnuncios(); return; }
@@ -120,8 +123,20 @@ async function mcfgAnuncioLigar(id, on){
   catch(e){ promoTv = anterior; toast('Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); }
   mcfgDesenharAnuncios();
 }
-function mcfgAnuncioEditar(id){ promoTvAbrir(id, true); closeModal(); openMarketingView('tv'); }
-function mcfgAnuncioNovo(){ closeModal(); openMarketingView('tv'); promoTvNovo(); }
+// 16/12 noite (dono): editar e criar ficam aqui mesmo, sem ir para Marketing.
+function mcfgAnuncioEditar(id){
+  if(promoTvSel===id){ mcfgAnuncioFechar(); return; }
+  mcfgSoltarMarketing(); promoTvAbrir(id, true); mcfgDesenharAnuncios();
+  const ed = document.getElementById('ptvEditor'); if(ed) ed.scrollIntoView({ block:'nearest', behavior:'smooth' });
+}
+function mcfgAnuncioNovo(){
+  if(!promoTv){ toast('Espere os anúncios carregarem.'); return; }
+  mcfgSoltarMarketing(); promoTvNovo();
+  const ed = document.getElementById('ptvEditor'); if(ed) ed.scrollIntoView({ block:'nearest', behavior:'smooth' });
+}
+function mcfgAnuncioFechar(){ promoTvSel = null; promoTvRasc = null; mcfgDesenharAnuncios(); }
+// A tela de Marketing escondida também tem um #ptvEditor; limpa para os ids do editor serem só os daqui.
+function mcfgSoltarMarketing(){ const v = document.getElementById('view-cupons'); if(v && !v.classList.contains('active')) v.innerHTML = ''; }
 
 // Revisão do #670 mantida: o visual da TV é por aparelho e avisa se o aparelho não guardou.
 function saveMonitorPedidosConfig(){

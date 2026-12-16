@@ -3309,3 +3309,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-fliperama .pnt-tit{font-family:'Press Start 2P',ui-monospace,monospace}
 .pnt-fliperama .pnt-item{text-transform:uppercase}.pnt-fliperama .pnt-ult-nomes{line-height:1.7}
 .pnt-cinema .pnt-prep .pnt-tit{font-family:Limelight,Georgia,serif}
+/* 16/12 noite: editor de anúncio dentro do Configurar do Monitor de Pedidos */
+.mcfg-ad.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.mcfg-editor{border:1px solid var(--c-primary);border-radius:var(--r-md);margin:-4px 0 6px;padding-bottom:8px}
+.mcfg-editor .ptv-lado{flex-basis:100%}

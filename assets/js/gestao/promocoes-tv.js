@@ -65,6 +65,12 @@ function promoTvProduto(a){
   return { nome:p.name, foto:p.image||'', preco: temPromo ? promo : normal, antigo: temPromo ? normal : 0, frase: String(a.frase||'').trim() };
 }
 
+/* 16/12 noite (dono: "quero editar ali mesmo"): o editor de anúncio também abre dentro do Configurar do Monitor de
+   Pedidos (monitor-config.js). As ações daqui redesenham onde o editor estiver aberto. */
+function promoTvRedesenhar(){
+  if(document.getElementById('mcfgAds') && typeof mcfgDesenharAnuncios==='function'){ mcfgDesenharAnuncios(); return; }
+  renderPromocoesTv();
+}
 async function renderPromocoesTv(){
   const el = document.getElementById('view-cupons'); if(!el) return;
   if(promoTv===null && !promoTvCarregando){
@@ -124,7 +130,7 @@ function promoTvEditorHtml(){
       <div class="row"><div class="field"><label for="ptvDe">Das</label><input id="ptvDe" type="time" value="${h(a.de||'')}" onchange="promoTvCampo('de',this.value,true)"></div><div class="field"><label for="ptvAte">Às</label><input id="ptvAte" type="time" value="${h(a.ate||'')}" onchange="promoTvCampo('ate',this.value,true)"></div></div>
       <p class="sub">Sem horário, passa o dia todo.</p>
     </div><div class="ptv-lado"><span class="ptv-lado-tit">Como fica na TV</span><div class="ptv-tela" id="ptvTela"></div><p class="sub" id="ptvSituacao"></p></div></div>
-    <div class="consumer-modal-actions ptv-rodape">${a.id!=='novo'?`<button type="button" class="ptv-excluir" onclick="promoTvExcluir()"><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button>`:'<span></span>'}<button type="button" class="consumer-save" id="ptvSalvar" onclick="promoTvSalvar()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div>`;
+    <div class="consumer-modal-actions ptv-rodape">${a.id!=='novo'?`<button type="button" class="ptv-excluir" onclick="promoTvExcluir()"><span class="b-ic" aria-hidden="true">${ICN.trash}</span> Excluir</button>`:'<span></span>'}<button type="button" class="consumer-save" id="ptvSalvar" onclick="promoTvSalvar()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar anúncio</button></div>`;
 }
 // Prévia: o mesmo desenho que a TV usa (monitorPromosSlideHtml), numa tela 16:9 pequena, com a faixa "Cozinha aberta".
 function promoTvPrevia(){
@@ -155,14 +161,14 @@ async function promoTvAbrir(id, semDesenhar){
   if(a.tipo==='arte'){
     const c = promoTvArtes[a.id];
     if(c && c.img===a.img) promoTvRasc.src = c.src;
-    else promoTvLerArte(a.id).then(src=>{ promoTvArtes[a.id] = { img:a.img, src }; if(promoTvRasc && promoTvRasc.id===a.id && !promoTvRasc.srcNova){ promoTvRasc.src = src; } if(marketingSub==='tv' && activeView==='cupons') renderPromocoesTv(); }).catch(e=>console.error('[promo-tv] arte', e));
+    else promoTvLerArte(a.id).then(src=>{ promoTvArtes[a.id] = { img:a.img, src }; if(promoTvRasc && promoTvRasc.id===a.id && !promoTvRasc.srcNova){ promoTvRasc.src = src; } if(document.getElementById('mcfgAds')) mcfgDesenharAnuncios(); else if(marketingSub==='tv' && activeView==='cupons') renderPromocoesTv(); }).catch(e=>console.error('[promo-tv] arte', e));
   }
-  if(!semDesenhar) renderPromocoesTv();
+  if(!semDesenhar) promoTvRedesenhar();
 }
 function promoTvNovo(){
   promoTvSel = 'novo';
   promoTvRasc = { id:'novo', tipo:'produto', productId:'', precoPromo:0, frase:'', nome:'', dias:[], de:'', ate:'', ligado:true, src:'', srcNova:false, cada:10, som:true, pular:true };
-  renderPromocoesTv();
+  promoTvRedesenhar();
 }
 // Campos de texto (manterFoco) só atualizam a prévia: redesenhar o painel tiraria o cursor do campo.
 function promoTvCampo(campo, valor, manterFoco){
@@ -256,7 +262,7 @@ async function promoTvSalvar(){
     toast('Anúncio salvo. A TV troca em até 1 minuto.');
     monitorPromosRecarregar();
   }catch(e){ console.error('[promo-tv] salvar', e); toast(/size|large|exceed|413/i.test(String(e&&(e.message||e.statusCode)||'')) ? 'O vídeo passou do limite de tamanho da nuvem. Diminua o vídeo e tente de novo.' : 'Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); }
-  renderPromocoesTv();
+  promoTvRedesenhar();
 }
 async function promoTvExcluir(){
   if(!requirePerm('cupons')) return;
@@ -275,14 +281,14 @@ async function promoTvExcluir(){
       if(promoTv.anuncios.length) await promoTvAbrir(promoTv.anuncios[0].id, true);
       toast('Anúncio excluído.'); monitorPromosRecarregar();
     }catch(e){ promoTv = anterior; console.error('[promo-tv] excluir', e); toast('Não foi possível excluir. Só o dono ou um administrador pode mudar os anúncios.'); }
-    renderPromocoesTv();
+    promoTvRedesenhar();
   }
 }
 async function promoTvTempo(v){
   if(!requirePerm('cupons')) return;
   const anterior = promoTv; promoTv = { ...promoTv, segundos: PROMO_TV_TEMPOS.includes(Number(v)) ? Number(v) : 5 };
   try{ await promoTvGravarLista(); toast('Tempo de cada anúncio: '+promoTv.segundos+' s.'); monitorPromosRecarregar(); }
-  catch(e){ promoTv = anterior; toast('Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); renderPromocoesTv(); }
+  catch(e){ promoTv = anterior; toast('Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); promoTvRedesenhar(); }
 }
 // Primeira vez: as artes que já passavam na TV (promocoes/<estabelecimento>/lista.json, do jeito antigo) entram na
 // lista, para o dono não perder o que já estava no ar. Só quem pode gravar faz isso; os outros veem a lista vazia.

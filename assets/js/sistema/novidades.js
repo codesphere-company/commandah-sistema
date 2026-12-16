@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-monitor-anuncio-ali', data:'16/12/2026', itens:[
+    { titulo:'Edite os anúncios da TV no próprio Configurar do Monitor', texto:'Em Anúncios na TV, Editar e Novo anúncio abrem o editor ali mesmo, embaixo do anúncio, sem ir para Marketing. A tela cheia automática agora vale só para a TV do cliente.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-monitor-quatro-mais', data:'16/12/2026', itens:[
     { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. Na TV do cliente, o Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
