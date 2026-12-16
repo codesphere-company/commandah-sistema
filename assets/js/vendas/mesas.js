@@ -267,8 +267,8 @@ async function mesaArrumarSalvar(){
   const r = mesaRascunho || {}; let n = 0;
   (state.locais||[]).forEach(l=>{ if(r[l.id]){ const m = r[l.id]; l.mapa = { x:Math.round(m.x), y:Math.round(m.y), forma:m.forma, cadeiras:m.cadeiras, area:m.area||MESA_AREA_PADRAO, giro:m.giro?90:0, fora:!!m.fora }; n++; } });
   mesasArrumando = false; mesaRascunho = null; mesaEditSel = null; mesaAreasNovas = [];
-  const ok = await save('locais'); logAction('Salão arrumado: '+n+' mesas');
-  toast(ok===false ? 'Não foi possível salvar o salão agora. Tente de novo.' : 'Salão salvo. Os outros aparelhos já veem assim.');
+  mesaSalvoEm = Date.now(); const ok = await save('locais'); mesaSalvoEm = Date.now(); logAction('Salão arrumado: '+n+' mesas');
+  toast(ok===false ? 'Não foi possível salvar o salão agora. Tente de novo.' : 'Salão salvo. Os outros aparelhos mostram assim em até 30 segundos.');
   renderMesas();
 }
 function mesaEditar(campo, valor){
@@ -327,3 +327,18 @@ function mesaLigarArrastar(raiz){
     });
   });
 }
+// Os outros aparelhos com Mesas aberta (caixa ou card Mesa do garçom) releem os locais a cada 30 s: o salão arrumado
+// aparece sem recarregar. Não relê arrumando, arrastando, em Locais/Áreas nem logo depois de salvar aqui.
+let mesaSalvoEm = 0;
+setInterval(async ()=>{
+  try{
+    if(typeof currentUser==='undefined' || !currentUser || mesasArrumando || mesaArrastando || Date.now()-mesaSalvoEm < 20000) return;
+    const gc = document.getElementById('garcomApp'), noGarcom = gc && gc.classList.contains('show') && typeof gcModoHome!=='undefined' && gcModoHome==='mesa' && gcFlow && gcFlow.step==='home';
+    if(activeView!=='mesas' && !noGarcom) return;
+    const r = await storageApi.get(STORE.locais); if(!r) return;
+    const v = JSON.parse(r.value); if(!Array.isArray(v) || JSON.stringify(v)===JSON.stringify(state.locais||[])) return;
+    if(mesasArrumando || mesaArrastando || Date.now()-mesaSalvoEm < 20000) return;
+    state.locais = v;
+    if(noGarcom){ if(!document.querySelector('#modalRoot .modal')) gcRenderHome(); } else renderMesas();
+  }catch(e){ /* sem rede: fica o que tem */ }
+}, 30000);
