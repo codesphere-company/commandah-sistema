@@ -108,6 +108,7 @@ async function monitorPromosAtualizar(primeira){
   }catch(e){ if(primeira || !monitorPromosFonte) throw e; }
   let slides = [], slide = 5000, cheia = 15000;
   monitorVideos = cfg ? (cfg.anuncios||[]).filter(a=>a && a.tipo==='video' && a.arquivo) : [];
+  monitorVideoPreparar();
   if(cfg){
     slide = Math.min(120, Math.max(2, Number(cfg.segundos)||5))*1000;
     for(const a of cfg.anuncios){
@@ -140,27 +141,45 @@ async function monitorPromosAtualizar(primeira){
 }
 /* 15/12/2026 (pedido do dono, visual A): propaganda em VÍDEO, tela cheia, a cada N minutos (Marketing › Na TV, tipo
    Vídeo). Toca por cima de tudo no Monitor de Pedidos e some no fim. Com "Esperar se tiver número sendo chamado",
-   espera a festa do pronto acabar. O arquivo vem do Storage uma vez e fica no aparelho (Cache Storage); o caminho
-   tem a versão, então trocar o vídeo baixa o novo. Sem Cache Storage (navegador antigo), baixa a cada vez. */
+   espera a festa do pronto acabar.
+   16/12 (dono: "a TV trava ou recarrega" no navegador da Smart TV): antes o vídeo inteiro (44 MB) ia para a memória
+   (blob) e mais uma cópia para o Cache Storage; a TV ficava sem memória. Agora o arquivo é baixado UMA vez, direto
+   para o disco (Cache Storage, sem passar pela memória da página), assim que a TV abre; o sw.js entrega o vídeo aos
+   pedaços (Range) num endereço do próprio site (propaganda-tv/...). Navegador sem service worker: toca aos pedaços
+   direto da nuvem (link assinado). O caminho tem a versão, então trocar o vídeo baixa o novo e apaga o velho. */
 let monitorVideos = [];
 const monitorVideoUltimo = {}; // id do anúncio -> quando tocou (ou quando a TV abriu)
 let monitorVideoTocando = false, monitorVideoRelogio = null;
-const MONITOR_VIDEO_CACHE = 'commandah-propaganda-tv';
-async function monitorVideoArquivo(caminho){
-  const chave = 'https://cache.commandah.local/'+encodeURIComponent(caminho);
-  let cache = null;
-  try{ cache = await caches.open(MONITOR_VIDEO_CACHE); const r = await cache.match(chave); if(r) return await r.blob(); }catch(e){ cache = null; }
-  const { data, error } = await supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).download(caminho);
-  if(error || !data) throw error || new Error('sem vídeo');
-  if(cache){
-    try{
-      const atuais = monitorVideos.map(v=>'https://cache.commandah.local/'+encodeURIComponent(v.arquivo));
-      for(const k of await cache.keys()) if(!atuais.includes(k.url)) await cache.delete(k); // vídeo trocado ou apagado sai do aparelho
-      await cache.put(chave, new Response(data, { headers:{ 'Content-Type': data.type||'video/mp4' } }));
-    }catch(e){ /* sem espaço: toca sem guardar */ }
-  }
-  return data;
+const MONITOR_VIDEO_CACHE = 'commandah-propaganda-tv'; // o mesmo nome no sw.js
+const monitorVideoBaixando = {}; // caminho -> Promise
+function monitorVideoEndereco(caminho){ return new URL('propaganda-tv/'+encodeURIComponent(caminho), document.baseURI).href; }
+function monitorVideoDisco(){ return !!(typeof caches==='object' && navigator.serviceWorker && navigator.serviceWorker.controller); }
+// Já está no aparelho? Devolve o endereço local; senão null.
+async function monitorVideoGuardado(caminho){
+  if(!monitorVideoDisco()) return null;
+  try{ const c = await caches.open(MONITOR_VIDEO_CACHE), r = await c.match(monitorVideoEndereco(caminho)); return r ? monitorVideoEndereco(caminho) : null; }catch(e){ return null; }
 }
+// Baixa para o disco (corpo em fluxo direto para o Cache Storage) e apaga os vídeos que saíram do cadastro.
+function monitorVideoBaixar(caminho){
+  if(!monitorVideoDisco()) return Promise.resolve(null);
+  if(monitorVideoBaixando[caminho]) return monitorVideoBaixando[caminho];
+  const p = (async ()=>{
+    const c = await caches.open(MONITOR_VIDEO_CACHE), chave = monitorVideoEndereco(caminho);
+    const atuais = monitorVideos.map(v=>monitorVideoEndereco(v.arquivo));
+    for(const k of await c.keys()) if(!atuais.includes(k.url)) await c.delete(k).catch(()=>{});
+    if(await c.match(chave)) return chave;
+    const { data, error } = await supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).createSignedUrl(caminho, 3600);
+    if(error || !data || !data.signedUrl) throw error || new Error('sem acesso ao vídeo na nuvem');
+    const r = await fetch(data.signedUrl);
+    if(!r.ok || !r.body) throw new Error('download '+r.status);
+    const cab = { 'Content-Type': r.headers.get('Content-Type')||'video/mp4' }, tam = r.headers.get('Content-Length'); if(tam) cab['Content-Length'] = tam;
+    await c.put(chave, new Response(r.body, { headers:cab }));
+    return chave;
+  })().catch(e=>{ console.warn('[monitor] vídeo para o aparelho', e); return null; }).finally(()=>{ delete monitorVideoBaixando[caminho]; });
+  monitorVideoBaixando[caminho] = p; return p;
+}
+// Chamado quando a lista de anúncios é lida: deixa os vídeos ligados no aparelho antes da hora de tocar.
+function monitorVideoPreparar(){ if(monitorVideoTocando) return; monitorVideos.filter(a=>a.ligado).forEach(a=>{ monitorVideoGuardado(a.arquivo).then(ja=>{ if(!ja) monitorVideoBaixar(a.arquivo); }); }); }
 function monitorVideoTick(){
   const el = document.getElementById('view-monitor-pedidos'), tv = el && el.classList.contains('active') && el.querySelector('.pn-tv');
   if(!tv || monitorVideoTocando || !monitorVideos.length) return;
@@ -188,13 +207,22 @@ async function monitorVideoTestar(){
    20 s, sai e o monitor segue. Se o arquivo guardado no aparelho falhar, tenta uma vez tocar direto da nuvem (link
    assinado de 1 h, o navegador vai baixando aos poucos). */
 const MONITOR_VIDEO_ESPERA = 20000;
+/* 16/12 (Smart TV trava): TV costuma ter UM decodificador de vídeo. Enquanto a propaganda passa, o vídeo "tela acesa"
+   (t-tv-acesa) solta o dele (sem fontes + load) e o canvas do monitor para de desenhar por baixo (tv._videoPassando).
+   No fim, as fontes voltam e o relógio de 5 s manda tocar de novo. */
+function monitorAcordadoSoltar(tv){
+  tv.querySelectorAll('video.pn-acordado').forEach(v=>{ try{ v.pause(); if(!v._fontes){ v._fontes = [...v.children]; v._fontes.forEach(f=>f.remove()); v.load(); } }catch(e){} });
+}
+function monitorAcordadoVoltar(tv){
+  tv.querySelectorAll('video.pn-acordado').forEach(v=>{ try{ if(v._fontes){ v.append(...v._fontes); v._fontes = null; v.load(); } }catch(e){} });
+}
 async function monitorVideoTocar(tv, a, teste){
   monitorVideoTocando = true; monitorVideoUltimo[a.id] = Date.now();
-  let url = '', box = null, trava = null, acabou = false;
+  let box = null, trava = null, acabou = false;
+  const limpar = ()=>{ clearTimeout(trava); if(box){ const v = box.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } box.remove(); box = null; } };
   const fim = (motivo)=>{
-    if(acabou) return; acabou = true; clearTimeout(trava);
-    if(box){ const v = box.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } box.remove(); }
-    if(url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    if(acabou) return; acabou = true; limpar();
+    tv._videoPassando = false; monitorAcordadoVoltar(tv);
     monitorVideoTocando = false; monitorVideoUltimo[a.id] = Date.now();
     if(motivo){ console.warn('[monitor] vídeo:', motivo); if(teste) toast('O vídeo não tocou neste aparelho ('+motivo+').'); }
   };
@@ -210,12 +238,12 @@ async function monitorVideoTocar(tv, a, teste){
     clearTimeout(trava); trava = setTimeout(()=>{ if(!comecou) ok(false); }, MONITOR_VIDEO_ESPERA);
     const p = v.play(); if(p && p.catch) p.catch(()=>{ v.muted = true; const q = v.play(); if(q && q.catch) q.catch(()=>{}); }); // sem toque na tela: toca mudo
   });
-  const limpar = ()=>{ clearTimeout(trava); if(box){ const v = box.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } box.remove(); box = null; } };
   try{
+    tv._videoPassando = true; monitorAcordadoSoltar(tv);
     let foi = false;
-    try{ url = URL.createObjectURL(await monitorVideoArquivo(a.arquivo)); }catch(e){ url = ''; console.warn('[monitor] vídeo guardado', e); }
+    const local = await monitorVideoGuardado(a.arquivo);
     if(!tv.isConnected) return fim();
-    if(url){ foi = await tentar(url); if(!foi){ limpar(); URL.revokeObjectURL(url); url = ''; } }
+    if(local){ foi = await tentar(local); if(!foi) limpar(); }
     if(!foi && !acabou){
       const { data, error } = await supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).createSignedUrl(a.arquivo, 3600);
       if(error || !data || !data.signedUrl) return fim('sem acesso ao vídeo na nuvem');
@@ -334,6 +362,18 @@ function monitorPedidosCalmo(){
    tela do confete sem limpar quando está vazia, ondas por transform (antes mexiam em largura e altura = refaz o
    layout a cada quadro) e raios com transform (o "rotate" sozinho não existe em navegador de TV antigo).
    Configurar › Animação "Leve" continua como opção para aparelho muito fraco (só por escolha, nunca sozinha). */
+/* 16/12 (dono: "otimizar para colocar em qualquer TV"): aparelho fraco. Vale por aparelho (localStorage), escolhido em
+   Configurar › Este aparelho; no automático, navegador de Smart TV (Tizen, webOS, VIDAA, Fire TV, Android TV...) ou
+   com até 2 GB de memória. A festa do pronto continua completa; muda o que pesa sem aparecer: fundo parado (desenhado
+   uma vez, não 30 vezes por segundo) e confete desenhado em meia resolução. */
+const MONITOR_APARELHO_CHAVE = 'commandah:monitorAparelho';
+function monitorAparelhoEscolha(){ try{ const v = localStorage.getItem(MONITOR_APARELHO_CHAVE); return v==='fraca'||v==='forte' ? v : 'auto'; }catch(e){ return 'auto'; } }
+function monitorTvFraca(){
+  const e = monitorAparelhoEscolha(); if(e!=='auto') return e==='fraca';
+  const ua = navigator.userAgent||'';
+  if(/Tizen|Web0S|webOS|NetCast|SmartTV|SMART-TV|HbbTV|BRAVIA|VIDAA|Hisense|AFT[A-Z]|Android TV|GoogleTV|CrKey|Roku|Viera|PhilipsTV|TPM\d|NETTV/i.test(ua)) return true;
+  return typeof navigator.deviceMemory==='number' && navigator.deviceMemory<=2;
+}
 function monitorPedidosLeve(){ return !monitorPedidosCalmo() && (state.settings.monitorPedidos||{}).animacao==='leve'; }
 function criarMonitorPedidos(tv){
   const $ = s=>tv.querySelector(s), cena = $('.pn-cena'), camada = $('.pn-camada'), esc = $('.pn-escuro'), raios = $('.pn-raios');
@@ -348,7 +388,8 @@ function criarMonitorPedidos(tv){
   const fim = an=>{ if(!an) return Promise.resolve(); if(an.finished && typeof an.finished.then==='function') return an.finished.catch(()=>{});
     return new Promise(r=>{ an.onfinish = r; an.oncancel = r; setTimeout(r, 4000); }); };
   let leve = monitorPedidosLeve(), calmoAqui = monitorPedidosCalmo(), contaPart = 0; // guardados: matchMedia a cada quadro custava
-  const conferirLeve = ()=>{ leve = monitorPedidosLeve(); calmoAqui = monitorPedidosCalmo(); tv.classList.toggle('pn-leve', leve); }; conferirLeve();
+  let fraca = monitorTvFraca();
+  const conferirLeve = ()=>{ leve = monitorPedidosLeve(); calmoAqui = monitorPedidosCalmo(); fraca = monitorTvFraca(); tv.classList.toggle('pn-leve', leve); }; conferirLeve();
   // Imagens prontas: um círculo por cor, desenhado uma vez e carimbado com drawImage (bem mais barato que arc()+fill()).
   const sprites = new Map();
   function bola(c){ let s = sprites.get(c); if(!s){ s = document.createElement('canvas'); s.width = s.height = 32; const x = s.getContext('2d'); x.fillStyle = c; x.beginPath(); x.arc(16,16,16,0,7); x.fill(); sprites.set(c,s); } return s; }
@@ -359,7 +400,7 @@ function criarMonitorPedidos(tv){
 
   /* ---------- partículas ---------- */
   const fx = $('.pn-fx'), fc = fx.getContext('2d'); let P = [];
-  function part(o){ if(leve && (P.length>=300 || ++contaPart%4)) return; P.push({ x:0,y:0,vx:0,vy:0,g:0,a:.985,r:4,v:1,d:.02,c:'#fff',q:false,rot:0,vr:0,add:false, ...o }); if(P.length>1200) P.splice(0, P.length-1200); }
+  function part(o){ if(leve && (P.length>=300 || ++contaPart%4)) return; P.push({ x:0,y:0,vx:0,vy:0,g:0,a:.985,r:4,v:1,d:.02,c:'#fff',q:false,rot:0,vr:0,add:false, ...o }); const teto = fraca ? 600 : 1200; if(P.length>teto) P.splice(0, P.length-teto); }
   function estouro(x, y, q, o={}){
     const u = un(), cs = o.c||['#FFF3C4','#FFD166','#FF9F1C','#FF5A1F','#A3D139'];
     for(let i=0;i<q;i++){ const an = rnd(o.a0??0,o.a1??6.283), f = rnd(o.f0??3,o.f1??22)*u;
@@ -404,13 +445,14 @@ function criarMonitorPedidos(tv){
     if(parado) return;
     const k = Math.min(3,(t-ult)/16.7||1); ult = t; par = !par;
     const { w, h:alt } = TV();
+    if(tv._videoPassando){ requestAnimationFrame(quadro); return; } // propaganda por cima: nada para desenhar embaixo
     if(w && alt){
-      const ex = leve ? .5 : Math.min(1, 1280/w), fw = Math.round(w*ex), fh = Math.round(alt*ex); // TV 1920: confete em 1280
+      const ex = (leve || fraca) ? .5 : Math.min(1, 1280/w), fw = Math.round(w*ex), fh = Math.round(alt*ex); // TV 1920: confete em 1280
       if(fx.width!==fw || fx.height!==fh){ fx.width = fw; fx.height = fh; sujo = true; }
       fc.setTransform(ex,0,0,ex,0,0);
       const bw = Math.min(960,w), bh = Math.round(bw*alt/w);
       if(bg.width!==bw || bg.height!==bh){ bg.width = bw; bg.height = bh; }
-      const calmo = calmoAqui || leve, chave = bw+'x'+bh+tema;
+      const calmo = calmoAqui || leve || fraca, chave = bw+'x'+bh+tema;
       if(!tv.classList.contains('pn-tem-foto') && (calmo ? estatico!==chave : par)){ fundo(calmo ? 0 : t); estatico = calmo ? chave : ''; }
       if(sujo || P.length) fc.clearRect(0,0,w,alt); // sem confete na tela, não limpa a tela cheia a cada quadro
       sujo = P.length>0;
@@ -706,6 +748,7 @@ function openMonitorPedidosConfig(){
     <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
     <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
     <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'||c.animacao==='leve'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="leve" ${c.animacao==='leve'?'selected':''}>Leve (o nome entra inteiro, pouco confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma. Leve: para aparelho muito fraco.</p></div>
+    <div class="field"><label for="monitorAparelho">Este aparelho</label><select id="monitorAparelho">${[['auto','Automático (reconhece Smart TV)'],['fraca','TV ou aparelho fraco (economiza memória)'],['forte','Computador (tudo no máximo)']].map(([v,t])=>`<option value="${v}" ${monitorAparelhoEscolha()===v?'selected':''}>${t}</option>`).join('')}</select><p class="sub">Vale só para este aparelho. No modo TV, o fundo fica parado e o confete é desenhado mais leve; a festa do pronto continua igual. Agora: ${monitorTvFraca()?'modo TV':'modo computador'}.</p></div>
     <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
     <div class="field"><label>Anúncios na TV</label><p class="sub">Promoções e produtos que passam quando não há pedido na tela. <button type="button" class="op-btn" onclick="closeModal();openMarketingView('tv')"><span class="b-ic" aria-hidden="true">${ICN.monitor}</span> Cadastrar anúncios</button></p></div>
     <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
@@ -732,5 +775,6 @@ function saveMonitorPedidosConfig(){
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
   state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,layout:document.getElementById('monitorLayout').value==='numero'?'numero':'colunas'};
+  try{ const ap=document.getElementById('monitorAparelho').value; if(ap==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, ap); }catch(e){} // 16/12: por aparelho
   monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
 }

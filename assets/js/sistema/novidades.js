@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-tv-leve', data:'16/12/2026', itens:[
+    { titulo:'Monitor de Pedidos mais leve na Smart TV', texto:'O vídeo de propaganda agora fica guardado na TV e toca sem pesar a memória (antes a TV podia travar ou recarregar). A Smart TV é reconhecida sozinha e usa o modo TV: fundo parado e confete mais leve, com a mesma festa do pronto. Dá para escolher em Configurar › Este aparelho.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-garcom-cards-primeiro', data:'16/12/2026', itens:[
     { titulo:'App do garçom começa pelos cards', texto:'Ao abrir o app aparecem só Ficha, Mesa e Comanda. Ficha vai direto para os produtos; Mesa mostra só as mesas; Comanda mostra só as comandas. O ‹ no topo volta para os cards.',
       onde:'App do garçom' }
