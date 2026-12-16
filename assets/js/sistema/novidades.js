@@ -5,6 +5,14 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-tv-video-fichas', data:'15/12/2026', itens:[
+    { titulo:'Vídeo de propaganda na TV', texto:'Cadastre um anúncio do tipo Vídeo: ele toca em tela cheia no Monitor de Pedidos, no intervalo que você escolher (ex.: a cada 10 min).',
+      onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] },
+    { titulo:'Monitor de Pedidos com número grande', texto:'Novo visual da TV do cliente: o último pronto ocupa a tela e embaixo aparece quem está preparando. Escolha em Configurar › Visual da TV.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema'] },
+    { titulo:'Cards Ficha, Mesa e Cota no app do garçom', texto:'O app do garçom abre com os cards Ficha, Mesa e Cota. O administrador escolhe quais aparecem, por exemplo só Ficha num evento à vista. A ficha leva o número no papel e na TV.',
+      onde:'Configurações › Configurações do Sistema › App do garçom' }
+  ]},
   { id:'2026-12-15-delivery-venda', data:'15/12/2026', itens:[
     { titulo:'Pedido do iFood vira venda sozinho', texto:'O pedido aceito do iFood vai direto para a cozinha, sai na impressora e vira uma venda de delivery. Quando o pedido termina, toque em Receber na fila (pago no app: forma Pago no iFood). Se o app cancelar, a venda é cancelada e o estoque volta.',
       onde:'Apps › Delivery', perms:['delivery'] }

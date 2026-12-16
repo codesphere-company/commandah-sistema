@@ -22,20 +22,59 @@ function gcRenderHome(){
   const open = state.sales.filter(s=>s.status==='open');
   const isBar = (state.settings.operationMode||'clube')==='bar';
   const nome = String(currentUser&&currentUser.name||'').trim(), inicial = (nome[0]||'?').toUpperCase();
+  const cards = gcCardsLigados();
   screen.innerHTML = `
     <div class="gc-bar gc-bar-home"><span class="gc-avatar" aria-hidden="true">${h(inicial)}</span><div class="gc-title">Olá, ${h(nome.split(' ')[0]||'garçom')}<small>${open.length} ${open.length===1?'comanda':'comandas'} em andamento</small></div><button class="gc-menu-btn" aria-label="Menu" onclick="gcToggleMenu()">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>
     <div class="gc-body">
+      ${gcCardsHtml()}
       <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio, ou avulso'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
       <div id="gcHomeResults"></div>
       <div class="gc-section-label">Em andamento</div>
       <div class="gc-row-list" id="gcOpenTiles"></div>
     </div>
-    <div class="gc-footer">${isBar
+    <div class="gc-footer"${(cards.mesa||cards.cota)?'':' hidden'}>${isBar
       ? `<button class="gc-btn-review" onclick="gcOpenBarComanda()">+ Abrir comanda</button>`
       : `<button class="gc-btn-back" onclick="gcOpenAvulso()">Cliente avulso</button><button class="gc-btn-review" onclick="gcStartComanda()">+ Abrir comanda</button>`}</div>`;
   gcRenderOpenTiles();
   if(prevQ){ const q=document.getElementById('gcSearch'); q.value=prevQ; gcRenderHomeSearch(prevQ); }
   if(searchFocused) document.getElementById('gcSearch').focus();
+}
+/* 15/12 (dono, visual A): cards Ficha, Mesa e Cota no início do app. O administrador liga e desliga cada um em
+   Configurações › App do garçom (ex.: evento só à vista = só Ficha). Cota só existe no modo clube. */
+function gcCardsLigados(){
+  const c = state.settings.garcomCards || {}, isBar = (state.settings.operationMode||'clube')==='bar';
+  return { ficha:c.ficha!==false, mesa:c.mesa!==false, cota:!isBar && c.cota!==false };
+}
+function gcCardsHtml(){
+  const c = gcCardsLigados();
+  const card = (id, letra, nome, desc, prim) => `<button class="gc-card${prim?' gc-card-prim':''}" onclick="gcCard(${jsArg(id)})"><span class="gc-card-ic" aria-hidden="true">${letra}</span><span class="gc-card-tx"><b>${nome}</b><small>${desc}</small></span></button>`;
+  const lista = [c.ficha && card('ficha','#','Ficha','Venda à vista com número. Cobra na hora.',1), c.mesa && card('mesa','M','Mesa','Abre ou continua a comanda da mesa.'), c.cota && card('cota','C','Cota','Lança na conta do sócio.')].filter(Boolean);
+  return lista.length ? `<div class="gc-section-label">O que vai lançar?</div><div class="gc-cards">${lista.join('')}</div>` : '';
+}
+function gcCard(id){
+  if(id==='ficha'){
+    gcFlow = { saleId:null, step:'categories', category:null, avulso:'Ficha', ficha:true }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
+    return gcRenderCategories();
+  }
+  if(id==='mesa'){
+    openModal('Mesa', `<div class="field"><label for="gcMesaNum">Número da mesa</label><input id="gcMesaNum" inputmode="numeric" autocomplete="off"></div>
+      <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="primary" onclick="gcMesaAbrir()">Abrir</button></div>`);
+    setTimeout(()=>{ const i=document.getElementById('gcMesaNum'); if(i) i.focus(); }, 50);
+    return;
+  }
+  const q = document.getElementById('gcSearch'); if(q){ q.placeholder = 'Nome ou cota do sócio'; q.focus(); }
+  toast('Digite o nome ou a cota do sócio.');
+}
+// Mesa: abre a comanda pelo número (já aberta = continua a mesma, pela busca).
+function gcMesaAbrir(){
+  const n = (document.getElementById('gcMesaNum')||{}).value||'';
+  if(!n.trim()){ toast('Digite o número da mesa.'); return; }
+  const nome = 'Mesa '+n.trim();
+  const aberta = state.sales.find(x=>x.status==='open' && String(x.customerName||'').trim().toLowerCase()===nome.toLowerCase());
+  closeModal();
+  if(aberta) return gcOpenComanda(aberta.id);
+  const q = document.getElementById('gcSearch'); if(q) q.value = nome;
+  return gcOpenBarComanda();
 }
 // "+ Abrir comanda" no clube: a comanda é aberta pelo sócio achado na busca (gcSelectMember).
 function gcStartComanda(){
@@ -602,7 +641,7 @@ async function gcConfirmCharge(){
     const items = gcCart.map(i=>({...i, lineId:uid(), sent:false, addedAt:new Date().toISOString(), addedBy:currentUser.name, local, requesterId:fm?fm.id:null, requesterName:gcFlow.avulso, requesterType:fm?'titular':'avulso'}));
     applyLevarJunto(items, levarJunto.gc);
     applyObsPedido(items, gcFlow.obs);
-    gcChargeDraft = { items, memberId:fm?fm.id:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', type:'balcao' };
+    gcChargeDraft = { items, memberId:fm?fm.id:null, customerName:gcFlow.avulso, notes:gcFlow.obs||'', type:'balcao', ficha:!!gcFlow.ficha };
   }
   currentSaleDraft = gcChargeDraft;
   const { salePayments, debtParts } = debt>TOLERANCIA_CENTAVO ? splitDebtFromPayments([pay], debt) : { salePayments:[pay], debtParts:[] };
@@ -621,7 +660,9 @@ async function gcConfirmCharge(){
   if(fm && debtParts.length && typeof fiadoWaAposPagamento==='function') fiadoWaAposPagamento(fm.id, debtAntes);
   gcChargeDraft = null;
   autoEmitNfce(saleId); // não espera: a venda já está registrada
-  toast(pay.change ? 'Pago e enviado. Troco: '+fmt(pay.change) : 'Pago e enviado!');
+  const ficha = gcFlow.ficha ? (state.sales.find(x=>x.id===saleId)||{}) : null;
+  toast(ficha ? 'Ficha '+(ficha.orderNumber||'')+' paga e enviada.'+(pay.change?' Troco: '+fmt(pay.change):'') : (pay.change ? 'Pago e enviado. Troco: '+fmt(pay.change) : 'Pago e enviado!'));
+  if(ficha && !usuarioSemImpressao() && receiptPrinterFor(currentUser)) printSaleReceipt(saleId); // 15/12 (dono): o cliente leva o papel com o número da ficha
   gcRenderHome();
 }
 // Pagamento único do valor cheio; no dinheiro guarda recebido e troco (vazio = valor exato).

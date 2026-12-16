@@ -2881,3 +2881,36 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .dlv-acoes{justify-content:flex-end}
 .ag-bt.dlv-perigo{color:var(--c-danger)}
 @media(max-width:600px){.dlv-tempo{width:72px}.dlv-acoes{flex:1 1 100%}.dlv-acoes .ag-bt{flex:1}.dlv-barra-dir{margin-left:0}}
+
+/* 15/12 (dono, visual A): cards Ficha, Mesa e Cota no início do app do garçom; o administrador liga e desliga
+   cada um em Configurações › App do garçom. */
+.gc-cards{display:flex;flex-direction:column;gap:12px}
+.gc-card{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 16px;border:1px solid var(--c-border-strong);border-radius:var(--r-lg);background:var(--c-surface);color:var(--c-text);text-align:left;cursor:pointer;font:inherit}
+.gc-card-prim{background:var(--c-primary-soft);border-color:var(--c-primary)}
+.gc-card-ic{flex:none;width:48px;height:48px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;background:var(--c-primary);color:var(--c-text-inverse)}
+.gc-card-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gc-card-tx b{font-size:var(--fs-lg)}
+.gc-card-tx small{color:var(--c-text-2);font-size:var(--fs-sm)}
+.gc-cfg-lista{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.gc-cfg-card{display:flex;margin-top:0}
+.gc-cfg-card span{display:flex;flex-direction:column;gap:2px}
+.gc-cfg-card small{color:var(--c-text-2);font-size:var(--fs-sm)}
+
+/* 15/12 (dono, visual B): Monitor de Pedidos "Número grande". */
+.pn-tv.pn-numero{background:#0E1A14;color:#fff;display:flex;flex-direction:column}
+.pnn-cena{flex:1;display:flex;flex-direction:column;min-height:0}
+.pnn-chamado{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#1B6E45;text-align:center;padding:24px}
+.pnn-chamado p{margin:0;font-size:clamp(18px,2.6vw,40px);font-weight:700}
+.pnn-num{font-size:clamp(96px,22vw,360px);font-weight:800;line-height:1}
+.pnn-num.pnn-nome{font-size:clamp(56px,9vw,160px);line-height:1.1;overflow-wrap:anywhere}
+.pnn-vazio{background:#16241C}
+.pnn-faixa{display:flex;align-items:center;gap:clamp(12px,2vw,32px);padding:clamp(10px,1.6vw,24px) clamp(16px,2.4vw,40px);font-weight:700;font-size:clamp(18px,2.4vw,40px);flex-wrap:wrap}
+.pnn-prep{color:#F2BC5B}
+.pnn-outros{margin-left:auto;color:#6CD39C}
+.pnn-entra{animation:pnnEntra .6s ease-out}
+@keyframes pnnEntra{from{transform:scale(.92);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pnn-entra{animation:none}}
+
+/* 15/12 (dono): propaganda em vídeo por cima de tudo no Monitor de Pedidos. */
+.pn-video{position:absolute;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}
+.pn-video video{width:100%;height:100%;object-fit:contain}

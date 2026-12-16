@@ -10,6 +10,12 @@ const PROMO_TV_CHAVE = 'cantina2:promocoesTv';
 const PROMO_TV_IMG = 'cantina2:promoTvImg:';
 const PROMO_TV_DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const PROMO_TV_TEMPOS = [5, 8, 10, 15];
+/* 15/12/2026 (pedido do dono, visual A): tipo Vídeo. O arquivo vai para o Storage (bucket propaganda-tv, pasta do
+   estabelecimento; migration 20270112000000). A TV toca em tela cheia a cada N minutos (campo cada) e guarda o
+   vídeo no aparelho (Cache Storage), baixando de novo só quando o arquivo muda (o caminho tem a versão). */
+const PROMO_TV_VIDEO_BUCKET = 'propaganda-tv';
+const PROMO_TV_VIDEO_CADA = [5, 10, 15, 20, 30, 60];
+const PROMO_TV_VIDEO_MAX = 150*1024*1024;
 let promoTv = null;            // { segundos, anuncios:[...] } como está no banco
 let promoTvArtes = {};         // id do anúncio -> { img, src } (artes já baixadas nesta tela)
 let promoTvSel = null;         // id do anúncio aberto no painel ('novo' = ainda não salvo)
@@ -50,7 +56,7 @@ function promoTvQuando(a){
 }
 function promoTvNome(a){
   if(a.tipo==='produto'){ const p = (state.products||[]).find(x=>x.id===a.productId); return p ? p.name : (a.nome||'Produto apagado'); }
-  return a.nome || 'Arte sem nome';
+  return a.nome || (a.tipo==='video' ? 'Vídeo sem nome' : 'Arte sem nome');
 }
 // O que o anúncio de produto mostra na TV. Usado pela TV (monitor-pedidos.js) e pela prévia desta tela.
 function promoTvProduto(a){
@@ -76,9 +82,9 @@ async function renderPromocoesTv(){
   const lista = promoTv.anuncios;
   const linhas = lista.map(a=>{
     const s = promoTvSituacao(a), arte = promoTvArtes[a.id] && promoTvArtes[a.id].src, prod = a.tipo==='produto' ? promoTvProduto(a) : null;
-    const mini = a.tipo==='arte' ? (arte ? `<img src="${h(arte)}" alt="">` : '') : (prod && prod.foto ? `<img src="${h(prod.foto)}" alt="">` : `<span>${h((prod&&prod.nome||'?').slice(0,1))}</span>`);
+    const mini = a.tipo==='video' ? '<span>▶</span>' : a.tipo==='arte' ? (arte ? `<img src="${h(arte)}" alt="">` : '') : (prod && prod.foto ? `<img src="${h(prod.foto)}" alt="">` : `<span>${h((prod&&prod.nome||'?').slice(0,1))}</span>`);
     return `<button type="button" class="ptv-item${promoTvSel===a.id?' on':''}" onclick="promoTvAbrir(${jsArg(a.id)})"><span class="ptv-mini">${mini}</span>
-      <span class="ptv-item-tx"><b>${h(promoTvNome(a))}</b><small>${a.tipo==='arte'?'Arte pronta':'Do produto'} · ${h(promoTvQuando(a))}</small></span>
+      <span class="ptv-item-tx"><b>${h(promoTvNome(a))}</b><small>${a.tipo==='video'?'Vídeo · a cada '+(Number(a.cada)||10)+' min':a.tipo==='arte'?'Arte pronta':'Do produto'} · ${h(promoTvQuando(a))}</small></span>
       <span class="ptv-st ${s.c}">${s.t}</span></button>`;
   }).join('') || '<div class="ptv-vazio">Nenhum anúncio ainda. Toque em <b>Novo</b> para criar o primeiro.</div>';
   const esquerda = `<div class="ptv-lista"><div class="ptv-lista-topo"><b>Anúncios</b><button type="button" class="op-btn primary" onclick="promoTvNovo()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo</button></div><div class="ptv-itens">${linhas}</div></div>`;
@@ -97,7 +103,13 @@ function promoTvEditorHtml(){
   const prods = (state.products||[]).filter(p=>p.active!==false).slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),'pt-BR'));
   const p = a.tipo==='produto' ? (state.products||[]).find(x=>x.id===a.productId) : null;
   const tipo = (k,t)=>`<button type="button" role="tab" aria-selected="${a.tipo===k}" class="${a.tipo===k?'on':''}" onclick="promoTvCampo('tipo',${jsArg(k)})">${t}</button>`;
-  const campos = a.tipo==='produto'
+  const campos = a.tipo==='video'
+    ? `<div class="field"><label for="ptvNome">Nome do anúncio</label><input id="ptvNome" maxlength="40" value="${h(a.nome||'')}" placeholder="Ex.: Vídeo do clube" oninput="promoTvCampo('nome',this.value,true)"></div>
+       <div class="field"><label for="ptvVideo">Vídeo (MP4, até 150 MB)</label><input id="ptvVideo" type="file" accept="video/mp4,video/webm" onchange="promoTvEscolherVideo(this)"><p class="sub" id="ptvVideoMsg">${a.arquivoNovo?h(a.arquivoNovo.name)+' pronto. Toque em Salvar.':a.arquivo?'Vídeo salvo. Escolha outro para trocar.':'Vídeo deitado (16:9), em MP4.'}</p></div>
+       <div class="field"><label for="ptvCada">Entra a cada</label><select id="ptvCada" onchange="promoTvCampo('cada',Number(this.value),true)">${PROMO_TV_VIDEO_CADA.map(m=>`<option value="${m}" ${Number(a.cada||10)===m?'selected':''}>${m} min</option>`).join('')}</select></div>
+       <label class="ptv-ligar"><input type="checkbox" ${a.som!==false?'checked':''} onchange="promoTvCampo('som',this.checked,true)"> Tela cheia, com som</label>
+       <label class="ptv-ligar"><input type="checkbox" ${a.pular!==false?'checked':''} onchange="promoTvCampo('pular',this.checked,true)"> Esperar se tiver número sendo chamado</label>`
+    : a.tipo==='produto'
     ? `<div class="field"><label for="ptvProduto">Produto</label><select id="ptvProduto" onchange="promoTvCampo('productId',this.value)"><option value="">Escolha o produto</option>${prods.map(x=>`<option value="${h(x.id)}" ${x.id===a.productId?'selected':''}>${h(x.name)}</option>`).join('')}</select>${p && !p.image ? '<p class="sub">Este produto não tem foto. Na TV fica só o nome e o preço. A foto entra em Produtos › Editar.</p>' : ''}</div>
        <div class="row"><div class="field"><label>Preço normal</label><input value="${p?h(fmt(p.price)):''}" disabled></div><div class="field"><label for="ptvPromo">Preço da promoção (opcional)</label><input id="ptvPromo" inputmode="decimal" value="${Number(a.precoPromo)?h(String(a.precoPromo).replace('.',',')):''}" placeholder="Ex.: 14,90" oninput="promoTvCampo('precoPromo',this.value,true)"></div></div>
        <div class="field"><label for="ptvFrase">Frase (opcional)</label><input id="ptvFrase" maxlength="40" value="${h(a.frase||'')}" placeholder="Ex.: Só hoje na brasa!" oninput="promoTvCampo('frase',this.value,true)"></div>`
@@ -106,7 +118,7 @@ function promoTvEditorHtml(){
   const dias = PROMO_TV_DIAS.map((d,i)=>{ const on = !a.dias.length || a.dias.includes(i); return `<button type="button" class="ptv-dia${on?' on':''}" aria-pressed="${on}" onclick="promoTvDia(${i})">${d}</button>`; }).join('');
   return `<div class="ptv-editor-topo"><b>${a.id==='novo'?'Novo anúncio':h(promoTvNome(a))}</b><label class="ptv-ligar"><input type="checkbox" ${a.ligado?'checked':''} onchange="promoTvCampo('ligado',this.checked)"> Ligado</label></div>
     <div class="ptv-editor-corpo"><div class="ptv-form">
-      <div class="ag-seg" role="tablist" aria-label="Tipo do anúncio">${tipo('produto','Do produto')}${tipo('arte','Arte pronta')}</div>
+      <div class="ag-seg" role="tablist" aria-label="Tipo do anúncio">${tipo('produto','Do produto')}${tipo('arte','Arte pronta')}${tipo('video','Vídeo')}</div>
       ${campos}
       <div class="field"><label>Dias</label><div class="ptv-dias">${dias}</div></div>
       <div class="row"><div class="field"><label for="ptvDe">Das</label><input id="ptvDe" type="time" value="${h(a.de||'')}" onchange="promoTvCampo('de',this.value,true)"></div><div class="field"><label for="ptvAte">Às</label><input id="ptvAte" type="time" value="${h(a.ate||'')}" onchange="promoTvCampo('ate',this.value,true)"></div></div>
@@ -117,6 +129,11 @@ function promoTvEditorHtml(){
 // Prévia: o mesmo desenho que a TV usa (monitorPromosSlideHtml), numa tela 16:9 pequena, com a faixa "Cozinha aberta".
 function promoTvPrevia(){
   const tela = document.getElementById('ptvTela'), a = promoTvRasc; if(!tela || !a) return;
+  if(a.tipo==='video'){
+    tela.innerHTML = `<div class="pn-fechada pn-promo"><div class="pnp-slides"><div class="pnp-slide on ptv-sem"><span>▶ ${h(a.nome||'Vídeo')}<br><small>Tela cheia a cada ${Number(a.cada)||10} min</small></span></div></div></div>`;
+    const st0 = document.getElementById('ptvSituacao'); if(st0){ const s = promoTvSituacao(a); st0.textContent = a.id==='novo' ? 'Ainda não salvo.' : (s.t==='No ar' ? 'Está no ar. Toca na TV no próximo intervalo.' : s.t+'.'); }
+    return;
+  }
   const slide = promoTvSlide(a);
   tela.innerHTML = `<div class="pn-fechada pn-promo"><div class="pnp-slides">${slide ? monitorPromosSlideHtml(slide, true) : '<div class="pnp-slide on ptv-sem"><span>'+(a.tipo==='arte'?'Escolha a arte':'Escolha o produto')+'</span></div>'}</div>
     <div class="pnp-aviso">${monitorPromosPlacaHtml()}<div class="pnp-tx">Cozinha aberta<small>Peça pelo garçom ou no caixa</small></div><span class="pnp-pilula">Peça já</span></div></div>`;
@@ -125,6 +142,7 @@ function promoTvPrevia(){
 }
 // Slide no formato da TV: { k, src } para arte, { k, p:{...} } para produto. null quando falta o essencial.
 function promoTvSlide(a, src){
+  if(a.tipo==='video') return null; // vídeo não entra no carrossel: toca sozinho em tela cheia (monitorVideo*)
   if(a.tipo==='arte'){ const s = src || a.src || (promoTvArtes[a.id]&&promoTvArtes[a.id].src); return s ? { k:'a:'+a.id+':'+(a.img||''), src:s } : null; }
   const p = promoTvProduto(a); if(!p) return null;
   return { k:'p:'+a.id+':'+[p.nome,p.preco,p.antigo,p.frase,(p.foto||'').length].join('/'), p };
@@ -143,7 +161,7 @@ async function promoTvAbrir(id, semDesenhar){
 }
 function promoTvNovo(){
   promoTvSel = 'novo';
-  promoTvRasc = { id:'novo', tipo:'produto', productId:'', precoPromo:0, frase:'', nome:'', dias:[], de:'', ate:'', ligado:true, src:'', srcNova:false };
+  promoTvRasc = { id:'novo', tipo:'produto', productId:'', precoPromo:0, frase:'', nome:'', dias:[], de:'', ate:'', ligado:true, src:'', srcNova:false, cada:10, som:true, pular:true };
   renderPromocoesTv();
 }
 // Campos de texto (manterFoco) só atualizam a prévia: redesenhar o painel tiraria o cursor do campo.
@@ -180,6 +198,27 @@ async function promoTvEscolherArte(input){
   }catch(e){ input.value=''; msg.textContent = 'Não foi possível ler esta imagem. Tente outra.'; }
   finally{ URL.revokeObjectURL(url); }
 }
+function promoTvEscolherVideo(input){
+  const msg = document.getElementById('ptvVideoMsg'), f = input.files && input.files[0]; if(!f || !promoTvRasc) return;
+  if(!/^video\/(mp4|webm)$/.test(f.type)){ input.value=''; msg.textContent = 'Escolha um vídeo MP4.'; return; }
+  if(f.size>PROMO_TV_VIDEO_MAX){ input.value=''; msg.textContent = 'O vídeo tem '+Math.round(f.size/1048576)+' MB. O limite é 150 MB: diminua o vídeo e tente de novo.'; return; }
+  promoTvRasc.arquivoNovo = f;
+  if(!promoTvRasc.nome){ promoTvRasc.nome = String(f.name||'').replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').slice(0,40); const n = document.getElementById('ptvNome'); if(n && !n.value) n.value = promoTvRasc.nome; }
+  msg.textContent = f.name+' ('+Math.round(f.size/1048576)+' MB) pronto. Toque em Salvar.';
+  promoTvPrevia();
+}
+// Envia o vídeo para o Storage. Caminho com versão nova a cada troca: a TV percebe e baixa de novo.
+async function promoTvEnviarVideo(id, f){
+  const t = storageApi && storageApi.tenantId; if(!t || !supabaseClient) throw new Error('sem nuvem');
+  const ext = f.type==='video/webm' ? 'webm' : 'mp4', caminho = t+'/'+id+'-'+uid()+'.'+ext;
+  const { error } = await supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).upload(caminho, f, { contentType:f.type, upsert:false, cacheControl:'31536000' });
+  if(error) throw error;
+  return caminho;
+}
+function promoTvApagarVideo(caminho){
+  if(!caminho || !supabaseClient) return;
+  supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).remove([caminho]).catch(()=>{});
+}
 async function promoTvGravarLista(){ await storageApi.set(PROMO_TV_CHAVE, JSON.stringify(promoTv)); }
 async function promoTvSalvar(){
   if(!requirePerm('cupons')) return;
@@ -188,25 +227,35 @@ async function promoTvSalvar(){
   const jaTemArte = a.id!=='novo' && (promoTv.anuncios.find(x=>x.id===a.id)||{}).tipo==='arte';
   if(a.tipo==='arte' && !a.src && !jaTemArte){ toast('Escolha a arte do anúncio.'); return; }
   if(a.tipo==='arte' && !String(a.nome||'').trim()){ toast('Dê um nome ao anúncio.'); return; }
+  const antesV = a.id!=='novo' ? promoTv.anuncios.find(x=>x.id===a.id) : null;
+  if(a.tipo==='video' && !a.arquivoNovo && !(antesV && antesV.tipo==='video' && antesV.arquivo)){ toast('Escolha o vídeo do anúncio.'); return; }
+  if(a.tipo==='video' && !String(a.nome||'').trim()){ toast('Dê um nome ao anúncio.'); return; }
   const de = promoTvMin(a.de), ate = promoTvMin(a.ate);
   if((a.de && de==null) || (a.ate && ate==null) || (!!a.de !== !!a.ate)){ toast('Preencha as duas horas (das e às) ou deixe as duas vazias.'); return; }
   const btn = document.getElementById('ptvSalvar'); if(btn) btn.disabled = true;
   const novo = a.id==='novo', id = novo ? uid() : a.id, antes = promoTv.anuncios.find(x=>x.id===id);
   const item = { id, tipo:a.tipo, ligado:!!a.ligado, dias:a.dias.slice(), de:a.de||'', ate:a.ate||'' };
   if(a.tipo==='produto') Object.assign(item, { productId:a.productId, precoPromo:Number(a.precoPromo)||0, frase:String(a.frase||'').trim().slice(0,40) });
+  else if(a.tipo==='video') Object.assign(item, { nome:String(a.nome).trim().slice(0,40), arquivo: antes && antes.tipo==='video' ? antes.arquivo : '', tam: antes && antes.tam || 0, cada: PROMO_TV_VIDEO_CADA.includes(Number(a.cada)) ? Number(a.cada) : 10, som: a.som!==false, pular: a.pular!==false });
   else Object.assign(item, { nome:String(a.nome).trim().slice(0,40), img: a.srcNova || !antes || !antes.img ? uid() : antes.img });
+  let enviado = '';
   try{
+    if(a.tipo==='video' && a.arquivoNovo){
+      toast('Enviando o vídeo… não feche esta tela.');
+      enviado = item.arquivo = await promoTvEnviarVideo(id, a.arquivoNovo); item.tam = a.arquivoNovo.size;
+    }
     if(a.tipo==='arte' && a.src && (a.srcNova || !antes || antes.img!==item.img)) await storageApi.set(PROMO_TV_IMG+id, JSON.stringify({ src:a.src }));
     if(antes && antes.tipo==='arte' && a.tipo!=='arte') await storageApi.set(PROMO_TV_IMG+id, 'null');
     const lista = novo ? promoTv.anuncios.concat(item) : promoTv.anuncios.map(x=>x.id===id ? item : x);
     const anterior = promoTv; promoTv = { ...promoTv, anuncios:lista };
-    try{ await promoTvGravarLista(); }catch(e){ promoTv = anterior; throw e; }
+    try{ await promoTvGravarLista(); }catch(e){ promoTv = anterior; if(enviado) promoTvApagarVideo(enviado); throw e; }
+    if(antes && antes.tipo==='video' && antes.arquivo && antes.arquivo!==item.arquivo) promoTvApagarVideo(antes.arquivo);
     if(a.tipo==='arte' && a.src) promoTvArtes[id] = { img:item.img, src:a.src };
     logAction((novo?'Anúncio da TV criado: ':'Anúncio da TV alterado: ')+promoTvNome(item));
     promoTvSel = null; await promoTvAbrir(id, true);
     toast('Anúncio salvo. A TV troca em até 1 minuto.');
     monitorPromosRecarregar();
-  }catch(e){ console.error('[promo-tv] salvar', e); toast('Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); }
+  }catch(e){ console.error('[promo-tv] salvar', e); toast(/size|large|exceed|413/i.test(String(e&&(e.message||e.statusCode)||'')) ? 'O vídeo passou do limite de tamanho da nuvem. Diminua o vídeo e tente de novo.' : 'Não foi possível salvar. Só o dono ou um administrador pode mudar os anúncios.'); }
   renderPromocoesTv();
 }
 async function promoTvExcluir(){
@@ -219,6 +268,7 @@ async function promoTvExcluir(){
     try{
       await promoTvGravarLista();
       if(a.tipo==='arte') storageApi.set(PROMO_TV_IMG+a.id, 'null').catch(()=>{});
+      if(a.tipo==='video') promoTvApagarVideo(a.arquivo);
       delete promoTvArtes[a.id];
       logAction('Anúncio da TV excluído: '+promoTvNome(a));
       promoTvSel = null; promoTvRasc = null;
