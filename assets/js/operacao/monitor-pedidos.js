@@ -218,9 +218,9 @@ function monitorVideoFaixa(box){
   const f = document.createElement('div'); f.className = 'pnv-coluna pnv-cheia';
   f.innerHTML = '<div class="pnv-conteudo"><div class="pnv-quadro"><span>Pode retirar</span><b></b></div><div class="pnv-titulo">Também prontos</div><div class="pnv-outros"></div></div>';
   box.appendChild(f);
-  let chave = '', topoId = null, fechando = false, relogio = null;
+  let chave = '', vistos = null, fechando = false, relogio = null;
   const quadro = f.querySelector('.pnv-quadro'), nome = quadro.querySelector('b'), outros = f.querySelector('.pnv-outros'), titulo = f.querySelector('.pnv-titulo');
-  const prontos = ()=>{ try{ return (monitorPedidosLista().lista||[]).filter(o=>o.st==='pronto'); }catch(e){ return []; } };
+  const prontos = ()=>{ try{ return (monitorPedidosLista().lista||[]).filter(o=>o.st==='pronto'); }catch(e){ console.warn('[monitor] coluna do vídeo', e); return null; } }; // erro: mantém a última lista
   // 16/12 (dono): nome que não cabe passa dentro do próprio card (vai até o fim, para, volta). Web Animations só no
   // texto (transform); mede depois de entrar na TV (as medidas cqw só valem com a coluna na tela).
   let medir = null;
@@ -237,16 +237,16 @@ function monitorVideoFaixa(box){
     });
   };
   const conferir = ()=>{
-    const l = prontos(), k = l.map(o=>o.id+'\u0001'+o.nome).join('|'); if(k===chave) return; chave = k;
+    const l = prontos(); if(!l) return; const k = l.map(o=>o.id+'\u0001'+o.nome).join('|'); if(k===chave) return; chave = k;
     const topo = l[0];
     if(!topo){ quadro.classList.add('pnv-vazio'); nome.innerHTML = '<span class="pnv-texto">Seu nome aparece aqui</span>'; }
     else {
       const grande = monitorNumeroRotulo(topo.nome).grande;
       quadro.classList.remove('pnv-vazio'); nome.innerHTML = `<span class="pnv-texto">${h(grande)}</span>`;
       quadro.classList.toggle('pnv-longo', grande.length > 6);
-      if(topoId!==null && topo.id!==topoId && !fechando){ quadro.classList.remove('pnv-salta'); void quadro.offsetWidth; quadro.classList.add('pnv-salta'); }
+      if(vistos && !vistos.has(topo.id) && !fechando){ /* só quando ENTRA um pronto novo (o do topo sair não conta) */ quadro.classList.remove('pnv-salta'); void quadro.offsetWidth; quadro.classList.add('pnv-salta'); }
     }
-    topoId = topo ? topo.id : '';
+    vistos = new Set(l.map(o=>o.id));
     const resto = l.slice(1, 6);
     titulo.style.visibility = resto.length ? '' : 'hidden';
     outros.innerHTML = resto.map(o=>`<span class="pnv-item"><span class="pnv-janela"><span class="pnv-texto">${h(o.nome)}</span></span></span>`).join('');
