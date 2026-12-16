@@ -2919,20 +2919,20 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pn-video{transition:opacity .45s}.pn-video.pn-video-saindo{opacity:0}
 /* 16/12 modelo C da lateral: coluna de prontos na direita, vídeo à esquerda sem nada por cima; medidas em cqh/cqw da .pn-tv */
 .pn-video.pnv-com-coluna{justify-content:flex-start}
-.pn-video.pnv-com-coluna video{width:68.75cqw}
-.pnv-coluna{position:absolute;right:0;top:0;bottom:0;width:31.25cqw;overflow:hidden;box-sizing:border-box;border-left:.42cqw solid #FFD166;background:linear-gradient(180deg,#1A0B07,#4A1608 55%,#B93A08);color:#fff;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.pn-video.pnv-com-coluna video{width:76cqw}
+.pnv-coluna{position:absolute;right:0;top:0;bottom:0;width:24cqw;overflow:hidden;box-sizing:border-box;border-left:.42cqw solid #FFD166;background:linear-gradient(180deg,#1A0B07,#4A1608 55%,#B93A08);color:#fff;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .pnv-coluna.pnv-cheia{width:100cqw}
-.pnv-conteudo{position:absolute;right:0;top:0;bottom:0;width:30.8cqw;display:flex;flex-direction:column;transition:opacity .5s}
+.pnv-conteudo{position:absolute;right:0;top:0;bottom:0;width:23.6cqw;display:flex;flex-direction:column;transition:opacity .5s}
 .pnv-cheia .pnv-conteudo{opacity:0}
-.pnv-quadro{margin:3.3cqh 1.7cqw 0;padding:2.6cqh 1cqw;border-radius:2.6cqh;background:#FFD166;color:#2A1206;display:flex;flex-direction:column;align-items:center;gap:.4cqh;text-align:center}
-.pnv-quadro span{font-size:2.5cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.pnv-quadro b{font-size:10cqh;line-height:1.05;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pnv-quadro.pnv-longo b{font-size:6cqh}
+.pnv-quadro{margin:3cqh 1.3cqw 0;padding:2.2cqh .8cqw;border-radius:2.6cqh;background:#FFD166;color:#2A1206;display:flex;flex-direction:column;align-items:center;gap:.4cqh;text-align:center}
+.pnv-quadro span{font-size:2.2cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnv-quadro b{font-size:9cqh;line-height:1.05;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnv-quadro.pnv-longo b{font-size:5cqh}
 .pnv-quadro.pnv-vazio b{font-size:3.6cqh;font-weight:700;white-space:normal}
 .pnv-quadro.pnv-salta{animation:pnv-salta .45s cubic-bezier(.3,1.6,.5,1)}
-.pnv-titulo{padding:3.3cqh 1.9cqw 1.5cqh;font-size:2.4cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2C9A8}
-.pnv-outros{padding:0 1.7cqw;display:flex;flex-direction:column;gap:1.5cqh;min-height:0;overflow:hidden}
-.pnv-item{padding:1.85cqh 1.5cqw;border-radius:1.85cqh;background:rgba(255,255,255,.1);font-size:4.1cqh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnv-titulo{padding:3cqh 1.5cqw 1.3cqh;font-size:2.1cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2C9A8}
+.pnv-outros{padding:0 1.3cqw;display:flex;flex-direction:column;gap:1.3cqh;min-height:0;overflow:hidden}
+.pnv-item{padding:1.6cqh 1.2cqw;border-radius:1.6cqh;background:rgba(255,255,255,.1);font-size:3.6cqh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes pnv-salta{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.pnv-quadro.pnv-salta{animation:none}}
 /* 16/12 (dono): volta para os cards no app do garçom */

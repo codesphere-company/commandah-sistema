@@ -208,7 +208,7 @@ async function monitorVideoTestar(){
    assinado de 1 h, o navegador vai baixando aos poucos). */
 const MONITOR_VIDEO_ESPERA = 20000;
 /* 16/12/2026 (dono escolheu o modelo C da lateral, maquete https://claude.ai/artifact/UejApnza8hRX9r1p1GjTQJ;
-   trocou a faixa de baixo do #663, que ficava por cima do vídeo): durante a propaganda, o monitor vira uma COLUNA na
+   trocou a faixa de baixo do #663, que ficava por cima do vídeo; coluna estreitada para 24% a pedido dele): durante a propaganda, o monitor vira uma COLUNA na
    direita e o vídeo fica à esquerda, inteiro, sem nada por cima. Em cima da coluna, o quadro amarelo "Pode retirar"
    com o último pronto; embaixo, os outros prontos (até 5). Ficou pronto durante o vídeo: o quadro troca e dá um salto.
    A coluna entra cheia (parece o monitor) e encolhe; no fim, cresce até cobrir a TV e o monitor volta. Só largura,
