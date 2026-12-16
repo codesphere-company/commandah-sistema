@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-14** — #648 (Esqueci a senha) e #649 (painel do escritório com filtros e edição) publicados, v=20261214o (ver "14/12/2026 — continuar daqui").
+Última atualização: **2026-12-16** — TV com vídeo, Monitor Número grande, cards do garçom e TEF em Apps publicados (#656–#660), v=20261215q (ver "16/12/2026 — continuar daqui").
 
 ## O que é
 
@@ -167,6 +167,21 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
    4. Ligar a loja de teste ao estabelecimento que o dono escolher (de teste, não o clube): `insert into delivery_lojas(tenant_id, plataforma, merchant_id, ligado, ambiente, conectado_em) values ('<tenant>','ifood','<merchantId da loja de teste>', true, 'teste', now());` (merchantId no Portal do Desenvolvedor › loja de teste).
    5. Merge; conferir `?v=` no ar.
    6. Gerar pedido de teste no portal do iFood; ver chegar na fila em até 30 s; aceitar, pronto; cancelar outro pelo portal. Se o polling der 404/403, trocar `CAMINHO_POLLING`/`CAMINHO_ACK` em `ifood.ts` para `/order/v1.0/orders:polling` e `/order/v1.0/orders:acknowledgment` (corpo `{"acknowledgedEventIds":[...]}`).
+
+**16/12/2026 — continuar daqui (sessão de 15/12 noite):**
+- **PUBLICADOS (exceção ao horário, "pode subir tudo e por tudo no ar já"):**
+  - **#657 Vídeo de propaganda na TV + Monitor "Número grande" + cards do garçom** (maquetes https://claude.ai/artifact/4i97dZobTAL1F72weBQYyw, dono escolheu A + monitor do B).
+    - Marketing › Promoções e cupons › Na TV › Novo › **Vídeo**: MP4/WebM no Storage, bucket privado `propaganda-tv` (pasta = tenant; ler: do tenant; gravar/apagar: owner/admin). Migration `20270112000000_propaganda_tv_video.sql` **aplicada + repair**. Campos `arquivo`, `tam`, `cada` (min), `som`, `pular` no item de `cantina2:promocoesTv`.
+    - TV (`monitor-pedidos.js`): `monitorVideoTick` a cada 15 s toca em tela cheia a cada `cada` min (espera a festa do pronto se `pular`); arquivo baixado uma vez e guardado em Cache Storage (`commandah-propaganda-tv`). Botão **▶ Testar** no topo do Monitor.
+    - **Limite de upload do Supabase está em 50 MB** (global): vídeo do clube recomprimido para 720p, 44 MB (`C:\Users\fabri\Videos\clube-institucional-720p-tv.mp4`; original 250 MB em Downloads; versão 1080p de 98 MB em `Videos\clube-institucional-1080p-tv.mp4`). Para 1080p, subir o limite em Supabase › Settings › Storage para 150 MB. O vídeo de 44 MB **já está enviado e ligado** (a cada 5 min).
+    - Monitor › Configurar › **Visual da TV**: Colunas (padrão) ou **Número grande** (`settings.monitorPedidos.layout='numero'`, `criarMonitorNumero`).
+    - CSP: `media-src 'self' blob: https://ezfoymdesmarpunmixbs.supabase.co`.
+  - **#658 Vídeo não trava a TV:** dono disse "trava o monitor porém não roda o vídeo". Camada só aparece no `playing`; sem tocar em 20 s sai; se o blob falhar, tenta link assinado da nuvem; Testar mostra o motivo. No Chrome do PC tocou normal. **Falta o dono testar na TV** e mandar a mensagem se não tocar.
+  - **#656 TEF em Apps:** Apps › Pagamentos › TEF; saiu de Financeiro › Recebimentos.
+  - **#659 + #660 App do garçom começa pelos cards** (desenho https://claude.ai/artifact/A22DaySrsREpf7wBf3m96Z): só Ficha, Mesa e Comanda na abertura (`gcModoHome`). Ficha → produtos, cobra, vende como "Ficha N" (cozinha, bar, TV e papel do cliente pela impressora de Comprovante do caixa). Mesa → só mesas (`gcEhMesa`: nome "Mesa N" ou "N"), + Abrir mesa. Comanda → só comandas, + Abrir comanda (sem Cliente avulso). Card Cota virou **Comanda** e vale no modo bar. Liga/desliga só admin em Configurações › Configurações do Sistema › **App do garçom** (`settings.garcomCards`).
+- **Aguardam o "sim":** **#655 Delivery etapa 4** (Configurar, visual A) — migration `20270111000000` + repair, `functions deploy delivery`, merge (rebase e re-bump antes: main andou).
+- **Bancada:** t249 (TV/vídeo/cards) 28/28; t173 ajustado ao fluxo novo. **t2-fluxos tem 4 falhas que já existem na main** (contas na troca de usuário; promover/rebaixar colaborador não muda o papel no servidor; audit_log) — investigar.
+- **Fichas na maquininha Rede** (resposta ao dono): TEF com a maquininha ativa e código, Colaboradores › maquininha do garçom, marcar "Imprimir as fichas na maquininha". Em produção só FABRICIO/Fabricio (Vendedor 5) têm ligado; GUSTAVO (Vendedor 2) desligado.
 
 **14/12/2026 — continuar daqui:**
 - **#649 Painel do escritório: filtros e edição** (pedido da Ana, Personalli, por áudio; visual A: filtro no topo + janela Editar). **PUBLICADO 14/12 ~18:00 com o "sim" do dono** (clube aberto, exceção autorizada), merge 5c08795, v=20261214o; Ajuda `artigos.js?v=20261214c`.
