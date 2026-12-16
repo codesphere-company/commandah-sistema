@@ -420,7 +420,78 @@ function renderStockMovementsReport(){
   document.getElementById('view-relatorios').innerHTML=relMolde({id:'entradas-saidas',recolhida:true,acoes:rmImprimir(),coluna:`${reportPeriodFilterHtml('stockMove','Filtrar Período')}<div class="field"><label for="stockMoveOp">Operação:</label><select id="stockMoveOp">${opt('','Todas',f.op)}${opt('entrada','Entrada',f.op)}${opt('saida','Saída',f.op)}</select></div><div class="field"><label for="stockMoveKind">Movimento:</label><select id="stockMoveKind">${opt('','Todos',f.kind)}${kinds.map(k=>opt(k,k,f.kind)).join('')}</select></div><div class="field"><label for="stockMoveIns">Insumo:</label><select id="stockMoveIns">${opt('','Todos',f.ins)}${insOpts.map(([k,n])=>opt(k,n,f.ins)).join('')}</select></div><button class="op-btn primary rm-aplicar" onclick="applyStockMoveFilter()"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button><p class="ranking-note">${list.length} movimentação(ões) no período.</p>`,resultado:`${detStatsHtml([["Movimentações",list.length],["Entradas",list.filter(m=>m.type==="entrada").length],["Saídas",list.filter(m=>m.type==="saida").length]])}<div class="finance-grid"><table><thead><tr><th>Tipo</th><th>Insumo</th><th>Un. Méd.</th><th>Operação</th><th>Est. Anterior</th><th>Qtd.</th><th>E/S</th><th>Est. Final</th><th>Usuário</th><th>Data</th></tr></thead><tbody>${rows}</tbody></table></div>`});
   const fromEl=document.getElementById('stockMoveFrom'),toEl=document.getElementById('stockMoveTo');if(fromEl)fromEl.value=f.from;if(toEl)toEl.value=f.to;
 }
-function renderStockPositionReport(){const rows=(state.insumos||[]).map(i=>`<tr><td>${h(i.id)}</td><td>${h(i.name)}</td><td>Insumo</td><td>—</td><td>${h(i.unit)}</td><td>${Number(i.stock)||0}</td><td>${fmt(i.costPerUnit)}</td><td>${fmt((Number(i.stock)||0)*(Number(i.costPerUnit)||0))}</td></tr>`).join('')||'<tr><td colspan="8" class="empty rel-alt-390">Não há registros para mostrar</td></tr>';document.getElementById('view-relatorios').innerHTML=relMolde({id:'posicao-estoque',acoes:rmImprimir(),coluna:`<div class="field"><label>Posição do estoque no dia:</label><input type="date" value="${todayStr()}"></div><div class="field"><label>Tipo:</label><select><option></option><option>Produto</option><option>Insumo</option></select></div><div class="field"><label>Categoria:</label><select><option></option>${[...new Set(state.products.map(p=>p.category).filter(Boolean))].map(x=>`<option>${h(x)}</option>`).join('')}</select></div><label><input type="checkbox"> Ignorar Excluídos</label><button class="op-btn primary rm-aplicar" onclick="renderRelatorios()"><span class="b-ic" aria-hidden="true">${ICN.search}</span> Pesquisar</button>`,resultado:`${(()=>{const l=state.insumos||[];return detStatsHtml([["Itens",l.length],["Custo total",fmt(l.reduce((a,i)=>a+(Number(i.stock)||0)*(Number(i.costPerUnit)||0),0))],["Zerados",l.filter(i=>!(Number(i.stock)>0)).length]]);})()}<div class="finance-grid"><table><thead><tr><th>Código</th><th>Produto</th><th>Tipo</th><th>Categoria</th><th>Un. Med.</th><th>Qtde. na Data</th><th>Custo Atual</th><th>Custo Total</th></tr></thead><tbody>${rows}</tbody></table></div>`});}
+/* 16/12/2026 (dono escolheu o visual A, maquete https://claude.ai/artifact/KZqfpo6dmLhmxuzDa1cMzB, "porém com filtro por
+   data, período, produto etc"): Estoque do Período substitui a Posição por Data (os filtros dela não faziam nada).
+   Para cada item com estoque (insumo; produto controlado = insumo com produtoId): saldo no começo, entradas, saídas e
+   saldo no fim do período. Até hoje = saldo atual; De e Até no mesmo dia = saldo daquele dia.
+   Conta: saldo no fim = estoque de agora − (entradas − saídas) dos movimentos DEPOIS do Até; saldo no começo = fim −
+   (entradas − saídas) do período. Contagem de estoque entra pelos ajustes (entrada/saída) que ela grava; a linha
+   resumo 'contagem' não conta. Valor = quantidade × custo atual do item. Exportar Excel = .xlsx com números. */
+let estoquePeriodoFiltro=null, estoquePeriodoLinhas=[];
+function estoquePeriodoItens(){
+  return (state.insumos||[]).filter(i=>i && i.id).map(i=>{
+    const p=i.produtoId ? (state.products||[]).find(x=>x.id===i.produtoId) : null;
+    return { i, nome:String(i.name||(p&&p.name)||'—'), tipo:i.produtoId?'Produto':'Insumo', cat:i.produtoId?((p&&p.category)||'Sem categoria'):'Insumos', un:i.unit||'un', custo:Number(i.costPerUnit)||0, min:Number(i.minStock)||0 };
+  }).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+}
+function estoquePeriodoCalcular(f){
+  const r3=v=>Math.round(v*1000)/1000, mov={};
+  (state.stockMovements||[]).forEach(m=>{ if(!m || (m.type!=='entrada' && m.type!=='saida')) return; const q=Number(m.qty)||0; if(!q) return;
+    const k=stockMoveInsumoKey(m), d=reportDate(m.at), sinal=m.type==='entrada'?1:-1, x=mov[k]||(mov[k]={ent:0,sai:0,depois:0,n:0});
+    if(f.to && d>f.to){ x.depois+=sinal*q; return; }
+    if(f.from && d<f.from) return;
+    if(sinal>0) x.ent+=q; else x.sai+=q; x.n++; });
+  const busca=String(f.item||'').trim().toLowerCase();
+  return estoquePeriodoItens().map(it=>{
+    const x=mov[it.i.id]||{ent:0,sai:0,depois:0,n:0}, fim=r3((Number(it.i.stock)||0)-x.depois), ini=r3(fim-(x.ent-x.sai));
+    return { ...it, ini, ent:r3(x.ent), sai:r3(x.sai), fim, n:x.n };
+  }).filter(l=>(!f.tipo||l.tipo===f.tipo)&&(!f.cat||l.cat===f.cat)&&(!busca||l.nome.toLowerCase().includes(busca))
+    &&(f.sit!=='mov'||l.n>0)&&(f.sit!=='zerado'||l.fim<=0)&&(f.sit!=='minimo'||(l.min>0&&l.fim<l.min)));
+}
+function aplicarEstoquePeriodo(){
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  let from=v('estPerDe'), to=v('estPerAte'); if(from&&to&&from>to){ const t=from; from=to; to=t; }
+  estoquePeriodoFiltro={ from, to, tipo:v('estPerTipo'), cat:v('estPerCat'), item:v('estPerItem'), sit:v('estPerSit') };
+  renderStockPositionReport();
+}
+function exportarEstoquePeriodo(){
+  if(!window.XLSX){ toast('Não foi possível carregar o gerador de planilhas — verifique sua conexão e tente de novo.'); return; }
+  const f=estoquePeriodoFiltro||{}, br=d=>d?d.split('-').reverse().join('/'):'';
+  const cols=['Item','Tipo','Categoria','Unidade','Saldo inicial','Entradas','Saídas','Saldo final','Custo unitário','Valor inicial','Valor final'];
+  const rows=estoquePeriodoLinhas.map(l=>[l.nome,l.tipo,l.cat,l.un,l.ini,l.ent,l.sai,l.fim,l.custo,arredondaCentavos(l.ini*l.custo),arredondaCentavos(l.fim*l.custo)]);
+  const ws=XLSX.utils.aoa_to_sheet([['Estoque do período: '+br(f.from)+' a '+br(f.to)],[],cols,...rows]);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Estoque');
+  XLSX.writeFile(wb,'estoque-'+(f.from||'')+'-a-'+(f.to||todayStr())+'.xlsx');
+  logAction('Estoque do período exportado em Excel ('+br(f.from)+' a '+br(f.to)+')');
+}
+function renderStockPositionReport(){
+  if(Date.now() - movimentosRelatorioLidos > 60000 && typeof atualizarMovimentosDoServidor==='function'){ // movimentos de todos os aparelhos
+    movimentosRelatorioLidos = Date.now();
+    atualizarMovimentosDoServidor().then(ok=>{ if(ok && activeView==='relatorios' && ['Estoque do Período','Posição por Data'].includes(activeRibbonAction)) renderStockPositionReport(); });
+  }
+  const first=new Date(); first.setDate(1);
+  const f=estoquePeriodoFiltro||{ from:localDay(first), to:todayStr(), tipo:'', cat:'', item:'', sit:'' };
+  const linhas=estoquePeriodoLinhas=estoquePeriodoCalcular(f), todos=estoquePeriodoItens();
+  const cats=[...new Set(todos.map(x=>x.cat))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const qf=(v,u)=>{ const n=Number(v)||0; return n.toLocaleString('pt-BR',{ minimumFractionDigits:u==='kg'||u==='l'||u==='L'?3:0, maximumFractionDigits:3 }); };
+  const sel=(id,label,opcoes,atual)=>`<label class="field"><span>${h(label)}</span><select id="${id}">${opcoes.map(([v,t])=>`<option value="${h(v)}" ${v===atual?'selected':''}>${h(t)}</option>`).join('')}</select></label>`;
+  const soma=k=>arredondaCentavos(linhas.reduce((a,l)=>a+l[k]*l.custo,0));
+  const vIni=soma('ini'), vEnt=soma('ent'), vSai=soma('sai'), vFim=soma('fim'), zer=linhas.filter(l=>l.fim<=0).length;
+  const br=d=>d?d.split('-').reverse().join('/'):'…';
+  const corpo=linhas.map(l=>`<tr><td><b>${h(l.nome)}</b></td><td>${h(l.tipo)}</td><td>${h(l.cat)}</td><td>${h(l.un)}</td><td class="num">${qf(l.ini,l.un)}</td><td class="num est-ent">${qf(l.ent,l.un)}</td><td class="num est-sai">${qf(l.sai,l.un)}</td><td class="num"><b class="${l.fim<=0?'est-zero':''}">${qf(l.fim,l.un)}</b></td><td class="num">${fmt(l.custo)}</td><td class="num">${fmt(l.fim*l.custo)}</td></tr>`).join('')
+    || '<tr><td colspan="10" class="empty rel-alt-390">Nenhum item com estes filtros</td></tr>';
+  const rodape=linhas.length?`<tfoot><tr><td colspan="4"><b>Total (em R$)</b></td><td class="num"><b>${fmt(vIni)}</b></td><td class="num est-ent"><b>${fmt(vEnt)}</b></td><td class="num est-sai"><b>${fmt(vSai)}</b></td><td class="num"><b>${fmt(vFim)}</b></td><td></td><td class="num"><b>${fmt(vFim)}</b></td></tr></tfoot>`:'';
+  document.getElementById('view-relatorios').innerHTML=relMolde({ id:'estoque-periodo', acoes:rmImprimir()+rmExcel('exportarEstoquePeriodo()'),
+    coluna:`${rmPeriodoHtml('Período','estPerDe','estPerAte',f.from,f.to)}<p class="sub">Até hoje = saldo atual. De e Até no mesmo dia = saldo daquele dia.</p>
+      <label class="field"><span>Produto ou insumo</span><input id="estPerItem" type="search" list="estPerItens" value="${h(f.item||'')}" placeholder="Digite parte do nome" autocomplete="off"><datalist id="estPerItens">${todos.map(x=>`<option value="${h(x.nome)}"></option>`).join('')}</datalist></label>
+      ${sel('estPerTipo','Tipo',[['','Todos'],['Produto','Produto'],['Insumo','Insumo']],f.tipo||'')}
+      ${sel('estPerCat','Categoria',[['','Todas'],...cats.map(c=>[c,c])],f.cat||'')}
+      ${sel('estPerSit','Mostrar',[['','Todos os itens'],['mov','Só os que tiveram movimento'],['zerado','Só zerados ou negativos'],['minimo','Só abaixo do mínimo']],f.sit||'')}
+      ${rmPesquisar('aplicarEstoquePeriodo()')}`,
+    resultado:`<p class="sub">${br(f.from)} a ${br(f.to)} · ${linhas.length} ${linhas.length===1?'item':'itens'}</p>${detStatsHtml([['Valor no início',fmt(vIni)],['Entradas',fmt(vEnt)],['Saídas',fmt(vSai)],['Valor no fim',fmt(vFim)],['Zerados',zer]])}
+      <div class="finance-grid"><table><thead><tr><th>Item</th><th>Tipo</th><th>Categoria</th><th>Un.</th><th class="num">Saldo inicial</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo final</th><th class="num">Custo un.</th><th class="num">Valor final</th></tr></thead><tbody>${corpo}</tbody>${rodape}</table></div>
+      <p class="sub">Valores pelo custo atual de cada item. O saldo de dias passados vem das entradas e saídas registradas.</p>` });
+}
 const REPORT_NOWRAP=/^\s*(-?\s*R\$\s?-?[\d.,]+|\d{2}\/\d{2}\/\d{4}(,?\s+\d{2}:\d{2}(:\d{2})?)?|-?[\d.,]+\s?%|\d{2}:\d{2})\s*$/;
 function markReportNowrap(){ const v=document.getElementById('view-relatorios'); if(!v) return; v.querySelectorAll('td').forEach(td=>{ if(!td.children.length && REPORT_NOWRAP.test(td.textContent)) td.classList.add('nowrap'); }); }
 function renderRelatorios(){ renderRelatoriosInner(); markReportNowrap(); }
@@ -451,7 +522,7 @@ function renderRelatoriosInner(){
   if(report==='Resumo Financeiro'){renderFinancialSummaryReport();return;}
   if(report==='DRE Simplificado'){renderDreReport(sales);return;}
   if(report==='Entradas e Saídas'){renderStockMovementsReport();return;}
-  if(report==='Posição por Data'){renderStockPositionReport();return;}
+  if(report==='Estoque do Período'||report==='Posição por Data'){renderStockPositionReport();return;} // 16/12: Posição por Data virou Estoque do Período
   renderRelatoriosDashboard();
 }
 

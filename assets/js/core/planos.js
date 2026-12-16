@@ -27,7 +27,7 @@ const RECURSOS_DO_PLANO = {
 const RECURSO_DO_ITEM = {
   'Mesas/Comandas':'comandas', 'Mobile':'garcom', 'Vendas dos Garçons':'garcom',
   'Contas a Pagar':'financeiro', 'Contas a Receber':'financeiro', 'Categoria de Contas':'financeiro', 'Contas Bancárias':'financeiro',
-  'Resumo Financeiro':'financeiro', 'DRE Simplificado':'financeiro', 'Entradas e Saídas':'financeiro', 'Posição por Data':'financeiro',
+  'Resumo Financeiro':'financeiro', 'DRE Simplificado':'financeiro', 'Entradas e Saídas':'financeiro', 'Posição por Data':'financeiro', 'Estoque do Período':'financeiro',
   'Conta Corrente (Fiado)':'fiado', 'Conta do Cliente':'fiado',
   'Fila de Atendimento':'delivery', 'Agendados':'delivery', 'Delivery':'delivery',
   'NFC-e (nota fiscal)':'nfce', 'Cupons Fiscais':'nfce', 'Exportar para o Contador':'nfce',

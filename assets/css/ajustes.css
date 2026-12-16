@@ -2941,3 +2941,6 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 /* 16/12 (dono): volta para os cards no app do garçom */
 .gc-voltar-cards{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 4px;margin-bottom:10px;border:0;background:none;color:var(--c-primary);font:inherit;font-weight:700;font-size:var(--fs-lg);cursor:pointer}
 .gc-voltar-cards svg{width:20px;height:20px}
+/* 16/12 Estoque do Período (gestao/relatorios.js) */
+.rm td.num,.rm th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rm .est-ent{color:var(--c-success)}.rm .est-sai{color:var(--c-danger)}.rm .est-zero{color:var(--c-danger)}
