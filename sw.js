@@ -64,10 +64,31 @@ function pageFromNetwork(request){
   });
 }
 
+/* 16/12/2026 (Smart TV travava com a propaganda em vídeo): o Monitor de Pedidos guarda o vídeo no Cache Storage
+   'commandah-propaganda-tv' (operacao/monitor-pedidos.js) e toca pelo endereço propaganda-tv/<caminho> do próprio
+   site. Aqui ele sai do disco aos pedaços (Range, resposta 206): o navegador da TV nunca põe o arquivo inteiro na
+   memória. É só o vídeo de propaganda (marketing do próprio estabelecimento), não dado de venda. Sem cópia: 404, e
+   o monitor toca direto da nuvem. */
+const VIDEO_TV = 'commandah-propaganda-tv';
+async function videoPropaganda(req){
+  const c = await caches.open(VIDEO_TV), guardado = await c.match(req.url);
+  if(!guardado) return new Response('', { status: 404 });
+  const tipo = guardado.headers.get('Content-Type') || 'video/mp4';
+  const blob = await guardado.blob(); // vem do disco; slice() não lê o arquivo todo
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('Range') || '');
+  if(!m) return new Response(blob, { status: 200, headers: { 'Content-Type': tipo, 'Content-Length': String(blob.size), 'Accept-Ranges': 'bytes' } });
+  let ini = m[1] === '' ? Math.max(0, blob.size - Number(m[2])) : Number(m[1]);
+  let fim = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), blob.size - 1) : blob.size - 1;
+  if(ini >= blob.size || ini > fim) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + blob.size } });
+  return new Response(blob.slice(ini, fim + 1), { status: 206, headers: {
+    'Content-Type': tipo, 'Content-Length': String(fim - ini + 1), 'Content-Range': 'bytes ' + ini + '-' + fim + '/' + blob.size, 'Accept-Ranges': 'bytes' } });
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
+  if(url.origin === self.location.origin && /\/propaganda-tv\//.test(url.pathname)){ event.respondWith(videoPropaganda(req)); return; }
 
   // Cardápio digital (26/11): página pública do cliente, fora do app; nunca troca pela tela do sistema.
   if(url.origin === self.location.origin && /\/(cardapio(\.html)?$|publico\/|ajuda\/|dono\/|painel\/)/.test(url.pathname)) return; // /cardapio: endereço final no Cloudflare; ajuda/: Central de Ajuda (05/12), página pública fora do app; dono/ e painel/ (t-dono, 10/12): páginas próprias, a casca do PDV não pode responder por elas
