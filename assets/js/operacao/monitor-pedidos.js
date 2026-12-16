@@ -801,21 +801,7 @@ function criarMonitorPedidos(tv){
 function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
 
 /* ---------- Configurar ---------- */
-function openMonitorPedidosConfig(){
-  const c=state.settings.monitorPedidos||{}, f=c.fundo||'brasa'; monitorFotoNova=null;
-  openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
-    <div class="field"><label for="monitorLayout">Visual padrão das TVs</label><select id="monitorLayout">${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${monitorVisualPadrao(c)===v?'selected':''}>${h(t)}</option>`).join('')}</select></div>
-    <div class="field"><label for="monitorVisualTv">Visual nesta TV</label><select id="monitorVisualTv"><option value="">Usar o padrão</option>${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${monitorVisualDaTv()===v?'selected':''}>${h(t)}</option>`).join('')}</select><p class="sub">Vale só para este aparelho. Cada TV pode ter o seu.</p></div>
-    <div class="field"><label for="monitorRecados">Recados da faixa de baixo</label><textarea id="monitorRecados" rows="3" maxlength="400" placeholder="Um recado por linha (até 5)">${h(c.recados||'')}</textarea><p class="sub">Só nos visuais Lanchonete, Placar, Neon e Piscina. A faixa também mostra a propaganda do Commandah.</p></div>
-    <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
-    <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
-    <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'||c.animacao==='leve'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="leve" ${c.animacao==='leve'?'selected':''}>Leve (o nome entra inteiro, pouco confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma. Leve: para aparelho muito fraco.</p></div>
-    <div class="field"><label for="monitorAparelho">Este aparelho</label><select id="monitorAparelho">${[['auto','Automático (reconhece Smart TV)'],['fraca','TV ou aparelho fraco (economiza memória)'],['forte','Computador (tudo no máximo)']].map(([v,t])=>`<option value="${v}" ${monitorAparelhoEscolha()===v?'selected':''}>${t}</option>`).join('')}</select><p class="sub">Vale só para este aparelho. No modo TV, o fundo fica parado e o confete é desenhado mais leve; a festa do pronto continua igual. Agora: ${monitorTvFraca()?'modo TV':'modo computador'}.</p></div>
-    <label><input id="monitorSound" type="checkbox" ${c.sound?'checked':''}> Emitir aviso sonoro ao marcar como pronto</label>
-    <div class="field"><label>Anúncios na TV</label><p class="sub">Promoções e produtos que passam quando não há pedido na tela. <button type="button" class="op-btn" onclick="closeModal();openMarketingView('tv')"><span class="b-ic" aria-hidden="true">${ICN.monitor}</span> Cadastrar anúncios</button></p></div>
-    <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="consumer-save" onclick="saveMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Salvar</button></div></div>`);
-  document.querySelector('#modalRoot .modal').classList.add('finance-record-modal');
-}
+// 16/12 noite: a janela de Configurar virou página (operacao/monitor-config.js, openMonitorPedidosConfig).
 // A foto vai nas configurações, que todo aparelho baixa: até 1280 px e cerca de 200 KB (egress, 26/11).
 async function escolherFotoMonitor(input){
   const msg=document.getElementById('monitorFotoMsg'), file=input.files&&input.files[0]; if(!file) return;
@@ -829,17 +815,7 @@ async function escolherFotoMonitor(input){
     let dado=''; for(const q of [.8,.65,.5,.35]){ dado=cv.toDataURL('image/jpeg',q); if(dado.length<=270000) break; }
     monitorFotoNova=dado; msg.textContent='Foto pronta. Toque em Salvar.';
     const sel=document.getElementById('monitorFundo'); if(sel) sel.value='foto';
+    if(typeof mcfg!=='undefined' && mcfg) mcfg.fundo='foto'; // página nova do Configurar (monitor-config.js)
   }catch(e){ input.value=''; msg.textContent='Não foi possível ler esta imagem. Tente outra.'; }
   finally{ URL.revokeObjectURL(url); }
-}
-function saveMonitorPedidosConfig(){
-  if(!requirePerm('config-sistema'))return;
-  const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
-  if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,...(()=>{ const v=document.getElementById('monitorLayout').value; return monitorEhTema(v) ? { layout:'colunas', visual:v } : { layout:v==='numero'?'numero':'colunas', visual:'' }; })(),recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
-  const tvGravou = monitorVisualGravarTv(document.getElementById('monitorVisualTv').value); // 16/12: visual por TV
-  try{ const ap=document.getElementById('monitorAparelho').value; if(ap==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, ap); }catch(e){} // 16/12: por aparelho
-  monitorFotoNova=null; save('settings');closeModal();renderAll();
-  // Revisão do #670 (adiado, resolvido 16/12): aparelho que não deixa gravar (modo anônimo, memória cheia) avisa.
-  toast(tvGravou ? 'Monitor configurado.' : 'Monitor configurado, mas este aparelho não guardou o "Visual nesta TV". Ele vai usar o visual padrão.');
 }

@@ -68,7 +68,7 @@ function monitorTemaHtml(tema){
   return `<div class="pn-tv pn-tema pnt-${tema}" data-visual="${tema}">${topo}
     <div class="pnt-cena">
       <section class="pnt-col pnt-prep"><h3 class="pnt-tit">${h(t.prep)}</h3>${t.sub?`<small class="pnt-sub">${h(t.sub)}</small>`:''}<div class="pnt-lista" data-l="prep"></div></section>
-      <section class="pnt-col pnt-pron"><span class="pnt-sol" aria-hidden="true"></span><span class="pnt-bolhas" aria-hidden="true">${'<i></i>'.repeat(6)}</span><h3 class="pnt-tit">${h(t.pron)}</h3><div class="pnt-lista" data-l="pron"></div></section>
+      <section class="pnt-col pnt-pron"><span class="pnt-sol" aria-hidden="true"></span><span class="pnt-bolhas" aria-hidden="true">${'<i></i>'.repeat(6)}</span><h3 class="pnt-tit">${h(t.pron)}</h3><div class="pnt-lista" data-l="pron"></div><div class="pnt-ult" hidden><span class="pnt-ult-tit">Últimos que saíram</span><div class="pnt-ult-nomes"></div></div></section>
     </div>
     <div class="pnt-faixa"><div class="pnt-corre"><div class="pnt-trilho"></div></div><div class="pnt-qr"><span>Fale com o<br>Commandah</span><div class="pnt-qr-img"></div></div></div>
     <div class="pn-fechada" hidden></div></div>`;
@@ -78,8 +78,20 @@ function monitorTemaFlaps(nome){
   const s = [...String(nome).toUpperCase()].slice(0,10);
   return s.map((c,i)=>`<span class="pnt-flap" style="animation-delay:${(i*.07).toFixed(2)}s">${c===' '?'&nbsp;':h(c)}</span>`).join('');
 }
-function criarMonitorTema(tv, tema){
+/* 16/12 noite (dono, tela B do Configurar https://claude.ai/artifact/TfvHXeb1JD5QKeREPS7dwV): animação do pronto
+   escolhida para qualquer visual (settings.monitorPedidos.animPronto, vazio = a do visual) e "Últimos que saíram"
+   embaixo do Pronto (ultimos, ultimosQtd). opts.amostra: prévia do Configurar, com pedidos de exemplo, sem relógio,
+   sem vídeo de tela acesa; opts.cfg devolve o rascunho em edição em vez das configurações salvas. */
+const MONITOR_ANIMS = [['','Do visual'],['carimbo','Carimbo'],['vira','Letras que viram'],['liga','Neon acendendo'],['mergulho','Boia caindo'],['calma','Calma']];
+function monitorTemaAnimClasse(tv, anim){
+  MONITOR_ANIMS.forEach(([k])=>{ if(k) tv.classList.remove('pnt-anim-'+k); });
+  if(MONITOR_ANIMS.some(x=>x[0]===anim) && anim) tv.classList.add('pnt-anim-'+anim);
+}
+function criarMonitorTema(tv, tema, opts){
+  opts = opts || {};
+  const cfgDe = ()=>(opts.cfg ? opts.cfg() : state.settings.monitorPedidos) || {};
   const L = { prep:tv.querySelector('[data-l="prep"]'), pron:tv.querySelector('[data-l="pron"]') };
+  const U = { box:tv.querySelector('.pnt-ult'), nomes:tv.querySelector('.pnt-ult-nomes') };
   let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '', trocaRecado = null;
   tv.classList.toggle('pnt-fraca', monitorTvFraca());
   monitorTemaFonte(tema);
@@ -87,7 +99,7 @@ function criarMonitorTema(tv, tema){
   const faixa = ()=>{
     const qr = tv.querySelector('.pnt-qr-img');
     if(qr && !qr.firstChild && window.QRCode){ try{ new QRCode(qr, { text:MONITOR_WHATS_COMMANDAH, width:240, height:240, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M }); }catch(e){ console.warn('[monitor] QR', e); } }
-    const cfg = state.settings.monitorPedidos||{};
+    const cfg = cfgDe();
     const recados = String(cfg.recados||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);
     const itens = [...recados, ...MONITOR_PROPAGANDA];
     const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer reinicia a troca dos recados
@@ -98,7 +110,44 @@ function criarMonitorTema(tv, tema){
     clearInterval(trocaRecado); let r = 0;
     if(itens.length>1) trocaRecado = setInterval(()=>{ const els = trilho.children; if(!els.length) return; els[r%els.length].classList.remove('on'); r++; els[r%els.length].classList.add('on'); }, MONITOR_RECADO_MS);
   };
+  function sincronizar(d){
+      const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
+      const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
+      // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
+      const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
+      const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
+      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):'')), (d.chamados||[]).slice(0,10).map(o=>o.id), cfgDe().ultimos, cfgDe().ultimosQtd]); if(k===chave) return; chave = k;
+      const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
+      vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
+      const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
+      // Revisão do #670 (adiado, resolvido 16/12): pedido que a cozinha ainda não começou fica na mesma coluna, mas com
+      // a etiqueta "na fila" e mais apagado, para o cliente não achar que já está sendo feito.
+      const lado = o=>o.st==='pendente' ? '<span class="pnt-lado pnt-fila-tag">na fila</span>' : (tema==='placar' ? `<span class="pnt-lado">${min(o)} min</span>` : '');
+      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item${o.st==='pendente'?' pnt-fila':''}"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${lado(o)}</div>`).join('')
+        + mais(todosPrep.length-prep.length) || '<p class="pnt-vazio">Nenhum pedido agora</p>';
+      L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
+        + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+      // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
+      if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
+      // Últimos que saíram: chamados das últimas horas que já não estão em Pronto.
+      const cfg = cfgDe(), mostrar = cfg.ultimos!==false && U.box;
+      if(U.box){
+        const naTela = new Set(prontos.map(o=>o.id)), qtd = Math.min(8, Math.max(1, Number(cfg.ultimosQtd)||5));
+        const ult = mostrar ? (d.chamados||[]).filter(o=>!naTela.has(o.id)).slice(0, qtd) : [];
+        U.box.hidden = !ult.length;
+        U.nomes.innerHTML = ult.map(o=>`<span>${h(o.nome)}</span>`).join('');
+      }
+    }
   faixa();
+  monitorTemaAnimClasse(tv, cfgDe().animPronto||'');
+  if(opts.amostra){
+    // Prévia do Configurar: só a faixa, a hora e o sync com os pedidos de exemplo (quem chama manda).
+    const hora0 = ()=>{ const b = tv.querySelector('.pnt-hora'); if(b){ const d = new Date(); b.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } };
+    hora0();
+    const apiA = { fundo(){}, recarregarFaixa(){ faixa(); monitorTemaAnimClasse(tv, cfgDe().animPronto||''); chave = ''; }, parar(){ parado = true; clearInterval(trocaRecado); } };
+    apiA.sync = d=>sincronizar(d);
+    return apiA;
+  }
   // Igual aos outros visuais (t-tv-acesa, 11/12): vídeo mudo em repetição + Wake Lock para a TV não descansar.
   const video = document.createElement('video');
   video.className = 'pn-acordado'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
@@ -118,26 +167,7 @@ function criarMonitorTema(tv, tema){
     fundo(){ tv.classList.toggle('pnt-fraca', monitorTvFraca()); }, // revisão do #670: troca em "Este aparelho" vale na hora
     recarregarFaixa(){ faixa(); },
     parar(){ parado = true; clearInterval(relogio); clearInterval(trocaRecado); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
-    sync(d){
-      const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
-      const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
-      // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
-      const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
-      const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
-      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
-      const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
-      vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
-      const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
-      // Revisão do #670 (adiado, resolvido 16/12): pedido que a cozinha ainda não começou fica na mesma coluna, mas com
-      // a etiqueta "na fila" e mais apagado, para o cliente não achar que já está sendo feito.
-      const lado = o=>o.st==='pendente' ? '<span class="pnt-lado pnt-fila-tag">na fila</span>' : (tema==='placar' ? `<span class="pnt-lado">${min(o)} min</span>` : '');
-      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item${o.st==='pendente'?' pnt-fila':''}"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${lado(o)}</div>`).join('')
-        + mais(todosPrep.length-prep.length) || '<p class="pnt-vazio">Nenhum pedido agora</p>';
-      L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
-        + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
-      // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
-      if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
-    }
+    sync(d){ sincronizar(d); }
   };
   return api;
 }
