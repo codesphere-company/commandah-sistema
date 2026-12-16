@@ -181,21 +181,49 @@ async function monitorVideoTestar(){
   const a = monitorVideos.find(v=>v.ligado) || monitorVideos[0];
   if(!a){ toast('Nenhum vídeo cadastrado. Cadastre em Marketing › Promoções e cupons › Na TV.'); return; }
   toast('Carregando o vídeo "'+(a.nome||'')+'"…');
-  monitorVideoTocar(tv, a);
+  monitorVideoTocar(tv, a, true);
 }
-async function monitorVideoTocar(tv, a){
+/* 15/12 noite (dono: "trava o monitor porém não roda o vídeo"): no aparelho que não conseguia tocar, a tela preta
+   ficava por cima até 10 min. Agora a camada fica invisível até o vídeo começar de verdade ('playing'); sem começar em
+   20 s, sai e o monitor segue. Se o arquivo guardado no aparelho falhar, tenta uma vez tocar direto da nuvem (link
+   assinado de 1 h, o navegador vai baixando aos poucos). */
+const MONITOR_VIDEO_ESPERA = 20000;
+async function monitorVideoTocar(tv, a, teste){
   monitorVideoTocando = true; monitorVideoUltimo[a.id] = Date.now();
-  let url = '', box = null;
-  const fim = ()=>{ if(box) box.remove(); if(url) URL.revokeObjectURL(url); monitorVideoTocando = false; monitorVideoUltimo[a.id] = Date.now(); };
+  let url = '', box = null, trava = null, acabou = false;
+  const fim = (motivo)=>{
+    if(acabou) return; acabou = true; clearTimeout(trava);
+    if(box){ const v = box.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } box.remove(); }
+    if(url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    monitorVideoTocando = false; monitorVideoUltimo[a.id] = Date.now();
+    if(motivo){ console.warn('[monitor] vídeo:', motivo); if(teste) toast('O vídeo não tocou neste aparelho ('+motivo+').'); }
+  };
+  const tentar = (src)=>new Promise(ok=>{
+    box = document.createElement('div'); box.className = 'pn-video pn-video-carregando';
+    const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline',''); v.preload = 'auto'; v.muted = a.som===false;
+    let comecou = false;
+    v.addEventListener('playing', ()=>{ if(comecou) return; comecou = true; clearTimeout(trava); box.classList.remove('pn-video-carregando');
+      trava = setTimeout(()=>fim(), Math.max(60, (Number(v.duration)||300)+30)*1000); ok(true); });
+    v.addEventListener('ended', ()=>fim());
+    v.addEventListener('error', ()=>{ if(!comecou) ok(false); else fim('erro no meio do vídeo'); });
+    v.src = src; box.appendChild(v); tv.appendChild(box);
+    clearTimeout(trava); trava = setTimeout(()=>{ if(!comecou) ok(false); }, MONITOR_VIDEO_ESPERA);
+    const p = v.play(); if(p && p.catch) p.catch(()=>{ v.muted = true; const q = v.play(); if(q && q.catch) q.catch(()=>{}); }); // sem toque na tela: toca mudo
+  });
+  const limpar = ()=>{ clearTimeout(trava); if(box){ const v = box.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } box.remove(); box = null; } };
   try{
-    url = URL.createObjectURL(await monitorVideoArquivo(a.arquivo));
-    if(!tv.isConnected){ fim(); return; }
-    box = document.createElement('div'); box.className = 'pn-video';
-    const v = document.createElement('video'); v.src = url; v.playsInline = true; v.muted = a.som===false;
-    v.onended = fim; v.onerror = fim; box.appendChild(v); tv.appendChild(box);
-    try{ await v.play(); }catch(e){ v.muted = true; await v.play(); } // navegador sem toque na tela não deixa tocar com som
-    setTimeout(()=>{ if(box && box.isConnected) fim(); }, Math.max(60, (Number(v.duration)||600)+30)*1000); // trava de segurança
-  }catch(e){ console.warn('[monitor] vídeo', e); fim(); }
+    let foi = false;
+    try{ url = URL.createObjectURL(await monitorVideoArquivo(a.arquivo)); }catch(e){ url = ''; console.warn('[monitor] vídeo guardado', e); }
+    if(!tv.isConnected) return fim();
+    if(url){ foi = await tentar(url); if(!foi){ limpar(); URL.revokeObjectURL(url); url = ''; } }
+    if(!foi && !acabou){
+      const { data, error } = await supabaseClient.storage.from(PROMO_TV_VIDEO_BUCKET).createSignedUrl(a.arquivo, 3600);
+      if(error || !data || !data.signedUrl) return fim('sem acesso ao vídeo na nuvem');
+      if(!tv.isConnected) return fim();
+      foi = await tentar(data.signedUrl);
+      if(!foi) return fim('o navegador da TV não conseguiu tocar o MP4');
+    }
+  }catch(e){ fim(e && e.message ? e.message : 'falha ao carregar'); }
 }
 function monitorPromosRedesenhar(){
   const tv = document.querySelector('#view-monitor-pedidos .pn-tv');
