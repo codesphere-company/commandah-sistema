@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-arrumar-salao', data:'16/12/2026', itens:[
+    { titulo:'Arrume o salão arrastando as mesas', texto:'Em Mesas, o administrador toca em “Arrumar salão” e arrasta cada mesa para o lugar de verdade. Dá para escolher formato (quadrada, redonda ou comprida), cadeiras e área (Salão, Varanda, Piscina). O caixa e o garçom veem a planta, com uma aba por área.',
+      onde:'Pedidos › Mesas › Arrumar salão' }
+  ]},
   { id:'2026-12-16-mesa-dois-aparelhos', data:'16/12/2026', itens:[
     { titulo:'Mesa aberta em dois aparelhos vira uma só', texto:'Vale também para mesa com nome, como Mesa VIP. Se o caixa e o garçom abrirem a mesma mesa ao mesmo tempo, o primeiro pedido vai para a comanda aberta primeiro e a outra, vazia, sai. O garçom também só abre mesa com o caixa aberto.',
       onde:'Pedidos › Mesas', perms:['comandas'] }

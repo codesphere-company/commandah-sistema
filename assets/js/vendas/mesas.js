@@ -6,7 +6,8 @@
      local de entrega igual à mesa (sócio do clube sentado nela). Várias comandas na mesma mesa somam.
    - Cor: livre (branca), ocupada (roxa, com o valor) e pediu a conta (amarela: conta impressa ou enviada pelo WhatsApp).
    - Caixa: tela Mesas no menu (separada de Comandas, como a Ficha; pedido do dono 16/12). Tocar na livre abre a comanda da mesa; na ocupada, o painel da direita
-     (o mesmo da comanda) com Novo pedido, Fechar conta e Imprimir conta. App do garçom: card Mesa mostra a grade. */
+     (o mesmo da comanda) com Novo pedido, Fechar conta e Imprimir conta. App do garçom: card Mesa mostra a grade.
+   - Fase 2 (arrumar o salão arrastando): fim deste arquivo. */
 let mesaSelecionada = null, mesaComandaSel = null;
 /* 16/12 (dono): no clube a conta é sempre do sócio e a mesa só diz onde ele está. Mesa livre tocada no clube abre a
    busca do sócio; a comanda dele nasce (ou, se já aberta, passa) com o local de entrega nessa mesa. Sem cota (bar,
@@ -121,6 +122,7 @@ function mesaEscolherComanda(id){ mesaComandaSel = id; renderMesas(); }
 function mesaFecharPainel(){ mesaSelecionada = null; mesaComandaSel = null; renderMesas(); }
 function renderMesas(){
   const el = document.getElementById('view-mesas'); if(!el) return;
+  if(mesaArrastando) return; // arrastando uma mesa: a atualização periódica não redesenha por baixo do dedo
   if(caixaTravadoAqui()){ el.innerHTML=`<div class="consumer-workspace"><section class="free-cash"><h2>Caixa travado</h2><div class="free-cash-actions free-cash-single"><button class="op-btn primary" onclick="switchView('caixa')">Ver o caixa</button></div><p class="sub" style="margin-top:25px">${h(textoCaixaTravado())}</p></section></div>`; return; }
   if(!state.cashSession||state.cashSession.status!=='open'){ el.innerHTML=`<div class="consumer-workspace"><section class="free-cash"><h2>Caixa fechado</h2><div class="free-cash-actions free-cash-single"><button class="op-btn primary" onclick="switchView('caixa')">Abrir caixa</button></div><p class="sub" style="margin-top:25px">Abra o caixa para liberar as mesas.</p></section></div>`; return; }
   renderMesasView(el);
@@ -141,18 +143,26 @@ function renderMesasView(el){
     const imprimir = !usuarioSemImpressao() && (s.items||[]).some(i=>!i.canceled) ? `<button class="op-btn mesa-imprimir" onclick="imprimirComandaCompleta(${jsArg(s.id)})"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir conta</button>` : '';
     painel = `<div class="mesa-painel"><div class="mesa-painel-topo"><b>${h(atual.l.nome)}</b>${mesaSituacao(atual.lista)==='conta'?'<span class="mesa-tag-conta">Pediu a conta</span>':''}<button class="cp-close" type="button" onclick="mesaFecharPainel()" aria-label="Fechar">×</button></div>${varias}${comandaPanelHtml(s)}${imprimir}</div>`;
   }
+  if(mesasArrumando){ if(!podeEditarCatalogo()){ mesasArrumando = false; mesaRascunho = null; } else painel = mesaPainelEdicaoHtml(); }
+  const planta = mesasArrumando || mesasArrumadas();
   const grade = mesas.length
-    ? `<div class="mesas-grade">${dados.map(d=>mesaDesenhoHtml(d.l, d.lista, { sel:d.l.nome===mesaSelecionada })).join('')}</div>`
+    ? (planta ? mesaPlantaHtml(false) : `<div class="mesas-grade">${dados.filter(d=>mesaAreaDe(d.l)===mesaAreaAtual()).map(d=>mesaDesenhoHtml(d.l, d.lista, { sel:d.l.nome===mesaSelecionada })).join('')}</div>`)
     : `<div class="empty-state mesas-vazio"><p><b>Nenhuma mesa cadastrada.</b></p><p>Cadastre em Cadastros › Locais/Áreas › Adicionar vários (ex.: Mesa 1 a Mesa 20). Elas aparecem aqui desenhadas.</p>${typeof switchView==='function'?`<button class="op-btn primary" onclick="switchView('locais')">Cadastrar mesas</button>`:''}</div>`;
+  const barra = mesasArrumando
+    ? `<div class="table-toolbar"><b class="mp-titulo">Arrumando o salão</b><div style="flex:1"></div>${mesaAbasHtml(false)}<button class="op-btn" onclick="mesaArrumarCancelar()">Cancelar</button><button class="op-btn primary" onclick="mesaArrumarSalvar()">Salvar salão</button></div><p class="mesa-aviso">Arraste as mesas para o lugar de verdade. Toque numa mesa para mudar formato e cadeiras.</p>`
+    : `<div class="table-toolbar">${legenda}<div style="flex:1"></div>${mesaAbasHtml(false)}${mesas.length && podeEditarCatalogo() ? `<button class="op-btn" onclick="mesaArrumar()">Arrumar salão</button>` : ''}</div>${mesas.length?stats:''}`;
   el.innerHTML = `<div class="table-workspace comanda-workspace comanda-split mesas-ws"><div class="comanda-list-col mesas-col">
-    <div class="table-toolbar">${legenda}<div style="flex:1"></div></div>
-    ${mesas.length?stats:''}${grade}</div>${painel}</div>`;
+    ${barra}${grade}</div>${painel}</div>`;
+  mesaPlantaAjustar(el); if(mesasArrumando) mesaLigarArrastar(el);
 }
 /* App do garçom, card Mesa: a grade das mesas cadastradas. Livre: abre a comanda da mesa (no clube, a busca do sócio); ocupada: continua a comanda
    (mais de uma na mesa: a mais antiga; as outras seguem na lista abaixo). Sem mesas cadastradas, fica a lista antiga. */
 function gcMesasGradeHtml(){
   const mesas = mesasCadastradas(); if(!mesas.length) return '';
-  return `<div class="mesas-grade mesas-grade-gc">${mesas.map(l=>{ const lista = mesaComandas(l.nome);
+  // fase 2: salão arrumado = a mesma planta do caixa, com as abas das áreas (ajustada à largura depois do desenho)
+  if(mesasArrumadas()){ setTimeout(()=>mesaPlantaAjustar(document.getElementById('gcScreen')), 0); return mesaAbasHtml(true) + mesaPlantaHtml(true); }
+  const area = mesaAreaAtual(true);
+  return mesaAbasHtml(true) + `<div class="mesas-grade mesas-grade-gc">${mesas.filter(l=>mesaAreaDe(l)===area).map(l=>{ const lista = mesaComandas(l.nome);
     return mesaDesenhoHtml(l, lista, { garcom:true, acao: lista.length ? `gcOpenComanda(${jsArg(lista[0].id)})` : `gcMesaAbrirNome(${jsArg(l.nome)})` }); }).join('')}</div>`;
 }
 const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
@@ -165,3 +175,155 @@ const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
   state.sales.push(s); save('sales');
   gcOpenFlow(s.id);
 });
+
+/* ============ ARRUMAR O SALÃO (fase 2) ============ */
+/* 16/12/2026 (dono, visual A, maquete https://claude.ai/artifact/XmRdaJkadFqaTMugAwmPfX): o administrador toca em "Arrumar
+   salão", arrasta as mesas para o lugar de verdade e escolhe formato, cadeiras, área e giro. Fica gravado no próprio
+   local (l.mapa = { x, y, forma, cadeiras, area, giro, fora }), sem tabela nova. Enquanto nenhuma mesa foi arrumada,
+   o mapa segue a grade automática da fase 1. Áreas (Salão, Varanda, Piscina...) viram abas no caixa e no garçom. */
+const MESA_AREA_PADRAO = 'Salão';
+let mesaArea = null, gcMesaArea = null, mesasArrumando = false, mesaRascunho = null, mesaEditSel = null, mesaAreasNovas = [], mesaArrastando = false;
+function mesaMapa(l){ return (mesasArrumando && mesaRascunho && mesaRascunho[l.id]) || l.mapa || null; }
+function mesaAreaDe(l){ const m = mesaMapa(l); return (m && m.area) || MESA_AREA_PADRAO; }
+function mesasArrumadas(){ return mesasCadastradas().some(l=>l.mapa && typeof l.mapa.x==='number'); }
+function mesaAreas(){
+  const lista = [MESA_AREA_PADRAO];
+  mesasCadastradas().forEach(l=>{ const a = mesaAreaDe(l); if(!lista.includes(a)) lista.push(a); });
+  if(mesasArrumando) mesaAreasNovas.forEach(a=>{ if(!lista.includes(a)) lista.push(a); });
+  return lista;
+}
+function mesaAreaAtual(garcom){
+  const areas = mesaAreas(), cur = garcom ? gcMesaArea : mesaArea;
+  return areas.includes(cur) ? cur : areas[0];
+}
+function mesaAbasHtml(garcom){
+  const areas = mesaAreas(); if(areas.length<2 && !mesasArrumando) return '';
+  const atual = mesaAreaAtual(garcom), fn = garcom ? 'gcMesaEscolherArea' : 'mesaEscolherArea';
+  return `<div class="mp-abas" role="group" aria-label="Áreas">${areas.map(a=>`<button type="button" class="${a===atual?'active':''}" aria-pressed="${a===atual}" onclick="${fn}(${jsArg(a)})">${h(a)}</button>`).join('')}${mesasArrumando&&!garcom?`<button type="button" onclick="mesaNovaArea()">+ Área</button>`:''}</div>`;
+}
+function mesaEscolherArea(a){ mesaArea = a; mesaEditSel = null; renderMesas(); }
+function gcMesaEscolherArea(a){ gcMesaArea = a; gcRenderHome(); }
+// Tamanho do tampo e posição das cadeiras pelo formato, número de cadeiras e giro.
+function mesaMedidas(m){
+  const forma = (m && m.forma) || 'quadrada', giro = m && m.giro ? 90 : 0;
+  let w = 100, hh = 100; if(forma==='comprida'){ w = 170; hh = 100; if(giro){ w = 100; hh = 170; } }
+  return { forma, w, h:hh, cadeiras:[2,4,6,8].includes(Number(m && m.cadeiras)) ? Number(m.cadeiras) : 4 };
+}
+function mesaCadeirasHtml(w, hh, n){
+  const deitada = w>=hh, lado = (q, eixo)=>Array.from({length:q},(_,i)=>((i+1)/(q+1)*100).toFixed(1)+'%');
+  let t=0,b=0,l=0,r=0;
+  if(n===2){ if(deitada){ l=r=1; } else { t=b=1; } }
+  else if(n===4){ t=b=l=r=1; }
+  else if(n===6){ if(deitada){ t=b=2; l=r=1; } else { l=r=2; t=b=1; } }
+  else { if(w===hh){ t=b=l=r=2; } else if(deitada){ t=b=3; l=r=1; } else { l=r=3; t=b=1; } }
+  const hz = (pos, side)=>`<i class="mesa-cad" style="${side}:-14px;left:${pos};width:26px;height:9px;margin-left:-13px"></i>`;
+  const vt = (pos, side)=>`<i class="mesa-cad" style="${side}:-14px;top:${pos};width:9px;height:26px;margin-top:-13px"></i>`;
+  return lado(t).map(p=>hz(p,'top')).join('')+lado(b).map(p=>hz(p,'bottom')).join('')+lado(l).map(p=>vt(p,'left')).join('')+lado(r).map(p=>vt(p,'right')).join('');
+}
+// Posição de quem ainda não foi arrumada: grade em ordem de número, 6 por linha.
+function mesaPosicoes(mesas){
+  let i = 0; const out = {};
+  mesas.forEach(l=>{ const m = mesaMapa(l); if(m && typeof m.x==='number'){ out[l.id] = { x:m.x, y:m.y }; } else { out[l.id] = { x:30+(i%6)*150, y:30+Math.floor(i/6)*150 }; i++; } });
+  return out;
+}
+function mesaPlantaHtml(garcom){
+  const area = mesaAreaAtual(garcom);
+  const mesas = mesasCadastradas().filter(l=>mesaAreaDe(l)===area && !(mesaMapa(l)||{}).fora);
+  const pos = mesaPosicoes(mesas);
+  let W = mesasArrumando ? 1100 : 300, H = mesasArrumando ? 640 : 200;
+  const itens = mesas.map(l=>{
+    const m = mesaMedidas(mesaMapa(l)), p = pos[l.id], lista = mesaComandas(l.nome), sit = mesaSituacao(lista), rot = mesaRotulo(l.nome);
+    W = Math.max(W, p.x+m.w+40); H = Math.max(H, p.y+m.h+40);
+    const sub = sit==='livre' ? 'livre' : fmt(mesaTotal(lista));
+    const sel = mesasArrumando ? l.id===mesaEditSel : (!garcom && l.nome===mesaSelecionada);
+    const acao = mesasArrumando ? '' : garcom ? (lista.length ? `gcOpenComanda(${jsArg(lista[0].id)})` : `gcMesaAbrirNome(${jsArg(l.nome)})`) : `mesaTocar(${jsArg(l.nome)})`;
+    return `<button type="button" class="mesa mp-mesa mesa-${sit}${sel?' mesa-sel':''}${rot.length>4?' mesa-nome':''}${mesasArrumando?' mp-solta':''}" data-id="${h(l.id)}" style="left:${p.x}px;top:${p.y}px;width:${m.w}px;height:${m.h}px" aria-pressed="${!!sel}" aria-label="${h(l.nome+(sit==='livre'?': livre':': '+sub))}"${acao?` onclick="${acao}"`:''}>${mesaCadeirasHtml(m.w, m.h, m.cadeiras)}<span class="mesa-tampo${m.forma==='redonda'?' mp-redonda':''}"><b>${h(rot)}</b><small>${h(sub)}</small></span></button>`;
+  }).join('');
+  const vazio = mesas.length ? '' : `<p class="mp-vazia">${mesasArrumando ? 'Nenhuma mesa nesta área. Escolha uma mesa e troque a área dela no painel.' : 'Nenhuma mesa nesta área.'}</p>`;
+  return `<div class="mp-wrap${garcom?' mp-wrap-gc':''}" data-w="${W}" data-h="${H}"><div class="mp-planta${mesasArrumando?' mp-editando':''}" style="width:${W}px;height:${H}px">${itens}${vazio}</div></div>`;
+}
+// A planta cabe na largura da tela (nunca aumenta). No garçom, no mínimo metade do tamanho (rola para o lado).
+function mesaPlantaAjustar(raiz){
+  (raiz||document).querySelectorAll('.mp-wrap').forEach(w=>{
+    const W = Number(w.dataset.w)||1, H = Number(w.dataset.h)||1, min = w.classList.contains('mp-wrap-gc') ? .5 : .3;
+    const k = Math.max(min, Math.min(1, (w.clientWidth-2)/W)); const p = w.firstElementChild;
+    p.style.transform = 'scale('+k+')'; w.style.height = Math.ceil(H*k)+'px'; w.dataset.k = k;
+  });
+}
+window.addEventListener('resize', ()=>{ if(!mesaArrastando) mesaPlantaAjustar(); });
+// ---- modo arrumar ----
+function mesaArrumar(){
+  if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  const mesas = mesasCadastradas(), pos = mesaPosicoes(mesas.filter(l=>mesaAreaDe(l)===MESA_AREA_PADRAO));
+  mesaRascunho = {}; let i = 0;
+  mesas.forEach(l=>{ const m = Object.assign({ forma:'quadrada', cadeiras:4, area:MESA_AREA_PADRAO }, l.mapa||{});
+    if(typeof m.x!=='number'){ const p = pos[l.id] || { x:30+(i%6)*150, y:30+Math.floor(i/6)*150 }; m.x = p.x; m.y = p.y; i++; }
+    mesaRascunho[l.id] = m; });
+  mesasArrumando = true; mesaEditSel = null; mesaAreasNovas = []; mesaSelecionada = null; mesaComandaSel = null; renderMesas();
+}
+function mesaArrumarCancelar(){ mesasArrumando = false; mesaRascunho = null; mesaEditSel = null; mesaAreasNovas = []; renderMesas(); }
+async function mesaArrumarSalvar(){
+  if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  const r = mesaRascunho || {}; let n = 0;
+  (state.locais||[]).forEach(l=>{ if(r[l.id]){ const m = r[l.id]; l.mapa = { x:Math.round(m.x), y:Math.round(m.y), forma:m.forma, cadeiras:m.cadeiras, area:m.area||MESA_AREA_PADRAO, giro:m.giro?90:0, fora:!!m.fora }; n++; } });
+  mesasArrumando = false; mesaRascunho = null; mesaEditSel = null; mesaAreasNovas = [];
+  const ok = await save('locais'); logAction('Salão arrumado: '+n+' mesas');
+  toast(ok===false ? 'Não foi possível salvar o salão agora. Tente de novo.' : 'Salão salvo. Os outros aparelhos já veem assim.');
+  renderMesas();
+}
+function mesaEditar(campo, valor){
+  const m = mesaRascunho && mesaRascunho[mesaEditSel]; if(!m) return;
+  if(campo==='giro') m.giro = m.giro ? 0 : 90;
+  else if(campo==='fora') m.fora = true;
+  else m[campo] = campo==='cadeiras' ? Number(valor) : valor;
+  if(campo==='area'){ mesaArea = valor; }
+  if(campo==='fora') mesaEditSel = null;
+  renderMesas();
+}
+function mesaVoltarAoSalao(id){
+  const m = mesaRascunho && mesaRascunho[id]; if(!m) return;
+  m.fora = false; m.area = mesaAreaAtual(); m.x = 30; m.y = 30; mesaEditSel = id; renderMesas();
+}
+function mesaNovaArea(){
+  openModal('Nova área', `<div class="field"><label for="mpArea">Nome da área</label><input id="mpArea" maxlength="30" placeholder="Ex.: Varanda, Piscina, Mezanino"></div>
+    <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="primary" onclick="mesaNovaAreaOk()">Criar área</button></div>`);
+  setTimeout(()=>{ const i = document.getElementById('mpArea'); if(i) i.focus(); }, 50);
+}
+function mesaNovaAreaOk(){
+  const v = String((document.getElementById('mpArea')||{}).value||'').trim().replace(/\s+/g,' ');
+  if(!v){ toast('Digite o nome da área.'); return; }
+  if(!mesaAreas().includes(v)) mesaAreasNovas.push(v);
+  mesaArea = v; mesaEditSel = null; closeModal(); renderMesas();
+  toast('Área '+v+' criada. Escolha uma mesa e troque a área dela no painel.');
+}
+function mesaPainelEdicaoHtml(){
+  const l = mesasCadastradas().find(x=>x.id===mesaEditSel), m = l && mesaRascunho[l.id];
+  if(!m) return `<div class="mesa-painel mp-painel"><p class="sub">Toque numa mesa para mudar o formato, as cadeiras e a área.</p>${mesaForaHtml()}</div>`;
+  const chips = (campo, opcoes, atual)=>`<div class="mp-chips" role="group">${opcoes.map(([v,t])=>`<button type="button" class="${String(v)===String(atual)?'active':''}" aria-pressed="${String(v)===String(atual)}" onclick="mesaEditar(${jsArg(campo)},${jsArg(v)})">${h(t)}</button>`).join('')}</div>`;
+  return `<div class="mesa-painel mp-painel"><div class="mesa-painel-topo"><b>${h(l.nome)}</b><button class="cp-close" type="button" onclick="mesaEditSel=null;renderMesas()" aria-label="Fechar">×</button></div>
+    <span class="mp-rot">FORMATO</span>${chips('forma',[['quadrada','Quadrada'],['redonda','Redonda'],['comprida','Comprida']], m.forma)}
+    <span class="mp-rot">CADEIRAS</span>${chips('cadeiras',[[2,'2'],[4,'4'],[6,'6'],[8,'8']], m.cadeiras)}
+    <span class="mp-rot">ÁREA</span>${chips('area', mesaAreas().map(a=>[a,a]), m.area||MESA_AREA_PADRAO)}
+    <div class="mp-acoes"><button type="button" class="op-btn" onclick="mesaEditar('giro')">Girar</button><button type="button" class="op-btn" onclick="mesaEditar('fora')">Tirar do salão</button></div>${mesaForaHtml()}</div>`;
+}
+function mesaForaHtml(){
+  const fora = mesasCadastradas().filter(l=>mesaRascunho[l.id] && mesaRascunho[l.id].fora);
+  return fora.length ? `<span class="mp-rot">FORA DO SALÃO</span><div class="mp-chips">${fora.map(l=>`<button type="button" onclick="mesaVoltarAoSalao(${jsArg(l.id)})">${h(mesaRotulo(l.nome))}</button>`).join('')}</div><p class="sub">Toque para pôr de volta nesta área.</p>` : '';
+}
+// Arrastar: o rascunho guarda a posição; o toque sem arrastar escolhe a mesa. Encaixa de 10 em 10 px.
+function mesaLigarArrastar(raiz){
+  const planta = raiz.querySelector('.mp-editando'); if(!planta) return;
+  planta.querySelectorAll('.mp-mesa').forEach(el=>{
+    el.addEventListener('pointerdown', ev=>{
+      const id = el.dataset.id, m = mesaRascunho && mesaRascunho[id]; if(!m) return;
+      ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+      const k = Number(planta.parentElement.dataset.k)||1, x0 = ev.clientX, y0 = ev.clientY, mx = m.x, my = m.y; let andou = false;
+      mesaArrastando = true; el.classList.add('mp-pegando');
+      const mover = e=>{ const dx = (e.clientX-x0)/k, dy = (e.clientY-y0)/k; if(Math.abs(dx)+Math.abs(dy)>4) andou = true;
+        m.x = Math.max(0, Math.round((mx+dx)/10)*10); m.y = Math.max(0, Math.round((my+dy)/10)*10); el.style.left = m.x+'px'; el.style.top = m.y+'px'; };
+      const soltar = ()=>{ el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', soltar); el.removeEventListener('pointercancel', soltar);
+        mesaArrastando = false; mesaEditSel = id; renderMesas(); };
+      el.addEventListener('pointermove', mover); el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
+    });
+  });
+}
