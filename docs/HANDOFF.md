@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-16** — TV com vídeo, Monitor Número grande, cards do garçom e TEF em Apps publicados (#656–#660), v=20261215q (ver "16/12/2026 — continuar daqui").
+Última atualização: **2026-12-16 (noite)** — mapa de mesas fases 1 e 2 (#666–#669), relatório Estoque do Período (#665), coluna de prontos ao lado do vídeo (#662–#664) e quatro visuais novos do Monitor de Pedidos (#670, #671) publicados, v=20261216u (ver "16/12/2026 noite — continuar daqui").
 
 ## O que é
 
@@ -167,6 +167,15 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
    4. Ligar a loja de teste ao estabelecimento que o dono escolher (de teste, não o clube): `insert into delivery_lojas(tenant_id, plataforma, merchant_id, ligado, ambiente, conectado_em) values ('<tenant>','ifood','<merchantId da loja de teste>', true, 'teste', now());` (merchantId no Portal do Desenvolvedor › loja de teste).
    5. Merge; conferir `?v=` no ar.
    6. Gerar pedido de teste no portal do iFood; ver chegar na fila em até 30 s; aceitar, pronto; cancelar outro pelo portal. Se o polling der 404/403, trocar `CAMINHO_POLLING`/`CAMINHO_ACK` em `ifood.ts` para `/order/v1.0/orders:polling` e `/order/v1.0/orders:acknowledgment` (corpo `{"acknowledgedEventIds":[...]}`).
+
+**16/12/2026 noite — continuar daqui:**
+- **Tudo publicado no dia com o "pode publicar" do dono** (exceção ao horário das 07:00). Última versão **v=20261216u**; Ajuda `artigos.js?v=20261216n`.
+  - **#662–#664 TV:** durante o vídeo de propaganda, os prontos ficam numa coluna à direita (24% da largura), sem cobrir o vídeo (`monitorVideoFaixa`). Nome longo passa dentro do próprio card. Modo TV fraca por aparelho em Configurar › Este aparelho (`commandah:monitorAparelho`).
+  - **#665 Relatório Estoque do Período:** saldo inicial, entradas, saídas e saldo final, com filtros e exportação para Excel. **Falta o dono conferir.**
+  - **#666–#669 Mapa de mesas** (maquete A): tela própria **Pedidos › Mesas** (`vendas/mesas.js`). Mesas = Locais do tipo Mesas, separadas das Comandas como a Ficha. Mesa com nome ("Mesa VIP") vale se o nome começar com "Mesa". No clube, abrir a mesa busca o sócio, e a mesa vira o local de entrega dele. Mesa aberta em dois aparelhos vira uma só (`mesaUnificar`: só a vazia aberta pelo mapa, até 2 min). Conta impressa = amarela. **Fase 2 "Arrumar salão"**: arrastar, formato, cadeiras, áreas, salvo em `locais[].mapa`; o garçom vê a planta. **Falta conferir no clube.**
+  - **#670 + #671 Monitor de Pedidos: quatro visuais novos** (base: foto do monitor de uma rede de lanchonetes que o dono mandou; 1ª rodada de maquetes recusada; 2ª rodada https://claude.ai/artifact/JaedNmWZQzwJDtx5PME3vF, dono pediu todos). Lanchonete, Placar, Neon e Piscina do clube, além de Colunas e Número grande (`operacao/monitor-temas.js`, CSS `.pnt-*` em `ajustes.css`, sem canvas). **Visual padrão** em `settings.monitorPedidos.layout`; **Visual nesta TV** em `localStorage` `commandah:monitorVisual`. A faixa de baixo passa os recados do estabelecimento (`settings.monitorPedidos.recados`, até 5) e a propaganda do Commandah com o QR do WhatsApp do Commandah (`wa.me/5544997138363`, o do site de vendas). O vídeo de propaganda continua, com a coluna de prontos nas cores do visual. **Falta o dono ver numa TV.**
+- **Adiados da revisão do #670:** pedido "Na fila" aparece em Preparando (são só duas colunas, como na maquete). A escolha "Visual nesta TV" não separa por estabelecimento. Uma aba antiga que salvar o Configurar apaga os recados e devolve o visual para Colunas. Se o `localStorage` falhar, a escolha da TV não é salva e nenhum aviso aparece.
+- **Conferir no clube:** mapa de mesas (caixa e garçom), coluna de prontos durante o vídeo na TV, visuais novos do monitor, relatório de estoque.
 
 **16/12/2026 — continuar daqui (sessão de 15/12 noite):**
 - **PUBLICADOS (exceção ao horário, "pode subir tudo e por tudo no ar já"):**
