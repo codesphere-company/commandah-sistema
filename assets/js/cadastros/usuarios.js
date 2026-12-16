@@ -44,7 +44,7 @@ function openUserModal(id){
     <section class="colab-sec"><h3>2 · Como entra</h3><div class="colab-grade">
       ${campo('Usuário', `<input id="uUsername" value="${h(u?u.username:'')}" autocomplete="off">`)}
       ${campo(isMigrated?'PIN novo':'PIN', `<input id="uPin" inputmode="numeric" maxlength="6" autocomplete="off" value="${isMigrated?'':h(u?u.pin:'')}" placeholder="${isMigrated?'em branco = mantém':''}">`)}
-      ${campo('Perfil', `<select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor()">
+      ${campo('Perfil', `<select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor();atualizarLiberaSocio()">
         <option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrador</option>
         <option value="caixa" ${u&&u.role==='caixa'?'selected':''}>Caixa</option>
         <option value="garcom" ${u&&u.role==='garcom'?'selected':''}>Garçom</option>
@@ -65,6 +65,7 @@ function openUserModal(id){
     </div></section>
     <section class="colab-sec"><h3>4 · Ligar e desligar</h3><div class="colab-ligas">
       ${liga('uOperaCaixa', 'Pode operar caixa', 'Abre e fecha turno de caixa.', u&&(u.role==='caixa'||u.operaCaixa===true), 'uOperaCaixaBox')}
+      ${liga('uLiberaSocio', 'Pode liberar sócio bloqueado', 'Libera, com o próprio PIN, o sócio bloqueado por pendência, como o administrador.', !!(u&&u.liberaSocio===true), 'uLiberaSocioBox')}
       ${liga('uImprime', 'Imprimir fichas e comprovantes', '', !(u&&u.semImpressao))}
       ${liga('uFichasMaq', 'Imprimir as fichas na maquininha', 'Precisa da maquininha escolhida acima, ativada em Recebimentos. As fichas dos pedidos saem nela, não nas impressoras.', !!(u&&u.fichasNaMaquininha))}
       ${liga('uAvisoWhats', 'Receber avisos do WhatsApp', '', !(u&&u.semAvisoWhatsapp))}
@@ -83,6 +84,7 @@ function openUserModal(id){
   atualizarBlocoPermissoesProprias();
   atualizarOperaCaixa();
   atualizarSoMonitor();
+  atualizarLiberaSocio();
   // 09/12 (revisão do #595): singleFlight = trava de duplo clique. Sem ela, dois cliques com internet lenta criavam o colaborador duas vezes.
   document.getElementById('uSaveBtn').onclick = singleFlight('salvarColaborador', async ()=>{
     const name = document.getElementById('uName').value.trim();
@@ -106,6 +108,7 @@ function openUserModal(id){
     data.telaFixa = telaFixa || null;
     data.maquininhaId = document.getElementById('uMaquininha').value || null; // 04/12 (pedido do dono): garçom ligado a 1 maquininha
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
+    data.liberaSocio = data.role!=='admin' && document.getElementById('uLiberaSocio').checked; // 16/12 (pedido do dono)
     const proprias = permissoesPropriasDoFormulario(data.role);
     if(proprias) data.permissions = proprias;
     if(state.users.some(x=>x.id!==(u&&u.id)&&String(x.username).toLowerCase()===username.toLowerCase())){toast('Já existe um colaborador com este usuário.');return;}
@@ -152,6 +155,11 @@ function blocoPermissoesProprias(u){
 function atualizarSoMonitor(){
   const box = document.getElementById('uSoMonitorBox'), role = document.getElementById('uRole');
   if(box && role) box.style.display = role.value==='cozinha' ? '' : 'none';
+}
+// 16/12 (pedido do dono): administrador já libera sempre; a marcação só aparece para os outros perfis.
+function atualizarLiberaSocio(){
+  const box = document.getElementById('uLiberaSocioBox'), role = document.getElementById('uRole');
+  if(box && role) box.style.display = role.value==='admin' ? 'none' : '';
 }
 function atualizarOperaCaixa(){
   const box = document.getElementById('uOperaCaixaBox'), cb = document.getElementById('uOperaCaixa'), role = document.getElementById('uRole');
@@ -209,6 +217,12 @@ async function syncStaffAuth(id, existing, data){
       if(!await staffSetOperaCaixa(id, quer)){ toast('O cadastro foi salvo, mas o servidor não confirmou "Pode operar caixa". Abra o colaborador e salve de novo.','erro'); data.operaCaixa = noServidor; }
     } else data.operaCaixa = quer;
   }
+  // 16/12 (pedido do dono): "Pode liberar sócio bloqueado" vale no servidor (staff-auth set_libera_socio).
+  {
+    const antes = !!(existing && existing.migratedAuth && existing.liberaSocio===true), quer = data.liberaSocio===true && data.migratedAuth===true;
+    if(quer!==antes && data.migratedAuth){ if(!await staffSetLiberaSocio(id, quer)){ toast('O cadastro foi salvo, mas o servidor não confirmou "Pode liberar sócio bloqueado". Abra o colaborador e salve de novo.','erro'); data.liberaSocio = antes; } }
+    else data.liberaSocio = quer;
+  }
   if(existing && existing.migratedAuth && (existing.active!==false) !== (data.active!==false)){
     if(!await staffSetActive(id, data.active!==false)) toast('O cadastro foi salvo, mas o servidor não '+(data.active!==false?'reativou':'desativou')+' o acesso agora. Abra o colaborador e salve de novo.','erro');
   }
@@ -224,6 +238,13 @@ async function staffSetRole(id, role){
 async function staffSetOperaCaixa(id, operaCaixa){
   try{
     const { data, error } = await supabaseClient.functions.invoke('staff-auth', { body:{ action:'set_opera_caixa', staff_id:id, opera_caixa:!!operaCaixa, by:currentUser&&currentUser.name } });
+    return !error && !!data && !data.error;
+  }catch(e){ return false; }
+}
+// 16/12 (pedido do dono): marca/desmarca "Pode liberar sócio bloqueado" no servidor. true = o servidor confirmou.
+async function staffSetLiberaSocio(id, liberaSocio){
+  try{
+    const { data, error } = await supabaseClient.functions.invoke('staff-auth', { body:{ action:'set_libera_socio', staff_id:id, libera_socio:!!liberaSocio, by:currentUser&&currentUser.name } });
     return !error && !!data && !data.error;
   }catch(e){ return false; }
 }

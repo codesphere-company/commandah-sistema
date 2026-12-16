@@ -382,7 +382,7 @@ function blockIfMemberInDebt(member, onContinue){
       <button class="btn" onclick="blockedContinue=null;closeModal()">Cancelar</button>
       ${canReceive?`<button class="btn btn-primary" onclick="payDebtAndContinue(${jsArg(member.id)})">💰 &nbsp; Pagar ${fmt(member.debt)}</button>`:''}
     </div>
-    <p style="margin:12px 0 0;text-align:right"><button type="button" class="link-btn" onclick="releaseMemberDebtBlock(${jsArg(member.id)})">Liberar com senha de administrador</button></p>
+    <p style="margin:12px 0 0;text-align:right"><button type="button" class="link-btn" onclick="releaseMemberDebtBlock(${jsArg(member.id)})">Liberar com senha (administrador ou colaborador autorizado)</button></p>
   `);
   return true;
 }
@@ -440,17 +440,21 @@ async function staffAuthCall(body){
   }
   return { data };
 }
-function releaseMemberDebtBlock(memberId, reopenSaleId){
+// 16/12 (pedido do dono): quem está usando pode liberar sócio bloqueado (administrador, dono ou colaborador marcado).
+function podeLiberarSocio(){ return !!currentUser && (currentUser.role==='admin' || (typeof sessionIsOwner!=='undefined' && sessionIsOwner) || currentUser.liberaSocio===true); }
+function releaseMemberDebtBlock(memberId, reopenSaleId, aoLiberar){ // aoLiberar: app do garçom (16/12) redesenha a própria tela
   const member = state.members.find(x=>x.id===memberId); if(!member) return;
-  const admins = (state.users||[]).filter(u=>u.role==='admin' && u.active!==false);
+  // 16/12 (pedido do dono): além do administrador, libera quem está marcado com "Pode liberar sócio bloqueado"
+  // (o servidor confere a marcação em tenant_staff). Quem está usando e pode liberar vem escolhido.
+  const admins = (state.users||[]).filter(u=>u.active!==false && (u.role==='admin' || u.liberaSocio===true));
   askStaffPin({
     title: 'Liberar '+member.name,
     message: 'A pendência de '+fmt(member.debt)+' continua em aberto. O sócio volta a consumir; um fiado novo bloqueia de novo.',
-    whoLabel: 'Administrador', staff: admins, defaultId: currentUser && currentUser.role==='admin' ? currentUser.id : null,
-    emptyMessage: 'Não há administrador cadastrado.', confirmLabel: 'Liberar consumo',
-    onCancel: ()=>{ if(blockedContinue && blockedContinue.memberId===memberId) blockIfMemberInDebt(member, blockedContinue.fn); else if(reopenSaleId) openNovoPedidoModal(reopenSaleId); else closeModal(); },
+    whoLabel: 'Quem libera', staff: admins, defaultId: currentUser && admins.some(u=>u.id===currentUser.id) ? currentUser.id : null,
+    emptyMessage: 'Não há quem possa liberar cadastrado.', confirmLabel: 'Liberar consumo',
+    onCancel: ()=>{ if(aoLiberar){ closeModal(); return; } if(blockedContinue && blockedContinue.memberId===memberId) blockIfMemberInDebt(member, blockedContinue.fn); else if(reopenSaleId) openNovoPedidoModal(reopenSaleId); else closeModal(); },
     onSubmit: async (staffId, pin)=>{
-      const admin = admins.find(u=>u.id===staffId); if(!admin) return 'Escolha um administrador.';
+      const admin = admins.find(u=>u.id===staffId); if(!admin) return 'Escolha quem libera.';
       if(isCloudMode()){
         const r = await staffAuthCall({ action:'release_debt', staff_id: staffId, pin, member_id: member.id });
         if(r.error) return r.error;
@@ -462,6 +466,7 @@ function releaseMemberDebtBlock(memberId, reopenSaleId){
         logAction('Sócio liberado com pendência de '+fmt(member.debtRelease.amount)+' por '+admin.name+': '+member.name);
       }
       toast(member.name+' liberado para consumir.');
+      if(aoLiberar){ closeModal(); aoLiberar(); return; }
       const c = blockedContinue && blockedContinue.memberId===memberId ? blockedContinue.fn : null;
       blockedContinue = null;
       closeModal(); renderAll();

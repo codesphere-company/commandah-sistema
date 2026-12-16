@@ -343,7 +343,7 @@ function gcRenderCategories(){
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
-      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select></div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
+      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select>${memberBlockedByDebt(member)&&podeLiberarSocio()?`<button type="button" class="btn btn-sm cmd-mt6" onclick="gcLiberarSocio()">Liberar sócio bloqueado</button>`:''}</div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
       <input id="gcProdSearch" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Buscar em todas categorias por nome" oninput="gcSearchAllProducts(this.value)">
       <div id="gcSearchProductResults"></div>
       <div id="gcSugestoes">${gcSugestoesHtml()}</div>
@@ -358,6 +358,11 @@ function gcRenderCategories(){
 async function gcBackFromCategories(){
   if(gcCart.length && !await askConfirm({title:'Sair sem enviar o pedido?',message:'Você tem itens ainda não confirmados neste pedido.',confirmLabel:'Sair sem enviar',cancelLabel:'Continuar pedido'})) return;
   if(gcFlow.saleId) gcOpenComanda(gcFlow.saleId); else gcRenderHome();
+}
+// 16/12 (pedido do dono): garçom marcado com "Pode liberar sócio bloqueado" libera o titular aqui mesmo, com o próprio PIN.
+function gcLiberarSocio(){
+  const s = gcSale(), member = s && s.memberId ? state.members.find(m=>m.id===s.memberId) : null; if(!member) return;
+  releaseMemberDebtBlock(member.id, null, ()=>{ gcRenderCategories(); gcSetRequester('holder:'+member.id); const sel = document.getElementById('gcRequesterSel'); if(sel && gcRequester) sel.value = gcRequester.key; });
 }
 function gcSetRequester(value){
   const s = gcSale(); if(!s) return;

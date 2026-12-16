@@ -826,12 +826,17 @@ window.AJUDA_ARTIGOS = [
   dicas:['Cada fiado tem <b>Ver comanda</b> (só consulta) e <b>Imprimir comanda</b>.','Tocar no cliente abre a janela com o saldo, o histórico, o estorno e Lançar fiado.','As abas Com crédito, Colaboradores, Todos e Arquivados mostram os outros clientes; quem está zerado aparece em Todos, no grupo Em dia.'],
   ver:['credito-fiado','cobrar-por-pix','pagar-fiado-levar-mais'] },
 
-{ id:'bloqueio-fiado', cat:'fiado', titulo:'Por que o cliente está com consumo bloqueado?',
+{ id:'bloqueio-fiado', cat:'fiado', atualizado:'16/12/2026', titulo:'Por que o cliente está com consumo bloqueado?',
   perfis:['Todos'],
   intro:'O cliente com fiado pendente fica bloqueado para novos pedidos na comanda, na Ficha, no app do garçom e no cardápio digital.',
   secoes:[{ h:'Como liberar', lista:[
     'Receber o fiado (Conta Corrente, Pagar do cliente bloqueado ou app do garçom).',
     'Ou o administrador libera o cliente. A liberação vale só para a dívida daquele momento: um fiado novo lançado depois bloqueia de novo.'
+  ]},{ h:'Deixar um garçom liberar', numerada:true, lista:[
+    'Em [[Configurações › Colaboradores]], abra o colaborador.',
+    'Em <b>Ligar e desligar</b>, ligue <b>Pode liberar sócio bloqueado</b> e toque em <b>Salvar</b>.',
+    'No app do garçom, quando o titular estiver bloqueado, aparece <b>Liberar sócio bloqueado</b> embaixo de "Quem está pedindo". O garçom escolhe o próprio nome e digita o PIN dele.',
+    'Só quem você marcar libera. A liberação fica registrada com o nome de quem liberou.'
   ]}],
   ver:['conta-corrente','garcom-fiado'] },
 

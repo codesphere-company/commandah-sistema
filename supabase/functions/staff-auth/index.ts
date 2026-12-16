@@ -343,7 +343,9 @@ Deno.serve(comCors(async (req) => {
       // OP-14: liberar sócio bloqueado por fiado exige a senha de um administrador, mesmo
       // com o caixa logado no aparelho. A gravação vai com service_role (a trava do banco
       // só deixa admin/dono gravar debt_release pela API).
-      if (staff.role !== "admin") return json({ error: "Só administrador libera sócio bloqueado." }, 403);
+      // 16/12/2026 (pedido do dono): colaborador marcado com "Pode liberar sócio bloqueado"
+      // (tenant_staff.libera_socio, só o administrador marca) também libera, com o próprio PIN.
+      if (staff.role !== "admin" && staff.libera_socio !== true) return json({ error: "Este colaborador não pode liberar sócio bloqueado. Peça a um administrador." }, 403);
       const memberId = String(body.member_id || "");
       if (!validStaffId(memberId)) return json({ error: "Sócio inválido" }, 400);
       const { data: member, error: mErr } = await admin.from("members").select("id, tenant_id, name, debt").eq("id", memberId).maybeSingle();
@@ -443,6 +445,24 @@ Deno.serve(comCors(async (req) => {
         await logRoleChange(tenantId, staffId, String(staff.role), role, actor, body.by);
       }
       return json({ ok: true, role });
+    }
+
+    // 16/12/2026 (pedido do dono): marca quem pode liberar sócio bloqueado por pendência (release_debt).
+    if (action === "set_libera_socio") {
+      const staffId = String(body.staff_id || "");
+      if (!staffId || !validStaffId(staffId) || typeof body.libera_socio !== "boolean") return json({ error: "Dados inválidos" }, 400);
+      const liberaSocio = body.libera_socio;
+      const { data: staff, error: selErr } = await admin.from("tenant_staff").select("tenant_id").eq("id", staffId).maybeSingle();
+      if (selErr) return internalError("Falha ao consultar colaborador", selErr);
+      if (!staff || staff.tenant_id !== tenantId) return json({ error: "Colaborador não encontrado" }, 404);
+      const { error: updErr } = await admin.from("tenant_staff").update({ libera_socio: liberaSocio, updated_at: new Date().toISOString() }).eq("id", staffId);
+      if (updErr) return internalError("Falha ao alterar a marcação", updErr);
+      const { error: aErr } = await admin.from("audit_log").insert({
+        tenant_id: tenantId, actor_name: actor, entity: "staff", entity_id: staffId,
+        action: `Pode liberar sócio bloqueado ${liberaSocio ? "ligado" : "desligado"}`, meta: { libera_socio: liberaSocio, informado_por: String(body.by || "").slice(0, 120) || null },
+      });
+      if (aErr) console.error("[staff-auth] audit_log libera_socio:", aErr);
+      return json({ ok: true, libera_socio: liberaSocio });
     }
 
     // Caixa por operador (13/11): marca quem opera caixa (garçom/admin com gaveta própria).
