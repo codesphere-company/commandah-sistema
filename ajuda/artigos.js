@@ -512,7 +512,7 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Configurações › Configurações do Sistema › App do garçom]]',
   passos:['Entre como administrador e abra [[Configurações › Configurações do Sistema]].','Toque em <b>App do garçom</b>.','Ligue ou desligue Ficha, Mesa e Comanda e toque em <b>Salvar</b>.','No celular, o garçom vê só os cards ligados.'],
   secoes:[{ h:'Venda por ficha', numerada:true, lista:['O garçom toca em <b>Ficha</b>, escolhe os produtos e cobra na hora.','A venda ganha um número (ex.: Ficha 128).','O número sai no papel do cliente e aparece no Monitor de Pedidos quando fica pronto.','A cozinha e o bar recebem só o produto da estação deles, com o número da ficha.'] }],
-  dicas:['Só o administrador vê a opção <b>App do garçom</b>. O garçom não consegue mudar os cards.','Deixe ao menos um card ligado.','O papel do cliente sai na impressora do <b>Comprovante do caixa</b> do garçom. Sem essa impressora, saem só as fichas de sempre.','No clube, a Comanda busca pelo nome ou cota do sócio. No bar, pelo nome do cliente.'],
+  dicas:['Só o administrador vê a opção <b>App do garçom</b>. O garçom não consegue mudar os cards.','Deixe ao menos um card ligado.','O papel do cliente sai na impressora do <b>Comprovante do caixa</b> do garçom. Sem essa impressora, saem só as fichas de sempre.','No clube, a Comanda busca pelo nome ou cota do sócio. No bar, pelo nome do cliente. Venda à vista de quem não tem comanda é pela Ficha.'],
   ver:['garcom-lancar-pedido','monitor-pedidos'] },
 { id:'garcom-lancado-por-garcom', cat:'garcom', atualizado:'11/12/2026', titulo:'Como ver o que cada garçom lançou na comanda?',
   perfis:['Garçom'],
