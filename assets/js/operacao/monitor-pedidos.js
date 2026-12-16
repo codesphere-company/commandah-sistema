@@ -15,13 +15,13 @@ function renderMonitorPedidos(){
   const numero = cfg.layout==='numero', tvAtual = el.querySelector('.pn-tv');
   if(tvAtual && tvAtual.classList.contains('pn-numero')!==numero){ if(monitorPedidos) monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; }
   if(numero && (!monitorPedidos || !el.querySelector('.pn-tv'))){
-    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os números mudam pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()">Configurar</button></div></div>
+    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os números mudam pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="monitorVideoTestar()">▶ Testar</button> <button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()">Configurar</button></div></div>
       <div class="pn-tv pn-numero"><div class="pnn-cena"></div><div class="pn-fechada" hidden></div></div>`;
     monitorPedidos = criarMonitorNumero(el.querySelector('.pn-tv'));
   }
   if(!monitorPedidos || !el.querySelector('.pn-tv')){
     if(monitorPedidos) monitorPedidos.parar();
-    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os nomes mudam de coluna pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar</button></div></div>
+    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os nomes mudam de coluna pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="monitorVideoTestar()">▶ Testar</button> <button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar</button></div></div>
       <div class="pn-tv"><canvas class="pn-bg"></canvas><img class="pn-foto" alt=""><div class="pn-veu"></div>
         <div class="pn-cena">
           <section class="pn-bloco pn-fila"><h3>Na fila <b>0</b></h3><div class="pn-lista" data-l="pendente"></div></section>
@@ -172,6 +172,16 @@ function monitorVideoTick(){
     if(a.pular!==false && (tv._festa || agora < (tv._festaAte||0))) return; // número sendo chamado: tenta de novo daqui a pouco
     monitorVideoTocar(tv, a); return;
   }
+}
+// 15/12 (dono): botão "Testar vídeo" no topo do Monitor: toca agora o primeiro vídeo ligado, fora do horário também.
+async function monitorVideoTestar(){
+  const tv = document.querySelector('#view-monitor-pedidos .pn-tv'); if(!tv) return;
+  if(monitorVideoTocando){ toast('O vídeo já está passando.'); return; }
+  if(!monitorPromos) await monitorPromosCarregar(); else await monitorPromosAtualizar().catch(()=>{});
+  const a = monitorVideos.find(v=>v.ligado) || monitorVideos[0];
+  if(!a){ toast('Nenhum vídeo cadastrado. Cadastre em Marketing › Promoções e cupons › Na TV.'); return; }
+  toast('Carregando o vídeo "'+(a.nome||'')+'"…');
+  monitorVideoTocar(tv, a);
 }
 async function monitorVideoTocar(tv, a){
   monitorVideoTocando = true; monitorVideoUltimo[a.id] = Date.now();

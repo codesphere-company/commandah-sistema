@@ -16,6 +16,7 @@
 /* 02/12: Monitor de Pedidos (TV do cliente). Cores fixas: a tela tem fundo próprio e não segue o tema. */
 #view-monitor-pedidos .pn-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 #view-monitor-pedidos .pn-topo .sub{margin:0}
+#view-monitor-pedidos .pn-topo{flex-wrap:nowrap} #view-monitor-pedidos .pn-topo .sub{flex:1;min-width:0} #view-monitor-pedidos .pn-topo>div{flex:none;white-space:nowrap} /* 15/12: botão Testar sem quebrar a linha (a TV continua cabendo) */
 .pn-tv{position:relative;isolation:isolate;width:min(100%,calc((100dvh - 190px)*16/9));min-width:280px;aspect-ratio:16/9;margin:0 auto;container-type:size;background:#160B08;border-radius:var(--r-md);overflow:hidden;color:#fff;user-select:none}
 .pn-tv:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
 .pn-tv canvas,.pn-foto{position:absolute;inset:0;width:100%;height:100%}
