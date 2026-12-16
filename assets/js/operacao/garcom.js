@@ -97,6 +97,7 @@ function gcCard(id){
 function gcMesaAbrir(){
   const n = (document.getElementById('gcMesaNum')||{}).value||'';
   if(!n.trim()){ toast('Digite o número da mesa.'); return; }
+  if(!state.cashSession || state.cashSession.status!=='open'){ closeModal(); toast(gcMsgCaixaFechado()); return; } // 16/12 (dono): sem caixa aberto, garçom não abre mesa
   const nome = 'Mesa '+n.trim();
   // Comanda aberta antes do card pode ter só o número ("12") ou "Mesa 12": as duas contam como a mesma mesa.
   const iguais = [nome.toLowerCase(), n.trim().toLowerCase()];
