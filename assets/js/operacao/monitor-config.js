@@ -6,7 +6,8 @@
    O rascunho (mcfg) só vira configuração no Salvar; a prévia lê o rascunho. */
 let mcfg = null;          // rascunho em edição
 let mcfgPrevia = null;    // api da TV de exemplo (criarMonitorTema com amostra)
-const MCFG_CORES = { colunas:['#2B1A14','#5A4038'], numero:['#14211B','#3A4A42'], lanchonete:['#FFF6E5','#C8102E'], placar:['#1C1D21','#3A3B40'], neon:['#1B1424','#3B2A4A'], piscina:['#0A6FB8','#5FB3E8'] };
+const MCFG_CORES = { colunas:['#2B1A14','#5A4038'], numero:['#14211B','#3A4A42'], lanchonete:['#FFF6E5','#C8102E'], placar:['#1C1D21','#3A3B40'], neon:['#1B1424','#3B2A4A'], piscina:['#0A6FB8','#5FB3E8'],
+  brasa:['#1A0B05','#E8590C'], giz:['#2E4A3A','#5C3A1E'], fliperama:['#0B0B2B','#FF3DA8'], cinema:['#2A0E0E','#B8860B'] };
 // Pedidos de exemplo da prévia: dois prontos, quatro em preparo (dois na fila) e três que já saíram.
 function mcfgAmostra(comNovo){
   const agora = Date.now(), m = n=>agora-n*60000;
@@ -15,7 +16,7 @@ function mcfgAmostra(comNovo){
   return { lista:[...pr, { id:'x3', nome:'Ana', st:'preparo', em:m(6) }, { id:'x4', nome:'Bruno', st:'preparo', em:m(8) }, { id:'x5', nome:'Mesa 12', st:'pendente', em:m(1) }, { id:'x6', nome:'Carla', st:'pendente', em:m(1) }],
     chamados:[{ id:'x7', nome:'Gustavo' }, { id:'x8', nome:'Mesa 5' }, { id:'x9', nome:'João' }, { id:'x10', nome:'Rita' }, { id:'x11', nome:'Paulo' }, { id:'x12', nome:'Lia' }, { id:'x13', nome:'Mesa 2' }, { id:'x14', nome:'Téo' }] };
 }
-const MCFG_NOMES = { colunas:'Colunas', numero:'Número grande', lanchonete:'Lanchonete', placar:'Placar', neon:'Neon', piscina:'Piscina' };
+const MCFG_NOMES = { colunas:'Colunas', numero:'Número grande', lanchonete:'Lanchonete', placar:'Placar', neon:'Neon', piscina:'Piscina', brasa:'Brasa', giz:'Quadro de giz', fliperama:'Fliperama', cinema:'Cinema' };
 // Colunas e Número grande dependem do Monitor aberto; aqui a prévia é um desenho simples, com o fundo escolhido.
 function mcfgPreviaSimples(v){
   const fundo = mcfg.fundo==='piscina' ? 'mcfg-s-piscina' : 'mcfg-s-brasa', d = mcfgAmostra();
@@ -23,7 +24,9 @@ function mcfgPreviaSimples(v){
   const nomes = l=>l.map(o=>`<li>${h(o.nome)}</li>`).join('');
   return `<div class="mcfg-s ${fundo}"><div><small>Em preparo</small><ul>${nomes(d.lista.filter(o=>o.st!=='pronto'))}</ul></div><div class="mcfg-s-pr"><small>Pronto</small><ul>${nomes(d.lista.filter(o=>o.st==='pronto'))}</ul></div></div>`;
 }
-function mcfgVisualNaPrevia(){ return monitorVisualValido(mcfg.tv) ? mcfg.tv : mcfg.visual; }
+// 16/12 noite (dono: "não está mudando na hora"): com um "Visual nesta TV" escolhido, a prévia ficava presa nele e
+// não mudava ao tocar na galeria. Agora mostra o último que a pessoa mexeu (galeria ou Visual nesta TV).
+function mcfgVisualNaPrevia(){ if(mcfg.olhando==='tv' && monitorVisualValido(mcfg.tv)) return mcfg.tv; return mcfg.olhando==='padrao' ? mcfg.visual : (monitorVisualValido(mcfg.tv) ? mcfg.tv : mcfg.visual); }
 
 function openMonitorPedidosConfig(){
   if(!requirePerm('config-sistema')) return;
@@ -59,7 +62,7 @@ function mcfgHtml(){
         <div class="field"><label for="monitorFundo">Fundo</label>${sel('monitorFundo',[['brasa','Brasa'],['piscina','Piscina'],['foto','Minha foto']],c.fundo,"mcfgCampo('fundo',this.value)")}<p class="sub">Só no visual Colunas.</p></div>
         <div class="field"><label for="monitorFoto">Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${(state.settings.monitorPedidos||{}).fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div></section>
     </div><div class="mcfg-col mcfg-dir">
-      <section class="mcfg-card mcfg-preso"><h3>Como fica</h3><div class="mcfg-tela" id="mcfgTela"></div></section>
+      <section class="mcfg-card"><h3>Como fica <small class="sub" id="mcfgMostrando"></small></h3><div class="mcfg-tela" id="mcfgTela"></div></section>
       <section class="mcfg-card"><div class="mcfg-ads-topo"><h3>Anúncios na TV</h3><button type="button" class="op-btn primary" onclick="mcfgAnuncioNovo()"><span class="b-ic" aria-hidden="true">${ICN.plus}</span> Novo anúncio</button></div>
         <div id="mcfgAds"><p class="sub">Carregando os anúncios…</p></div></section>
     </div></div>
@@ -69,6 +72,7 @@ function mcfgHtml(){
 function mcfgCampo(k, v, redesenhar){
   if(!mcfg) return;
   mcfg[k] = v;
+  if(k==='visual') mcfg.olhando = 'padrao'; else if(k==='tv') mcfg.olhando = v ? 'tv' : 'padrao';
   if(k==='fundo' && v==='foto' && !monitorFotoNova && !(state.settings.monitorPedidos||{}).fundoFoto) toast('Escolha a foto do fundo logo abaixo.');
   if(redesenhar){ const el = document.getElementById('mcfg'), y = el && el.closest('.modal') ? el.closest('.modal').scrollTop : 0; if(el){ el.innerHTML = mcfgHtml(); el.closest('.modal').scrollTop = y; mcfgDesenharAnuncios(); } mcfgDesenharPrevia(); return; }
   if(k==='tv' || k==='fundo') mcfgDesenharPrevia();
@@ -78,6 +82,7 @@ function mcfgDesenharPrevia(){
   const box = document.getElementById('mcfgTela'); if(!box) return;
   if(mcfgPrevia){ mcfgPrevia.parar(); mcfgPrevia = null; }
   const v = mcfgVisualNaPrevia();
+  const rot = document.getElementById('mcfgMostrando'); if(rot) rot.textContent = '· '+(MCFG_NOMES[v]||v);
   if(!monitorEhTema(v)){ box.innerHTML = mcfgPreviaSimples(v); return; }
   box.innerHTML = monitorTemaHtml(v);
   const tv = box.querySelector('.pn-tv');
