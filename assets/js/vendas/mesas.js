@@ -30,6 +30,8 @@ let mesaChavesCache = { ref:null, sig:'', set:new Set() };
 function mesaNomeCadastrado(nome){
   const locais = state.locais || [], sig = locais.length+'|'+locais.map(l=>l && !l.inativo ? l.nome : '').join('|');
   if(mesaChavesCache.ref!==locais || mesaChavesCache.sig!==sig) mesaChavesCache = { ref:locais, sig, set:new Set(mesasCadastradas().map(l=>mesaChave(l.nome))) };
+  // o nome precisa começar com "Mesa": cliente chamado "VIP" não vira a Mesa VIP (revisão do #668)
+  if(!/^\s*mesa\b/.test(semAcento(String(nome||'')).toLowerCase())) return false;
   const k = mesaChave(nome); return !!k && mesaChavesCache.set.has(k);
 }
 function mesasCadastradas(){
