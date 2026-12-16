@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-monitor-configurar', data:'16/12/2026', itens:[
+    { titulo:'Configurar do Monitor de Pedidos numa página só', texto:'Escolha o visual tocando na miniatura e veja a TV mudar na hora. Agora dá para trocar a animação de quando o pedido fica pronto, mostrar os últimos que saíram embaixo do Pronto e ligar ou desligar os anúncios da TV na mesma tela.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-monitor-visuais', data:'16/12/2026', itens:[
     { titulo:'Quatro visuais novos no Monitor de Pedidos', texto:'Escolha entre Lanchonete, Placar, Neon e Piscina do clube, além dos visuais de antes. Cada TV pode ter o seu. Preparando fica à esquerda, os prontos à direita, e a faixa de baixo passa os seus recados. O vídeo de propaganda continua.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
