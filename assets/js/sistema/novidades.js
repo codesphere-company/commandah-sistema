@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-16-monitor-quatro-mais', data:'16/12/2026', itens:[
-    { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. O Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
+    { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. Na TV do cliente, o Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
   ]},
   { id:'2026-12-16-monitor-configurar', data:'16/12/2026', itens:[

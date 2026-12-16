@@ -805,15 +805,19 @@ function criarMonitorPedidos(tv){
    Pedidos estiver aberto e fora da tela cheia. Os botões de cima (Configurar, Testar) e as janelas não contam.
    Enquanto não está em tela cheia, um aviso pequeno no alto da TV pede o toque. */
 let monitorTelaCheiaOuvindo = false;
+// 16/12 noite (dono: "não é no meu computador, é no login do TV cliente"): só vale para o colaborador da TV do
+// cliente (TV que entra sozinha = Monitor de Pedidos). No computador do dono nada muda.
+function monitorTelaCheiaVale(){ return typeof currentUser!=='undefined' && telaFixaDe(currentUser)==='monitor-pedidos'; }
 function monitorTelaCheiaAuto(tv){
   if(!tv || !tv.requestFullscreen) return;
+  if(!monitorTelaCheiaVale()){ const av = tv.querySelector('.pn-cheia-aviso'); if(av) av.remove(); return; }
   if(!tv.querySelector('.pn-cheia-aviso')){ const a = document.createElement('div'); a.className = 'pn-cheia-aviso'; a.textContent = 'Toque na tela ou aperte OK no controle para tela cheia'; tv.append(a); }
   if(!document.fullscreenElement) tv.requestFullscreen().catch(()=>{});
   if(monitorTelaCheiaOuvindo) return;
   monitorTelaCheiaOuvindo = true;
   const tentar = ev=>{
     const v = document.getElementById('view-monitor-pedidos');
-    if(!v || !v.classList.contains('active') || document.fullscreenElement) return;
+    if(!v || !v.classList.contains('active') || document.fullscreenElement || !monitorTelaCheiaVale()) return;
     if(ev.target && ev.target.closest && ev.target.closest('#modalRoot, .pn-topo, input, select, textarea')) return;
     const t = v.querySelector('.pn-tv'); if(t && t.requestFullscreen) t.requestFullscreen().catch(()=>{});
   };
