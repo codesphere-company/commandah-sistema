@@ -18,6 +18,7 @@ const MONITOR_TEMAS = {
 const MONITOR_VISUAIS = [['colunas','Colunas com brasa ou piscina (o de antes)'],['numero','Número grande (o pronto ocupa a TV)'],
   ...Object.keys(MONITOR_TEMAS).map(k=>[k, MONITOR_TEMAS[k].nome])];
 const MONITOR_VISUAL_CHAVE = 'commandah:monitorVisual';
+const MONITOR_RECADO_MS = 6000;
 // WhatsApp do Commandah (o mesmo do site de vendas). A mensagem já vem escrita para o dono saber de onde veio.
 const MONITOR_WHATS_COMMANDAH = 'https://wa.me/5544997138363?text='+encodeURIComponent('Olá! Vi o Commandah no monitor de pedidos e quero saber mais.');
 const MONITOR_PROPAGANDA = ['Commandah: comandas, mesas, caixa e monitor de pedidos', 'Quer este sistema no seu negócio? Aponte a câmera para o QR'];
@@ -78,7 +79,7 @@ function monitorTemaFlaps(nome){
 }
 function criarMonitorTema(tv, tema){
   const L = { prep:tv.querySelector('[data-l="prep"]'), pron:tv.querySelector('[data-l="pron"]') };
-  let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '';
+  let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '', trocaRecado = null;
   tv.classList.toggle('pnt-fraca', monitorTvFraca());
   monitorTemaFonte(tema);
   // Faixa: recados do estabelecimento (Configurar) e a propaganda do Commandah. Repetida duas vezes para a volta não ter emenda.
@@ -88,10 +89,13 @@ function criarMonitorTema(tv, tema){
     const cfg = state.settings.monitorPedidos||{};
     const recados = String(cfg.recados||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);
     const itens = [...recados, ...MONITOR_PROPAGANDA];
-    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer o trilho reinicia a faixa
-    const um = itens.map(t=>`<span class="pnt-recado"><i aria-hidden="true"></i>${h(t)}</span>`).join('');
-    const trilho = tv.querySelector('.pnt-trilho'); trilho.innerHTML = um+um;
-    trilho.style.animationDuration = Math.max(20, itens.join('').length*0.22).toFixed(0)+'s';
+    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer reinicia a troca dos recados
+    // 16/12 (dono: "a escrita está bem grande e descentralizada"): em vez de correr, um recado por vez, parado e
+    // centralizado, trocando a cada MONITOR_RECADO_MS (troca só por opacidade, leve para Smart TV).
+    const trilho = tv.querySelector('.pnt-trilho');
+    trilho.innerHTML = itens.map((t,i)=>`<span class="pnt-recado${i===0?' on':''}">${h(t)}</span>`).join('');
+    clearInterval(trocaRecado); let r = 0;
+    if(itens.length>1) trocaRecado = setInterval(()=>{ const els = trilho.children; if(!els.length) return; els[r%els.length].classList.remove('on'); r++; els[r%els.length].classList.add('on'); }, MONITOR_RECADO_MS);
   };
   faixa();
   // Igual aos outros visuais (t-tv-acesa, 11/12): vídeo mudo em repetição + Wake Lock para a TV não descansar.
@@ -112,7 +116,7 @@ function criarMonitorTema(tv, tema){
   const api = {
     fundo(){ tv.classList.toggle('pnt-fraca', monitorTvFraca()); }, // revisão do #670: troca em "Este aparelho" vale na hora
     recarregarFaixa(){ faixa(); },
-    parar(){ parado = true; clearInterval(relogio); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
+    parar(){ parado = true; clearInterval(relogio); clearInterval(trocaRecado); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
     sync(d){
       const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
       const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
