@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-16-cardapio-impressora-estacao', data:'16/12/2026', itens:[
-    { titulo:'Pedido do cardápio digital sai na impressora da estação', texto:'O pedido feito pelo cardápio digital imprime na impressora da estação (churrasqueira, bar, cozinha), mesmo quando quem pega o pedido é o computador de um caixa. Antes, algumas fichas saíam na impressora do caixa.',
+    { titulo:'Cardápio digital: local obrigatório e ficha na impressora da estação', texto:'O pedido feito pelo cardápio digital imprime na impressora da estação (churrasqueira, bar, cozinha), como no app do garçom, mesmo quando quem pega o pedido é o computador de um caixa. E o cliente agora escolhe, obrigatoriamente, onde está (mesa, quiosque ou retirar no balcão).',
       onde:'Cardápio digital', perms:['caixa'] }
   ]},
   { id:'2026-12-16-monitor-prontos-max', data:'16/12/2026', itens:[

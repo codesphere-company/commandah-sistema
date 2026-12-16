@@ -195,8 +195,12 @@ async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
   const desde = new Date(Date.now() - 30_000).toISOString();
   const { data: ultimos } = await admin.from("cardapio_pedidos").select("id").eq("member_id", m.id).gte("criado_em", desde).limit(1);
   if ((ultimos || []).length > 0) return erro("Aguarde alguns segundos antes de mandar outro pedido.");
-  const mesaId = String(body.m || "").slice(0, 80);
+  // 16/12 (dono): "onde" = local escolhido pelo cliente (obrigatório na página nova): "balcao" ou o id do local.
+  // Página antiga em cache (sem "onde") segue como antes: mesa do QR ou balcão.
+  const onde = typeof body.onde === "string" ? body.onde.slice(0, 80) : null;
+  const mesaId = onde !== null && onde !== "balcao" ? onde : String(body.m || "").slice(0, 80);
   const { cardapio } = await cardapioDe(t, mesaId);
+  if (onde === "" || (onde !== null && onde !== "balcao" && !cardapio.mesa)) return erro("Escolha onde você está.");
   const conf = conferirItens(cardapio, body.itens, body.levarJunto === true);
   if ("erro" in conf) return erro(conf.erro);
   let quem = String(m.name || "Sócio"), dependente: string | null = null;
@@ -206,7 +210,7 @@ async function acaoPedir(t: { tenant: string; settings: Obj }, body: Obj) {
     if (!d || d.can_order === false) return erro("Este dependente não pode pedir na cota.");
     quem = String(d.name); dependente = String(d.id);
   }
-  const local = body.balcao === true || !cardapio.mesa ? "Retirar no balcão" : cardapio.mesa;
+  const local = onde === "balcao" || (onde === null && (body.balcao === true || !cardapio.mesa)) ? "Retirar no balcão" : cardapio.mesa;
   const obs = String(body.obs || "").trim().slice(0, 140);
   const { data, error } = await admin.from("cardapio_pedidos").insert({
     tenant_id: t.tenant, member_id: m.id, dependente_id: dependente, quem_nome: quem.slice(0, 120), local,

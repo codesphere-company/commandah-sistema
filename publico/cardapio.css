@@ -166,3 +166,7 @@ body.com-folha .barra-carrinho{display:none}
 main{min-height:100dvh}
 .passo-mesa{min-height:calc(100dvh - 40px)}
 .folha{max-height:86dvh}
+/* 16/12 (dono): "Onde você está?" obrigatório na tela do pedido */
+.campo-bloco label{font-weight:700}
+.campo-bloco select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;font-size:16px}
+.rot-onde{font-size:1.05rem}
