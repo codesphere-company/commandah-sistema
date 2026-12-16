@@ -378,7 +378,7 @@ function openNovoPedidoModal(saleId, avulsoNome){
       <label class="np-label">Quem está pedindo *</label>
       <select id="npRequester">${requesterOptions}</select>
       <p id="npRequesterWarn" class="sub cmd-erro" style="display:none">Esta pessoa está bloqueada para consumir nesta cota.</p>
-      ${memberBlockedByDebt(member)?`<button class="btn btn-sm cmd-mt6" onclick="openWhatsAppCollection(${jsArg(member.id)})">📱 &nbsp; Cobrar via WhatsApp</button>${podeLiberarSocio()?` <button class="btn btn-sm cmd-mt6" onclick="releaseMemberDebtBlock(${jsArg(member.id)},${jsArg(saleId)})">🔓 &nbsp; Liberar sócio</button>`:''}`:''}
+      ${memberBlockedByDebt(member)?`<button class="btn btn-sm cmd-mt6" onclick="openWhatsAppCollection(${jsArg(member.id)})">📱 &nbsp; Cobrar via WhatsApp</button>${currentUser&&(currentUser.role==='admin'||sessionIsOwner)?` <button class="btn btn-sm cmd-mt6" onclick="releaseMemberDebtBlock(${jsArg(member.id)},${jsArg(saleId)})">🔓 &nbsp; Liberar (administrador)</button>`:''}`:''}
     </div>` : `<select id="npRequester" style="display:none">${requesterOptions}</select>`;
   // Novo Pedido em duas colunas (pedido do dono, 09/10): cardápio à esquerda com cartões legíveis.
   // 02/12 (modelo 5 do dono): à direita, duas etapas. 1 = itens, com a altura toda; 2 = quem pede, local e

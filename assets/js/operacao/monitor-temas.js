@@ -148,11 +148,16 @@ function criarMonitorTema(tv, tema, opts){
   };
   function sincronizar(d){
       const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
-      const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
+      // 16/12 (dono): com mais de 4 prontos os nomes passavam por cima dos "Últimos que saíram". Agora o Pronto
+      // mostra no máximo cfg.prontosMax (padrão 4, Configurar); os mais antigos passam para os Últimos que saíram
+      // (com os Últimos desligados, viram "+N pedidos").
+      const ultLigado = cfgDe().ultimos!==false && !!U.box;
+      const prMax = Math.min(6, Math.max(2, Number(cfgDe().prontosMax)||4));
+      const prontos = todosPr.slice(0,prMax), prep = todosPrep.slice(0,7);
       // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
       const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
       const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
-      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):'')), (d.chamados||[]).slice(0,10).map(o=>o.id), cfgDe().ultimos, cfgDe().ultimosQtd]); if(k===chave) return; chave = k;
+      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):'')), (d.chamados||[]).slice(0,10).map(o=>o.id), cfgDe().ultimos, cfgDe().ultimosQtd, prMax]); if(k===chave) return; chave = k;
       const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
       vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
       const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
@@ -166,15 +171,16 @@ function criarMonitorTema(tv, tema, opts){
         L.prep.querySelectorAll('[data-id]').forEach(e=>{ origem[e.dataset.id] = e.getBoundingClientRect(); });
         const voa = novos.length && monitorTemaPodeVoar(tv, cfgDe());
         L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)&&!voa?' pnt-novo':''}" data-id="${h(o.id)}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
-        + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+        + (ultLigado ? '' : mais(todosPr.length-prontos.length)) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
       if(voa) novos.forEach((id,i)=>monitorTemaVoo(tv, tvR, origem[id], L, id, i));
       // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
       if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; if(pub){ const o = prontos.find(x=>x.id===novos[0]); pub.pronto(o ? o.nome : ''); } }
       // Últimos que saíram: chamados das últimas horas que já não estão em Pronto.
       const cfg = cfgDe(), mostrar = cfg.ultimos!==false && U.box;
       if(U.box){
-        const naTela = new Set(prontos.map(o=>o.id)), qtd = Math.min(8, Math.max(1, Number(cfg.ultimosQtd)||5));
-        const ult = mostrar ? (d.chamados||[]).filter(o=>!naTela.has(o.id)).slice(0, qtd) : [];
+        const naTela = new Set(prontos.map(o=>o.id)), qtd = Math.min(4, Math.max(1, Number(cfg.ultimosQtd)||4)); // 16/12 (dono): no máximo 4
+        const sobra = todosPr.slice(prontos.length), jaVai = new Set(sobra.map(o=>o.id));
+        const ult = mostrar ? sobra.concat((d.chamados||[]).filter(o=>!naTela.has(o.id) && !jaVai.has(o.id))).slice(0, qtd) : [];
         U.box.hidden = !ult.length;
         U.nomes.innerHTML = ult.map(o=>`<span>${h(o.nome)}</span>`).join('');
       }

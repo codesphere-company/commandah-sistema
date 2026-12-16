@@ -5,8 +5,12 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
-  { id:'2026-12-16-garcom-libera-socio', data:'16/12/2026', itens:[
-    { titulo:'Garçom autorizado pode desbloquear cota com fiado', texto:'No cadastro do garçom há a opção Pode desbloquear cota com fiado. O garçom marcado desbloqueia, com o PIN dele, o titular bloqueado por fiado, no app do garçom. Ninguém começa marcado.',
+  { id:'2026-12-16-monitor-prontos-max', data:'16/12/2026', itens:[
+    { titulo:'Monitor de Pedidos: limite de nomes no Pronto', texto:'Com muitos pedidos prontos, os nomes passavam por cima dos Últimos que saíram. Agora o Pronto mostra no máximo 4 nomes (dá para mudar em Configurar) e os mais antigos passam para os Últimos que saíram, que mostram no máximo 4.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-garcom-recebe-fiado', data:'16/12/2026', itens:[
+    { titulo:'Garçom autorizado recebe o fiado e desbloqueia a cota', texto:'No cadastro do garçom há a opção Pode receber fiado para desbloquear. No app, o titular bloqueado por fiado mostra Pagar para desbloquear: o garçom marcado cobra na maquininha, o fiado é baixado e a cota volta a pedir. Ninguém começa marcado.',
       onde:'Configurações › Colaboradores', perms:['usuarios'] }
   ]},
   { id:'2026-12-16-monitor-publicidade', data:'16/12/2026', itens:[

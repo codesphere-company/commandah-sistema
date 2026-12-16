@@ -343,9 +343,7 @@ Deno.serve(comCors(async (req) => {
       // OP-14: liberar sócio bloqueado por fiado exige a senha de um administrador, mesmo
       // com o caixa logado no aparelho. A gravação vai com service_role (a trava do banco
       // só deixa admin/dono gravar debt_release pela API).
-      // 16/12/2026 (pedido do dono): garçom marcado com "Pode desbloquear cota com fiado"
-      // (tenant_staff.libera_socio, só o administrador marca) também libera, com o próprio PIN.
-      if (staff.role !== "admin" && !(staff.role === "garcom" && staff.libera_socio === true)) return json({ error: "Este colaborador não pode liberar sócio bloqueado. Peça a um administrador." }, 403);
+      if (staff.role !== "admin") return json({ error: "Só administrador libera sócio bloqueado." }, 403);
       const memberId = String(body.member_id || "");
       if (!validStaffId(memberId)) return json({ error: "Sócio inválido" }, 400);
       const { data: member, error: mErr } = await admin.from("members").select("id, tenant_id, name, debt").eq("id", memberId).maybeSingle();
@@ -420,7 +418,7 @@ Deno.serve(comCors(async (req) => {
       // Auditoria 03/11 (A2): o perfil do formulário passa a valer no servidor junto com o PIN novo.
       // Antes só validava o tamanho do PIN e o papel ficava o antigo (a RLS usa tenant_staff.role).
       const { error: updErr } = await admin.from("tenant_staff").update({
-        pin_hash: pinHash, role, ...(role !== staff.role && (role === "garcom" || role === "cozinha") ? { opera_caixa: false } : {}), ...(role !== staff.role && role !== "garcom" ? { libera_socio: false } : {}), failed_attempts: 0, lock_count: 0, locked_until: null, updated_at: new Date().toISOString(),
+        pin_hash: pinHash, role, ...(role !== staff.role && (role === "garcom" || role === "cozinha") ? { opera_caixa: false } : {}), ...(role !== staff.role && role !== "garcom" ? { recebe_fiado: false } : {}), failed_attempts: 0, lock_count: 0, locked_until: null, updated_at: new Date().toISOString(),
       }).eq("id", staffId);
       if (updErr) return internalError("Falha ao redefinir PIN", updErr);
       if (role !== staff.role) await logRoleChange(tenantId, staffId, String(staff.role), role, actor, body.by);
@@ -440,7 +438,7 @@ Deno.serve(comCors(async (req) => {
         // Garçom/cozinha não operam caixa: trocar o perfil não pode manter o acesso ao caixa.
         const patch: Record<string, unknown> = { role, updated_at: new Date().toISOString() };
         if (role === "garcom" || role === "cozinha") patch.opera_caixa = false;
-        if (role !== "garcom") patch.libera_socio = false; // 16/12: a marcação é só do garçom
+        if (role !== "garcom") patch.recebe_fiado = false; // 16/12: "Pode receber fiado para desbloquear" é só do garçom
         const { error: updErr } = await admin.from("tenant_staff").update(patch).eq("id", staffId);
         if (updErr) return internalError("Falha ao alterar o perfil", updErr);
         await logRoleChange(tenantId, staffId, String(staff.role), role, actor, body.by);
@@ -448,22 +446,24 @@ Deno.serve(comCors(async (req) => {
       return json({ ok: true, role });
     }
 
-    // 16/12/2026 (pedido do dono): marca quem pode liberar sócio bloqueado por pendência (release_debt).
-    if (action === "set_libera_socio") {
+    // 16/12/2026 (pedido do dono): garçom marcado recebe o fiado do sócio bloqueado pela maquininha
+    // (RPC garcom_paga_fiado confere esta marcação). Só garçom pode ser marcado.
+    if (action === "set_recebe_fiado") {
       const staffId = String(body.staff_id || "");
-      if (!staffId || !validStaffId(staffId) || typeof body.libera_socio !== "boolean") return json({ error: "Dados inválidos" }, 400);
-      const liberaSocio = body.libera_socio;
-      const { data: staff, error: selErr } = await admin.from("tenant_staff").select("tenant_id").eq("id", staffId).maybeSingle();
+      if (!staffId || !validStaffId(staffId) || typeof body.recebe_fiado !== "boolean") return json({ error: "Dados inválidos" }, 400);
+      const recebeFiado = body.recebe_fiado;
+      const { data: staff, error: selErr } = await admin.from("tenant_staff").select("tenant_id, role").eq("id", staffId).maybeSingle();
       if (selErr) return internalError("Falha ao consultar colaborador", selErr);
       if (!staff || staff.tenant_id !== tenantId) return json({ error: "Colaborador não encontrado" }, 404);
-      const { error: updErr } = await admin.from("tenant_staff").update({ libera_socio: liberaSocio, updated_at: new Date().toISOString() }).eq("id", staffId);
+      if (recebeFiado && staff.role !== "garcom") return json({ error: "Só garçom pode ser marcado." }, 400);
+      const { error: updErr } = await admin.from("tenant_staff").update({ recebe_fiado: recebeFiado, updated_at: new Date().toISOString() }).eq("id", staffId);
       if (updErr) return internalError("Falha ao alterar a marcação", updErr);
       const { error: aErr } = await admin.from("audit_log").insert({
         tenant_id: tenantId, actor_name: actor, entity: "staff", entity_id: staffId,
-        action: `Pode liberar sócio bloqueado ${liberaSocio ? "ligado" : "desligado"}`, meta: { libera_socio: liberaSocio, informado_por: String(body.by || "").slice(0, 120) || null },
+        action: `Pode receber fiado para desbloquear ${recebeFiado ? "ligado" : "desligado"}`, meta: { recebe_fiado: recebeFiado, informado_por: String(body.by || "").slice(0, 120) || null },
       });
-      if (aErr) console.error("[staff-auth] audit_log libera_socio:", aErr);
-      return json({ ok: true, libera_socio: liberaSocio });
+      if (aErr) console.error("[staff-auth] audit_log recebe_fiado:", aErr);
+      return json({ ok: true, recebe_fiado: recebeFiado });
     }
 
     // Caixa por operador (13/11): marca quem opera caixa (garçom/admin com gaveta própria).

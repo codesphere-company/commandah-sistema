@@ -34,7 +34,7 @@ function openMonitorPedidosConfig(){
   let ap = 'auto'; try{ ap = localStorage.getItem(MONITOR_APARELHO_CHAVE)||'auto'; }catch(e){}
   monitorFotoNova = null; promoTvSel = null; promoTvRasc = null; mcfgPubSel = null; mcfgPubRasc = null;
   mcfg = { minutes:Number(c.minutes)||10, sound:!!c.sound, visual:monitorVisualPadrao(c), tv:monitorVisualDaTv()||'', recados:c.recados||'',
-    ultimos:c.ultimos!==false, ultimosQtd:Number(c.ultimosQtd)||5, ultimosMin:Number(c.ultimosMin)||10, animPronto:c.animPronto||'', fundo:c.fundo||'brasa', aparelho:ap };
+    ultimos:c.ultimos!==false, ultimosQtd:Math.min(4, Number(c.ultimosQtd)||4), prontosMax:Number(c.prontosMax)||4, ultimosMin:Number(c.ultimosMin)||10, animPronto:c.animPronto||'', fundo:c.fundo||'brasa', aparelho:ap };
   openModal('Configurar Monitor de Pedidos', `<div class="mcfg" id="mcfg">${mcfgHtml()}</div>`);
   document.querySelector('#modalRoot .modal').classList.add('mcfg-modal');
   mcfgDesenharPrevia();
@@ -53,8 +53,9 @@ function mcfgHtml(){
         <div class="field"><label>Animação quando o pedido fica pronto</label><div class="mcfg-chips">${anims}</div>
           <p class="sub mcfg-linha">Vale para Lanchonete, Placar, Neon e Piscina. “Do visual” usa a de cada um. <button type="button" class="op-btn" onclick="mcfgTestar()">▶ Testar animação</button></p></div>
         <div class="field"><label for="mcfgMin">Tempo que o nome fica em Pronto</label>${sel('mcfgMin',[3,5,10,15,20,30].concat([c.minutes]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(m=>[m,m+' minutos']),c.minutes,"mcfgCampo('minutes',Number(this.value))")}</div>
+        <div class="field mcfg-curto"><label for="mcfgPrMax">Máximo de nomes em Pronto</label>${sel('mcfgPrMax',[2,3,4,5,6].map(n=>[n,n]),c.prontosMax,"mcfgCampo('prontosMax',Number(this.value))")}<p class="sub">Passou disso, os mais antigos vão para os Últimos que saíram.</p></div>
         ${chave('mcfgUlt',c.ultimos,'Mostrar “Últimos que saíram” embaixo do Pronto')}
-        <div class="mcfg-dupla"><div class="field"><label for="mcfgQtd">Quantos últimos</label>${sel('mcfgQtd',[3,4,5,6,8].map(n=>[n,n]),c.ultimosQtd,"mcfgCampo('ultimosQtd',Number(this.value))")}</div>
+        <div class="mcfg-dupla"><div class="field"><label for="mcfgQtd">Quantos últimos</label>${sel('mcfgQtd',[2,3,4].map(n=>[n,n]),c.ultimosQtd,"mcfgCampo('ultimosQtd',Number(this.value))")}</div>
           <div class="field"><label for="mcfgUltMin">Ficam nos últimos por</label>${sel('mcfgUltMin',[5,10,15,20,30,60].concat([c.ultimosMin]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y).map(m=>[m,m+' minutos']),c.ultimosMin,"mcfgCampo('ultimosMin',Number(this.value))")}</div></div>
         <p class="sub">Depois de sair do Pronto, o nome fica nos últimos por esse tempo e some.</p>
         ${chave('mcfgSom',c.sound,'Aviso sonoro quando fica pronto')}</section>
@@ -152,7 +153,7 @@ function saveMonitorPedidosConfig(){
   const animacao = mcfg.animPronto==='calma' ? 'calma' : (antes.animacao && antes.animacao!=='calma' ? antes.animacao : 'completa');
   state.settings.monitorPedidos = { ...antes, minutes:Math.max(1, Number(mcfg.minutes)||10), sound:!!mcfg.sound, animacao, animPronto:mcfg.animPronto,
     ...(tema ? { layout:'colunas', visual:mcfg.visual } : { layout:mcfg.visual==='numero'?'numero':'colunas', visual:'' }), recados:String(mcfg.recados||'').slice(0,400),
-    ultimos:!!mcfg.ultimos, ultimosQtd:Math.min(8, Math.max(1, Number(mcfg.ultimosQtd)||5)), ultimosMin:Math.min(120, Math.max(1, Number(mcfg.ultimosMin)||10)), fundo:mcfg.fundo, fundoFoto:foto };
+    ultimos:!!mcfg.ultimos, ultimosQtd:Math.min(4, Math.max(1, Number(mcfg.ultimosQtd)||4)) /* 16/12 (dono): no máximo 4 */, prontosMax:Math.min(6, Math.max(2, Number(mcfg.prontosMax)||4)), ultimosMin:Math.min(120, Math.max(1, Number(mcfg.ultimosMin)||10)), fundo:mcfg.fundo, fundoFoto:foto };
   const tvGravou = monitorVisualGravarTv(mcfg.tv);
   try{ if(mcfg.aparelho==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, mcfg.aparelho); }catch(e){}
   if(mcfgPrevia){ mcfgPrevia.parar(); mcfgPrevia = null; }
