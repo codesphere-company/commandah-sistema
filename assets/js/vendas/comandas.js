@@ -645,6 +645,7 @@ function renderNpCart(){
   const countEl = document.getElementById('npItemCount'); if(countEl){ const n=npCart.reduce((a,i)=>a+i.qty,0); countEl.textContent = n?'('+n+')':''; }
 }
 async function confirmNovoPedidoModal(saleId){
+  saleId = await mesaUnificar(saleId); // 16/12: mesma mesa aberta em dois aparelhos (vendas/mesas.js)
   const s = state.sales.find(x=>x.id===saleId); if(!s) return;
   if(!comandaAcceptsOrders(s)) return;
   const member = s.memberId ? state.members.find(m=>m.id===s.memberId) : null;

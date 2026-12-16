@@ -70,6 +70,7 @@ function mesaTocar(nome){
 // Mesa livre: abre a comanda com o nome da mesa (o mesmo que o card Mesa do garçom faz) e já vai para o pedido.
 const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
   if(!state.cashSession || state.cashSession.status!=='open'){ toast('Abra o caixa para abrir mesas.'); return; }
+  await mesaConferirServidor();
   const ja = mesaComandas(nome); if(ja.length){ mesaTocar(nome); return; }
   if(mesaEhClube()){
     openNewComandaModal(); mesaParaAbrir = { nome, em:Date.now() };
@@ -80,6 +81,29 @@ const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
   state.sales.push(s); save('sales'); logAction('Mesa aberta: '+nome);
   mesaSelecionada = nome; mesaComandaSel = s.id; renderAll(); openNovoPedidoModal(s.id);
 });
+/* 16/12 (dono, revisão do #666): mesma mesa aberta em dois aparelhos ao mesmo tempo. Antes de abrir, confere no
+   servidor (como comandaAbertaDoSocio faz com a cota). Se ainda assim nascerem duas, no primeiro pedido a comanda
+   vazia mais nova sai e o pedido vai para a mais antiga (data de abertura, depois id): as duas pontas acabam na mesma. */
+async function mesaConferirServidor(){
+  if(typeof isCloudMode==='function' && isCloudMode() && typeof supabaseClient!=='undefined' && supabaseClient && typeof storageApi!=='undefined' && storageApi){
+    try{ mergeSalesChanges(await SalesStore.changes()); }catch(e){ /* sem rede: confere com o que tem */ }
+  }
+}
+function mesaComandasSemCota(nome){ return mesaComandas(nome).filter(s=>!s.memberId && gcEhMesa(s)); }
+function mesaMaisAntiga(a, b){ const d = new Date(a.openedAt||0)-new Date(b.openedAt||0); return d || String(a.id).localeCompare(String(b.id)); }
+async function mesaUnificar(saleId){
+  const s = state.sales.find(x=>x.id===saleId);
+  if(!s || s.memberId || !gcEhMesa(s) || (s.items||[]).some(i=>!i.canceled)) return saleId;
+  await mesaConferirServidor();
+  const nome = s.local || s.customerName;
+  const outras = mesaComandasSemCota(nome).filter(x=>x.id!==saleId).sort(mesaMaisAntiga);
+  const alvo = outras.find(x=>mesaMaisAntiga(x, s)<0);
+  if(!alvo || !state.sales.some(x=>x.id===saleId)) return saleId;
+  const i = state.sales.findIndex(x=>x.id===saleId); if(i>-1) state.sales.splice(i,1); save('sales');
+  logAction('Mesa '+mesaRotulo(nome)+': aberta em dois aparelhos, pedido juntado na comanda #'+(alvo.orderNumber||''));
+  toast('Mesa '+mesaRotulo(nome)+' já estava aberta em outro aparelho: o pedido foi para ela.');
+  return alvo.id;
+}
 function mesaEscolherComanda(id){ mesaComandaSel = id; renderMesas(); }
 function mesaFecharPainel(){ mesaSelecionada = null; mesaComandaSel = null; renderMesas(); }
 function renderMesas(){
@@ -119,6 +143,9 @@ function gcMesasGradeHtml(){
     return mesaDesenhoHtml(l, lista, { garcom:true, acao: lista.length ? `gcOpenComanda(${jsArg(lista[0].id)})` : `gcMesaAbrirNome(${jsArg(l.nome)})` }); }).join('')}</div>`;
 }
 const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
+  // 16/12 (dono): garçom não abre mesa com o caixa fechado (a comanda ficaria aberta sem poder fechar).
+  if(!state.cashSession || state.cashSession.status!=='open'){ toast(gcMsgCaixaFechado()); return; }
+  await mesaConferirServidor();
   const ja = mesaComandas(nome); if(ja.length) return gcOpenComanda(ja[0].id);
   if(mesaEhClube()){ gcModoHome = 'comanda'; mesaParaAbrir = { nome, em:Date.now() }; gcRenderHome(); const q = document.getElementById('gcSearch'); if(q) q.focus(); return; }
   const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
