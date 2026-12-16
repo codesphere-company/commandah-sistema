@@ -399,6 +399,14 @@ window.AJUDA_ARTIGOS = [
   dicas:['No clube, a conta é sempre do sócio: a comanda dele aparece em Comandas e também na mesa onde ele está (o local de entrega). Mudar o local de entrega muda a mesa.','Mesa marcada como inativa em Locais/Áreas some do mapa.','A mesa pode ter nome em vez de número (ex.: Mesa VIP, Mesa Varanda): basta começar com “Mesa”.','No celular ou tablet em pé, tocar na mesa ocupada abre a comanda inteira.','Se a mesma mesa for aberta em dois aparelhos ao mesmo tempo, o primeiro pedido junta tudo na comanda aberta primeiro.','O garçom só abre mesa com o caixa aberto.'],
   ver:['garcom-cards-ficha','comandas-funcionarios'] },
 
+{ id:'arrumar-salao', cat:'comandas', atualizado:'16/12/2026', titulo:'Como arrumar o salão (posição das mesas)?',
+  perfis:['Administrador'],
+  intro:'O administrador pode deixar o mapa de mesas igual ao lugar de verdade: arrastar cada mesa, escolher o formato, quantas cadeiras e em que área ela fica (Salão, Varanda, Piscina...). Fica igual em todos os aparelhos, no caixa e no celular do garçom.',
+  onde:'[[Pedidos › Mesas › Arrumar salão]]',
+  passos:['Abra <b>Mesas</b> e toque em <b>Arrumar salão</b>.','Arraste cada mesa para o lugar dela.','Toque numa mesa para escolher <b>Formato</b> (quadrada, redonda ou comprida), <b>Cadeiras</b> (2, 4, 6 ou 8) e a <b>Área</b>. <b>Girar</b> deixa a mesa comprida em pé ou deitada.','Para criar uma área nova, toque em <b>+ Área</b> e dê o nome. Depois troque a área das mesas que ficam nela.','Mesa que não está montada hoje: <b>Tirar do salão</b>. Ela aparece embaixo, em “Fora do salão”; toque para pôr de volta.','Toque em <b>Salvar salão</b>. <b>Cancelar</b> volta como estava.'],
+  dicas:['Enquanto ninguém arrumou o salão, as mesas aparecem em grade, por número.','Com mais de uma área, o caixa e o garçom veem uma aba para cada área.','Mesa nova cadastrada em Locais/Áreas entra no Salão; depois é só arrumar.'],
+  ver:['mapa-de-mesas'] },
+
 { id:'comandas-funcionarios', cat:'comandas', atualizado:'05/12/2026', titulo:'Onde ficam as comandas dos funcionários?',
   perfis:['Caixa','Administrador'],
   intro:'As comandas de clientes do tipo Funcionário ficam separadas, na aba <b>Funcionários</b> da lista de comandas. Assim a lista do dia mostra só os clientes.',
