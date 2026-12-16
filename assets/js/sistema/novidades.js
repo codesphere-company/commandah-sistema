@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-tv-faixa-plantao', data:'16/12/2026', itens:[
+    { titulo:'Faixa de prontos durante o vídeo da TV', texto:'Quando o vídeo de propaganda passa no Monitor de Pedidos, os prontos continuam numa faixa embaixo do vídeo. Ficou pronto durante o vídeo? A faixa sobe e mostra “Pode retirar” com o nome. No fim do vídeo, a faixa cresce e o Monitor volta.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema','cupons'] }
+  ]},
   { id:'2026-12-16-tv-leve', data:'16/12/2026', itens:[
     { titulo:'Monitor de Pedidos mais leve na Smart TV', texto:'O vídeo de propaganda agora fica guardado na TV e toca sem pesar a memória (antes a TV podia travar ou recarregar). A Smart TV é reconhecida sozinha e usa o modo TV: fundo parado e confete mais leve, com a mesma festa do pronto. Dá para escolher em Configurar › Este aparelho.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema'] }
