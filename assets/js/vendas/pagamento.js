@@ -644,7 +644,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
     if(!state.cashSession || state.cashSession.status!=='open'){ renderScoreboard(); toast(caixaTravadoAqui()?textoCaixaTravado():'O caixa foi fechado em outro aparelho. Abra o caixa para receber este pagamento.','erro'); return false; } // caixa por operador (13/11): travado tem aviso próprio
   }
   const saleMember = memberId ? state.members.find(m=>m.id===memberId) : null;
-  const who = memberId ? (saleMember||{}).name : (currentSaleDraft.customerName||'Cliente avulso');
+  let who = memberId ? (saleMember||{}).name : (currentSaleDraft.customerName||'Cliente avulso');
   const cota = saleMember ? saleMember.code : '';
   const isExistingComanda = (mode==='comanda' && comandaId);
   const isExistingDelivery = (mode==='delivery' && comandaId);
@@ -665,6 +665,8 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
       try{ pendingClose.orderNumber = await nextOrderNumber(); }catch(e){ return false; }
     }
     orderNumber = pendingClose.orderNumber;
+    // 15/12 (dono): venda por Ficha no app do garçom leva o número do pedido como nome (cozinha, bar, TV e papel).
+    if(currentSaleDraft.ficha && orderNumber!=null){ who = 'Ficha '+orderNumber; currentSaleDraft.customerName = who; }
   }
   const cashDisplayId = state.cashSession ? (String(state.cashSession.displayId||state.cashSession.id||'').replace(/[^a-zA-Z0-9]/g,'').slice(-6)||'1') : null;
   const sale = {
