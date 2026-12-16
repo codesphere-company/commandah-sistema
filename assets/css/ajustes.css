@@ -2925,7 +2925,7 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnv-conteudo{position:absolute;right:0;top:0;bottom:0;width:23.6cqw;display:flex;flex-direction:column;transition:opacity .5s}
 .pnv-cheia .pnv-conteudo{opacity:0}
 .pnv-quadro{margin:3cqh 1.3cqw 0;padding:2.2cqh .8cqw;border-radius:2.6cqh;background:#FFD166;color:#2A1206;display:flex;flex-direction:column;align-items:center;gap:.4cqh;text-align:center}
-.pnv-quadro span{font-size:2.2cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnv-quadro>span{font-size:2.2cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 .pnv-quadro b{font-size:9cqh;line-height:1.05;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pnv-quadro.pnv-longo b{font-size:5cqh}
 .pnv-quadro.pnv-vazio b{font-size:3.6cqh;font-weight:700;white-space:normal}
@@ -2933,6 +2933,11 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnv-titulo{padding:3cqh 1.5cqw 1.3cqh;font-size:2.1cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2C9A8}
 .pnv-outros{padding:0 1.3cqw;display:flex;flex-direction:column;gap:1.3cqh;min-height:0;overflow:hidden}
 .pnv-item{padding:1.6cqh 1.2cqw;border-radius:1.6cqh;background:rgba(255,255,255,.1);font-size:3.6cqh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnv-texto{display:inline-block;white-space:nowrap;will-change:transform}
+.pnv-janela{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnv-janela.pnv-passa,.pnv-quadro b.pnv-passa{text-overflow:clip}
+.pnv-vazio .pnv-texto{display:inline;white-space:normal}
+.pnv-quadro b.pnv-passa{align-self:stretch;text-align:left}
 @keyframes pnv-salta{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.pnv-quadro.pnv-salta{animation:none}}
 /* 16/12 (dono): volta para os cards no app do garçom */

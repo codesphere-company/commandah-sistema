@@ -221,25 +221,42 @@ function monitorVideoFaixa(box){
   let chave = '', topoId = null, fechando = false, relogio = null;
   const quadro = f.querySelector('.pnv-quadro'), nome = quadro.querySelector('b'), outros = f.querySelector('.pnv-outros'), titulo = f.querySelector('.pnv-titulo');
   const prontos = ()=>{ try{ return (monitorPedidosLista().lista||[]).filter(o=>o.st==='pronto'); }catch(e){ return []; } };
+  // 16/12 (dono): nome que não cabe passa dentro do próprio card (vai até o fim, para, volta). Web Animations só no
+  // texto (transform); mede depois de entrar na TV (as medidas cqw só valem com a coluna na tela).
+  let medir = null;
+  const passar = ()=>{
+    let calmo = false; try{ calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    f.querySelectorAll('.pnv-texto').forEach(t=>{
+      if(t._an){ t._an.cancel(); t._an = null; }
+      const caixa = t.parentNode, cs = getComputedStyle(caixa);
+      const d = Math.ceil(t.offsetWidth - (caixa.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0)));
+      caixa.classList.toggle('pnv-passa', d>2);
+      if(d<=2 || calmo || !t.animate) return;
+      t._an = t.animate([{ transform:'translateX(0)' },{ transform:'translateX(0)', offset:.2 },{ transform:'translateX('+(-d)+'px)', offset:.8 },{ transform:'translateX('+(-d)+'px)' }],
+        { duration:Math.max(3500, d*45), iterations:Infinity, direction:'alternate', easing:'ease-in-out' });
+    });
+  };
   const conferir = ()=>{
     const l = prontos(), k = l.map(o=>o.id+'\u0001'+o.nome).join('|'); if(k===chave) return; chave = k;
     const topo = l[0];
-    if(!topo){ quadro.classList.add('pnv-vazio'); nome.textContent = 'Seu nome aparece aqui'; }
+    if(!topo){ quadro.classList.add('pnv-vazio'); nome.innerHTML = '<span class="pnv-texto">Seu nome aparece aqui</span>'; }
     else {
-      quadro.classList.remove('pnv-vazio'); nome.textContent = monitorNumeroRotulo(topo.nome).grande;
-      quadro.classList.toggle('pnv-longo', nome.textContent.length > 6);
+      const grande = monitorNumeroRotulo(topo.nome).grande;
+      quadro.classList.remove('pnv-vazio'); nome.innerHTML = `<span class="pnv-texto">${h(grande)}</span>`;
+      quadro.classList.toggle('pnv-longo', grande.length > 6);
       if(topoId!==null && topo.id!==topoId && !fechando){ quadro.classList.remove('pnv-salta'); void quadro.offsetWidth; quadro.classList.add('pnv-salta'); }
     }
     topoId = topo ? topo.id : '';
     const resto = l.slice(1, 6);
     titulo.style.visibility = resto.length ? '' : 'hidden';
-    outros.innerHTML = resto.map(o=>`<span class="pnv-item">${h(o.nome)}</span>`).join('');
+    outros.innerHTML = resto.map(o=>`<span class="pnv-item"><span class="pnv-janela"><span class="pnv-texto">${h(o.nome)}</span></span></span>`).join('');
+    clearTimeout(medir); medir = setTimeout(passar, 60);
   };
   conferir(); relogio = setInterval(conferir, 2000);
   return {
     abrir(){ requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('pnv-cheia'))); },
-    fechar(){ fechando = true; clearInterval(relogio); f.classList.add('pnv-cheia'); return new Promise(r=>setTimeout(r, 900)); },
-    parar(){ fechando = true; clearInterval(relogio); }
+    fechar(){ fechando = true; clearInterval(relogio); clearTimeout(medir); f.classList.add('pnv-cheia'); return new Promise(r=>setTimeout(r, 900)); },
+    parar(){ fechando = true; clearInterval(relogio); clearTimeout(medir); f.querySelectorAll('.pnv-texto').forEach(t=>{ if(t._an) t._an.cancel(); }); }
   };
 }
 /* 16/12 (Smart TV trava): TV costuma ter UM decodificador de vídeo. Enquanto a propaganda passa, o vídeo "tela acesa"
