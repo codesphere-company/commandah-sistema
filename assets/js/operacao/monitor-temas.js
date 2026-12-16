@@ -24,6 +24,7 @@ const MONITOR_WHATS_COMMANDAH = 'https://wa.me/5544997138363?text='+encodeURICom
 const MONITOR_PROPAGANDA = ['Commandah: comandas, mesas, caixa e monitor de pedidos', 'Quer este sistema no seu negócio? Aponte a câmera para o QR'];
 
 function monitorVisualValido(v){ return MONITOR_VISUAIS.some(x=>x[0]===v); }
+function monitorEhTema(v){ return typeof v==='string' && Object.prototype.hasOwnProperty.call(MONITOR_TEMAS, v); } // 'constructor' etc. não valem
 // Revisão do #670 (adiado, resolvido 16/12): a escolha da TV é por estabelecimento. O mesmo navegador usado em outro
 // estabelecimento volta ao padrão de lá. A chave antiga, sem estabelecimento, de quem escolheu antes disso, passa
 // para a chave nova uma vez.
@@ -43,7 +44,7 @@ function monitorVisualGravarTv(v){
     const k = monitorVisualChaveTv(); if(!k) return !monitorVisualValido(v);
     if(monitorVisualValido(v)){ localStorage.setItem(k, v); return localStorage.getItem(k)===v; }
     localStorage.removeItem(k); return true;
-  }catch(e){ return false; }
+  }catch(e){ try{ localStorage.removeItem(monitorVisualChaveTv()); }catch(e2){} return false; } // falhou: tira a escolha velha, vale o padrão (como o aviso diz)
 }
 /* Padrão do estabelecimento. Revisão do #670 (adiado, resolvido 16/12): os visuais novos ficam em `visual`, e
    `layout` continua só com 'colunas' ou 'numero'. Assim uma aba aberta antes da atualização, que só conhece `layout` e
@@ -51,8 +52,8 @@ function monitorVisualGravarTv(v){
    Número grande, vale a escolha dela. Quem salvou pelo #670 tem o visual novo em `layout`, e ele continua valendo. */
 function monitorVisualPadrao(cfg){
   cfg = cfg || state.settings.monitorPedidos || {};
-  if(MONITOR_TEMAS[cfg.layout]) return cfg.layout;
-  if(cfg.layout!=='numero' && MONITOR_TEMAS[cfg.visual]) return cfg.visual;
+  if(monitorEhTema(cfg.layout)) return cfg.layout;
+  if(cfg.layout!=='numero' && monitorEhTema(cfg.visual)) return cfg.visual;
   return cfg.layout==='numero' ? 'numero' : 'colunas';
 }
 function monitorVisualAtual(){ return monitorVisualDaTv() || monitorVisualPadrao(); }

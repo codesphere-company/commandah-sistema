@@ -15,7 +15,7 @@ function renderMonitorPedidos(){
   // 16/12 (dono): visual por TV, com padrão do estabelecimento (operacao/monitor-temas.js).
   const visual = monitorVisualAtual(), numero = visual==='numero', tvAtual = el.querySelector('.pn-tv');
   if(tvAtual && (tvAtual.dataset.visual||'colunas')!==visual){ if(monitorPedidos) monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; }
-  if(MONITOR_TEMAS[visual] && (!monitorPedidos || !el.querySelector('.pn-tv'))){
+  if(monitorEhTema(visual) && (!monitorPedidos || !el.querySelector('.pn-tv'))){
     el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os nomes mudam de coluna pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="monitorVideoTestar()">▶ Testar</button> <button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar</button></div></div>`+monitorTemaHtml(visual);
     monitorPedidos = criarMonitorTema(el.querySelector('.pn-tv'), visual);
   }
@@ -836,7 +836,7 @@ function saveMonitorPedidosConfig(){
   if(!requirePerm('config-sistema'))return;
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,...(()=>{ const v=document.getElementById('monitorLayout').value; return MONITOR_TEMAS[v] ? { layout:'colunas', visual:v } : { layout:v==='numero'?'numero':'colunas', visual:'' }; })(),recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,...(()=>{ const v=document.getElementById('monitorLayout').value; return monitorEhTema(v) ? { layout:'colunas', visual:v } : { layout:v==='numero'?'numero':'colunas', visual:'' }; })(),recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
   const tvGravou = monitorVisualGravarTv(document.getElementById('monitorVisualTv').value); // 16/12: visual por TV
   try{ const ap=document.getElementById('monitorAparelho').value; if(ap==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, ap); }catch(e){} // 16/12: por aparelho
   monitorFotoNova=null; save('settings');closeModal();renderAll();
