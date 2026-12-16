@@ -1,0 +1,96 @@
+/* ============ MAPA DE MESAS ============ */
+/* 16/12/2026 (dono, visual A, maquete https://claude.ai/artifact/UnaUb5s3UuTdCDunjjrhru): "temos as comandas, as fichas,
+   faltam as mesas... quando cadastramos as mesas já aparecer o desenho da mesa na tela".
+   - As mesas são os Locais do tipo Mesa (Cadastros › Locais/Áreas, "Adicionar vários" cria Mesa 1 a Mesa N), em uso.
+   - Mesa aberta = comanda aberta com o nome da mesa ("Mesa 12" ou só "12", como o card Mesa do garçom abre) ou com o
+     local de entrega igual à mesa (sócio do clube sentado nela). Várias comandas na mesma mesa somam.
+   - Cor: livre (branca), ocupada (roxa, com o valor) e pediu a conta (amarela: conta impressa ou enviada pelo WhatsApp).
+   - Caixa: Mesas e Comandas › botão Mesas. Tocar na livre abre a comanda da mesa; na ocupada, o painel da direita
+     (o mesmo da comanda) com Novo pedido, Fechar conta e Imprimir conta. App do garçom: card Mesa mostra a grade. */
+const MESAS_MODO_KEY = 'commandah:comandasModo';
+let mesaSelecionada = null, mesaComandaSel = null;
+function comandasModo(){ try{ return localStorage.getItem(MESAS_MODO_KEY)==='mesas' ? 'mesas' : 'comandas'; }catch(e){ return 'comandas'; } }
+function setComandasModo(m){ try{ localStorage.setItem(MESAS_MODO_KEY, m==='mesas' ? 'mesas' : 'comandas'); }catch(e){} mesaSelecionada = null; mesaComandaSel = null; renderComandas(); }
+function comandasModoHtml(){
+  const m = comandasModo();
+  return `<div class="seg-toggle" role="group" aria-label="Ver comandas ou mesas"><button class="${m==='comandas'?'active':''}" aria-pressed="${m==='comandas'}" onclick="setComandasModo('comandas')">Comandas</button><button class="${m==='mesas'?'active':''}" aria-pressed="${m==='mesas'}" onclick="setComandasModo('mesas')">Mesas</button></div>`;
+}
+// "Mesa 07", "mesa 7" e "7" são a mesma mesa: a chave é o texto sem acento, sem a palavra mesa e sem zeros à esquerda.
+function mesaChave(nome){ return semAcento(String(nome||'')).toLowerCase().replace(/^\s*mesa\s*/,'').trim().replace(/^0+(?=\d)/,'').replace(/\s+/g,' '); }
+function mesaNumero(nome){ const m = /\d+/.exec(String(nome||'')); return m ? Number(m[0]) : Infinity; }
+function mesasCadastradas(){
+  return (state.locais||[]).filter(l=>l && l.nome && !l.inativo && typeof localTipo==='function' && localTipo(l.nome)==='Mesas')
+    .sort((a,b)=>mesaNumero(a.nome)-mesaNumero(b.nome) || String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+}
+function mesaComandas(nome){
+  const k = mesaChave(nome);
+  return (state.sales||[]).filter(s=>s && s.status==='open' && !s.canceled && (s.type==='comanda' || !s.type)
+    && ((gcEhMesa(s) && mesaChave(s.customerName)===k) || (s.local && mesaChave(s.local)===k)))
+    .sort((a,b)=>new Date(a.openedAt||0)-new Date(b.openedAt||0));
+}
+function mesaSituacao(lista){ return !lista.length ? 'livre' : lista.some(s=>s.contaPedida || s.contaEnviada) ? 'conta' : 'ocupada'; }
+function mesaTotal(lista){ return lista.reduce((t,s)=>t+(Number(gcComandaTotals(s).total)||0),0); }
+function mesaRotulo(nome){ const k = mesaChave(nome); return /^\d+$/.test(k) ? k : String(nome); }
+// Desenho da mesa: tampo com o número (e o valor) e 4 cadeiras em volta.
+function mesaDesenhoHtml(l, lista, o){
+  const sit = mesaSituacao(lista), sel = o && o.sel, rot = mesaRotulo(l.nome);
+  const sub = sit==='livre' ? 'livre' : fmt(mesaTotal(lista));
+  const acao = o && o.acao ? o.acao : `mesaTocar(${jsArg(l.nome)})`;
+  const dica = sit==='livre' ? 'Livre: toque para abrir' : sit==='conta' ? 'Pediu a conta' : 'Ocupada';
+  return `<button type="button" class="mesa mesa-${sit}${sel?' mesa-sel':''}${rot.length>4?' mesa-nome':''}" aria-pressed="${!!sel}" aria-label="${h(l.nome+': '+dica+(sit==='livre'?'':', '+sub))}" onclick="${acao}"${sit!=='livre'&&lista.length===1&&!(o&&o.garcom)?` ondblclick="openComanda(${jsArg(lista[0].id)})"`:''}>
+    <i class="mesa-cad mesa-cad-t"></i><i class="mesa-cad mesa-cad-b"></i><i class="mesa-cad mesa-cad-l"></i><i class="mesa-cad mesa-cad-r"></i>
+    <span class="mesa-tampo"><b>${h(rot)}</b><small>${h(sub)}</small></span></button>`;
+}
+function mesaTocar(nome){
+  const lista = mesaComandas(nome);
+  if(!lista.length){ mesaAbrir(nome); return; }
+  // tela estreita (celular/tablet em pé) não mostra o painel do lado: abre a comanda inteira
+  if(window.matchMedia && window.matchMedia('(max-width:900px)').matches){ openComanda(lista[0].id); return; }
+  mesaSelecionada = nome; mesaComandaSel = lista[0].id; renderComandas();
+}
+// Mesa livre: abre a comanda com o nome da mesa (o mesmo que o card Mesa do garçom faz) e já vai para o pedido.
+const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
+  if(!state.cashSession || state.cashSession.status!=='open'){ toast('Abra o caixa para abrir mesas.'); return; }
+  const ja = mesaComandas(nome); if(ja.length){ mesaTocar(nome); return; }
+  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
+  state.sales.push(s); save('sales'); logAction('Mesa aberta: '+nome);
+  mesaSelecionada = nome; mesaComandaSel = s.id; renderAll(); openNovoPedidoModal(s.id);
+});
+function mesaEscolherComanda(id){ mesaComandaSel = id; renderComandas(); }
+function mesaFecharPainel(){ mesaSelecionada = null; mesaComandaSel = null; renderComandas(); }
+function renderMesasView(el){
+  const mesas = mesasCadastradas();
+  const dados = mesas.map(l=>({ l, lista:mesaComandas(l.nome) }));
+  const ocup = dados.filter(d=>d.lista.length), conta = dados.filter(d=>mesaSituacao(d.lista)==='conta').length;
+  const aberto = ocup.reduce((t,d)=>t+mesaTotal(d.lista),0);
+  const atual = dados.find(d=>d.l.nome===mesaSelecionada && d.lista.length);
+  if(!atual){ mesaSelecionada = null; mesaComandaSel = null; }
+  const legenda = `<div class="mesas-legenda" aria-hidden="true"><span><i class="ml-livre"></i>Livre</span><span><i class="ml-ocupada"></i>Ocupada</span><span><i class="ml-conta"></i>Pediu a conta</span></div>`;
+  const stats = detStatsHtml([['Ocupadas', ocup.length+' de '+mesas.length], ['Pediram a conta', conta], ['Em aberto', fmt(aberto)]]);
+  let painel = '';
+  if(atual){
+    const s = atual.lista.find(x=>x.id===mesaComandaSel) || atual.lista[0]; mesaComandaSel = s.id;
+    const varias = atual.lista.length>1 ? `<div class="mesa-varias" role="group" aria-label="Comandas desta mesa">${atual.lista.map(x=>`<button type="button" class="${x.id===s.id?'active':''}" onclick="mesaEscolherComanda(${jsArg(x.id)})">${h(comandaPersonData(x).person)} · ${fmt(gcComandaTotals(x).total)}</button>`).join('')}</div>` : '';
+    const imprimir = !usuarioSemImpressao() && (s.items||[]).some(i=>!i.canceled) ? `<button class="op-btn mesa-imprimir" onclick="imprimirComandaCompleta(${jsArg(s.id)})"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir conta</button>` : '';
+    painel = `<div class="mesa-painel"><div class="mesa-painel-topo"><b>${h(atual.l.nome)}</b>${mesaSituacao(atual.lista)==='conta'?'<span class="mesa-tag-conta">Pediu a conta</span>':''}<button class="cp-close" type="button" onclick="mesaFecharPainel()" aria-label="Fechar">×</button></div>${varias}${comandaPanelHtml(s)}${imprimir}</div>`;
+  }
+  const grade = mesas.length
+    ? `<div class="mesas-grade">${dados.map(d=>mesaDesenhoHtml(d.l, d.lista, { sel:d.l.nome===mesaSelecionada })).join('')}</div>`
+    : `<div class="empty-state mesas-vazio"><p><b>Nenhuma mesa cadastrada.</b></p><p>Cadastre em Cadastros › Locais/Áreas › Adicionar vários (ex.: Mesa 1 a Mesa 20). Elas aparecem aqui desenhadas.</p>${typeof switchView==='function'?`<button class="op-btn primary" onclick="switchView('locais')">Cadastrar mesas</button>`:''}</div>`;
+  el.innerHTML = `<div class="table-workspace comanda-workspace comanda-split mesas-ws"><div class="comanda-list-col mesas-col">
+    <div class="table-toolbar">${comandasModoHtml()}${legenda}<div style="flex:1"></div></div>
+    ${mesas.length?stats:''}${grade}</div>${painel}</div>`;
+}
+/* App do garçom, card Mesa: a grade das mesas cadastradas. Livre: abre a comanda da mesa; ocupada: continua a comanda
+   (mais de uma na mesa: a mais antiga; as outras seguem na lista abaixo). Sem mesas cadastradas, fica a lista antiga. */
+function gcMesasGradeHtml(){
+  const mesas = mesasCadastradas(); if(!mesas.length) return '';
+  return `<div class="mesas-grade mesas-grade-gc">${mesas.map(l=>{ const lista = mesaComandas(l.nome);
+    return mesaDesenhoHtml(l, lista, { garcom:true, acao: lista.length ? `gcOpenComanda(${jsArg(lista[0].id)})` : `gcMesaAbrirNome(${jsArg(l.nome)})` }); }).join('')}</div>`;
+}
+const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
+  const ja = mesaComandas(nome); if(ja.length) return gcOpenComanda(ja[0].id);
+  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
+  state.sales.push(s); save('sales');
+  gcOpenFlow(s.id);
+});

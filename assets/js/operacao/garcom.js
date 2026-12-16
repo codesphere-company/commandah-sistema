@@ -39,6 +39,7 @@ function gcRenderHome(){
   if(gcModoHome==='mesa'){
     screen.innerHTML = barra + `<div class="gc-body">
       <button class="gc-voltar-cards" onclick="gcVoltarCards()">${ICN.chevLeft} Mesa</button>
+      ${gcMesasGradeHtml() ? `<div class="gc-section-label">Toque na mesa</div>${gcMesasGradeHtml()}` : ''}
       <input id="gcSearch" type="search" inputmode="numeric" placeholder="Número da mesa" oninput="gcRenderOpenTiles()" enterkeyhint="search" autocomplete="off">
       <div class="gc-section-label">Mesas abertas</div>
       <div class="gc-row-list" id="gcOpenTiles"></div>

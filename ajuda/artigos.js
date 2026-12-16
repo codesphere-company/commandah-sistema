@@ -391,6 +391,14 @@ window.AJUDA_ARTIGOS = [
   atencao:['Para o Pix ir junto, preencha a chave, o nome e a cidade em [[Configurações › Sistema › Ajustes do Cupom]].','Recurso do plano Pro, com o WhatsApp conectado.'],
   ver:['whatsapp-conectar'] },
 
+{ id:'mapa-de-mesas', cat:'comandas', popular:true, atualizado:'16/12/2026', titulo:'Como usar o mapa de mesas?',
+  perfis:['Caixa','Garçom','Administrador'],
+  intro:'As mesas cadastradas aparecem desenhadas na tela, cada uma com o número e as cadeiras. A cor mostra a situação: <b>branca</b> é livre, <b>roxa</b> é ocupada (com o valor gasto) e <b>amarela</b> é quando a conta já foi impressa ou enviada pelo WhatsApp.',
+  onde:'[[Pedidos › Mesas/Comandas › Mesas]]',
+  passos:['Cadastre as mesas em [[Cadastros › Locais/Áreas]] com <b>Adicionar vários</b> (ex.: Mesa 1 a Mesa 20). Elas já aparecem no mapa.','Em Mesas/Comandas, toque em <b>Mesas</b> no alto da tela.','Toque numa mesa livre para abrir a mesa e lançar o pedido.','Toque numa mesa ocupada para ver os itens e usar <b>Novo pedido</b>, <b>Imprimir conta</b> ou <b>Fechar conta</b>.','Se mais de uma comanda estiver na mesma mesa, escolha qual pelo botão com o nome; o valor da mesa soma todas.','No app do garçom, toque no card <b>Mesa</b>: as mesas aparecem desenhadas. Livre abre a mesa; ocupada continua o pedido.'],
+  dicas:['Comanda de sócio com o local de entrega na mesa também conta como mesa ocupada.','Mesa marcada como inativa em Locais/Áreas some do mapa.','No celular ou tablet em pé, tocar na mesa ocupada abre a comanda inteira.'],
+  ver:['garcom-cards-ficha','comandas-funcionarios'] },
+
 { id:'comandas-funcionarios', cat:'comandas', atualizado:'05/12/2026', titulo:'Onde ficam as comandas dos funcionários?',
   perfis:['Caixa','Administrador'],
   intro:'As comandas de clientes do tipo Funcionário ficam separadas, na aba <b>Funcionários</b> da lista de comandas. Assim a lista do dia mostra só os clientes.',
