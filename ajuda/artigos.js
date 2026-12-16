@@ -985,7 +985,7 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Fornecedores]]' },
 
 /* ---------- 19 RELATÓRIOS ---------- */
-{ id:'relatorios-lista', cat:'relatorios', atualizado:'06/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
+{ id:'relatorios-lista', cat:'relatorios', atualizado:'16/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
   perfis:['Administrador'],
   intro:'Os relatórios ficam numa página com grupos e busca. Todos têm o mesmo jeito: filtros na coluna da esquerda, os números do período no topo e a tabela embaixo.',
   onde:'[[Relatórios]]',
@@ -994,11 +994,18 @@ window.AJUDA_ARTIGOS = [
     { h:'Caixa', lista:['Relatório dos Caixas','Histórico do Caixa'] },
     { h:'Fiado', lista:['Conta do Cliente'] },
     { h:'Financeiro', lista:['Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] },
-    { h:'Estoque', lista:['Entradas e Saídas','Posição por Data'] },
+    { h:'Estoque', lista:['Entradas e Saídas','Estoque do Período (saldo, entradas, saídas e Excel)'] },
     { h:'Auditoria', lista:['Movimentações por Usuário','Logs'] },
     { h:'Em outras áreas', p:'Meu Negócio e Resumo do Dia ficam em Vendas. Cupons Fiscais e Exportar para o Contador ficam em [[Financeiro › Fiscal]]; Meu Delivery em [[Apps › Delivery]].' }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'relatorio-estoque', cat:'relatorios', atualizado:'16/12/2026', popular:true, titulo:'Como tirar o relatório de estoque?',
+  perfis:['Administrador'],
+  intro:'O Estoque do Período mostra, para cada produto e insumo, quanto tinha no começo, o que entrou, o que saiu e quanto ficou no fim. Serve para o saldo de hoje, para o saldo de um dia passado e para o movimento de um período.',
+  onde:'[[Relatórios › Estoque do Período]]',
+  passos:['Abra [[Relatórios › Estoque do Período]].','Escolha o período em De e Até, ou toque num atalho (Hoje, Mês, Mês ant.).','Para o saldo de hoje, deixe Até no dia de hoje. Para o saldo de um dia passado (ex.: fechamento do mês), coloque De e Até nesse dia.','Se quiser, filtre por produto ou insumo (digite parte do nome), Tipo, Categoria ou Mostrar (só com movimento, só zerados, só abaixo do mínimo) e toque em Pesquisar.','Toque em Exportar Excel para baixar a planilha, por exemplo para mandar ao escritório. Imprimir sai igual à tela.'],
+  dicas:['Os valores em R$ usam o custo atual de cada item.','O saldo de dias passados é calculado pelas entradas e saídas registradas (compras, vendas, perdas, contagens). Se o estoque de um item foi mudado direto no cadastro, sem lançar entrada ou saída, o saldo antigo dele pode não bater.','Produto com estoque controlado aparece como Produto, com a categoria dele; o resto aparece como Insumo.','A lista de cada lançamento continua em [[Relatórios › Entradas e Saídas]].'] },
 
 { id:'relatorio-filtros', cat:'relatorios', atualizado:'06/12/2026', titulo:'Como filtrar um relatório pelo período?',
   perfis:['Administrador'],
