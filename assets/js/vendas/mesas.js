@@ -8,6 +8,20 @@
    - Caixa: tela Mesas no menu (separada de Comandas, como a Ficha; pedido do dono 16/12). Tocar na livre abre a comanda da mesa; na ocupada, o painel da direita
      (o mesmo da comanda) com Novo pedido, Fechar conta e Imprimir conta. App do garçom: card Mesa mostra a grade. */
 let mesaSelecionada = null, mesaComandaSel = null;
+/* 16/12 (dono): no clube a conta é sempre do sócio e a mesa só diz onde ele está. Mesa livre tocada no clube abre a
+   busca do sócio; a comanda dele nasce (ou, se já aberta, passa) com o local de entrega nessa mesa. Sem cota (bar,
+   lanchonete) a mesa é a própria conta: abre a comanda "Mesa N". mesaParaAbrir vale 5 min e é consumida ao abrir. */
+let mesaParaAbrir = null;
+function mesaEhClube(){ return (state.settings && state.settings.operationMode || 'clube')!=='bar'; }
+function mesaPendente(){ return mesaParaAbrir && Date.now()-mesaParaAbrir.em < 5*60000 ? mesaParaAbrir.nome : null; }
+function mesaPendenteLimpar(){ mesaParaAbrir = null; }
+// Chamado ao abrir (ou reabrir) a comanda do sócio: grava a mesa escolhida como local de entrega.
+function mesaPendenteAplicar(s){
+  const nome = mesaPendente(); mesaParaAbrir = null;
+  if(!nome || !s) return;
+  if(s.local!==nome){ s.local = nome; save('sales'); logAction('Mesa '+mesaRotulo(nome)+': comanda de '+(s.customerName||'')); }
+}
+function mesaAvisoHtml(){ const n = mesaPendente(); return n ? `<p class="mesa-aviso"><b>${h(n)}</b>: busque o sócio pelo nome ou pela cota. A comanda fica nessa mesa.</p>` : ''; }
 // "Mesa 07", "mesa 7" e "7" são a mesma mesa: a chave é o texto sem acento, sem a palavra mesa e sem zeros à esquerda.
 function mesaChave(nome){ return semAcento(String(nome||'')).toLowerCase().replace(/^\s*mesa\s*/,'').trim().replace(/^0+(?=\d)/,'').replace(/\s+/g,' '); }
 function mesaNumero(nome){ const m = /\d+/.exec(String(nome||'')); return m ? Number(m[0]) : Infinity; }
@@ -45,6 +59,11 @@ function mesaTocar(nome){
 const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
   if(!state.cashSession || state.cashSession.status!=='open'){ toast('Abra o caixa para abrir mesas.'); return; }
   const ja = mesaComandas(nome); if(ja.length){ mesaTocar(nome); return; }
+  if(mesaEhClube()){
+    openNewComandaModal(); mesaParaAbrir = { nome, em:Date.now() };
+    const f = document.querySelector('#modalRoot .consumer-form-frame'); if(f) f.insertAdjacentHTML('afterbegin', mesaAvisoHtml());
+    return;
+  }
   const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
   state.sales.push(s); save('sales'); logAction('Mesa aberta: '+nome);
   mesaSelecionada = nome; mesaComandaSel = s.id; renderAll(); openNovoPedidoModal(s.id);
@@ -80,7 +99,7 @@ function renderMesasView(el){
     <div class="table-toolbar">${legenda}<div style="flex:1"></div></div>
     ${mesas.length?stats:''}${grade}</div>${painel}</div>`;
 }
-/* App do garçom, card Mesa: a grade das mesas cadastradas. Livre: abre a comanda da mesa; ocupada: continua a comanda
+/* App do garçom, card Mesa: a grade das mesas cadastradas. Livre: abre a comanda da mesa (no clube, a busca do sócio); ocupada: continua a comanda
    (mais de uma na mesa: a mais antiga; as outras seguem na lista abaixo). Sem mesas cadastradas, fica a lista antiga. */
 function gcMesasGradeHtml(){
   const mesas = mesasCadastradas(); if(!mesas.length) return '';
@@ -89,6 +108,7 @@ function gcMesasGradeHtml(){
 }
 const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
   const ja = mesaComandas(nome); if(ja.length) return gcOpenComanda(ja[0].id);
+  if(mesaEhClube()){ gcModoHome = 'comanda'; mesaParaAbrir = { nome, em:Date.now() }; gcRenderHome(); const q = document.getElementById('gcSearch'); if(q) q.focus(); return; }
   const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
   state.sales.push(s); save('sales');
   gcOpenFlow(s.id);

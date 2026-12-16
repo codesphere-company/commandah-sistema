@@ -14,7 +14,7 @@ let gcChargeDraft = null;
    (a atualização periódica redesenha a tela no mesmo modo); cobrar ou sair volta para os cards. */
 let gcModoHome = null;
 function gcEhMesa(s){ return /^(mesa\s*)?\d+$/i.test(String(s.customerName||'').trim()); }
-function gcVoltarCards(){ gcModoHome = null; gcRenderHome(); }
+function gcVoltarCards(){ gcModoHome = null; mesaPendenteLimpar(); gcRenderHome(); }
 function gcRenderHome(){
   gcFlow = { saleId:null, step:'home', category:null }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
   const screen = document.getElementById('gcScreen'); if(!screen) return;
@@ -53,6 +53,7 @@ function gcRenderHome(){
   screen.innerHTML = barra + `
     <div class="gc-body">
       <button class="gc-voltar-cards" onclick="gcVoltarCards()">${ICN.chevLeft} Comanda</button>
+      ${mesaAvisoHtml()}
       <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
       <div id="gcHomeResults"></div>
       <div class="gc-section-label">Em andamento</div>
@@ -78,6 +79,7 @@ function gcCardsHtml(){
   return lista.length ? `<div class="gc-section-label">O que vai lançar?</div><div class="gc-cards">${lista.join('')}</div>` : '';
 }
 function gcCard(id){
+  mesaPendenteLimpar(); // 16/12: card escolhido à mão não leva mesa de um toque antigo no mapa
   if(id==='ficha'){
     gcFlow = { saleId:null, step:'categories', category:null, avulso:'Ficha', ficha:true }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
     return gcRenderCategories();
@@ -815,11 +817,12 @@ async function gcConfirmOrder(){
 async function gcSelectMember(memberId){
   const m = state.members.find(x=>x.id===memberId); if(!m) return;
   const existing = await comandaAbertaDoSocio(memberId); // 05/12: confere no servidor (outro aparelho pode ter aberto)
-  if(existing){ gcOpenComanda(existing.id); return; }
+  if(existing){ mesaPendenteAplicar(existing); gcOpenComanda(existing.id); return; }
   if(!await ensureMemberCanOpen(m, ()=>gcSelectMember(memberId))) return;
   const jaAberta = await comandaAbertaDoSocio(memberId); // a liberação pode ter demorado
-  if(jaAberta){ gcOpenComanda(jaAberta.id); return; }
+  if(jaAberta){ mesaPendenteAplicar(jaAberta); gcOpenComanda(jaAberta.id); return; }
   const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:m.id, dependentId:null, dependentName:'', customerName:m.name, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
+  mesaPendenteAplicar(s); // 16/12: veio do toque numa mesa livre (clube)
   state.sales.push(s); save('sales');
   gcOpenFlow(s.id);
 }

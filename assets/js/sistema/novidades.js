@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-16-mapa-mesas', data:'16/12/2026', itens:[
-    { titulo:'Mapa de mesas', texto:'As mesas cadastradas em Locais/Áreas aparecem desenhadas, com as cadeiras: branca é livre, roxa é ocupada (com o valor) e amarela é quando a conta já foi impressa ou enviada. Toque na livre para abrir a mesa; na ocupada, para ver os itens, lançar, imprimir ou fechar a conta. Mesas agora tem tela própria no menu, separada de Comandas (como a Ficha). No app do garçom, o card Mesa mostra o mesmo desenho.',
+    { titulo:'Mapa de mesas', texto:'As mesas cadastradas em Locais/Áreas aparecem desenhadas, com as cadeiras: branca é livre, roxa é ocupada (com o valor) e amarela é quando a conta já foi impressa ou enviada. Toque na livre para abrir a mesa (no clube, busca o sócio e a comanda dele fica na mesa); na ocupada, para ver os itens, lançar, imprimir ou fechar a conta. Mesas agora tem tela própria no menu, separada de Comandas (como a Ficha). No app do garçom, o card Mesa mostra o mesmo desenho.',
       onde:'Pedidos › Mesas' }
   ]},
   { id:'2026-12-16-tv-coluna-direita', data:'16/12/2026', itens:[

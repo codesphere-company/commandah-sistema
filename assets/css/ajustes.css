@@ -2978,3 +2978,4 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .mesa-imprimir{width:100%}
 .mesas-grade-gc{justify-content:center;gap:0;margin-bottom:8px}.mesas-grade-gc .mesa{width:84px;height:84px;margin:19px 15px}
 @media(max-width:900px){.mesa-painel{display:none}}
+.mesa-aviso{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-sm);background:var(--c-primary-soft);color:var(--c-primary-text);font-size:var(--fs-md)}
