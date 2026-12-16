@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-garcom-cards-primeiro', data:'16/12/2026', itens:[
+    { titulo:'App do garçom começa pelos cards', texto:'Ao abrir o app aparecem só Ficha, Mesa e Comanda. Ficha vai direto para os produtos; Mesa mostra só as mesas; Comanda mostra só as comandas. O ‹ no topo volta para os cards.',
+      onde:'App do garçom' }
+  ]},
   { id:'2026-12-15-tef-apps', data:'15/12/2026', itens:[
     { titulo:'TEF agora fica em Apps', texto:'A tela TEF (maquininhas, taxas e integração) saiu de Financeiro › Recebimentos e agora fica em Apps › TEF.',
       onde:'Apps › TEF', perms:['pagamentos'] }

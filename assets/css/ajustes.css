@@ -2916,3 +2916,6 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pn-video{position:absolute;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}
 .pn-video video{width:100%;height:100%;object-fit:contain}
 .pn-video.pn-video-carregando{opacity:0;pointer-events:none} /* 15/12 noite: só cobre a TV quando o vídeo começa */
+/* 16/12 (dono): volta para os cards no app do garçom */
+.gc-voltar-cards{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 4px;margin-bottom:10px;border:0;background:none;color:var(--c-primary);font:inherit;font-weight:700;font-size:var(--fs-lg);cursor:pointer}
+.gc-voltar-cards svg{width:20px;height:20px}
