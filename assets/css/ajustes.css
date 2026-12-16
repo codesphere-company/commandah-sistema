@@ -2917,27 +2917,29 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pn-video video{width:100%;height:100%;object-fit:contain}
 .pn-video.pn-video-carregando{opacity:0;pointer-events:none} /* 15/12 noite: só cobre a TV quando o vídeo começa */
 .pn-video{transition:opacity .45s}.pn-video.pn-video-saindo{opacity:0}
-/* 16/12 modelo C (Plantão): faixa de prontos por cima do vídeo, de ponta a ponta; medidas em cqh/cqw da .pn-tv */
-.pnv-faixa{position:absolute;left:0;right:0;bottom:0;height:14cqh;display:flex;flex-direction:column;overflow:hidden;background:rgba(26,11,7,.82);border-top:.55cqh solid #FFD166;color:#fff;transition:height .8s cubic-bezier(.2,.8,.2,1),background-color .8s}
-.pnv-faixa.pnv-alta{height:58cqh}
-.pnv-faixa.pnv-cheia{height:100cqh;background-color:#2B0F07}
-.pnv-anuncio{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqh;opacity:0;transition:opacity .4s}
-.pnv-alta .pnv-anuncio{opacity:1}
-.pnv-anuncio span{font-size:3.3cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#FFD166}
-.pnv-anuncio b{font-size:17.5cqh;line-height:1;font-weight:800;letter-spacing:-.02em;max-width:94cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pnv-linha{flex:none;height:13.4cqh;display:flex;align-items:center;transition:opacity .5s}
-.pnv-cheia .pnv-linha{opacity:0}
-.pnv-rotulo{flex:none;display:flex;align-items:center;gap:1cqw;padding:0 2cqw;color:#FFD166;font-size:3.3cqh;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.pnv-rotulo i{width:2.2cqh;height:2.2cqh;border-radius:50%;background:#FFD166;animation:pnv-pisca 1s ease-in-out infinite}
-.pnv-rolo{flex:1;min-width:0;overflow:hidden}
-.pnv-lista{display:inline-flex;align-items:center;white-space:nowrap;animation:pnv-rolar 14s linear infinite;will-change:transform}
-.pnv-lista.pnv-parado{animation:none}
-.pnv-item{display:inline-flex;align-items:center;font-size:5.6cqh;font-weight:800}
-.pnv-item::after{content:'';width:1.5cqh;height:1.5cqh;border-radius:50%;background:#FFD166;margin:0 2.3cqw}
-.pnv-vazio{font-size:3.6cqh;font-weight:600;color:#F2C9A8}.pnv-vazio::after{display:none}
-@keyframes pnv-rolar{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@keyframes pnv-pisca{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.pnv-lista{animation-duration:40s!important}.pnv-rotulo i{animation:none}}
+/* 16/12 modelo C da lateral: coluna de prontos na direita, vídeo à esquerda sem nada por cima; medidas em cqh/cqw da .pn-tv */
+.pn-video.pnv-com-coluna{justify-content:flex-start}
+.pn-video.pnv-com-coluna video{width:76cqw}
+.pnv-coluna{position:absolute;right:0;top:0;bottom:0;width:24cqw;overflow:hidden;box-sizing:border-box;border-left:.42cqw solid #FFD166;background:linear-gradient(180deg,#1A0B07,#4A1608 55%,#B93A08);color:#fff;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.pnv-coluna.pnv-cheia{width:100cqw}
+.pnv-conteudo{position:absolute;right:0;top:0;bottom:0;width:23.6cqw;display:flex;flex-direction:column;transition:opacity .5s}
+.pnv-cheia .pnv-conteudo{opacity:0}
+.pnv-quadro{margin:3cqh 1.3cqw 0;padding:2.2cqh .8cqw;border-radius:2.6cqh;background:#FFD166;color:#2A1206;display:flex;flex-direction:column;align-items:center;gap:.4cqh;text-align:center}
+.pnv-quadro>span{font-size:2.2cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnv-quadro b{font-size:9cqh;line-height:1.05;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnv-quadro.pnv-longo b{font-size:5cqh}
+.pnv-quadro.pnv-vazio b{font-size:3.6cqh;font-weight:700;white-space:normal}
+.pnv-quadro.pnv-salta{animation:pnv-salta .45s cubic-bezier(.3,1.6,.5,1)}
+.pnv-titulo{padding:3cqh 1.5cqw 1.3cqh;font-size:2.1cqh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F2C9A8}
+.pnv-outros{padding:0 1.3cqw;display:flex;flex-direction:column;gap:1.3cqh;min-height:0;overflow:hidden}
+.pnv-item{padding:1.6cqh 1.2cqw;border-radius:1.6cqh;background:rgba(255,255,255,.1);font-size:3.6cqh;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnv-texto{display:inline-block;white-space:nowrap;will-change:transform}
+.pnv-janela{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnv-janela.pnv-passa,.pnv-quadro b.pnv-passa{text-overflow:clip}
+.pnv-vazio .pnv-texto{display:inline;white-space:normal}
+.pnv-quadro b.pnv-passa{align-self:stretch;text-align:left}
+@keyframes pnv-salta{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pnv-quadro.pnv-salta{animation:none}}
 /* 16/12 (dono): volta para os cards no app do garçom */
 .gc-voltar-cards{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 4px;margin-bottom:10px;border:0;background:none;color:var(--c-primary);font:inherit;font-weight:700;font-size:var(--fs-lg);cursor:pointer}
 .gc-voltar-cards svg{width:20px;height:20px}
