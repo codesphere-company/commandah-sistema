@@ -1,0 +1,105 @@
+/* ============ MONITOR DE PEDIDOS: VISUAIS NOVOS ============
+   16/12/2026 (dono, a partir da foto do monitor de uma rede de lanchonetes: "podemos utilizar como base, e criar a
+   nossa, claro que animado"). Ele recusou a 1ª rodada de maquetes e pediu TODOS os da 2ª rodada
+   (https://claude.ai/artifact/JaedNmWZQzwJDtx5PME3vF), trocando de um para o outro:
+   E Lanchonete, F Placar, G Neon e H Piscina. Duas colunas (Preparando e Prontos) e uma faixa embaixo.
+   Na faixa ficam os recados do estabelecimento, se houver, e a propaganda do Commandah com o QR do WhatsApp do
+   Commandah (pedido do dono). O visual vale por TV (localStorage), com um padrão do estabelecimento
+   (settings.monitorPedidos.layout). O vídeo de propaganda continua igual (monitorVideoFaixa); a coluna dele
+   ganha as cores do visual pelo CSS (.pnt-<tema> .pnv-*).
+   Leve para Smart TV: sem canvas. Só troca o HTML quando a lista muda, e as animações são CSS (transform e opacity).
+   Na TV fraca, os enfeites que ficam se mexendo (vapor, sol, bolhas) param; a entrada do nome continua. */
+const MONITOR_TEMAS = {
+  lanchonete:{ nome:'Lanchonete (vermelho e mostarda)', prep:'Na chapa', sub:'Preparando com capricho', pron:'Tá pronto!', fonte:'Anton' },
+  placar:{ nome:'Placar de aeroporto (letras que viram)', prep:'Em preparo', pron:'Pode retirar', fonte:'Roboto+Mono:wght@700' },
+  neon:{ nome:'Neon de bar', prep:'Preparando', pron:'Prontos', fonte:'Monoton&family=Righteous' },
+  piscina:{ nome:'Piscina do clube (água e boias)', prep:'Preparando', sub:'Já já sai, aproveita a água!', pron:'Pode retirar!', fonte:'Baloo+2:wght@600;700;800' }
+};
+const MONITOR_VISUAIS = [['colunas','Colunas com brasa ou piscina (o de antes)'],['numero','Número grande (o pronto ocupa a TV)'],
+  ...Object.keys(MONITOR_TEMAS).map(k=>[k, MONITOR_TEMAS[k].nome])];
+const MONITOR_VISUAL_CHAVE = 'commandah:monitorVisual';
+// WhatsApp do Commandah (o mesmo do site de vendas). A mensagem já vem escrita para o dono saber de onde veio.
+const MONITOR_WHATS_COMMANDAH = 'https://wa.me/5544997138363?text='+encodeURIComponent('Olá! Vi o Commandah no monitor de pedidos e quero saber mais.');
+const MONITOR_PROPAGANDA = ['Commandah: comandas, mesas, caixa e monitor de pedidos', 'Quer este sistema no seu negócio? Aponte a câmera para o QR'];
+
+function monitorVisualValido(v){ return MONITOR_VISUAIS.some(x=>x[0]===v); }
+function monitorVisualDaTv(){ try{ const v = localStorage.getItem(MONITOR_VISUAL_CHAVE); return monitorVisualValido(v) ? v : ''; }catch(e){ return ''; } }
+function monitorVisualAtual(){
+  const daTv = monitorVisualDaTv(); if(daTv) return daTv;
+  const v = (state.settings.monitorPedidos||{}).layout; return monitorVisualValido(v) ? v : 'colunas';
+}
+function monitorTemaFonte(tema){
+  const t = MONITOR_TEMAS[tema]; if(!t || document.getElementById('pnt-fonte-'+tema)) return;
+  const l = document.createElement('link'); l.id = 'pnt-fonte-'+tema; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family='+t.fonte+'&display=swap'; document.head.appendChild(l);
+}
+function monitorTemaHtml(tema){
+  const t = MONITOR_TEMAS[tema];
+  const topo = tema==='placar' ? '<div class="pnt-placa-topo"><span>Pedidos · Retirada</span><b class="pnt-hora"></b></div>' : '';
+  return `<div class="pn-tv pn-tema pnt-${tema}" data-visual="${tema}">${topo}
+    <div class="pnt-cena">
+      <section class="pnt-col pnt-prep"><h3 class="pnt-tit">${h(t.prep)}</h3>${t.sub?`<small class="pnt-sub">${h(t.sub)}</small>`:''}<div class="pnt-lista" data-l="prep"></div></section>
+      <section class="pnt-col pnt-pron"><span class="pnt-sol" aria-hidden="true"></span><span class="pnt-bolhas" aria-hidden="true">${'<i></i>'.repeat(6)}</span><h3 class="pnt-tit">${h(t.pron)}</h3><div class="pnt-lista" data-l="pron"></div></section>
+    </div>
+    <div class="pnt-faixa"><div class="pnt-corre"><div class="pnt-trilho"></div></div><div class="pnt-qr"><span>Fale com o<br>Commandah</span><div class="pnt-qr-img"></div></div></div>
+    <div class="pn-fechada" hidden></div></div>`;
+}
+// Nome em plaquinhas (placar): até 10 letras, o resto é cortado.
+function monitorTemaFlaps(nome){
+  const s = [...String(nome).toUpperCase()].slice(0,10);
+  return s.map((c,i)=>`<span class="pnt-flap" style="animation-delay:${(i*.07).toFixed(2)}s">${c===' '?'&nbsp;':h(c)}</span>`).join('');
+}
+function criarMonitorTema(tv, tema){
+  const L = { prep:tv.querySelector('[data-l="prep"]'), pron:tv.querySelector('[data-l="pron"]') };
+  let chave = '', parado = false, trava = null, vistos = null, chaveFaixa = '';
+  tv.classList.toggle('pnt-fraca', monitorTvFraca());
+  monitorTemaFonte(tema);
+  // Faixa: recados do estabelecimento (Configurar) e a propaganda do Commandah. Repetida duas vezes para a volta não ter emenda.
+  const faixa = ()=>{
+    const qr = tv.querySelector('.pnt-qr-img');
+    if(qr && !qr.firstChild && window.QRCode){ try{ new QRCode(qr, { text:MONITOR_WHATS_COMMANDAH, width:240, height:240, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M }); }catch(e){ console.warn('[monitor] QR', e); } }
+    const cfg = state.settings.monitorPedidos||{};
+    const recados = String(cfg.recados||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);
+    const itens = [...recados, ...MONITOR_PROPAGANDA];
+    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer o trilho reinicia a faixa
+    const um = itens.map(t=>`<span class="pnt-recado"><i aria-hidden="true"></i>${h(t)}</span>`).join('');
+    const trilho = tv.querySelector('.pnt-trilho'); trilho.innerHTML = um+um;
+    trilho.style.animationDuration = Math.max(20, itens.join('').length*0.22).toFixed(0)+'s';
+  };
+  faixa();
+  // Igual aos outros visuais (t-tv-acesa, 11/12): vídeo mudo em repetição + Wake Lock para a TV não descansar.
+  const video = document.createElement('video');
+  video.className = 'pn-acordado'; video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
+  video.setAttribute('muted',''); video.setAttribute('playsinline',''); video.setAttribute('aria-hidden','true');
+  [['assets/midia/tela-acesa.mp4','video/mp4'],['assets/midia/tela-acesa.webm','video/webm']].forEach(([src,type])=>{ const f = document.createElement('source'); f.src = src; f.type = type; video.append(f); });
+  tv.append(video);
+  const acordar = ()=>{
+    if(parado || document.hidden) return;
+    if(video.paused && !tv._videoPassando){ const t = video.play(); if(t && t.catch) t.catch(()=>{}); }
+    if(!trava && navigator.wakeLock && navigator.wakeLock.request){ trava = 'pedindo'; navigator.wakeLock.request('screen').then(t=>{ trava = t; t.addEventListener('release',()=>{ trava = null; }); }).catch(()=>{ trava = null; }); }
+  };
+  ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, acordar, { passive:true }));
+  const hora = ()=>{ const b = tv.querySelector('.pnt-hora'); if(b){ const d = new Date(); b.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } };
+  const relogio = setInterval(()=>{ acordar(); hora(); if(!parado && currentUser){ const d = monitorPedidosLista(); api.sync(d); monitorPedidosFechada(tv, d); } }, 5000);
+  acordar(); hora();
+  const api = {
+    fundo(){},
+    recarregarFaixa(){ faixa(); },
+    parar(){ parado = true; clearInterval(relogio); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
+    sync(d){
+      const lista = d.lista||[], prontos = lista.filter(o=>o.st==='pronto').slice(0,5), prep = lista.filter(o=>o.st!=='pronto').slice(0,7);
+      const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
+      const k = JSON.stringify([prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
+      const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
+      vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
+      const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
+      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${min(o)} min</span>`:''}</div>`).join('')
+        || '<p class="pnt-vazio">Nenhum pedido agora</p>';
+      L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
+        || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+      // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
+      if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
+    }
+  };
+  return api;
+}

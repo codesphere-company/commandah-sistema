@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-monitor-visuais', data:'16/12/2026', itens:[
+    { titulo:'Quatro visuais novos no Monitor de Pedidos', texto:'Escolha entre Lanchonete, Placar, Neon e Piscina do clube, além dos visuais de antes. Cada TV pode ter o seu. Preparando fica à esquerda, os prontos à direita, e a faixa de baixo passa os seus recados. O vídeo de propaganda continua.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-arrumar-salao', data:'16/12/2026', itens:[
     { titulo:'Arrume o salão arrastando as mesas', texto:'Em Mesas, o administrador toca em “Arrumar salão” e arrasta cada mesa para o lugar de verdade. Dá para escolher formato (quadrada, redonda ou comprida), cadeiras e área (Salão, Varanda, Piscina). O caixa e o garçom veem a planta, com uma aba por área.',
       onde:'Pedidos › Mesas › Arrumar salão' }
