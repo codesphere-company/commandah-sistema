@@ -9,6 +9,12 @@ let gcChargeDraft = null;
 // Visual A, etapa 4 (22/10): topo claro com saudação, comandas em lista (cota, nome, local,
 // tempo, total) e "Cliente avulso" / "+ Abrir comanda" fixos embaixo. Antes: barra grafite,
 // comandas em blocos e os botões no meio da tela.
+/* 16/12 (dono): primeiro só os cards (Ficha, Mesa, Comanda). A busca e a lista aparecem depois da escolha:
+   Mesa traz só as mesas, Comanda traz as comandas, Ficha vai direto para os produtos. gcModoHome guarda a escolha
+   (a atualização periódica redesenha a tela no mesmo modo); cobrar ou sair volta para os cards. */
+let gcModoHome = null;
+function gcEhMesa(s){ return /^(mesa\s*)?\d+$/i.test(String(s.customerName||'').trim()); }
+function gcVoltarCards(){ gcModoHome = null; gcRenderHome(); }
 function gcRenderHome(){
   gcFlow = { saleId:null, step:'home', category:null }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
   const screen = document.getElementById('gcScreen'); if(!screen) return;
@@ -23,16 +29,35 @@ function gcRenderHome(){
   const isBar = (state.settings.operationMode||'clube')==='bar';
   const nome = String(currentUser&&currentUser.name||'').trim(), inicial = (nome[0]||'?').toUpperCase();
   const cards = gcCardsLigados();
-  screen.innerHTML = `
-    <div class="gc-bar gc-bar-home"><span class="gc-avatar" aria-hidden="true">${h(inicial)}</span><div class="gc-title">Olá, ${h(nome.split(' ')[0]||'garçom')}<small>${open.length} ${open.length===1?'comanda':'comandas'} em andamento</small></div><button class="gc-menu-btn" aria-label="Menu" onclick="gcToggleMenu()">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>
+  if(gcModoHome==='mesa' && !cards.mesa) gcModoHome = null;
+  if(gcModoHome==='comanda' && !cards.cota) gcModoHome = null;
+  const barra = `<div class="gc-bar gc-bar-home"><span class="gc-avatar" aria-hidden="true">${h(inicial)}</span><div class="gc-title">Olá, ${h(nome.split(' ')[0]||'garçom')}<small>${open.length} ${open.length===1?'comanda':'comandas'} em andamento</small></div><button class="gc-menu-btn" aria-label="Menu" onclick="gcToggleMenu()">${ICN.menu}</button><div class="gc-menu-panel" id="gcMenuPanel"><button onclick="gcToggleTheme()">${document.documentElement.getAttribute('data-theme')==='dark'?'Modo claro':'Modo escuro'}</button><button onclick="gcLogout()">Sair</button></div></div>`;
+  if(!gcModoHome){
+    screen.innerHTML = barra + `<div class="gc-body">${gcCardsHtml() || '<p class="gc-empty">Nenhum card ligado. Peça ao administrador para ligar em Configurações › App do garçom.</p>'}</div>`;
+    return;
+  }
+  if(gcModoHome==='mesa'){
+    screen.innerHTML = barra + `<div class="gc-body">
+      <button class="gc-voltar-cards" onclick="gcVoltarCards()">${ICN.chevLeft} Mesa</button>
+      <input id="gcSearch" type="search" inputmode="numeric" placeholder="Número da mesa" oninput="gcRenderOpenTiles()" enterkeyhint="search" autocomplete="off">
+      <div class="gc-section-label">Mesas abertas</div>
+      <div class="gc-row-list" id="gcOpenTiles"></div>
+    </div>
+    <div class="gc-footer"><button class="gc-btn-review" onclick="gcCard('mesa')">+ Abrir mesa</button></div>`;
+    gcRenderOpenTiles();
+    if(prevQ){ const q=document.getElementById('gcSearch'); q.value=prevQ; gcRenderOpenTiles(); }
+    if(searchFocused) document.getElementById('gcSearch').focus();
+    return;
+  }
+  screen.innerHTML = barra + `
     <div class="gc-body">
-      ${gcCardsHtml()}
+      <button class="gc-voltar-cards" onclick="gcVoltarCards()">${ICN.chevLeft} Comanda</button>
       <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio, ou avulso'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
       <div id="gcHomeResults"></div>
       <div class="gc-section-label">Em andamento</div>
       <div class="gc-row-list" id="gcOpenTiles"></div>
     </div>
-    <div class="gc-footer"${(cards.mesa||cards.cota)?'':' hidden'}>${isBar
+    <div class="gc-footer">${isBar
       ? `<button class="gc-btn-review" onclick="gcOpenBarComanda()">+ Abrir comanda</button>`
       : `<button class="gc-btn-back" onclick="gcOpenAvulso()">Cliente avulso</button><button class="gc-btn-review" onclick="gcStartComanda()">+ Abrir comanda</button>`}</div>`;
   gcRenderOpenTiles();
@@ -43,12 +68,12 @@ function gcRenderHome(){
    Configurações › App do garçom (ex.: evento só à vista = só Ficha). Cota só existe no modo clube. */
 function gcCardsLigados(){
   const c = state.settings.garcomCards || {}, isBar = (state.settings.operationMode||'clube')==='bar';
-  return { ficha:c.ficha!==false, mesa:c.mesa!==false, cota:!isBar && c.cota!==false };
+  return { ficha:c.ficha!==false, mesa:c.mesa!==false, cota:c.cota!==false }; // 16/12: Comanda também no modo bar (pelo nome)
 }
 function gcCardsHtml(){
   const c = gcCardsLigados();
   const card = (id, letra, nome, desc, prim) => `<button class="gc-card${prim?' gc-card-prim':''}" onclick="gcCard(${jsArg(id)})"><span class="gc-card-ic" aria-hidden="true">${letra}</span><span class="gc-card-tx"><b>${nome}</b><small>${desc}</small></span></button>`;
-  const lista = [c.ficha && card('ficha','#','Ficha','Venda à vista com número. Cobra na hora.',1), c.mesa && card('mesa','M','Mesa','Abre ou continua a comanda da mesa.'), c.cota && card('cota','C','Cota','Lança na conta do sócio.')].filter(Boolean);
+  const lista = [c.ficha && card('ficha','#','Ficha','Venda à vista com número. Cobra na hora.',1), c.mesa && card('mesa','M','Mesa','Abre ou continua a comanda da mesa.'), c.cota && card('cota','C','Comanda', (state.settings.operationMode||'clube')==='bar' ? 'Comanda pelo nome do cliente.' : 'Comanda do sócio (cota) ou cliente avulso.')].filter(Boolean);
   return lista.length ? `<div class="gc-section-label">O que vai lançar?</div><div class="gc-cards">${lista.join('')}</div>` : '';
 }
 function gcCard(id){
@@ -56,14 +81,14 @@ function gcCard(id){
     gcFlow = { saleId:null, step:'categories', category:null, avulso:'Ficha', ficha:true }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;
     return gcRenderCategories();
   }
+  if(id==='mesa' && gcModoHome!=='mesa'){ gcModoHome = 'mesa'; return gcRenderHome(); }
+  if(id==='cota'){ gcModoHome = 'comanda'; gcRenderHome(); const q = document.getElementById('gcSearch'); if(q) q.focus(); return; }
   if(id==='mesa'){
     openModal('Mesa', `<div class="field"><label for="gcMesaNum">Número da mesa</label><input id="gcMesaNum" inputmode="numeric" autocomplete="off"></div>
       <div class="consumer-modal-actions"><button onclick="closeModal()">Voltar</button><button class="primary" onclick="gcMesaAbrir()">Abrir</button></div>`);
     setTimeout(()=>{ const i=document.getElementById('gcMesaNum'); if(i) i.focus(); }, 50);
     return;
   }
-  const q = document.getElementById('gcSearch'); if(q){ q.placeholder = 'Nome ou cota do sócio'; q.focus(); }
-  toast('Digite o nome ou a cota do sócio.');
 }
 // Mesa: abre a comanda pelo número (já aberta = continua a mesma, pela busca).
 function gcMesaAbrir(){
@@ -93,13 +118,16 @@ async function gcOpenBarComanda(){
 }
 function gcRenderOpenTiles(){
   const el = document.getElementById('gcOpenTiles'); if(!el) return;
-  const open = state.sales.filter(s=>s.status==='open').sort((a,b)=>new Date(a.openedAt||0)-new Date(b.openedAt||0));
+  const busca = String((document.getElementById('gcSearch')||{}).value||'').trim().toLowerCase();
+  const open = state.sales.filter(s=>s.status==='open')
+    .filter(s=> gcModoHome==='mesa' ? gcEhMesa(s) && (!busca || String(s.customerName||'').toLowerCase().replace(/^mesa\s*/,'').startsWith(busca.replace(/^mesa\s*/,''))) : gcModoHome==='comanda' ? !gcEhMesa(s) : true)
+    .sort((a,b)=>new Date(a.openedAt||0)-new Date(b.openedAt||0));
   el.innerHTML = open.length ? open.map(s=>{
     const info = comandaPersonData(s);
     const label = info.quota || (s.orderNumber?'#'+s.orderNumber:(info.person||'?').slice(0,4).toUpperCase());
     const meta = [s.local||'', fmtOpenDuration(kOrderAgeMin(s.openedAt))].filter(Boolean).join(' · ');
     return `<button class="gc-row ${s.locked?'gc-row-locked':''}" onclick="gcOpenComanda(${jsArg(s.id)})"><span class="gc-row-num">${h(label)}</span><span class="gc-row-main"><b>${h(info.person||'')}</b><small>${h(meta)}${s.locked?' · <em>bloqueada</em>':''}</small></span><span class="gc-row-total mono">${fmt(gcComandaTotals(s).total)}</span></button>`;
-  }).join('') : '<p class="gc-empty">Nenhuma comanda em andamento.</p>';
+  }).join('') : `<p class="gc-empty">${gcModoHome==='mesa'?'Nenhuma mesa aberta.':'Nenhuma comanda em andamento.'}</p>`;
 }
 function gcRenderHomeSearch(q){
   const el = document.getElementById('gcHomeResults'); if(!el) return;
