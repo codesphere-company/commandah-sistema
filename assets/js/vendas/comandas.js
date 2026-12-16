@@ -909,8 +909,6 @@ function dadosComandaParaImprimir(saleId){
 }
 function imprimirComandaCompleta(saleId){
   if(usuarioSemImpressao()){ avisarSemImpressao(); return; }
-  // 16/12 (mapa de mesas): imprimir a conta = a mesa pediu a conta (fica amarela no mapa)
-  { const v = state.sales.find(x=>x.id===saleId); if(v && v.status==='open' && !v.contaPedida){ v.contaPedida = { em:new Date().toISOString(), por:(currentUser && currentUser.name) || '' }; save('sales'); } }
   const admin = !!currentUser && (currentUser.role==='admin' || (typeof sessionIsOwner!=='undefined' && sessionIsOwner));
   if(!admin){ const imp = receiptPrinterFor(currentUser); if(imp) return imprimirComandaEm(saleId, imp); }
   let ultima = ''; try{ ultima = localStorage.getItem(IMPRIMIR_COMANDA_KEY)||''; }catch(e){}
@@ -932,12 +930,13 @@ function imprimirComandaCompleta(saleId){
 }
 async function imprimirComandaEm(saleId, imp){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
-  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines, true)) toast('Comanda enviada para '+(imp.nome||imp.osName)+'.');
+  if(await printCaixaReceipt(d.who, d.cota, d.items, d.orderNumber, imp, d.payLines, true)){ toast('Comanda enviada para '+(imp.nome||imp.osName)+'.'); mesaContaPedida(saleId); }
 }
 function imprimirComandaAqui(saleId){
   const d = dadosComandaParaImprimir(saleId); if(!d) return;
   const win = window.open('', '_blank', 'width=380,height=600');
   if(!win){ toast('O navegador bloqueou a janela de impressão. Libere as janelas deste site e toque de novo.', 'error'); return; }
+  mesaContaPedida(saleId);
   win.document.write(`<html><head><title>Comanda</title></head><body style="margin:12px">${ticketLinesToHtml(buildTicketLines(d.who, d.cota, '', 'caixa', d.items, d.orderNumber, d.payLines, '', undefined, true), 48)}</body></html>`);
   win.document.close(); win.focus();
   setTimeout(()=>{ win.print(); }, 300);

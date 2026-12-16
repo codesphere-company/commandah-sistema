@@ -35,6 +35,18 @@ function mesaComandas(nome){
     && ((gcEhMesa(s) && mesaChave(s.customerName)===k) || (s.local && mesaChave(s.local)===k)))
     .sort((a,b)=>new Date(a.openedAt||0)-new Date(b.openedAt||0));
 }
+// 16/12 (dono, revisão do #666): a conta impressa de verdade (impressora ou janela aberta) marca a mesa como "pediu a
+// conta"; impressão cancelada não marca. Redesenha o mapa se ele estiver na tela.
+function mesaContaPedida(saleId){
+  const v = (state.sales||[]).find(x=>x.id===saleId); if(!v || v.status!=='open' || v.contaPedida) return;
+  v.contaPedida = { em:new Date().toISOString(), por:(currentUser && currentUser.name) || '' }; save('sales');
+  if(activeView==='mesas') renderMesas();
+}
+// Local da comanda quando ele é uma mesa cadastrada (o pedido do garçom já vem com a mesa escolhida).
+function mesaDaComanda(saleId){
+  const s = (state.sales||[]).find(x=>x.id===saleId); const k = s && s.local ? mesaChave(s.local) : '';
+  return k && mesasCadastradas().some(l=>mesaChave(l.nome)===k) ? s.local : '';
+}
 function mesaSituacao(lista){ return !lista.length ? 'livre' : lista.some(s=>s.contaPedida || s.contaEnviada) ? 'conta' : 'ocupada'; }
 function mesaTotal(lista){ return lista.reduce((t,s)=>t+(Number(gcComandaTotals(s).total)||0),0); }
 function mesaRotulo(nome){ const k = mesaChave(nome); return /^\d+$/.test(k) ? k : String(nome); }
