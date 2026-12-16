@@ -70,7 +70,9 @@ function gcMesaAbrir(){
   const n = (document.getElementById('gcMesaNum')||{}).value||'';
   if(!n.trim()){ toast('Digite o número da mesa.'); return; }
   const nome = 'Mesa '+n.trim();
-  const aberta = state.sales.find(x=>x.status==='open' && String(x.customerName||'').trim().toLowerCase()===nome.toLowerCase());
+  // Comanda aberta antes do card pode ter só o número ("12") ou "Mesa 12": as duas contam como a mesma mesa.
+  const iguais = [nome.toLowerCase(), n.trim().toLowerCase()];
+  const aberta = state.sales.find(x=>x.status==='open' && iguais.includes(String(x.customerName||'').trim().toLowerCase().replace(/\s+/g,' ')));
   closeModal();
   if(aberta) return gcOpenComanda(aberta.id);
   const q = document.getElementById('gcSearch'); if(q) q.value = nome;
@@ -618,7 +620,7 @@ function gcLigarCobranca(pays, saleId){
   if(!ids.length || typeof recebimentosChamar!=='function') return;
   recebimentosChamar({ acao:'vincular', ids, vinculo:saleId }).then(r=>{ if(r && r.falha) console.warn('[garçom] vincular:', r.falha); else if(typeof cobMaqPendenteTirar==='function') cobMaqPendenteTirar(ids); });
 }
-async function gcConfirmCharge(){
+async function gcConfirmCharge(){ // trava de duplo toque em core/travas.js
   if(gcFlow.closeComanda) return gcConfirmCloseComanda();
   const method = gcFlow.payMethod;
   if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }

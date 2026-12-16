@@ -71,7 +71,8 @@ function renderConfigSistema(){
     if(document.getElementById('cfgGc_ficha') && isAdminUser()){ // 15/12: cards do app do garçom (só administrador)
       const v = id=>{ const e=document.getElementById('cfgGc_'+id); return e ? e.checked : (s.garcomCards||{})[id]!==false; };
       const gc = { ficha:v('ficha'), mesa:v('mesa'), cota:v('cota') };
-      if(!gc.ficha && !gc.mesa && !gc.cota){ toast('Deixe ao menos um card ligado no app do garçom.','erro'); return; }
+      const modoBar = val('cfgOperationMode', s.operationMode||'clube')==='bar'; // Cota não aparece no modo bar
+      if(!gc.ficha && !gc.mesa && (modoBar || !gc.cota)){ state.settings = s; toast('Deixe ao menos um card ligado no app do garçom.','erro'); return; } // nada muda (nem o resto da tela)
       state.settings.garcomCards = gc;
     }
     if(document.getElementById('cfgPermiteParcelar') && isAdminUser()) state.settings.permiteParcelar = document.getElementById('cfgPermiteParcelar').checked;
