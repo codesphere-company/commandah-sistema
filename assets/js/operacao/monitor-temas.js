@@ -87,7 +87,7 @@ function criarMonitorTema(tv, tema){
     recarregarFaixa(){ faixa(); },
     parar(){ parado = true; clearInterval(relogio); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
     sync(d){
-      const todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
+      const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
       const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
       // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
       const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
