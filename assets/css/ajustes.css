@@ -3209,3 +3209,103 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .mcfg-s-pr li{background:#fff;color:#1F2937;border-radius:8px;padding:4px 10px}
 .mcfg-s-num{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
 .mcfg-s-num b{font-size:clamp(28px,6vw,72px);line-height:1}
+/* 16/12 noite: o nome voando de Preparando para Pronto (monitorTemaVoo) e o aviso de tela cheia */
+.pnt-voo{position:absolute;z-index:6;margin:0;pointer-events:none;box-sizing:border-box;white-space:nowrap;will-change:transform}
+.pnt-brasa .pnt-voo{color:#FFB347!important;text-shadow:0 0 2cqh #FF5A00,0 0 5cqh #FF5A00!important}
+.pnt-cinema .pnt-voo{text-shadow:0 0 2cqh #FFD66B!important}
+.pnt-fliperama .pnt-voo{color:#FFE14D!important}
+.pn-cheia-aviso{position:absolute;top:1.5cqh;left:50%;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.72);color:#fff;font:700 2.4cqh/1.2 Inter,system-ui,sans-serif;padding:1cqh 2.4cqw;border-radius:3cqh;pointer-events:none;white-space:nowrap}
+.pn-tv:fullscreen .pn-cheia-aviso,.mcfg-tela .pn-cheia-aviso{display:none}
+
+/* I · Brasa */
+.pnt-brasa{background:radial-gradient(120% 90% at 50% 120%,#5A1E05 0%,#1A0B05 55%,#0E0603 100%);font-family:Oswald,'Arial Narrow',sans-serif;color:#F4E3CF}
+.pnt-brasa .pnt-tit{font-weight:400;font-size:8.5cqh;letter-spacing:.04em;text-transform:uppercase}
+.pnt-brasa .pnt-prep .pnt-tit{color:#FF8A2A}
+.pnt-brasa .pnt-sub{color:#C79A7A;font:700 2.4cqh Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-top:.8cqh}
+.pnt-brasa .pnt-prep .pnt-lista{align-items:stretch}
+.pnt-brasa .pnt-prep .pnt-item{font-size:6cqh;color:#E9D2BC;padding-bottom:1.2cqh;border-bottom:.15cqh solid #3A2318}
+.pnt-brasa .pnt-prep .pnt-ic{width:1.4cqh;height:1.4cqh;border-radius:50%;background:#FF8A2A;box-shadow:0 0 1.2cqh #FF5A00}
+.pnt-brasa:not(.pnt-fraca) .pnt-prep .pnt-ic{animation:pnt-pisca 1.6s ease-in-out infinite}
+.pnt-brasa .pnt-pron{flex:1.1;background:linear-gradient(180deg,#FF9A2E,#E8590C);color:#1A0B05}
+.pnt-brasa .pnt-pron .pnt-lista{align-items:stretch;gap:2cqh}
+.pnt-brasa .pnt-pron .pnt-item{background:#FFE2C2;border-radius:2cqh;padding:.8cqh 2.2cqw;font-size:6.4cqh;text-transform:uppercase}
+.pnt-brasa .pnt-pron .pnt-topo{background:#FFF3E0;font-size:8cqh;box-shadow:0 1cqh 0 #9A3A06}
+.pnt-brasa .pnt-novo{animation:pnt-carimbo .7s cubic-bezier(.3,1.4,.5,1) both}
+.pnt-brasa .pnt-sol{display:block;position:absolute;inset:auto -10% -30% -10%;height:60%;background:radial-gradient(closest-side,rgba(255,138,42,.35),transparent);pointer-events:none}
+.pnt-brasa .pnt-vazio{color:#C79A7A}.pnt-brasa .pnt-pron .pnt-vazio{color:#5A1E05}
+.pnt-brasa .pnt-faixa{background:#0E0603;color:#FFD9A0;border-top:.5cqh solid #FF8A2A}
+.pnt-brasa .pnt-recado{font-weight:400;font-size:3.8cqh;letter-spacing:.04em;text-transform:uppercase}
+.pnt-brasa .pnt-qr>span{color:#C79A7A}
+
+/* J · Quadro de giz */
+.pnt-giz{background:#5C3A1E;font-family:Caveat,'Comic Sans MS',cursive;color:#F5F1E6;padding:1.8cqh 1.4cqw 0}
+.pnt-giz .pnt-cena{background:radial-gradient(120% 120% at 30% 20%,#3B5E4A,#2E4A3A 60%,#243C2F);border-radius:.8cqh;box-shadow:inset 0 0 6cqh rgba(0,0,0,.45)}
+.pnt-giz .pnt-prep{border-right:.4cqh dashed rgba(245,241,230,.35)}
+.pnt-giz .pnt-tit{font-weight:700;font-size:10cqh}
+.pnt-giz .pnt-pron .pnt-tit{color:#FFE08A}
+.pnt-giz .pnt-item{font-size:7cqh;font-weight:500}
+.pnt-giz .pnt-pron .pnt-item{font-weight:700;color:#fff}
+.pnt-giz .pnt-pron .pnt-topo{font-size:9.5cqh}
+.pnt-giz .pnt-ic{display:none}
+.pnt-giz .pnt-novo{animation:pnt-escreve .9s steps(12) both}
+.pnt-giz .pnt-vazio{color:#D8E3DA}
+.pnt-giz .pnt-faixa{background:#3A2412;color:#F5F1E6;margin:1.2cqh 0 1.8cqh;border-radius:.8cqh;height:12cqh}
+.pnt-giz .pnt-recado{font-weight:700;font-size:5cqh}
+.pnt-giz .pnt-ult-tit{text-transform:none;letter-spacing:0;font-size:3.4cqh}
+.pnt-giz .pnt-ult-nomes{text-transform:none;font-size:4.6cqh}
+@keyframes pnt-escreve{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* K · Fliperama */
+.pnt-fliperama{background:#0B0B2B;background-image:linear-gradient(rgba(255,255,255,.04) 2px,transparent 2px);background-size:100% 6px;font-family:'Press Start 2P',ui-monospace,monospace;color:#E9E9FF}
+.pnt-fliperama .pnt-tit{font-size:5cqh;font-weight:400}
+.pnt-fliperama .pnt-prep .pnt-tit{color:#3DE1FF}
+.pnt-fliperama .pnt-pron{border-left:.8cqh solid #FF3DA8}
+.pnt-fliperama .pnt-pron .pnt-tit{color:#FF3DA8}
+.pnt-fliperama .pnt-sub{font-size:2cqh;color:#8A8AC8;margin-top:1.6cqh}
+.pnt-fliperama:not(.pnt-fraca) .pnt-sub{animation:pnt-pisca 1s steps(1) infinite}
+.pnt-fliperama .pnt-item{font-size:4cqh;line-height:1.5}
+.pnt-fliperama .pnt-pron .pnt-topo{font-size:5.2cqh;color:#FFE14D}
+.pnt-fliperama .pnt-pron .pnt-topo .pnt-ic{display:block;width:0;height:0;border-left:2cqh solid #FFE14D;border-top:1.3cqh solid transparent;border-bottom:1.3cqh solid transparent}
+.pnt-fliperama .pnt-fila-tag{font-size:1.6cqh;color:#8A8AC8}
+.pnt-fliperama .pnt-novo{animation:pnt-pisca .18s steps(1) 5}
+.pnt-fliperama .pnt-vazio{font-size:2.4cqh;color:#8A8AC8}
+.pnt-fliperama .pnt-faixa{background:#16164A;color:#FFE14D;border-top:.6cqh solid #FFE14D}
+.pnt-fliperama .pnt-recado{font-weight:400;font-size:2.6cqh}
+.pnt-fliperama .pnt-qr>span{font:800 2.2cqh Inter,system-ui,sans-serif;color:#C9C9FF}
+.pnt-fliperama{--pnt-ult:#3DE1FF}.pnt-fliperama .pnt-ult-tit{font-size:1.7cqh;color:#8A8AC8}.pnt-fliperama .pnt-ult-nomes{font-size:2.6cqh;font-weight:400}
+
+/* L · Letreiro de cinema */
+.pnt-cinema{background:#1A0A0A;font-family:Limelight,Georgia,serif;color:#FFF4D6}
+.pnt-cinema .pnt-prep{background:#2A0E0E}
+.pnt-cinema .pnt-tit{font-weight:400;font-size:7.5cqh}
+.pnt-cinema .pnt-prep .pnt-tit{color:#FFD66B}
+.pnt-cinema .pnt-sub{color:#C9A98A;font:700 2.2cqh Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-top:.8cqh}
+.pnt-cinema .pnt-item{font-size:6cqh;text-transform:uppercase}
+.pnt-cinema .pnt-ic{display:none}
+.pnt-cinema .pnt-pron .pnt-tit{font:800 2.4cqh Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#C9A98A}
+.pnt-cinema .pnt-pron .pnt-lista{align-items:stretch}
+.pnt-cinema .pnt-pron .pnt-topo{background:#FFF4D6;color:#1A0A0A;border:1.4cqh solid #B8860B;border-radius:1.4cqh;padding:1.6cqh 2.4cqw;font-size:9cqh;box-shadow:0 0 0 .4cqh #FFD66B,0 0 4cqh rgba(255,214,107,.45)}
+.pnt-cinema:not(.pnt-fraca) .pnt-pron .pnt-topo{animation:pnt-marquise 1.2s steps(1) infinite}
+.pnt-cinema .pnt-novo{animation:pnt-vira .6s ease-out both}
+.pnt-cinema .pnt-vazio{color:#C9A98A}
+.pnt-cinema .pnt-faixa{background:#8A1C1C;color:#FFD66B}
+.pnt-cinema .pnt-recado{font-weight:400;font-size:3.8cqh}
+.pnt-cinema .pnt-qr>span{color:#FFE9C2}
+.pnt-cinema{--pnt-ult:#FFF4D6}
+@keyframes pnt-marquise{50%{box-shadow:0 0 0 .4cqh #7A5A1A,0 0 2cqh rgba(255,214,107,.2)}}
+
+/* coluna do vídeo nos visuais novos */
+.pnt-brasa .pnv-coluna{background:linear-gradient(180deg,#FF9A2E,#E8590C);border-left-color:#1A0B05;font-family:Oswald,sans-serif}
+.pnt-brasa .pnv-quadro{background:#FFF3E0;color:#1A0B05}.pnt-brasa .pnv-titulo{color:#1A0B05}.pnt-brasa .pnv-item{background:rgba(255,243,224,.4);color:#1A0B05}
+.pnt-giz .pnv-coluna{background:#2E4A3A;border-left-color:#5C3A1E;font-family:Caveat,cursive}
+.pnt-giz .pnv-quadro{background:transparent;color:#fff;border:.35cqh dashed #F5F1E6}.pnt-giz .pnv-titulo{color:#FFE08A}.pnt-giz .pnv-item{background:rgba(245,241,230,.12)}
+.pnt-fliperama .pnv-coluna{background:#0B0B2B;border-left-color:#FF3DA8;font-family:'Press Start 2P',monospace}
+.pnt-fliperama .pnv-quadro{background:#16164A;color:#FFE14D}.pnt-fliperama .pnv-titulo{color:#FF3DA8}.pnt-fliperama .pnv-item{background:#16164A;font-size:2.4cqh}
+.pnt-cinema .pnv-coluna{background:#1A0A0A;border-left-color:#B8860B;font-family:Limelight,serif}
+.pnt-cinema .pnv-quadro{background:#FFF4D6;color:#1A0A0A;border:.8cqh solid #B8860B}.pnt-cinema .pnv-titulo{color:#FFD66B}.pnt-cinema .pnv-item{background:#2A0E0E}
+.pnt-brasa .pnt-tit{font-family:Oswald,'Arial Narrow',sans-serif}
+.pnt-giz .pnt-tit{font-family:Caveat,cursive;color:#F5F1E6}.pnt-giz .pnt-pron .pnt-tit{color:#FFE08A}
+.pnt-giz .pnt-col{padding:3cqh 3cqw}
+.pnt-fliperama .pnt-tit{font-family:'Press Start 2P',ui-monospace,monospace}
+.pnt-fliperama .pnt-item{text-transform:uppercase}.pnt-fliperama .pnt-ult-nomes{line-height:1.7}
+.pnt-cinema .pnt-prep .pnt-tit{font-family:Limelight,Georgia,serif}

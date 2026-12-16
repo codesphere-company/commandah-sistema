@@ -42,6 +42,7 @@ function renderMonitorPedidos(){
   monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
   if(monitorPedidos.recarregarFaixa) monitorPedidos.recarregarFaixa(); // recados novos salvos em Configurar
   el.querySelector('.pn-tv').classList.toggle('pn-calmo', monitorPedidosCalmo());
+  monitorTelaCheiaAuto(el.querySelector('.pn-tv'));
   const d = monitorPedidosLista();
   monitorPedidos.sync(d);
   monitorPedidosFechada(el.querySelector('.pn-tv'), d);
@@ -797,6 +798,27 @@ function criarMonitorPedidos(tv){
     },
     parar(){ parado = true; fila = []; clearInterval(relogio); aoMudarTamanho.disconnect(); if(telaAcesa && telaAcesa.release) telaAcesa.release().catch(()=>{}); telaAcesa = null; video.pause(); video.remove(); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, liberar)); }
   };
+}
+/* 16/12 noite (dono: "quero que sempre o monitor esteja em tela cheia, após recarregar"). O navegador só deixa entrar
+   em tela cheia depois de um toque ou tecla na página. Então: tenta ao abrir (funciona logo depois de entrar com o PIN)
+   e, se não der, o primeiro toque na TV ou tecla do controle (OK, setas) põe em tela cheia, sempre que o Monitor de
+   Pedidos estiver aberto e fora da tela cheia. Os botões de cima (Configurar, Testar) e as janelas não contam.
+   Enquanto não está em tela cheia, um aviso pequeno no alto da TV pede o toque. */
+let monitorTelaCheiaOuvindo = false;
+function monitorTelaCheiaAuto(tv){
+  if(!tv || !tv.requestFullscreen) return;
+  if(!tv.querySelector('.pn-cheia-aviso')){ const a = document.createElement('div'); a.className = 'pn-cheia-aviso'; a.textContent = 'Toque na tela ou aperte OK no controle para tela cheia'; tv.append(a); }
+  if(!document.fullscreenElement) tv.requestFullscreen().catch(()=>{});
+  if(monitorTelaCheiaOuvindo) return;
+  monitorTelaCheiaOuvindo = true;
+  const tentar = ev=>{
+    const v = document.getElementById('view-monitor-pedidos');
+    if(!v || !v.classList.contains('active') || document.fullscreenElement) return;
+    if(ev.target && ev.target.closest && ev.target.closest('#modalRoot, .pn-topo, input, select, textarea')) return;
+    const t = v.querySelector('.pn-tv'); if(t && t.requestFullscreen) t.requestFullscreen().catch(()=>{});
+  };
+  document.addEventListener('pointerdown', tentar, true);
+  document.addEventListener('keydown', tentar, true);
 }
 function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monitor-pedidos .pn-tv');if(!el)return;if(!document.fullscreenElement){el.requestFullscreen?.();}else document.exitFullscreen?.();}
 

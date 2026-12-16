@@ -13,7 +13,12 @@ const MONITOR_TEMAS = {
   lanchonete:{ nome:'Lanchonete (vermelho e mostarda)', prep:'Na chapa', sub:'Preparando com capricho', pron:'Tá pronto!', fonte:'Anton' },
   placar:{ nome:'Placar de aeroporto (letras que viram)', prep:'Em preparo', pron:'Pode retirar', fonte:'Roboto+Mono:wght@700' },
   neon:{ nome:'Neon de bar', prep:'Preparando', pron:'Prontos', fonte:'Monoton&family=Righteous' },
-  piscina:{ nome:'Piscina do clube (água e boias)', prep:'Preparando', sub:'Já já sai, aproveita a água!', pron:'Pode retirar!', fonte:'Baloo+2:wght@600;700;800' }
+  piscina:{ nome:'Piscina do clube (água e boias)', prep:'Preparando', sub:'Já já sai, aproveita a água!', pron:'Pode retirar!', fonte:'Baloo+2:wght@600;700;800' },
+  // 16/12 noite (dono: "pode colocar todas", maquetes I-L em https://claude.ai/artifact/W5uzxMdxrVNhWSDNhEW9eR)
+  brasa:{ nome:'Brasa (carvão e faíscas)', prep:'Na brasa', sub:'Preparando', pron:'Saiu da brasa!', fonte:'Oswald:wght@400;600' },
+  giz:{ nome:'Quadro de giz', prep:'Na chapa', pron:'Pronto! ✓', fonte:'Caveat:wght@500;700' },
+  fliperama:{ nome:'Fliperama (videogame antigo)', prep:'Preparando', sub:'Loading...', pron:'Pronto!', fonte:'Press+Start+2P' },
+  cinema:{ nome:'Letreiro de cinema', prep:'Em cartaz', sub:'Preparando', pron:'Agora · Pronto', fonte:'Limelight' }
 };
 const MONITOR_VISUAIS = [['colunas','Colunas com brasa ou piscina (o de antes)'],['numero','Número grande (o pronto ocupa a TV)'],
   ...Object.keys(MONITOR_TEMAS).map(k=>[k, MONITOR_TEMAS[k].nome])];
@@ -87,6 +92,33 @@ function monitorTemaAnimClasse(tv, anim){
   MONITOR_ANIMS.forEach(([k])=>{ if(k) tv.classList.remove('pnt-anim-'+k); });
   if(MONITOR_ANIMS.some(x=>x[0]===anim) && anim) tv.classList.add('pnt-anim-'+anim);
 }
+/* 16/12 noite (dono: "como ficou os efeitos de quando sai do preparando para o pronto?"): o nome sai de onde estava em
+   Preparando, atravessa a tela num arco e pousa no Pronto; só então entra a animação do pronto (carimbo etc.).
+   Feito com uma cópia do nome (as cores e a letra do Pronto) movida por transform: leve até para Smart TV.
+   Não voa com a animação Calma, com o Monitor calmo (vídeo passando) nem com "reduzir movimento" do aparelho. */
+function monitorTemaPodeVoar(tv, cfg){
+  if(cfg.animPronto==='calma' || tv.classList.contains('pn-calmo') || !tv.animate) return false;
+  try{ if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false; }catch(e){}
+  return true;
+}
+function monitorTemaVoo(tv, tvR, de, L, id, ordem){
+  const alvo = L.pron.querySelector('[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]'); if(!alvo) return;
+  const para = alvo.getBoundingClientRect();
+  if(!de){ const c = L.prep.getBoundingClientRect(); de = { left:c.left+c.width*.15, top:c.top+c.height*.4, width:para.width, height:para.height }; }
+  const st = getComputedStyle(alvo), copia = alvo.cloneNode(true);
+  copia.classList.remove('pnt-novo'); copia.classList.add('pnt-voo'); copia.removeAttribute('data-id');
+  ['fontFamily','fontSize','fontWeight','color','textTransform','letterSpacing','background','borderRadius','padding','boxShadow','textShadow','gap'].forEach(k=>{ copia.style[k] = st[k]; });
+  Object.assign(copia.style, { left:(para.left-tvR.left)+'px', top:(para.top-tvR.top)+'px', width:para.width+'px', height:para.height+'px' });
+  alvo.style.visibility = 'hidden'; tv.append(copia);
+  const dx = de.left-para.left, dy = de.top-para.top, alto = tvR.height*.16;
+  const anim = copia.animate([
+    { transform:`translate(${dx}px,${dy}px) scale(.9)`, opacity:.2 },
+    { transform:`translate(${dx*.5}px,${Math.min(dy,0)*.5-alto}px) scale(1.15)`, opacity:1, offset:.5 },
+    { transform:'translate(0,0) scale(1)', opacity:1 }
+  ], { duration:1100, delay:ordem*180, easing:'cubic-bezier(.45,0,.25,1)', fill:'both' });
+  const pousar = ()=>{ copia.remove(); alvo.style.visibility = ''; void alvo.offsetWidth; alvo.classList.add('pnt-novo'); };
+  anim.onfinish = pousar; anim.oncancel = pousar;
+}
 function criarMonitorTema(tv, tema, opts){
   opts = opts || {};
   const cfgDe = ()=>(opts.cfg ? opts.cfg() : state.settings.monitorPedidos) || {};
@@ -123,10 +155,15 @@ function criarMonitorTema(tv, tema, opts){
       // Revisão do #670 (adiado, resolvido 16/12): pedido que a cozinha ainda não começou fica na mesma coluna, mas com
       // a etiqueta "na fila" e mais apagado, para o cliente não achar que já está sendo feito.
       const lado = o=>o.st==='pendente' ? '<span class="pnt-lado pnt-fila-tag">na fila</span>' : (tema==='placar' ? `<span class="pnt-lado">${min(o)} min</span>` : '');
-      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item${o.st==='pendente'?' pnt-fila':''}"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${lado(o)}</div>`).join('')
+      L.prep.innerHTML = prep.map(o=>`<div class="pnt-item${o.st==='pendente'?' pnt-fila':''}" data-id="${h(o.id)}"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${lado(o)}</div>`).join('')
         + mais(todosPrep.length-prep.length) || '<p class="pnt-vazio">Nenhum pedido agora</p>';
-      L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
+      // Onde cada nome estava em Preparando, antes de redesenhar: é dali que ele sai voando.
+        const tvR = tv.getBoundingClientRect(), origem = {};
+        L.prep.querySelectorAll('[data-id]').forEach(e=>{ origem[e.dataset.id] = e.getBoundingClientRect(); });
+        const voa = novos.length && monitorTemaPodeVoar(tv, cfgDe());
+        L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)&&!voa?' pnt-novo':''}" data-id="${h(o.id)}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
         + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+      if(voa) novos.forEach((id,i)=>monitorTemaVoo(tv, tvR, origem[id], L, id, i));
       // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
       if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
       // Últimos que saíram: chamados das últimas horas que já não estão em Pronto.
