@@ -329,7 +329,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
    A área tem a altura da tela; a lista e os itens do painel rolam por dentro. */
 .comanda-split{display:flex;align-items:stretch;padding:0;height:calc(100% + 68px);margin-bottom:-44px;min-height:0;overflow:hidden} /* 24 px de cima + 44 de baixo do main */
 .comanda-list-col{flex:1 1 auto;min-width:0;overflow-y:auto;padding:16px 20px}
-#view-comandas.active{height:100%} /* a lista dividida usa a altura toda da área */
+#view-comandas.active,#view-mesas.active{height:100%} /* a lista dividida usa a altura toda da área */
 .comanda-split .op-search{width:auto;flex:1 1 180px;min-width:160px}.comanda-split .op-search input{width:100%}
 .comanda-card.selected{border-top-color:var(--c-primary);border-right-color:var(--c-primary);border-bottom-color:var(--c-primary);box-shadow:inset 0 0 0 1px var(--c-primary)} /* a faixa da esquerda continua com a cor do tempo */
 .comanda-panel{flex:0 0 340px;display:flex;flex-direction:column;gap:12px;min-height:0;padding:22px 20px;background:var(--c-surface);border-left:1px solid var(--c-border)}
@@ -351,7 +351,7 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:14px;heigh
 .cp-actions{display:flex;flex-direction:column;gap:8px}
 .cp-actions .op-btn{width:100%;min-height:46px;justify-content:center}
 .cp-actions .cp-pay{min-height:52px;font-size:var(--fs-lg);font-weight:700}
-@media(max-width:900px){#view-comandas.active{height:auto}.comanda-panel{display:none}.comanda-split{height:auto;margin-bottom:-16px;overflow:visible}.comanda-list-col{overflow:visible;padding:14px}.comanda-card.selected{border-top-color:var(--c-border);border-right-color:var(--c-border);border-bottom-color:var(--c-border);box-shadow:none}}
+@media(max-width:900px){#view-comandas.active,#view-mesas.active{height:auto}.comanda-panel{display:none}.comanda-split{height:auto;margin-bottom:-16px;overflow:visible}.comanda-list-col{overflow:visible;padding:14px}.comanda-card.selected{border-top-color:var(--c-border);border-right-color:var(--c-border);border-bottom-color:var(--c-border);box-shadow:none}}
 /* Visual A, etapa 3 (22/10): balcão na própria tela (produtos | pedido) */
 #view-balcao.active{height:100%}
 .balcao-split{display:flex;align-items:stretch;padding:0;height:calc(100% + 68px);margin-bottom:-44px;min-height:0;overflow:hidden}

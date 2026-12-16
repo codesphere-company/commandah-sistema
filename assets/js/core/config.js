@@ -130,7 +130,10 @@ const RIBBON_TABS = [
       { label:'Caixa', items:[ {label:'Abrir/Fechar', icon:ICN.lock, view:'caixa'}, {label:'Cofre', icon:ICN.lock, view:'cofre', soAdmin:true, soModoCaixa:true /* cofre (16/11): só com o caixa por operador ligado */, foraDoMenu:true /* caixa-lista (27/11): entra pelo fim da lista do Caixa */} ] },
           // 08/12 (pedido do dono): "Ajustes do Caixa" saiu do menu lateral; fica só em Configurações › Configurações do Sistema › Caixa.
       { label:'Pedidos', items:[
-          {label:'Mesas/Comandas', icon:ICN.table, view:'comandas'},
+          // 16/12 (dono): "quero que a mesa seja separada da comanda igual à ficha": Mesas tem tela própria (vendas/mesas.js),
+          // com a mesma permissão das comandas; a lista de Comandas não mostra as comandas de mesa.
+          {label:'Mesas', icon:ICN.table, view:'mesas', perm:'comandas'},
+          {label:'Comandas', icon:ICN.receipt, view:'comandas'},
           {label:'Caixa/PDV', icon:ICN.cart, view:'balcao'},
           {label:'Monitor de Cozinha', icon:ICN.chef, view:'cozinha'}
           // 08/12 (pedido do dono): "Produtos em falta" saiu do menu lateral e mora em Produtos (e no Monitor de Cozinha).

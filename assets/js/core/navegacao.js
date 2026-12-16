@@ -2,7 +2,7 @@
 let activeRibbonTab = null, activeView = null, visibleTabs = [];
 let activeViewRibbonTab = null, viewHistory = [];
 let activeRibbonAction = '';
-const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
+const VIEW_LABELS = {caixa:'Caixa',cofre:'Cofre',balcao:'Ficha',comandas:'Comandas',mesas:'Mesas',delivery:'Delivery','fila-atendimento':'Fila de Atendimento',agendamentos:'Agendamentos',cardapio:'Cardápio Digital',cozinha:'Monitor de Cozinha',produtos:'Produtos',insumos:'Insumos',associados:'Clientes',usuarios:'Colaboradores',relatorios:'Relatórios',
   categorias:'Categorias',complementos:'Complementos e Tamanhos',observacoes:'Observações',perguntas:'Perguntas',fornecedores:'Fornecedores',pagamentos:'Formas de Pagamento',
   contascategorias:'Categorias de Contas',contasbancarias:'Contas Bancárias',conferencia:'Conferência de pagamentos',recebimentos:'TEF',cobrancas:'Cobranças',contas:'Contas a Pagar/Receber',notascompra:'Notas de compra',locais:'Locais e Áreas do Clube',impressoras:'Impressoras',estacoes:'Estações',origens:'Origens de Pedido','config-sistema':'Configurações do Sistema','config-central':'Configurações',backup:'Backup',logs:'Logs',
   'painel-senhas':'Painel de Senhas','monitor-pedidos':'Monitor de Pedidos',ajuda:'Ajuda e Suporte',diagnostico:'Diagnóstico de Serviços',totem:'Totem de Autoatendimento',cupons:'Promoções e Cupons',modulos:'Central de Módulos','mobile-qr':'Acesso Mobile — Garçom'};
@@ -82,7 +82,7 @@ window.addEventListener('resize', ()=>{ if(currentUser) updateShellGap(); });
 // t-rec (03/12): Financeiro › Cobranças só aparece com ao menos um recebimento cadastrado (soComRecebimentos).
 // 08/12/2026 (implantação): o item Implantação só aparece enquanto a implantação do estabelecimento novo não termina.
 function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.soImplantacao && !(typeof implantacaoPendente==='function' && implantacaoPendente())) || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soComRecebimentos && !(typeof recebimentosTemConector==='function' && recebimentosTemConector())) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
-const SIDEBAR_LABELS = {caixa:'Caixa', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
+const SIDEBAR_LABELS = {caixa:'Caixa', mesas:'Mesas', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
 // Visual A (22/10): o menu lateral mostra direto as telas da primeira área ("Principal": caixa,
 // comandas, balcão...) e, abaixo, as outras áreas; clicar numa área abre a faixa de atalhos dela.
 function renderRibbonTabs(){
@@ -153,7 +153,7 @@ function switchView(viewId){
   if(viewId==='balcao' && activeView!=='balcao') balcaoCategory = ''; // 26/11 (opção A do dono): a Ficha abre sempre nas categorias
   if(viewId==='notascompra' && activeView!=='notascompra' && typeof notasCompraFiltro!=='undefined') notasCompraFiltro = 'todas'; // 04/12 (dono): Notas de compra abrem sempre em Todas
   activeView = viewId;
-  if(viewId!=='comandas') comandaAbertaId = null; // saiu da tela: voltando, mostra a lista (comandas.js)
+  if(viewId!=='comandas'){ comandaAbertaId = null; comandaVeioDeMesas = false; } // saiu da tela: voltando, mostra a lista (comandas.js)
   caixaSecao = ''; // 26/11: o Caixa também começa no início (operacao/caixa.js)
   caixaNaLista = true; // caixa-lista (27/11): admin e dono entram no Caixa pela lista de todos os caixas
   cofreSecao = ''; // 26/11: entrar no Cofre (inclusive pelo menu, já estando nele) começa no início (operacao/cofre.js)
@@ -443,6 +443,7 @@ function renderAll(){
   if(allowed.includes('cofre')&&activeView==='cofre') renderCofre(); // cofre (16/11)
   if(allowed.includes('balcao')) renderBalcao();
   if(allowed.includes('comandas')) renderComandas();
+  if(allowed.includes('comandas')&&activeView==='mesas') renderMesas(); // 16/12: mapa de mesas (vendas/mesas.js)
   if(allowed.includes('delivery')&&typeof dlvSinal==='function'&&typeof isCloudMode==='function'&&isCloudMode()) dlvSinal(); // Delivery etapa 2 (15/12): sinal de vida do aparelho (aceite automático só com o Commandah aberto)
   if(allowed.includes('delivery')&&activeView==='delivery') renderDelivery(); // 15/12 (Delivery fase 1): a fila consulta o banco, só na própria tela
   if(allowed.includes('fila-atendimento')) renderFilaAtendimento();
@@ -516,7 +517,7 @@ function renderScoreboard(){
    configuração tinham o título de cinco jeitos (aba com borda, caixa pequena, h2 solto, cartão, ou
    nenhum). Telas sem o cabeçalho padrão recebem um igual, com o nome do menu; o título antigo some
    pelo CSS (.tela-com-cabecalho). As telas de operação (caixa, comandas, ficha...) ficam como estão. */
-const TELAS_SEM_CABECALHO = new Set(['caixa','cofre','comandas','balcao','delivery','cozinha','principal','totem','garcom']);
+const TELAS_SEM_CABECALHO = new Set(['caixa','cofre','comandas','mesas','balcao','delivery','cozinha','principal','totem','garcom']);
 function tituloDaTelaAtiva(){
   if(activeRibbonAction) return activeRibbonAction;
   const it = RIBBON_TABS.flatMap(t=>t.groups.flatMap(g=>g.items)).find(i=>i.view===activeView);

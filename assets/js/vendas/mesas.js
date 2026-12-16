@@ -5,16 +5,9 @@
    - Mesa aberta = comanda aberta com o nome da mesa ("Mesa 12" ou só "12", como o card Mesa do garçom abre) ou com o
      local de entrega igual à mesa (sócio do clube sentado nela). Várias comandas na mesma mesa somam.
    - Cor: livre (branca), ocupada (roxa, com o valor) e pediu a conta (amarela: conta impressa ou enviada pelo WhatsApp).
-   - Caixa: Mesas e Comandas › botão Mesas. Tocar na livre abre a comanda da mesa; na ocupada, o painel da direita
+   - Caixa: tela Mesas no menu (separada de Comandas, como a Ficha; pedido do dono 16/12). Tocar na livre abre a comanda da mesa; na ocupada, o painel da direita
      (o mesmo da comanda) com Novo pedido, Fechar conta e Imprimir conta. App do garçom: card Mesa mostra a grade. */
-const MESAS_MODO_KEY = 'commandah:comandasModo';
 let mesaSelecionada = null, mesaComandaSel = null;
-function comandasModo(){ try{ return localStorage.getItem(MESAS_MODO_KEY)==='mesas' ? 'mesas' : 'comandas'; }catch(e){ return 'comandas'; } }
-function setComandasModo(m){ try{ localStorage.setItem(MESAS_MODO_KEY, m==='mesas' ? 'mesas' : 'comandas'); }catch(e){} mesaSelecionada = null; mesaComandaSel = null; renderComandas(); }
-function comandasModoHtml(){
-  const m = comandasModo();
-  return `<div class="seg-toggle" role="group" aria-label="Ver comandas ou mesas"><button class="${m==='comandas'?'active':''}" aria-pressed="${m==='comandas'}" onclick="setComandasModo('comandas')">Comandas</button><button class="${m==='mesas'?'active':''}" aria-pressed="${m==='mesas'}" onclick="setComandasModo('mesas')">Mesas</button></div>`;
-}
 // "Mesa 07", "mesa 7" e "7" são a mesma mesa: a chave é o texto sem acento, sem a palavra mesa e sem zeros à esquerda.
 function mesaChave(nome){ return semAcento(String(nome||'')).toLowerCase().replace(/^\s*mesa\s*/,'').trim().replace(/^0+(?=\d)/,'').replace(/\s+/g,' '); }
 function mesaNumero(nome){ const m = /\d+/.exec(String(nome||'')); return m ? Number(m[0]) : Infinity; }
@@ -46,7 +39,7 @@ function mesaTocar(nome){
   if(!lista.length){ mesaAbrir(nome); return; }
   // tela estreita (celular/tablet em pé) não mostra o painel do lado: abre a comanda inteira
   if(window.matchMedia && window.matchMedia('(max-width:900px)').matches){ openComanda(lista[0].id); return; }
-  mesaSelecionada = nome; mesaComandaSel = lista[0].id; renderComandas();
+  mesaSelecionada = nome; mesaComandaSel = lista[0].id; renderMesas();
 }
 // Mesa livre: abre a comanda com o nome da mesa (o mesmo que o card Mesa do garçom faz) e já vai para o pedido.
 const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
@@ -56,8 +49,14 @@ const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
   state.sales.push(s); save('sales'); logAction('Mesa aberta: '+nome);
   mesaSelecionada = nome; mesaComandaSel = s.id; renderAll(); openNovoPedidoModal(s.id);
 });
-function mesaEscolherComanda(id){ mesaComandaSel = id; renderComandas(); }
-function mesaFecharPainel(){ mesaSelecionada = null; mesaComandaSel = null; renderComandas(); }
+function mesaEscolherComanda(id){ mesaComandaSel = id; renderMesas(); }
+function mesaFecharPainel(){ mesaSelecionada = null; mesaComandaSel = null; renderMesas(); }
+function renderMesas(){
+  const el = document.getElementById('view-mesas'); if(!el) return;
+  if(caixaTravadoAqui()){ el.innerHTML=`<div class="consumer-workspace"><section class="free-cash"><h2>Caixa travado</h2><div class="free-cash-actions free-cash-single"><button class="op-btn primary" onclick="switchView('caixa')">Ver o caixa</button></div><p class="sub" style="margin-top:25px">${h(textoCaixaTravado())}</p></section></div>`; return; }
+  if(!state.cashSession||state.cashSession.status!=='open'){ el.innerHTML=`<div class="consumer-workspace"><section class="free-cash"><h2>Caixa fechado</h2><div class="free-cash-actions free-cash-single"><button class="op-btn primary" onclick="switchView('caixa')">Abrir caixa</button></div><p class="sub" style="margin-top:25px">Abra o caixa para liberar as mesas.</p></section></div>`; return; }
+  renderMesasView(el);
+}
 function renderMesasView(el){
   const mesas = mesasCadastradas();
   const dados = mesas.map(l=>({ l, lista:mesaComandas(l.nome) }));
@@ -78,7 +77,7 @@ function renderMesasView(el){
     ? `<div class="mesas-grade">${dados.map(d=>mesaDesenhoHtml(d.l, d.lista, { sel:d.l.nome===mesaSelecionada })).join('')}</div>`
     : `<div class="empty-state mesas-vazio"><p><b>Nenhuma mesa cadastrada.</b></p><p>Cadastre em Cadastros › Locais/Áreas › Adicionar vários (ex.: Mesa 1 a Mesa 20). Elas aparecem aqui desenhadas.</p>${typeof switchView==='function'?`<button class="op-btn primary" onclick="switchView('locais')">Cadastrar mesas</button>`:''}</div>`;
   el.innerHTML = `<div class="table-workspace comanda-workspace comanda-split mesas-ws"><div class="comanda-list-col mesas-col">
-    <div class="table-toolbar">${comandasModoHtml()}${legenda}<div style="flex:1"></div></div>
+    <div class="table-toolbar">${legenda}<div style="flex:1"></div></div>
     ${mesas.length?stats:''}${grade}</div>${painel}</div>`;
 }
 /* App do garçom, card Mesa: a grade das mesas cadastradas. Livre: abre a comanda da mesa; ocupada: continua a comanda
