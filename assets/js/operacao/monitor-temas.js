@@ -76,27 +76,30 @@ function criarMonitorTema(tv, tema){
   const acordar = ()=>{
     if(parado || document.hidden) return;
     if(video.paused && !tv._videoPassando){ const t = video.play(); if(t && t.catch) t.catch(()=>{}); }
-    if(!trava && navigator.wakeLock && navigator.wakeLock.request){ trava = 'pedindo'; navigator.wakeLock.request('screen').then(t=>{ trava = t; t.addEventListener('release',()=>{ trava = null; }); }).catch(()=>{ trava = null; }); }
+    if(!trava && navigator.wakeLock && navigator.wakeLock.request){ trava = 'pedindo'; navigator.wakeLock.request('screen').then(t=>{ if(parado){ t.release().catch(()=>{}); trava = null; return; } trava = t; t.addEventListener('release',()=>{ trava = null; }); }).catch(()=>{ trava = null; }); }
   };
   ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, acordar, { passive:true }));
   const hora = ()=>{ const b = tv.querySelector('.pnt-hora'); if(b){ const d = new Date(); b.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } };
   const relogio = setInterval(()=>{ acordar(); hora(); if(!parado && currentUser){ const d = monitorPedidosLista(); api.sync(d); monitorPedidosFechada(tv, d); } }, 5000);
   acordar(); hora();
   const api = {
-    fundo(){},
+    fundo(){ tv.classList.toggle('pnt-fraca', monitorTvFraca()); }, // revisão do #670: troca em "Este aparelho" vale na hora
     recarregarFaixa(){ faixa(); },
     parar(){ parado = true; clearInterval(relogio); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
     sync(d){
-      const lista = d.lista||[], prontos = lista.filter(o=>o.st==='pronto').slice(0,5), prep = lista.filter(o=>o.st!=='pronto').slice(0,7);
+      const todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
+      const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
+      // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
+      const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
       const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
-      const k = JSON.stringify([prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
+      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+(tema==='placar'?min(o):''))]); if(k===chave) return; chave = k;
       const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
       vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
       const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
       L.prep.innerHTML = prep.map(o=>`<div class="pnt-item"><span class="pnt-ic" aria-hidden="true"><i></i><i></i><i></i></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${min(o)} min</span>`:''}</div>`).join('')
-        || '<p class="pnt-vazio">Nenhum pedido agora</p>';
+        + mais(todosPrep.length-prep.length) || '<p class="pnt-vazio">Nenhum pedido agora</p>';
       L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)?' pnt-novo':''}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
-        || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+        + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
       // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
       if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
     }

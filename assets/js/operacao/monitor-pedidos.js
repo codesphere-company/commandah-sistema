@@ -231,7 +231,7 @@ function monitorVideoFaixa(box){
   // texto (transform); mede depois de entrar na TV (as medidas cqw só valem com a coluna na tela).
   let medir = null;
   const passar = ()=>{
-    let calmo = false; try{ calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    const calmo = monitorPedidosCalmo(); // revisão do #670: a animação "Calma" também para o nome que passa
     f.querySelectorAll('.pnv-texto').forEach(t=>{
       if(t._an){ t._an.cancel(); t._an = null; }
       const caixa = t.parentNode, cs = getComputedStyle(caixa);
