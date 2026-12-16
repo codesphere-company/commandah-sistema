@@ -3024,6 +3024,8 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-qr-img{width:12.5cqh;height:12.5cqh;background:#fff;padding:.8cqh;border-radius:1cqh;box-sizing:border-box}
 .pnt-qr-img img,.pn-tv .pnt-qr-img canvas{position:static;inset:auto;width:100%!important;height:100%!important;display:block} /* revisão do #670: o canvas do QR cobria a TV (.pn-tv canvas é absoluto) */
 .pnt-mais{margin:.6cqh 0 0;font-size:3.4cqh;opacity:.8}
+.pnt-fila{opacity:.62}.pnt-fila-tag{flex:none;font-size:2.6cqh;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap} /* 16/12: pedido ainda na fila (revisão do #670) */
+.pnt-placar .pnt-fila-tag{color:#9AA3B2}
 .pn-tema.pn-fechado .pnt-cena{visibility:hidden}
 .pn-tema .pn-fechada{background:#160B08;z-index:5}
 .pn-tema.pn-calmo *,.pn-tema.pn-calmo *::before,.pn-tema.pn-calmo *::after{animation:none!important}

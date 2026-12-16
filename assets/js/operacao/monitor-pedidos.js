@@ -804,7 +804,7 @@ function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monito
 function openMonitorPedidosConfig(){
   const c=state.settings.monitorPedidos||{}, f=c.fundo||'brasa'; monitorFotoNova=null;
   openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
-    <div class="field"><label for="monitorLayout">Visual padrão das TVs</label><select id="monitorLayout">${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${(monitorVisualValido(c.layout)?c.layout:'colunas')===v?'selected':''}>${h(t)}</option>`).join('')}</select></div>
+    <div class="field"><label for="monitorLayout">Visual padrão das TVs</label><select id="monitorLayout">${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${monitorVisualPadrao(c)===v?'selected':''}>${h(t)}</option>`).join('')}</select></div>
     <div class="field"><label for="monitorVisualTv">Visual nesta TV</label><select id="monitorVisualTv"><option value="">Usar o padrão</option>${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${monitorVisualDaTv()===v?'selected':''}>${h(t)}</option>`).join('')}</select><p class="sub">Vale só para este aparelho. Cada TV pode ter o seu.</p></div>
     <div class="field"><label for="monitorRecados">Recados da faixa de baixo</label><textarea id="monitorRecados" rows="3" maxlength="400" placeholder="Um recado por linha (até 5)">${h(c.recados||'')}</textarea><p class="sub">Só nos visuais Lanchonete, Placar, Neon e Piscina. A faixa também mostra a propaganda do Commandah.</p></div>
     <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
@@ -836,8 +836,10 @@ function saveMonitorPedidosConfig(){
   if(!requirePerm('config-sistema'))return;
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,layout:monitorVisualValido(document.getElementById('monitorLayout').value)?document.getElementById('monitorLayout').value:'colunas',recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
-  try{ const vt=document.getElementById('monitorVisualTv').value; if(monitorVisualValido(vt)) localStorage.setItem(MONITOR_VISUAL_CHAVE, vt); else localStorage.removeItem(MONITOR_VISUAL_CHAVE); }catch(e){} // 16/12: visual por TV
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,...(()=>{ const v=document.getElementById('monitorLayout').value; return MONITOR_TEMAS[v] ? { layout:'colunas', visual:v } : { layout:v==='numero'?'numero':'colunas', visual:'' }; })(),recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
+  const tvGravou = monitorVisualGravarTv(document.getElementById('monitorVisualTv').value); // 16/12: visual por TV
   try{ const ap=document.getElementById('monitorAparelho').value; if(ap==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, ap); }catch(e){} // 16/12: por aparelho
-  monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
+  monitorFotoNova=null; save('settings');closeModal();renderAll();
+  // Revisão do #670 (adiado, resolvido 16/12): aparelho que não deixa gravar (modo anônimo, memória cheia) avisa.
+  toast(tvGravou ? 'Monitor configurado.' : 'Monitor configurado, mas este aparelho não guardou o "Visual nesta TV". Ele vai usar o visual padrão.');
 }
