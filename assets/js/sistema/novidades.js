@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-cardapio-impressora-estacao', data:'16/12/2026', itens:[
+    { titulo:'Pedido do cardápio digital sai na impressora da estação', texto:'O pedido feito pelo cardápio digital imprime na impressora da estação (churrasqueira, bar, cozinha), mesmo quando quem pega o pedido é o computador de um caixa. Antes, algumas fichas saíam na impressora do caixa.',
+      onde:'Cardápio digital', perms:['caixa'] }
+  ]},
   { id:'2026-12-16-monitor-prontos-max', data:'16/12/2026', itens:[
     { titulo:'Monitor de Pedidos: limite de nomes no Pronto', texto:'Com muitos pedidos prontos, os nomes passavam por cima dos Últimos que saíram. Agora o Pronto mostra no máximo 4 nomes (dá para mudar em Configurar) e os mais antigos passam para os Últimos que saíram, que mostram no máximo 4.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }

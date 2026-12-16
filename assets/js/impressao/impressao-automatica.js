@@ -611,12 +611,16 @@ function resolvePrinterFor(estacao, origem){
 
 /* ============ FICHAS DE PEDIDO E AVISO DE FICHA NÃO IMPRESSA (vieram de fiscal/nfce-cupom.js, codigo-limpo passo E) ============ */
 // fracao (10/12 noite, dono): "1/2", "2/2"... = posição da ficha entre as fichas da estação neste pedido.
-async function printSingleTicket(who, cota, local, estacao, printer, items, orderNumber, fracao){
+async function printSingleTicket(who, cota, local, estacao, printer, items, orderNumber, fracao, opts){
   // Computador de caixa: tudo que for lançado aqui sai na impressora dele (ver deviceCaixaPrinter).
   // Exceção (12/10): estações com preparo (padrão: Cozinha) mandam a ficha para a impressora delas,
   // não para a do caixa; o resto (bebida, lanche pronto, sem preparo) sai no caixa para o cliente retirar.
+  // 16/12 (dono: "pedido pelo cardápio não saiu na churrasqueira"): o pedido do cardápio digital não foi lançado no
+  // balcão deste caixa, só caiu neste computador para processar. Vai para a impressora da estação (opts.naEstacao);
+  // a do caixa só entra se a estação não tiver impressora.
   const devicePrinter = deviceCaixaPrinter();
-  if(devicePrinter && !(caixaKeepsStation(devicePrinter, estacao) && printer)) printer = devicePrinter.nome;
+  if(opts && opts.naEstacao){ if(!printer && devicePrinter) printer = devicePrinter.nome; }
+  else if(devicePrinter && !(caixaKeepsStation(devicePrinter, estacao) && printer)) printer = devicePrinter.nome;
   let erroNuvem = null; // venda sem internet (passo 4): a fila da nuvem falhou por rede = a ficha sai sozinha quando ela voltar
   if(printer){
     const imp = state.impressoras.find(p=>p.nome===printer);
