@@ -343,7 +343,7 @@ function gcRenderCategories(){
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
-      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select>${memberBlockedByDebt(member)&&podeLiberarSocio()?`<button type="button" class="btn btn-sm cmd-mt6" onclick="gcLiberarSocio()">Liberar sócio bloqueado</button>`:''}</div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
+      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select>${memberBlockedByDebt(member)&&podeLiberarSocio()?`<button type="button" class="btn btn-sm cmd-mt6" onclick="gcLiberarSocio()">Desbloquear cota</button>`:''}</div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
       <input id="gcProdSearch" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Buscar em todas categorias por nome" oninput="gcSearchAllProducts(this.value)">
       <div id="gcSearchProductResults"></div>
       <div id="gcSugestoes">${gcSugestoesHtml()}</div>

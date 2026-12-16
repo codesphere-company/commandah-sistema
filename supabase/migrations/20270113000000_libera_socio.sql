@@ -5,6 +5,7 @@
 -- no cadastro, também possam liberar, digitando o próprio PIN.
 -- A marcação mora em tenant_staff (que nenhum papel da API lê ou grava direto, só a
 -- Edge Function staff-auth), para o navegador não conseguir se dar esse poder.
+-- Só vale para o perfil Garçom; trocar o perfil desmarca (staff-auth set_role e reset_pin).
 -- Todos começam desmarcados (decisão do dono, 16/12).
 -- =====================================================================
 set lock_timeout = '5s';

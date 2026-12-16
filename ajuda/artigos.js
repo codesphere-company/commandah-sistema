@@ -832,10 +832,10 @@ window.AJUDA_ARTIGOS = [
   secoes:[{ h:'Como liberar', lista:[
     'Receber o fiado (Conta Corrente, Pagar do cliente bloqueado ou app do garçom).',
     'Ou o administrador libera o cliente. A liberação vale só para a dívida daquele momento: um fiado novo lançado depois bloqueia de novo.'
-  ]},{ h:'Deixar um garçom liberar', numerada:true, lista:[
+  ]},{ h:'Deixar um garçom desbloquear', numerada:true, lista:[
     'Em [[Configurações › Colaboradores]], abra o colaborador.',
-    'Em <b>Ligar e desligar</b>, ligue <b>Pode liberar sócio bloqueado</b> e toque em <b>Salvar</b>.',
-    'No app do garçom, quando o titular estiver bloqueado, aparece <b>Liberar sócio bloqueado</b> embaixo de "Quem está pedindo". O garçom escolhe o próprio nome e digita o PIN dele.',
+    'Em <b>Ligar e desligar</b>, ligue <b>Pode desbloquear cota com fiado</b> (só aparece para o perfil Garçom) e toque em <b>Salvar</b>.',
+    'No app do garçom, quando o titular estiver bloqueado, aparece <b>Desbloquear cota</b> embaixo de "Quem está pedindo". O garçom escolhe o próprio nome e digita o PIN dele.',
     'Só quem você marcar libera. A liberação fica registrada com o nome de quem liberou.'
   ]}],
   ver:['conta-corrente','garcom-fiado'] },

@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-16-garcom-libera-socio', data:'16/12/2026', itens:[
-    { titulo:'Garçom autorizado pode liberar sócio bloqueado', texto:'Em Colaboradores há a opção Pode liberar sócio bloqueado. Quem estiver marcado libera, com o próprio PIN, o titular bloqueado por pendência, no app do garçom ou na comanda. Ninguém começa marcado.',
+    { titulo:'Garçom autorizado pode desbloquear cota com fiado', texto:'No cadastro do garçom há a opção Pode desbloquear cota com fiado. O garçom marcado desbloqueia, com o PIN dele, o titular bloqueado por fiado, no app do garçom. Ninguém começa marcado.',
       onde:'Configurações › Colaboradores', perms:['usuarios'] }
   ]},
   { id:'2026-12-16-monitor-publicidade', data:'16/12/2026', itens:[

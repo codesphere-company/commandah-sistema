@@ -65,7 +65,7 @@ function openUserModal(id){
     </div></section>
     <section class="colab-sec"><h3>4 · Ligar e desligar</h3><div class="colab-ligas">
       ${liga('uOperaCaixa', 'Pode operar caixa', 'Abre e fecha turno de caixa.', u&&(u.role==='caixa'||u.operaCaixa===true), 'uOperaCaixaBox')}
-      ${liga('uLiberaSocio', 'Pode liberar sócio bloqueado', 'Libera, com o próprio PIN, o sócio bloqueado por pendência, como o administrador.', !!(u&&u.liberaSocio===true), 'uLiberaSocioBox')}
+      ${liga('uLiberaSocio', 'Pode desbloquear cota com fiado', 'Este garçom desbloqueia, com o PIN dele, o titular bloqueado por fiado.', !!(u&&u.liberaSocio===true), 'uLiberaSocioBox')}
       ${liga('uImprime', 'Imprimir fichas e comprovantes', '', !(u&&u.semImpressao))}
       ${liga('uFichasMaq', 'Imprimir as fichas na maquininha', 'Precisa da maquininha escolhida acima, ativada em Recebimentos. As fichas dos pedidos saem nela, não nas impressoras.', !!(u&&u.fichasNaMaquininha))}
       ${liga('uAvisoWhats', 'Receber avisos do WhatsApp', '', !(u&&u.semAvisoWhatsapp))}
@@ -108,7 +108,7 @@ function openUserModal(id){
     data.telaFixa = telaFixa || null;
     data.maquininhaId = document.getElementById('uMaquininha').value || null; // 04/12 (pedido do dono): garçom ligado a 1 maquininha
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
-    data.liberaSocio = data.role!=='admin' && document.getElementById('uLiberaSocio').checked; // 16/12 (pedido do dono)
+    data.liberaSocio = data.role==='garcom' && document.getElementById('uLiberaSocio').checked; // 16/12 (pedido do dono)
     const proprias = permissoesPropriasDoFormulario(data.role);
     if(proprias) data.permissions = proprias;
     if(state.users.some(x=>x.id!==(u&&u.id)&&String(x.username).toLowerCase()===username.toLowerCase())){toast('Já existe um colaborador com este usuário.');return;}
@@ -156,10 +156,10 @@ function atualizarSoMonitor(){
   const box = document.getElementById('uSoMonitorBox'), role = document.getElementById('uRole');
   if(box && role) box.style.display = role.value==='cozinha' ? '' : 'none';
 }
-// 16/12 (pedido do dono): administrador já libera sempre; a marcação só aparece para os outros perfis.
+// 16/12 (pedido do dono): a marcação é do garçom (administrador já libera sempre).
 function atualizarLiberaSocio(){
   const box = document.getElementById('uLiberaSocioBox'), role = document.getElementById('uRole');
-  if(box && role) box.style.display = role.value==='admin' ? 'none' : '';
+  if(box && role) box.style.display = role.value==='garcom' ? '' : 'none';
 }
 function atualizarOperaCaixa(){
   const box = document.getElementById('uOperaCaixaBox'), cb = document.getElementById('uOperaCaixa'), role = document.getElementById('uRole');
