@@ -151,7 +151,7 @@ function renderMesasView(el){
   const barra = mesasArrumando
     ? `<div class="table-toolbar"><b class="mp-titulo">Arrumando o salão</b><div style="flex:1"></div>${mesaAbasHtml(false)}<button class="op-btn" onclick="mesaArrumarCancelar()">Cancelar</button><button class="op-btn primary" onclick="mesaArrumarSalvar()">Salvar salão</button></div><p class="mesa-aviso">Arraste as mesas para o lugar de verdade. Toque numa mesa para mudar formato e cadeiras.</p>`
     : `<div class="table-toolbar">${legenda}<div style="flex:1"></div>${mesaAbasHtml(false)}${mesas.length && podeEditarCatalogo() ? `<button class="op-btn" onclick="mesaArrumar()">Arrumar salão</button>` : ''}</div>${mesas.length?stats:''}`;
-  el.innerHTML = `<div class="table-workspace comanda-workspace comanda-split mesas-ws"><div class="comanda-list-col mesas-col">
+  el.innerHTML = `<div class="table-workspace comanda-workspace comanda-split mesas-ws${mesasArrumando?' mesas-ws-edit':''}"><div class="comanda-list-col mesas-col">
     ${barra}${grade}</div>${painel}</div>`;
   mesaPlantaAjustar(el); if(mesasArrumando) mesaLigarArrastar(el);
 }
@@ -182,7 +182,7 @@ const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
    local (l.mapa = { x, y, forma, cadeiras, area, giro, fora }), sem tabela nova. Enquanto nenhuma mesa foi arrumada,
    o mapa segue a grade automática da fase 1. Áreas (Salão, Varanda, Piscina...) viram abas no caixa e no garçom. */
 const MESA_AREA_PADRAO = 'Salão';
-let mesaArea = null, gcMesaArea = null, mesasArrumando = false, mesaRascunho = null, mesaEditSel = null, mesaAreasNovas = [], mesaArrastando = false;
+let mesaSalvoEm = 0, mesaArea = null, gcMesaArea = null, mesasArrumando = false, mesaRascunho = null, mesaEditSel = null, mesaAreasNovas = [], mesaArrastando = false;
 function mesaMapa(l){ return (mesasArrumando && mesaRascunho && mesaRascunho[l.id]) || l.mapa || null; }
 function mesaAreaDe(l){ const m = mesaMapa(l); return (m && m.area) || MESA_AREA_PADRAO; }
 function mesasArrumadas(){ return mesasCadastradas().some(l=>l.mapa && typeof l.mapa.x==='number'); }
@@ -221,9 +221,14 @@ function mesaCadeirasHtml(w, hh, n){
   return lado(t).map(p=>hz(p,'top')).join('')+lado(b).map(p=>hz(p,'bottom')).join('')+lado(l).map(p=>vt(p,'left')).join('')+lado(r).map(p=>vt(p,'right')).join('');
 }
 // Posição de quem ainda não foi arrumada: grade em ordem de número, 6 por linha.
+// 16/12 (dono, revisão do #669): a vaga da grade só é usada se não cobrir uma mesa já arrumada.
 function mesaPosicoes(mesas){
-  let i = 0; const out = {};
-  mesas.forEach(l=>{ const m = mesaMapa(l); if(m && typeof m.x==='number'){ out[l.id] = { x:m.x, y:m.y }; } else { out[l.id] = { x:30+(i%6)*150, y:30+Math.floor(i/6)*150 }; i++; } });
+  let i = 0; const out = {}, ocupadas = [];
+  mesas.forEach(l=>{ const m = mesaMapa(l); if(m && typeof m.x==='number'){ const d = mesaMedidas(m); out[l.id] = { x:m.x, y:m.y }; ocupadas.push([m.x-20, m.y-20, m.x+d.w+20, m.y+d.h+20]); } });
+  const livre = (x, y)=>!ocupadas.some(([a,b,c,d])=>x<c && x+100>a && y<d && y+100>b);
+  mesas.forEach(l=>{ if(out[l.id]) return; let x, y;
+    do { x = 30+(i%6)*150; y = 30+Math.floor(i/6)*150; i++; } while(!livre(x, y) && i<2000);
+    out[l.id] = { x, y }; ocupadas.push([x-20, y-20, x+120, y+120]); });
   return out;
 }
 function mesaPlantaHtml(garcom){
@@ -240,14 +245,15 @@ function mesaPlantaHtml(garcom){
     return `<button type="button" class="mesa mp-mesa mesa-${sit}${sel?' mesa-sel':''}${rot.length>4?' mesa-nome':''}${mesasArrumando?' mp-solta':''}" data-id="${h(l.id)}" style="left:${p.x}px;top:${p.y}px;width:${m.w}px;height:${m.h}px" aria-pressed="${!!sel}" aria-label="${h(l.nome+(sit==='livre'?': livre':': '+sub))}"${acao?` onclick="${acao}"`:''}>${mesaCadeirasHtml(m.w, m.h, m.cadeiras)}<span class="mesa-tampo${m.forma==='redonda'?' mp-redonda':''}"><b>${h(rot)}</b><small>${h(sub)}</small></span></button>`;
   }).join('');
   const vazio = mesas.length ? '' : `<p class="mp-vazia">${mesasArrumando ? 'Nenhuma mesa nesta área. Escolha uma mesa e troque a área dela no painel.' : 'Nenhuma mesa nesta área.'}</p>`;
-  return `<div class="mp-wrap${garcom?' mp-wrap-gc':''}" data-w="${W}" data-h="${H}"><div class="mp-planta${mesasArrumando?' mp-editando':''}" style="width:${W}px;height:${H}px">${itens}${vazio}</div></div>`;
+  return `<div class="mp-wrap${garcom?' mp-wrap-gc':''}" data-w="${W}" data-h="${H}"><div class="mp-caixa"><div class="mp-planta${mesasArrumando?' mp-editando':''}" style="width:${W}px;height:${H}px">${itens}${vazio}</div></div></div>`;
 }
-// A planta cabe na largura da tela (nunca aumenta). No garçom, no mínimo metade do tamanho (rola para o lado).
+// A planta cabe na largura da tela (nunca aumenta). Abaixo do mínimo (garçom 50%, caixa 30%) rola para o lado; a caixa
+// tem o tamanho já reduzido, então a rolagem acaba onde a planta acaba (revisão do #669).
 function mesaPlantaAjustar(raiz){
   (raiz||document).querySelectorAll('.mp-wrap').forEach(w=>{
     const W = Number(w.dataset.w)||1, H = Number(w.dataset.h)||1, min = w.classList.contains('mp-wrap-gc') ? .5 : .3;
-    const k = Math.max(min, Math.min(1, (w.clientWidth-2)/W)); const p = w.firstElementChild;
-    p.style.transform = 'scale('+k+')'; w.style.height = Math.ceil(H*k)+'px'; w.dataset.k = k;
+    const k = Math.max(min, Math.min(1, (w.clientWidth-2)/W)), caixa = w.firstElementChild, p = caixa.firstElementChild;
+    p.style.transform = 'scale('+k+')'; caixa.style.width = Math.ceil(W*k)+'px'; caixa.style.height = Math.ceil(H*k)+'px'; w.dataset.k = k;
   });
 }
 window.addEventListener('resize', ()=>{ if(!mesaArrastando) mesaPlantaAjustar(); });
@@ -264,11 +270,18 @@ function mesaArrumar(){
 function mesaArrumarCancelar(){ mesasArrumando = false; mesaRascunho = null; mesaEditSel = null; mesaAreasNovas = []; renderMesas(); }
 async function mesaArrumarSalvar(){
   if(!podeEditarCatalogo()){ toast(AVISO_SO_CONSULTA); return; }
+  // 16/12 (dono, revisão do #669): relê a lista do servidor e troca só o mapa de cada mesa, para não apagar um local
+  // criado ou mudado em outro aparelho enquanto este arrumava. Falhou a gravação: volta a lista e continua arrumando.
   const r = mesaRascunho || {}; let n = 0;
+  mesaSalvoEm = Date.now();
+  try{ const atual = await storageApi.get(STORE.locais); const v = atual ? JSON.parse(atual.value) : null; if(Array.isArray(v)) state.locais = v; }catch(e){ /* sem rede: grava por cima do que tem */ }
+  const antes = JSON.stringify(state.locais||[]);
   (state.locais||[]).forEach(l=>{ if(r[l.id]){ const m = r[l.id]; l.mapa = { x:Math.round(m.x), y:Math.round(m.y), forma:m.forma, cadeiras:m.cadeiras, area:m.area||MESA_AREA_PADRAO, giro:m.giro?90:0, fora:!!m.fora }; n++; } });
+  const ok = await save('locais'); mesaSalvoEm = Date.now();
+  if(ok===false){ state.locais = JSON.parse(antes); toast('Não foi possível salvar o salão agora. Confira a internet e toque em Salvar de novo.'); renderMesas(); return; }
   mesasArrumando = false; mesaRascunho = null; mesaEditSel = null; mesaAreasNovas = [];
-  mesaSalvoEm = Date.now(); const ok = await save('locais'); mesaSalvoEm = Date.now(); logAction('Salão arrumado: '+n+' mesas');
-  toast(ok===false ? 'Não foi possível salvar o salão agora. Tente de novo.' : 'Salão salvo. Os outros aparelhos mostram assim em até 30 segundos.');
+  logAction('Salão arrumado: '+n+' mesas');
+  toast('Salão salvo. Os outros aparelhos mostram assim em até 30 segundos.');
   renderMesas();
 }
 function mesaEditar(campo, valor){
@@ -317,7 +330,7 @@ function mesaLigarArrastar(raiz){
     el.addEventListener('pointerdown', ev=>{
       const id = el.dataset.id, m = mesaRascunho && mesaRascunho[id]; if(!m) return;
       ev.preventDefault(); el.setPointerCapture(ev.pointerId);
-      const k = Number(planta.parentElement.dataset.k)||1, x0 = ev.clientX, y0 = ev.clientY, mx = m.x, my = m.y; let andou = false;
+      const k = Number(planta.closest('.mp-wrap').dataset.k)||1, x0 = ev.clientX, y0 = ev.clientY, mx = m.x, my = m.y; let andou = false;
       mesaArrastando = true; el.classList.add('mp-pegando');
       const mover = e=>{ const dx = (e.clientX-x0)/k, dy = (e.clientY-y0)/k; if(Math.abs(dx)+Math.abs(dy)>4) andou = true;
         m.x = Math.max(0, Math.round((mx+dx)/10)*10); m.y = Math.max(0, Math.round((my+dy)/10)*10); el.style.left = m.x+'px'; el.style.top = m.y+'px'; };
@@ -329,7 +342,6 @@ function mesaLigarArrastar(raiz){
 }
 // Os outros aparelhos com Mesas aberta (caixa ou card Mesa do garçom) releem os locais a cada 30 s: o salão arrumado
 // aparece sem recarregar. Não relê arrumando, arrastando, em Locais/Áreas nem logo depois de salvar aqui.
-let mesaSalvoEm = 0;
 setInterval(async ()=>{
   try{
     if(typeof currentUser==='undefined' || !currentUser || mesasArrumando || mesaArrastando || Date.now()-mesaSalvoEm < 20000) return;

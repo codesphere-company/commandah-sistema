@@ -2980,8 +2980,9 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 @media(max-width:900px){.mesa-painel{display:none}}
 .mesa-aviso{margin:0 0 12px;padding:10px 12px;border-radius:var(--r-sm);background:var(--c-primary-soft);color:var(--c-primary-text);font-size:var(--fs-md)}
 /* 16/12 (dono, visual A da fase 2): planta do salão (vendas/mesas.js, fim do arquivo). Escala pela largura via JS. */
-.mp-wrap{position:relative;width:100%;overflow:hidden;margin-top:4px}
-.mp-wrap-gc{overflow-x:auto;overflow-y:hidden;margin-bottom:8px}
+.mp-wrap{position:relative;width:100%;overflow-x:auto;overflow-y:hidden;margin-top:4px}
+.mp-wrap-gc{margin-bottom:8px}
+.mp-caixa{position:relative;overflow:hidden}
 .mp-planta{position:relative;transform-origin:top left;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-md)}
 .mp-editando{background-image:radial-gradient(#D1D5DB 1.2px,transparent 1.2px);background-size:20px 20px}
 .mp-mesa{position:absolute;margin:0}
@@ -2998,3 +2999,4 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .mp-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .mp-painel{gap:8px}
 .mesas-ws .mesa-aviso{margin:2px 0 6px}
+@media(max-width:900px){.mesas-ws-edit{flex-direction:column}.mesas-ws-edit .mesa-painel.mp-painel{display:flex;flex:none;border-left:0;border-top:1px solid var(--c-border)}}
