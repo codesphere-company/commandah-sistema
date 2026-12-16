@@ -6,7 +6,7 @@
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
   { id:'2026-12-16-mesa-dois-aparelhos', data:'16/12/2026', itens:[
-    { titulo:'Mesa aberta em dois aparelhos vira uma só', texto:'Se o caixa e o garçom abrirem a mesma mesa ao mesmo tempo, o primeiro pedido vai para a comanda aberta primeiro e a outra, vazia, sai. O garçom também só abre mesa com o caixa aberto.',
+    { titulo:'Mesa aberta em dois aparelhos vira uma só', texto:'Vale também para mesa com nome, como Mesa VIP. Se o caixa e o garçom abrirem a mesma mesa ao mesmo tempo, o primeiro pedido vai para a comanda aberta primeiro e a outra, vazia, sai. O garçom também só abre mesa com o caixa aberto.',
       onde:'Pedidos › Mesas', perms:['comandas'] }
   ]},
   { id:'2026-12-16-mapa-mesas', data:'16/12/2026', itens:[

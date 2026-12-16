@@ -13,7 +13,8 @@ let gcChargeDraft = null;
    Mesa traz só as mesas, Comanda traz as comandas, Ficha vai direto para os produtos. gcModoHome guarda a escolha
    (a atualização periódica redesenha a tela no mesmo modo); cobrar ou sair volta para os cards. */
 let gcModoHome = null;
-function gcEhMesa(s){ return /^(mesa\s*)?\d+$/i.test(String(s.customerName||'').trim()); }
+// 16/12 (dono): além de "12" e "Mesa 12", conta como mesa a comanda com o nome de uma mesa cadastrada ("Mesa VIP").
+function gcEhMesa(s){ const n = String(s.customerName||'').trim(); return /^(mesa\s*)?\d+$/i.test(n) || (!s.memberId && typeof mesaNomeCadastrado==='function' && mesaNomeCadastrado(n)); }
 function gcVoltarCards(){ gcModoHome = null; mesaPendenteLimpar(); gcRenderHome(); }
 function gcRenderHome(){
   gcFlow = { saleId:null, step:'home', category:null }; gcCart=[]; levarJunto.gc=false; gcRequester=null; gcChargeDraft=null;

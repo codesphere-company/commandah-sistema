@@ -25,6 +25,15 @@ function mesaAvisoHtml(){ const n = mesaPendente(); return n ? `<p class="mesa-a
 // "Mesa 07", "mesa 7" e "7" são a mesma mesa: a chave é o texto sem acento, sem a palavra mesa e sem zeros à esquerda.
 function mesaChave(nome){ return semAcento(String(nome||'')).toLowerCase().replace(/^\s*mesa\s*/,'').trim().replace(/^0+(?=\d)/,'').replace(/\s+/g,' '); }
 function mesaNumero(nome){ const m = /\d+/.exec(String(nome||'')); return m ? Number(m[0]) : Infinity; }
+// Chaves das mesas cadastradas, refeitas só quando a lista de locais muda (gcEhMesa chama para cada comanda).
+let mesaChavesCache = { ref:null, sig:'', set:new Set() };
+function mesaNomeCadastrado(nome){
+  const locais = state.locais || [], sig = locais.length+'|'+locais.map(l=>l && !l.inativo ? l.nome : '').join('|');
+  if(mesaChavesCache.ref!==locais || mesaChavesCache.sig!==sig) mesaChavesCache = { ref:locais, sig, set:new Set(mesasCadastradas().map(l=>mesaChave(l.nome))) };
+  // o nome precisa começar com "Mesa": cliente chamado "VIP" não vira a Mesa VIP (revisão do #668)
+  if(!/^\s*mesa\b/.test(semAcento(String(nome||'')).toLowerCase())) return false;
+  const k = mesaChave(nome); return !!k && mesaChavesCache.set.has(k);
+}
 function mesasCadastradas(){
   return (state.locais||[]).filter(l=>l && l.nome && !l.inativo && typeof localTipo==='function' && localTipo(l.nome)==='Mesas')
     .sort((a,b)=>mesaNumero(a.nome)-mesaNumero(b.nome) || String(a.nome).localeCompare(String(b.nome),'pt-BR'));
