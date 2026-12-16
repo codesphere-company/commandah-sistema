@@ -44,10 +44,10 @@ window.AJUDA_ARTIGOS = [
   secoes:[
     { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar. Os ajustes do caixa (caixa por operador, nomes, troco e impressora de cada caixa) ficam em <b>Configurações › Configurações do Sistema › Caixa</b> (administrador).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
     { h:'Produtos', lista:['Produtos: cadastro, Alterar em Lote e <b>Produtos em falta</b>.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Notas de compra (o XML da nota entra pelo botão <b>Importar XML</b>) e Fornecedores.'] },
-    { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, TEF (maquininhas e integração), Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
+    { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Marketing', lista:['<b>Promoções e cupons</b>: um item só, com as abas Promoções, Fidelidade e Cupons.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
-    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e Keeta numa fila só (a conexão está chegando; hoje a tela mostra um exemplo).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e Keeta numa fila só (a conexão está chegando; hoje a tela mostra um exemplo).','<b>Pagamentos</b>: TEF (maquininhas, taxas e integração).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
@@ -834,9 +834,9 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'15/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
-  intro:'Com o Mercado Pago cadastrado em [[Financeiro › Recebimentos › TEF]] (Quem recebe), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
+  intro:'Com o Mercado Pago cadastrado em [[Apps › TEF]] (Quem recebe), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
   passos:['Selecione o cliente e toque em Cobrar por Pix › Gerar link.','A janela mostra o link e o Pix copia e cola do Mercado Pago. Dá para copiar qualquer um dos dois.','Toque em Mandar pelo WhatsApp: vai a comanda (consumo, conta anterior e total) com o QR do Pix do Mercado Pago, e o copia e cola numa mensagem logo depois.'],
   dicas:['Com o Mercado Pago ativo, toda cobrança do fiado pelo WhatsApp (Cobrar por Pix, Mandar cobrança, a que sai sozinha ao fechar no fiado e o Cobrar todos) leva o Pix do Mercado Pago. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha.','A chave Pix fixa de Ajustes do Cupom só vai na cobrança quando não há Mercado Pago. Pago por ela, a baixa continua sendo à mão.','No Cobrar todos a comanda vai em texto (sem imagem), com o copia e cola no fim da mensagem.'],
@@ -863,10 +863,10 @@ window.AJUDA_ARTIGOS = [
   atualizado:'11/12/2026',
   dicas:['Cobrança para conferir (paga na maquininha sem venda, valor diferente, paga duas vezes) aparece no <b>sino</b> embaixo da logo, com o botão <b>Abrir Cobranças</b>. O aviso não vai mais para o WhatsApp.'] },
 /* ---------- 15 MAQUININHAS E TEF ---------- */
-{ id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
+{ id:'cadastrar-maquininha', cat:'maquininhas', atualizado:'15/12/2026', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
   perfis:['Administrador'],
   intro:'Cadastre cada maquininha de cartão (qualquer marca) com a taxa e o prazo do contrato: débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. A taxa fica gravada em cada venda.',
-  onde:'[[Financeiro › Recebimentos › TEF]], bloco Maquininhas',
+  onde:'[[Apps › TEF]], bloco Maquininhas',
   passos:[
     'Toque em <b>Nova maquininha</b>.',
     'Em cada forma, marque se faz, a taxa (%) e os dias para o dinheiro cair.',
@@ -885,10 +885,10 @@ window.AJUDA_ARTIGOS = [
     { h:'Com um colaborador', p:'Em [[Configurações › Equipe e acesso › Colaboradores]], escolha em <b>Maquininha deste colaborador</b> a que fica com ele.' }
   ] },
 
-{ id:'tef-ativar', cat:'maquininhas', titulo:'Como ativar a maquininha integrada (TEF)?',
+{ id:'tef-ativar', cat:'maquininhas', atualizado:'15/12/2026', titulo:'Como ativar a maquininha integrada (TEF)?',
   perfis:['Administrador'],
-  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Financeiro › Recebimentos › TEF.',
-  onde:'[[Financeiro › Recebimentos › TEF]]',
+  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Apps › TEF.',
+  onde:'[[Apps › TEF]]',
   passos:[
     'Cadastre o fornecedor da integração em <b>Quem recebe (TEF)</b>, com <b>Novo fornecedor</b>.',
     'Em <b>Maquininhas</b>, toque em <b>Editar</b> na linha da maquininha e, no bloco <b>TEF</b>, em <b>Ativar pela maquininha</b>.',
@@ -898,9 +898,9 @@ window.AJUDA_ARTIGOS = [
   dicas:['No mesmo bloco ficam <b>Trocar código</b> e <b>Desligar</b>.'],
   ver:['tef-caixa'] },
 
-{ id:'tef-caixa', cat:'maquininhas', titulo:'Como o caixa cobra pela maquininha integrada?',
+{ id:'tef-caixa', cat:'maquininhas', atualizado:'15/12/2026', titulo:'Como o caixa cobra pela maquininha integrada?',
   perfis:['Caixa'],
-  intro:'Com a opção <b>Cobrar na maquininha pelo caixa</b> ligada em <b>Financeiro › Recebimentos › TEF › Ajustes</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
+  intro:'Com a opção <b>Cobrar na maquininha pelo caixa</b> ligada em <b>Apps › TEF › Ajustes</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
   passos:['Escolha a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas.','Toque em Confirmar. A tela mostra “Aguardando na maquininha”.','A parte só entra quando a maquininha aprovar, com bandeira e NSU. Recusou: aparece o motivo.'],
   dicas:['Se a maquininha não responder, dá para lançar sem integração, como antes.','Na Stone, depois de aprovado, ela pergunta se imprime a segunda via.'] },
 
@@ -921,10 +921,10 @@ window.AJUDA_ARTIGOS = [
   intro:'A chave Pix, o nome e a cidade preenchidos em Ajustes do Cupom saem na conta do WhatsApp (QR e copia e cola) e na comanda.',
   onde:'[[Configurações › Sistema › Ajustes do Cupom]]' },
 
-{ id:'mercado-pago', cat:'pix', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
+{ id:'mercado-pago', cat:'pix', atualizado:'15/12/2026', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
   perfis:['Administrador','Dono'],
   intro:'Com o Mercado Pago ligado, o “Cobrar por Pix” manda pelo WhatsApp o link com o Pix do saldo. Quando o cliente paga, a baixa entra no fiado sozinha.',
-  onde:'[[Financeiro › Recebimentos › TEF]]',
+  onde:'[[Apps › TEF]]',
   passos:['Na conta do Mercado Pago do estabelecimento, gere o Access Token de produção.','Cole o token no Commandah em <b>Recebimentos</b> e salve.','Teste com uma cobrança pequena.'],
   atencao:['O token é como uma senha: cole só no Commandah e não mande por mensagem.'],
   ver:['cobrar-por-pix'] },
@@ -961,12 +961,12 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Financeiro › Contas a Pagar]]',
   passos:['Filtre por Em aberto, Pagas ou Tudo, pesquisa e categoria.','Na conta, toque em <b>Pagar</b> (já abre com “pago” marcado).','Informe a forma e a conta usada e confirme.'] },
 
-{ id:'contas-receber', cat:'financeiro', titulo:'Como usar as Contas a Receber?',
+{ id:'contas-receber', cat:'financeiro', atualizado:'15/12/2026', titulo:'Como usar as Contas a Receber?',
   perfis:['Administrador'],
   intro:'Mostra quando o dinheiro das vendas cai na conta. Cada venda fechada entra sozinha, junta por forma, maquininha e dia: o dia em que cai é o dia da venda mais o prazo da maquininha. No alto aparecem o que cai hoje, nos próximos 7 dias, o que já caiu no mês e as taxas do mês.',
   onde:'[[Financeiro › Contas a Receber]]',
   passos:['Filtre por Para cair, Já caiu ou Tudo, pesquisa, forma e maquininha.','Toque em <b>Conferir</b> para ver os pedidos do crédito, com bruto, taxa e líquido. O administrador abre dali a Conferência de pagamentos já filtrada.','Para outras entradas (aluguel, patrocínio), use <b>Lançar receita</b>. Quando o dinheiro cair, toque em <b>Recebi</b>.'],
-  dicas:['A taxa e o prazo vêm de Financeiro › Recebimentos › TEF (Maquininhas) e Formas de Pagamento, gravados na hora da venda.','Fiado não entra aqui: o que o cliente deve fica na Conta Corrente.'] },
+  dicas:['A taxa e o prazo vêm de Apps › TEF (Maquininhas) e Formas de Pagamento, gravados na hora da venda.','Fiado não entra aqui: o que o cliente deve fica na Conta Corrente.'] },
 
 { id:'categorias-conta', cat:'financeiro', titulo:'Como organizar as categorias de conta?',
   perfis:['Administrador'],

@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-15-tef-apps', data:'15/12/2026', itens:[
+    { titulo:'TEF agora fica em Apps', texto:'A tela TEF (maquininhas, taxas e integração) saiu de Financeiro › Recebimentos e agora fica em Apps › TEF.',
+      onde:'Apps › TEF', perms:['pagamentos'] }
+  ]},
   { id:'2026-12-15-tv-video-fichas', data:'15/12/2026', itens:[
     { titulo:'Vídeo de propaganda na TV', texto:'Cadastre um anúncio do tipo Vídeo: ele toca em tela cheia no Monitor de Pedidos, no intervalo que você escolher (ex.: a cada 10 min).',
       onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] },
