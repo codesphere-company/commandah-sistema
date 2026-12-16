@@ -44,7 +44,7 @@ function openUserModal(id){
     <section class="colab-sec"><h3>2 · Como entra</h3><div class="colab-grade">
       ${campo('Usuário', `<input id="uUsername" value="${h(u?u.username:'')}" autocomplete="off">`)}
       ${campo(isMigrated?'PIN novo':'PIN', `<input id="uPin" inputmode="numeric" maxlength="6" autocomplete="off" value="${isMigrated?'':h(u?u.pin:'')}" placeholder="${isMigrated?'em branco = mantém':''}">`)}
-      ${campo('Perfil', `<select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor()">
+      ${campo('Perfil', `<select id="uRole" onchange="atualizarBlocoPermissoesProprias();escolherOrigemDoPerfil();atualizarOperaCaixa();atualizarSoMonitor();atualizarRecebeFiado()">
         <option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrador</option>
         <option value="caixa" ${u&&u.role==='caixa'?'selected':''}>Caixa</option>
         <option value="garcom" ${u&&u.role==='garcom'?'selected':''}>Garçom</option>
@@ -65,6 +65,7 @@ function openUserModal(id){
     </div></section>
     <section class="colab-sec"><h3>4 · Ligar e desligar</h3><div class="colab-ligas">
       ${liga('uOperaCaixa', 'Pode operar caixa', 'Abre e fecha turno de caixa.', u&&(u.role==='caixa'||u.operaCaixa===true), 'uOperaCaixaBox')}
+      ${liga('uRecebeFiado', 'Pode receber fiado para desbloquear', 'No app, o titular bloqueado por fiado mostra Pagar para desbloquear: este garçom cobra a pendência na maquininha e a cota volta a pedir.', !!(u&&u.recebeFiado===true), 'uRecebeFiadoBox')}
       ${liga('uImprime', 'Imprimir fichas e comprovantes', '', !(u&&u.semImpressao))}
       ${liga('uFichasMaq', 'Imprimir as fichas na maquininha', 'Precisa da maquininha escolhida acima, ativada em Recebimentos. As fichas dos pedidos saem nela, não nas impressoras.', !!(u&&u.fichasNaMaquininha))}
       ${liga('uAvisoWhats', 'Receber avisos do WhatsApp', '', !(u&&u.semAvisoWhatsapp))}
@@ -83,6 +84,7 @@ function openUserModal(id){
   atualizarBlocoPermissoesProprias();
   atualizarOperaCaixa();
   atualizarSoMonitor();
+  atualizarRecebeFiado();
   // 09/12 (revisão do #595): singleFlight = trava de duplo clique. Sem ela, dois cliques com internet lenta criavam o colaborador duas vezes.
   document.getElementById('uSaveBtn').onclick = singleFlight('salvarColaborador', async ()=>{
     const name = document.getElementById('uName').value.trim();
@@ -106,6 +108,7 @@ function openUserModal(id){
     data.telaFixa = telaFixa || null;
     data.maquininhaId = document.getElementById('uMaquininha').value || null; // 04/12 (pedido do dono): garçom ligado a 1 maquininha
     data.operaCaixa = data.role==='caixa' ? true : data.role==='admin' ? false : document.getElementById('uOperaCaixa').checked;
+    data.recebeFiado = data.role==='garcom' && document.getElementById('uRecebeFiado').checked; // 16/12 (pedido do dono)
     const proprias = permissoesPropriasDoFormulario(data.role);
     if(proprias) data.permissions = proprias;
     if(state.users.some(x=>x.id!==(u&&u.id)&&String(x.username).toLowerCase()===username.toLowerCase())){toast('Já existe um colaborador com este usuário.');return;}
@@ -152,6 +155,11 @@ function blocoPermissoesProprias(u){
 function atualizarSoMonitor(){
   const box = document.getElementById('uSoMonitorBox'), role = document.getElementById('uRole');
   if(box && role) box.style.display = role.value==='cozinha' ? '' : 'none';
+}
+// 16/12 (pedido do dono): a marcação "Pode receber fiado para desbloquear" é só do garçom.
+function atualizarRecebeFiado(){
+  const box = document.getElementById('uRecebeFiadoBox'), role = document.getElementById('uRole');
+  if(box && role) box.style.display = role.value==='garcom' ? '' : 'none';
 }
 function atualizarOperaCaixa(){
   const box = document.getElementById('uOperaCaixaBox'), cb = document.getElementById('uOperaCaixa'), role = document.getElementById('uRole');
@@ -209,6 +217,12 @@ async function syncStaffAuth(id, existing, data){
       if(!await staffSetOperaCaixa(id, quer)){ toast('O cadastro foi salvo, mas o servidor não confirmou "Pode operar caixa". Abra o colaborador e salve de novo.','erro'); data.operaCaixa = noServidor; }
     } else data.operaCaixa = quer;
   }
+  // 16/12 (pedido do dono): "Pode receber fiado para desbloquear" vale no servidor (staff-auth set_recebe_fiado; RPC garcom_paga_fiado).
+  {
+    const antes = !!(existing && existing.migratedAuth && existing.recebeFiado===true), quer = data.recebeFiado===true && data.migratedAuth===true;
+    if(quer!==antes && data.migratedAuth){ if(!await staffSetRecebeFiado(id, quer)){ toast('O cadastro foi salvo, mas o servidor não confirmou "Pode receber fiado para desbloquear". Abra o colaborador e salve de novo.','erro'); data.recebeFiado = antes; } }
+    else data.recebeFiado = quer;
+  }
   if(existing && existing.migratedAuth && (existing.active!==false) !== (data.active!==false)){
     if(!await staffSetActive(id, data.active!==false)) toast('O cadastro foi salvo, mas o servidor não '+(data.active!==false?'reativou':'desativou')+' o acesso agora. Abra o colaborador e salve de novo.','erro');
   }
@@ -224,6 +238,13 @@ async function staffSetRole(id, role){
 async function staffSetOperaCaixa(id, operaCaixa){
   try{
     const { data, error } = await supabaseClient.functions.invoke('staff-auth', { body:{ action:'set_opera_caixa', staff_id:id, opera_caixa:!!operaCaixa, by:currentUser&&currentUser.name } });
+    return !error && !!data && !data.error;
+  }catch(e){ return false; }
+}
+// 16/12 (pedido do dono): marca/desmarca "Pode receber fiado para desbloquear" no servidor. true = o servidor confirmou.
+async function staffSetRecebeFiado(id, recebeFiado){
+  try{
+    const { data, error } = await supabaseClient.functions.invoke('staff-auth', { body:{ action:'set_recebe_fiado', staff_id:id, recebe_fiado:!!recebeFiado, by:currentUser&&currentUser.name } });
     return !error && !!data && !data.error;
   }catch(e){ return false; }
 }

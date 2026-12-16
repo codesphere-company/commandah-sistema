@@ -70,10 +70,11 @@ function monitorTemaFonte(tema){
 function monitorTemaHtml(tema){
   const t = MONITOR_TEMAS[tema];
   const topo = tema==='placar' ? '<div class="pnt-placa-topo"><span>Pedidos · Retirada</span><b class="pnt-hora"></b></div>' : '';
-  return `<div class="pn-tv pn-tema pnt-${tema}" data-visual="${tema}">${topo}
+  return `<div class="pn-tv pn-tema pnt-${tema}" data-visual="${tema}">${topo}<div class="pnt-pub-topo" hidden></div>
     <div class="pnt-cena">
       <section class="pnt-col pnt-prep"><h3 class="pnt-tit">${h(t.prep)}</h3>${t.sub?`<small class="pnt-sub">${h(t.sub)}</small>`:''}<div class="pnt-lista" data-l="prep"></div></section>
       <section class="pnt-col pnt-pron"><span class="pnt-sol" aria-hidden="true"></span><span class="pnt-bolhas" aria-hidden="true">${'<i></i>'.repeat(6)}</span><h3 class="pnt-tit">${h(t.pron)}</h3><div class="pnt-lista" data-l="pron"></div><div class="pnt-ult" hidden><span class="pnt-ult-tit">Últimos que saíram</span><div class="pnt-ult-nomes"></div></div></section>
+      <aside class="pnt-pub-col" hidden></aside>
     </div>
     <div class="pnt-faixa"><div class="pnt-corre"><div class="pnt-trilho"></div></div><div class="pnt-qr"><span>Fale com o<br>Commandah</span><div class="pnt-qr-img"></div></div></div>
     <div class="pn-fechada" hidden></div></div>`;
@@ -133,22 +134,30 @@ function criarMonitorTema(tv, tema, opts){
     if(qr && !qr.firstChild && window.QRCode){ try{ new QRCode(qr, { text:MONITOR_WHATS_COMMANDAH, width:240, height:240, colorDark:'#000000', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M }); }catch(e){ console.warn('[monitor] QR', e); } }
     const cfg = cfgDe();
     const recados = String(cfg.recados||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,5);
-    const itens = [...recados, ...MONITOR_PROPAGANDA];
-    const k = itens.join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer reinicia a troca dos recados
+    // 16/12 noite: anunciantes do espaço Rodapé (monitor-publicidade.js) entram no rodízio, entre os recados e a
+    // propaganda do Commandah. Sem anunciante no ar, a faixa fica como antes.
+    const pub = typeof monitorPubRecados==='function' ? monitorPubRecados() : [];
+    const itens = [...recados.map(t=>({ k:t, html:h(t) })), ...pub, ...MONITOR_PROPAGANDA.map(t=>({ k:t, html:h(t) }))];
+    const k = itens.map(x=>x.k).join('\n'); if(k===chaveFaixa) return; chaveFaixa = k; // refazer reinicia a troca dos recados
     // 16/12 (dono: "a escrita está bem grande e descentralizada"): em vez de correr, um recado por vez, parado e
     // centralizado, trocando a cada MONITOR_RECADO_MS (troca só por opacidade, leve para Smart TV).
     const trilho = tv.querySelector('.pnt-trilho');
-    trilho.innerHTML = itens.map((t,i)=>`<span class="pnt-recado${i===0?' on':''}">${h(t)}</span>`).join('');
+    trilho.innerHTML = itens.map((t,i)=>`<span class="pnt-recado${t.k.startsWith('pub:')?' pnt-pub-rec':''}${i===0?' on':''}">${t.html}</span>`).join('');
     clearInterval(trocaRecado); let r = 0;
     if(itens.length>1) trocaRecado = setInterval(()=>{ const els = trilho.children; if(!els.length) return; els[r%els.length].classList.remove('on'); r++; els[r%els.length].classList.add('on'); }, MONITOR_RECADO_MS);
   };
   function sincronizar(d){
       const lista = d.lista||[], todosPr = lista.filter(o=>o.st==='pronto'), todosPrep = lista.filter(o=>o.st!=='pronto');
-      const prontos = todosPr.slice(0,5), prep = todosPrep.slice(0,7);
+      // 16/12 (dono): com mais de 4 prontos os nomes passavam por cima dos "Últimos que saíram". Agora o Pronto
+      // mostra no máximo cfg.prontosMax (padrão 4, Configurar); os mais antigos passam para os Últimos que saíram
+      // (com os Últimos desligados, viram "+N pedidos").
+      const ultLigado = cfgDe().ultimos!==false && !!U.box;
+      const prMax = Math.min(6, Math.max(2, Number(cfgDe().prontosMax)||4));
+      const prontos = todosPr.slice(0,prMax), prep = todosPrep.slice(0,7);
       // revisão do #670: o que não cabe vira "+N" em vez de sumir sem aviso
       const mais = n=>n>0 ? `<p class="pnt-mais">+ ${n} ${n===1?'pedido':'pedidos'}</p>` : '';
       const min = o=>Math.max(0, Math.floor((Date.now()-o.em)/60000));
-      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):'')), (d.chamados||[]).slice(0,10).map(o=>o.id), cfgDe().ultimos, cfgDe().ultimosQtd]); if(k===chave) return; chave = k;
+      const k = JSON.stringify([todosPr.length, todosPrep.length, prontos.map(o=>o.id+o.nome), prep.map(o=>o.id+o.nome+o.st+(tema==='placar'?min(o):'')), (d.chamados||[]).slice(0,10).map(o=>o.id), cfgDe().ultimos, cfgDe().ultimosQtd, prMax]); if(k===chave) return; chave = k;
       const novos = vistos ? prontos.filter(o=>!vistos.has(o.id)).map(o=>o.id) : [];
       vistos = new Set(lista.filter(o=>o.st==='pronto').map(o=>o.id));
       const nome = o=>tema==='placar' ? `<span class="pnt-flaps">${monitorTemaFlaps(o.nome)}</span>` : `<span class="pnt-nome">${h(o.nome)}</span>`;
@@ -162,26 +171,29 @@ function criarMonitorTema(tv, tema, opts){
         L.prep.querySelectorAll('[data-id]').forEach(e=>{ origem[e.dataset.id] = e.getBoundingClientRect(); });
         const voa = novos.length && monitorTemaPodeVoar(tv, cfgDe());
         L.pron.innerHTML = prontos.map((o,i)=>`<div class="pnt-item${i===0?' pnt-topo':''}${novos.includes(o.id)&&!voa?' pnt-novo':''}" data-id="${h(o.id)}"><span class="pnt-ic" aria-hidden="true"></span>${nome(o)}${tema==='placar'?`<span class="pnt-lado">${i===0?'Agora':'Pronto'}</span>`:''}</div>`).join('')
-        + mais(todosPr.length-prontos.length) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
+        + (ultLigado ? '' : mais(todosPr.length-prontos.length)) || '<p class="pnt-vazio">Seu nome aparece aqui quando ficar pronto</p>';
       if(voa) novos.forEach((id,i)=>monitorTemaVoo(tv, tvR, origem[id], L, id, i));
       // Pronto novo segura a propaganda por MONITOR_FESTA_MS, como no visual de colunas.
-      if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; }
+      if(novos.length){ tv._festaAte = Date.now()+MONITOR_FESTA_MS; if(pub){ const o = prontos.find(x=>x.id===novos[0]); pub.pronto(o ? o.nome : ''); } }
       // Últimos que saíram: chamados das últimas horas que já não estão em Pronto.
       const cfg = cfgDe(), mostrar = cfg.ultimos!==false && U.box;
       if(U.box){
-        const naTela = new Set(prontos.map(o=>o.id)), qtd = Math.min(8, Math.max(1, Number(cfg.ultimosQtd)||5));
-        const ult = mostrar ? (d.chamados||[]).filter(o=>!naTela.has(o.id)).slice(0, qtd) : [];
+        const naTela = new Set(prontos.map(o=>o.id)), qtd = Math.min(4, Math.max(1, Number(cfg.ultimosQtd)||4)); // 16/12 (dono): no máximo 4
+        const sobra = todosPr.slice(prontos.length), jaVai = new Set(sobra.map(o=>o.id));
+        const ult = mostrar ? sobra.concat((d.chamados||[]).filter(o=>!naTela.has(o.id) && !jaVai.has(o.id))).slice(0, qtd) : [];
         U.box.hidden = !ult.length;
         U.nomes.innerHTML = ult.map(o=>`<span>${h(o.nome)}</span>`).join('');
       }
     }
   faixa();
+  const pub = typeof criarMonitorPub==='function' ? criarMonitorPub(tv) : null;
+  if(pub) pub.tick();
   monitorTemaAnimClasse(tv, cfgDe().animPronto||'');
   if(opts.amostra){
     // Prévia do Configurar: só a faixa, a hora e o sync com os pedidos de exemplo (quem chama manda).
     const hora0 = ()=>{ const b = tv.querySelector('.pnt-hora'); if(b){ const d = new Date(); b.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } };
     hora0();
-    const apiA = { fundo(){}, recarregarFaixa(){ faixa(); monitorTemaAnimClasse(tv, cfgDe().animPronto||''); chave = ''; }, parar(){ parado = true; clearInterval(trocaRecado); } };
+    const apiA = { fundo(){}, recarregarFaixa(){ faixa(); if(pub) pub.tick(); monitorTemaAnimClasse(tv, cfgDe().animPronto||''); chave = ''; }, parar(){ parado = true; clearInterval(trocaRecado); if(pub) pub.parar(); } };
     apiA.sync = d=>sincronizar(d);
     return apiA;
   }
@@ -198,12 +210,12 @@ function criarMonitorTema(tv, tema, opts){
   };
   ['keydown','pointerdown'].forEach(ev=>document.addEventListener(ev, acordar, { passive:true }));
   const hora = ()=>{ const b = tv.querySelector('.pnt-hora'); if(b){ const d = new Date(); b.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } };
-  const relogio = setInterval(()=>{ acordar(); hora(); if(!parado && currentUser){ const d = monitorPedidosLista(); api.sync(d); monitorPedidosFechada(tv, d); } }, 5000);
+  const relogio = setInterval(()=>{ acordar(); hora(); if(!parado){ faixa(); if(pub) pub.tick(); } if(!parado && currentUser){ const d = monitorPedidosLista(); api.sync(d); monitorPedidosFechada(tv, d); } }, 5000);
   acordar(); hora();
   const api = {
     fundo(){ tv.classList.toggle('pnt-fraca', monitorTvFraca()); }, // revisão do #670: troca em "Este aparelho" vale na hora
-    recarregarFaixa(){ faixa(); },
-    parar(){ parado = true; clearInterval(relogio); clearInterval(trocaRecado); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
+    recarregarFaixa(){ faixa(); if(pub) pub.tick(); },
+    parar(){ parado = true; clearInterval(relogio); clearInterval(trocaRecado); if(pub) pub.parar(); ['keydown','pointerdown'].forEach(ev=>document.removeEventListener(ev, acordar)); if(trava && trava.release) trava.release().catch(()=>{}); video.pause(); video.remove(); },
     sync(d){ sincronizar(d); }
   };
   return api;

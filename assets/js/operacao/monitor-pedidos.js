@@ -115,6 +115,7 @@ async function monitorPromosAtualizar(primeira){
   }catch(e){ if(primeira || !monitorPromosFonte) throw e; }
   let slides = [], slide = 5000, cheia = 15000;
   monitorVideos = cfg ? (cfg.anuncios||[]).filter(a=>a && a.tipo==='video' && a.arquivo) : [];
+  if(typeof monitorPubAtualizar==='function'){ try{ await monitorPubAtualizar(cfg); }catch(e){ console.warn('[monitor] publicidade', e); } } // 16/12 noite: publicidade paga (monitor-publicidade.js)
   monitorVideoPreparar();
   if(cfg){
     slide = Math.min(120, Math.max(2, Number(cfg.segundos)||5))*1000;
@@ -357,6 +358,9 @@ function monitorPromosMontar(box, slides, prox, modo){
 // fora); pronto fica pelo tempo de permanência. Pedido misto: com tudo da cozinha pronto, o cliente já é chamado.
 function monitorPedidosLista(){
   const cfg = state.settings.monitorPedidos||{}, corte = Date.now()-(Number(cfg.minutes)||10)*60000;
+  // 16/12 noite (dono: "os que já saíram também fiquem só um tempo configurado aparecendo e depois limpe"): depois de
+  // sair do Pronto, o nome fica em Últimos que saíram por ultimosMin minutos (padrão 10) e some. Antes eram 3 horas.
+  const corteUlt = corte-(Number(cfg.ultimosMin)||10)*60000;
   const daCozinha = o=>(o.items||[]).filter(i=>!i.canceled && itemStation(i)==='cozinha');
   const misto = o=>(o.items||[]).some(i=>!i.canceled && itemStation(i)!=='cozinha');
   const etapa = o=>(o.status==='pendente'||o.status==='preparo') && misto(o) && daCozinha(o).every(i=>i.ready) ? 'pronto' : o.status;
@@ -364,7 +368,7 @@ function monitorPedidosLista(){
   const vivo = o=>daCozinha(o).length>0;
   const lista = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto' ? quando(o)>=corte
     : (o.status==='pendente'||o.status==='preparo') && daCozinha(o).some(i=>!i.ready)));
-  const chamados = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto'||o.status==='entregue') && (etapa(o)!==o.status || (o.statusHistory||[]).some(x=>x.to==='pronto')) && quando(o)>=Date.now()-3*3600000)
+  const chamados = state.orders.filter(o=>vivo(o) && (etapa(o)==='pronto'||o.status==='entregue') && (etapa(o)!==o.status || (o.statusHistory||[]).some(x=>x.to==='pronto')) && quando(o)>=corteUlt)
     .sort((a,b)=>quando(b)-quando(a)).slice(0,MONITOR_ULTIMOS);
   const simples = o=>({ id:o.id, nome:String(o.who||'').trim()||'Cliente', st:etapa(o), em:etapa(o)==='pronto'?-quando(o):new Date(o.createdAt).getTime() });
   return { lista:lista.map(simples).sort((a,b)=>a.em-b.em), chamados:chamados.map(simples) };
@@ -805,15 +809,19 @@ function criarMonitorPedidos(tv){
    Pedidos estiver aberto e fora da tela cheia. Os botões de cima (Configurar, Testar) e as janelas não contam.
    Enquanto não está em tela cheia, um aviso pequeno no alto da TV pede o toque. */
 let monitorTelaCheiaOuvindo = false;
+// 16/12 noite (dono: "não é no meu computador, é no login do TV cliente"): só vale para o colaborador da TV do
+// cliente (TV que entra sozinha = Monitor de Pedidos). No computador do dono nada muda.
+function monitorTelaCheiaVale(){ return typeof currentUser!=='undefined' && telaFixaDe(currentUser)==='monitor-pedidos'; }
 function monitorTelaCheiaAuto(tv){
   if(!tv || !tv.requestFullscreen) return;
+  if(!monitorTelaCheiaVale()){ const av = tv.querySelector('.pn-cheia-aviso'); if(av) av.remove(); return; }
   if(!tv.querySelector('.pn-cheia-aviso')){ const a = document.createElement('div'); a.className = 'pn-cheia-aviso'; a.textContent = 'Toque na tela ou aperte OK no controle para tela cheia'; tv.append(a); }
   if(!document.fullscreenElement) tv.requestFullscreen().catch(()=>{});
   if(monitorTelaCheiaOuvindo) return;
   monitorTelaCheiaOuvindo = true;
   const tentar = ev=>{
     const v = document.getElementById('view-monitor-pedidos');
-    if(!v || !v.classList.contains('active') || document.fullscreenElement) return;
+    if(!v || !v.classList.contains('active') || document.fullscreenElement || !monitorTelaCheiaVale()) return;
     if(ev.target && ev.target.closest && ev.target.closest('#modalRoot, .pn-topo, input, select, textarea')) return;
     const t = v.querySelector('.pn-tv'); if(t && t.requestFullscreen) t.requestFullscreen().catch(()=>{});
   };

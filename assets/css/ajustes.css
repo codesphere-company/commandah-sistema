@@ -3309,3 +3309,65 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 .pnt-fliperama .pnt-tit{font-family:'Press Start 2P',ui-monospace,monospace}
 .pnt-fliperama .pnt-item{text-transform:uppercase}.pnt-fliperama .pnt-ult-nomes{line-height:1.7}
 .pnt-cinema .pnt-prep .pnt-tit{font-family:Limelight,Georgia,serif}
+/* 16/12 noite: editor de anúncio dentro do Configurar do Monitor de Pedidos */
+.mcfg-ad.on{border-color:var(--c-primary);background:var(--c-primary-soft)}
+.mcfg-editor{border:1px solid var(--c-primary);border-radius:var(--r-md);margin:-4px 0 6px;padding-bottom:8px}
+.mcfg-editor .ptv-lado{flex-basis:100%}
+.mcfg-dupla{display:flex;flex-wrap:wrap;gap:var(--sp-3)}.mcfg-dupla>.field{flex:1 1 160px;min-width:0}
+/* 16/12 noite: publicidade paga no Monitor (monitor-publicidade.js). Cores neutras, iguais em todos os visuais. */
+.pnt-pub-topo{flex:none;height:8cqh;display:flex;align-items:center;gap:2cqw;padding:0 2.4cqw;background:#111827;color:#fff;position:relative;z-index:3;box-sizing:border-box}
+.pnt-pub-topo[hidden],.pnt-pub-col[hidden]{display:none}
+.pnt-pub-topo .pub-tag{font:700 1.9cqh Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#9CA3AF}
+.pnt-pub-topo .pub-logo{height:5.6cqh;max-width:22cqw;object-fit:contain;border-radius:.8cqh}
+.pnt-pub-topo .pub-frase{margin-left:auto;font:800 3cqh Inter,system-ui,sans-serif;color:#FCD34D;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnt-pub-col{flex:0 0 20cqw;display:flex;flex-direction:column;gap:1.6cqh;padding:3cqh 1.6cqw;background:#1F2937;color:#F9FAFB;box-sizing:border-box;position:relative;z-index:1;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.pnt-pub-col .pub-tag{font-weight:800;font-size:1.8cqh;letter-spacing:.14em;text-transform:uppercase;color:#FCD34D}
+.pnt-pub-col .pub-logo{width:100%;max-height:16cqh;object-fit:contain;border-radius:1cqh;background:#fff}
+.pnt-pub-col .pub-frase{font-size:3.6cqh;line-height:1.15}
+.pnt-pub-col small{font-size:2cqh;color:#D1D5DB}
+.pnt-pub-col .pub-qr{margin-top:auto;width:15cqh;height:15cqh;background:#fff;padding:.8cqh;border-radius:1cqh;box-sizing:border-box}
+.pub-qr img,.pn-tv .pub-qr canvas{position:static;inset:auto;width:100%!important;height:100%!important;display:block}
+.pub-logo-tx{display:flex;align-items:center;justify-content:center;text-align:center;background:#fff;color:#111827;font-weight:800;padding:.6cqh 1.2cqw;border-radius:1cqh;font-family:Inter,system-ui,sans-serif}
+.pnt-pub-topo .pub-logo-tx{font-size:2.4cqh;height:5.6cqh;box-sizing:border-box}
+.pnt-pub-col .pub-logo-tx{font-size:3.4cqh;min-height:10cqh}
+.pnt-pub-rec{gap:1.6cqw}
+.pnt-pub-rec .pub-logo{height:9cqh;max-width:16cqw;object-fit:contain;border-radius:.8cqh;background:#fff}
+.pnt-pub-rec .pub-logo-tx{font-size:2.4cqh;height:8cqh;box-sizing:border-box}
+.pnt-pub-rec .pub-tag{font:800 1.4cqh Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;border:.15cqh solid currentColor;border-radius:.6cqh;padding:.3cqh .6cqw;opacity:.75;font-style:normal}
+.pnt-pub-intervalo{position:absolute;inset:0 0 15cqh 0;z-index:7;display:flex;flex-direction:column;background:#0F172A;color:#fff;font-family:Inter,system-ui,sans-serif;animation:pnt-pub-desce .6s cubic-bezier(.2,.8,.2,1) both}
+.pnt-com-topo .pnt-pub-intervalo{top:8cqh}
+.pnt-pub-intervalo .pub-cartaz{flex:1;display:flex;align-items:center;gap:4cqw;padding:0 5cqw}
+.pnt-pub-intervalo .pub-logo{width:24cqw;max-height:40cqh;object-fit:contain;background:#fff;border-radius:2cqh}
+.pnt-pub-intervalo .pub-logo-tx{width:24cqw;min-height:22cqh;font-size:5cqh}
+.pnt-pub-intervalo .pub-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.4cqh}
+.pnt-pub-intervalo .pub-tag{font-weight:800;font-size:2.2cqh;letter-spacing:.16em;text-transform:uppercase;color:#93C5FD}
+.pnt-pub-intervalo .pub-frase{font-size:7cqh;line-height:1.05}
+.pnt-pub-intervalo small{font-size:2.8cqh;color:#CBD5E1}
+.pnt-pub-intervalo .pub-qr{width:24cqh;height:24cqh;background:#fff;padding:1.2cqh;border-radius:1.4cqh;box-sizing:border-box;flex:none}
+.pnt-pub-intervalo .pub-prontos{flex:none;height:12cqh;display:flex;align-items:center;gap:2cqw;padding:0 3cqw;background:#C8102E;font-weight:800;font-size:4cqh;text-transform:uppercase}
+.pnt-pub-intervalo .pub-prontos b{color:#FFC529}
+.pnt-pub-intervalo .pub-prontos span{background:#FFF6E5;color:#C8102E;border-radius:1.2cqh;padding:.4cqh 1.6cqw}
+.pnt-pub-chamado{position:absolute;left:20cqw;right:20cqw;top:16cqh;z-index:8;background:#FFFDF7;color:#111827;border:1.2cqh solid #C8102E;border-radius:4cqh;box-shadow:0 3cqh 8cqh rgba(0,0,0,.4);padding:3cqh 3cqw;text-align:center;font-family:Inter,system-ui,sans-serif;animation:pnt-carimbo .7s cubic-bezier(.3,1.4,.5,1) both}
+.pnt-pub-chamado .pub-tag{font-weight:800;font-size:2.4cqh;letter-spacing:.18em;text-transform:uppercase;color:#6B7280}
+.pnt-pub-chamado .pub-nome{display:block;font-size:14cqh;line-height:1.05;color:#C8102E;text-transform:uppercase;margin:1cqh 0 2cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnt-pub-chamado .pub-ofer{display:flex;align-items:center;justify-content:center;gap:1.6cqw;border-top:.3cqh dashed #D1D5DB;padding-top:2cqh;font-size:2.4cqh;color:#4B5563}
+.pnt-pub-chamado .pub-logo{height:8cqh;max-width:22cqw;object-fit:contain}
+.pnt-pub-chamado .pub-logo-tx{font-size:3cqh;background:#111827;color:#fff}
+.pnt-pub-chamado .pub-frase{font-size:3cqh;color:#111827}
+@keyframes pnt-pub-desce{from{transform:translateY(-100%)}to{transform:none}}
+/* Configurar › Publicidade paga */
+.mcfg-pub-resumo{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);background:var(--c-primary-soft);border-radius:var(--r-md);padding:10px 14px}
+.mcfg-tabela{overflow-x:auto}
+.mcfg-pub-esp{width:100%;border-collapse:collapse;font-size:.92rem}
+.mcfg-pub-esp th{text-align:left;font-size:.78rem;color:var(--c-text-muted,#6B7280);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--c-border)}
+.mcfg-pub-esp td{padding:8px;border-bottom:1px solid var(--c-border);vertical-align:middle}
+.mcfg-pub-esp td small{display:block;color:var(--c-text-muted,#6B7280);font-size:.8rem}
+.mcfg-pub-esp input[type=number]{width:80px;min-height:40px}
+.mcfg-pub-esp small input[type=number]{width:56px;min-height:32px}
+.mcfg-sub{margin:var(--sp-2) 0 0;font-size:.95rem}
+.mcfg-pub-form{display:flex;flex-direction:column;gap:var(--sp-2);padding:12px}
+.mcfg-ad-ic img{width:100%;height:100%;object-fit:contain;border-radius:var(--r-md);background:#fff}
+.mcfg-pub-form input,.mcfg-pub-form select{box-sizing:border-box;max-width:100%}
+/* 16/12 (dono): nome demais no Pronto não cobre os "Últimos que saíram": a lista encolhe e corta, os últimos ficam embaixo. */
+.pnt-pron .pnt-lista{flex:0 1 auto;overflow:hidden;padding-bottom:1.2cqh}
+.pnt-pron .pnt-ult{flex:none}

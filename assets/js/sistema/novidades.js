@@ -5,8 +5,24 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-monitor-prontos-max', data:'16/12/2026', itens:[
+    { titulo:'Monitor de Pedidos: limite de nomes no Pronto', texto:'Com muitos pedidos prontos, os nomes passavam por cima dos Últimos que saíram. Agora o Pronto mostra no máximo 4 nomes (dá para mudar em Configurar) e os mais antigos passam para os Últimos que saíram, que mostram no máximo 4.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-garcom-recebe-fiado', data:'16/12/2026', itens:[
+    { titulo:'Garçom autorizado recebe o fiado e desbloqueia a cota', texto:'No cadastro do garçom há a opção Pode receber fiado para desbloquear. No app, o titular bloqueado por fiado mostra Pagar para desbloquear: o garçom marcado cobra na maquininha, o fiado é baixado e a cota volta a pedir. Ninguém começa marcado.',
+      onde:'Configurações › Colaboradores', perms:['usuarios'] }
+  ]},
+  { id:'2026-12-16-monitor-publicidade', data:'16/12/2026', itens:[
+    { titulo:'Venda espaços de publicidade no Monitor de Pedidos', texto:'Novo em Configurar: Publicidade paga. São 5 espaços para anunciantes de fora (rodapé, coluna lateral, intervalo, chamado patrocinado e patrocinador do monitor), com cotas, tempo e preço por mês, e o cadastro de cada anunciante com logo, frase, QR e período do contrato. Sem anunciante no ar, a TV continua igual.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-monitor-anuncio-ali', data:'16/12/2026', itens:[
+    { titulo:'Edite os anúncios da TV no próprio Configurar do Monitor', texto:'Em Anúncios na TV, Editar e Novo anúncio abrem o editor ali mesmo, embaixo do anúncio, sem ir para Marketing. Os Últimos que saíram ficam só o tempo que você escolher e depois somem. A tela cheia automática agora vale só para a TV do cliente.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-monitor-quatro-mais', data:'16/12/2026', itens:[
-    { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. O Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
+    { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. Na TV do cliente, o Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
   ]},
   { id:'2026-12-16-monitor-configurar', data:'16/12/2026', itens:[

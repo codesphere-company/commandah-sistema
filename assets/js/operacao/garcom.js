@@ -321,6 +321,7 @@ async function gcGoCloseComanda(){
 }
 function gcComandaDeColaborador(s){ return !!(s && s.memberId && memberIsColaborador(state.members.find(m=>m.id===s.memberId))); }
 function gcChargeTotal(){
+  if(gcFlow.fiadoSo) return gcFiadoJunto(); // 16/12: só o fiado, para desbloquear
   if(!gcFlow.closeComanda) return arredondaCentavos(gcCartTotal()+gcFiadoJunto());
   const s = state.sales.find(x=>x.id===gcFlow.saleId);
   return s ? gcComandaTotals(s).total : 0;
@@ -343,7 +344,7 @@ function gcRenderCategories(){
   const screen = document.getElementById('gcScreen');
   screen.innerHTML = gcBarHtml('Novo Pedido', info.person+(info.quota?' — Cota '+info.quota:'')) + `
     <div class="gc-body">
-      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select></div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
+      ${member?`<div class="field" style="margin-bottom:14px"><label class="np-label">Quem está pedindo *</label><select id="gcRequesterSel" onchange="gcSetRequester(this.value)">${requesterOptions}</select>${memberBlockedByDebt(member)&&gcPodeReceberFiado()?`<button type="button" class="btn btn-primary btn-block cmd-mt6" onclick="gcPagarParaDesbloquear()">Pagar ${fmt(memberDebtDue(member))} para desbloquear</button>`:''}</div>`:`<select id="gcRequesterSel" style="display:none">${requesterOptions}</select>`}
       <input id="gcProdSearch" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Buscar em todas categorias por nome" oninput="gcSearchAllProducts(this.value)">
       <div id="gcSearchProductResults"></div>
       <div id="gcSugestoes">${gcSugestoesHtml()}</div>
@@ -358,6 +359,58 @@ function gcRenderCategories(){
 async function gcBackFromCategories(){
   if(gcCart.length && !await askConfirm({title:'Sair sem enviar o pedido?',message:'Você tem itens ainda não confirmados neste pedido.',confirmLabel:'Sair sem enviar',cancelLabel:'Continuar pedido'})) return;
   if(gcFlow.saleId) gcOpenComanda(gcFlow.saleId); else gcRenderHome();
+}
+/* 16/12 (pedido do dono): garçom marcado em Colaboradores com "Pode receber fiado para desbloquear" cobra a
+   pendência do titular bloqueado na maquininha (o mesmo Cobrar do app, TEF normal). A dívida é baixada pela RPC
+   garcom_paga_fiado (confere a marcação no servidor e lança o recebimento no caixa) e a cota volta a pedir. */
+function gcPodeReceberFiado(){ return !!currentUser && currentUser.role==='garcom' && currentUser.recebeFiado===true && isCloudMode(); }
+async function gcPagarParaDesbloquear(){
+  const s = gcSale(), member = s && s.memberId ? state.members.find(m=>m.id===s.memberId) : null; if(!member) return;
+  try{ await MembersStore.refreshOne(member.id); }catch(e){}
+  if(!memberBlockedByDebt(member)){ toast('O sócio já está desbloqueado.'); gcRenderCategories(); return; }
+  gcFlow = Object.assign({}, gcFlow, { step:'charge', fiadoSo:true, fiadoMemberId:member.id, voltarCategorias:true, payMethod:null, shownTotal:0, maqPago:null, maqChave:null, cobOrigem:null });
+  gcRenderCharge();
+}
+// Volta da cobrança do fiado: a comanda segue como estava, sem o modo de cobrança.
+function gcSairFiadoSo(){ delete gcFlow.fiadoSo; delete gcFlow.fiadoMemberId; delete gcFlow.voltarCategorias; gcFlow.step = 'categories'; gcFlow.payMethod = null; }
+async function gcConfirmFiadoSo(){
+  const method = gcFlow.payMethod;
+  if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }
+  const fm = gcFiadoMembro(); if(!fm){ toast('Cliente não encontrado. Receba no caixa.'); return; }
+  try{ await MembersStore.refreshOne(fm.id); }catch(e){}
+  const total = gcFiadoJunto();
+  if(!(total>TOLERANCIA_CENTAVO)){ toast('O sócio não tem mais fiado em aberto.'); gcSairFiadoSo(); gcRenderCategories(); return; }
+  if(Math.abs(total-(gcFlow.shownTotal||0))>TOLERANCIA_CENTAVO){ gcRenderCharge(); toast('O fiado do cliente mudou. Confira o total antes de cobrar.'); return; }
+  let pay = gcBuildPayment(method, total); if(!pay) return;
+  await refreshCashState();
+  if(!state.cashSession || state.cashSession.status!=='open'){ toast(gcMsgCaixaFechado()); return; }
+  gcFlow.cobOrigem = gcFlow.cobOrigem || ('garcom-fiado-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+  pay = await gcCobrarNaMaquininha(pay, gcFlow.cobOrigem); if(!pay) return;
+  // Ids fixos nesta cobrança: se a resposta se perder, tocar de novo não grava duas vezes.
+  gcFlow.fiadoIds = gcFlow.fiadoIds || { entry:uid(), mov:uid() };
+  const r = pay.maquininhaId && typeof retratoMaquininha==='function' ? retratoMaquininha(pay.method, pay.maquininhaId, pay.parcelas||1, pay.bandeira) : null;
+  const taxa = r ? { taxaPct:r.taxaPct, prazoDias:r.prazoDias } : taxaDaForma(pay.method);
+  const debtAntes = Number(fm.debt)||0;
+  const { error } = await supabaseClient.rpc('garcom_paga_fiado', { p_member_id:fm.id, p_entry_id:gcFlow.fiadoIds.entry, p_mov_id:gcFlow.fiadoIds.mov,
+    p_valor:arredondaCentavos(pay.amount), p_metodo:pay.method, p_taxa_pct:taxa && taxa.taxaPct!=null ? Number(taxa.taxaPct) : null,
+    p_prazo_dias:taxa && taxa.taxaPct!=null ? Number(taxa.prazoDias)||0 : null, p_cash_session_id:state.cashSession.id, p_por:currentUser.name });
+  if(error){
+    console.error('[garçom] receber fiado', error);
+    const msg = String(error.message||'');
+    toast(/permissao/.test(msg) ? 'Você não está autorizado a receber fiado. Peça ao administrador.'
+      : /pendencia/.test(msg) ? 'O fiado mudou. Confira o valor e cobre de novo.'
+      : 'O pagamento '+(pay.maquininhaId?'foi aprovado na maquininha, mas ':'')+'não foi registrado. Confira a internet e toque em Confirmar pagamento de novo.');
+    return;
+  }
+  gcLigarCobranca([pay], 'fiado-'+gcFlow.fiadoIds.entry);
+  logAction('Garçom recebeu o fiado de '+fm.name+' para desbloquear — '+methodLabel(pay.method)+' '+fmt(total)+(pay.change?' (troco '+fmt(pay.change)+')':''));
+  try{ await MembersStore.refreshOne(fm.id); }catch(e){}
+  if(typeof fiadoWaAposPagamento==='function') fiadoWaAposPagamento(fm.id, debtAntes);
+  delete gcFlow.fiadoIds;
+  gcSairFiadoSo();
+  toast(fm.name+' desbloqueado.'+(pay.change?' Troco: '+fmt(pay.change):''));
+  gcRenderCategories(); gcSetRequester('holder:'+fm.id);
+  const sel = document.getElementById('gcRequesterSel'); if(sel && gcRequester) sel.value = gcRequester.key;
 }
 function gcSetRequester(value){
   const s = gcSale(); if(!s) return;
@@ -522,10 +575,12 @@ function gcRenderCharge(){
   const t = s ? gcComandaTotals(s) : null;
   gcFlow.shownTotal = total;
   const screen = document.getElementById('gcScreen');
-  screen.innerHTML = gcBarHtml(s?'Fechar conta':'Cobrar', s?comandaPersonData(s).label:gcFlow.avulso) + `
+  const fmSo = gcFlow.fiadoSo ? gcFiadoMembro() : null;
+  screen.innerHTML = gcBarHtml(fmSo?'Pagar para desbloquear':s?'Fechar conta':'Cobrar', fmSo?fmSo.name:s?comandaPersonData(s).label:gcFlow.avulso) + `
     <div class="gc-body">
       ${t ? gcSummaryHtml(t) : ''}
-      ${!t && gcFlow.fiadoMemberId ? `<p class="sub">Produtos: <b class="mono">${fmt(gcCartTotal())}</b><br>Fiado em aberto: <b class="mono">${fmt(gcFiadoJunto())}</b></p>` : ''}
+      ${fmSo ? `<p class="sub">Fiado em aberto de ${h(fmSo.name)}. Pago, a cota volta a aceitar pedidos.</p>` : ''}
+      ${!t && !fmSo && gcFlow.fiadoMemberId ? `<p class="sub">Produtos: <b class="mono">${fmt(gcCartTotal())}</b><br>Fiado em aberto: <b class="mono">${fmt(gcFiadoJunto())}</b></p>` : ''}
       <div class="gc-charge-total" ${t?'style="margin-top:14px"':''}><span>Total a cobrar</span><b class="mono">${fmt(total)}</b></div>
       ${total<=TOLERANCIA_CENTAVO ? '<p class="sub" style="margin-top:12px">Nada a cobrar: confirme para fechar a comanda.</p>' : `
       <label class="np-label" style="display:block;margin:16px 0 8px">Forma de pagamento</label>
@@ -586,6 +641,7 @@ function gcUpdateChange(){
   el.classList.toggle('falta', diff<0);
 }
 function gcBackFromCharge(){
+  if(gcFlow.fiadoSo){ gcSairFiadoSo(); gcRenderCategories(); return; }
   if(gcFlow.closeComanda){ gcOpenComanda(gcFlow.saleId); return; }
   // Ficha já na cozinha e venda não registrada: só sai daqui confirmando o pagamento.
   if(gcChargeDraft && gcChargeDraft.items.some(i=>i.sent)){ toast('O pedido já foi para a cozinha. Confirme o pagamento.'); return; }
@@ -654,6 +710,7 @@ function gcLigarCobranca(pays, saleId){
   recebimentosChamar({ acao:'vincular', ids, vinculo:saleId }).then(r=>{ if(r && r.falha) console.warn('[garçom] vincular:', r.falha); else if(typeof cobMaqPendenteTirar==='function') cobMaqPendenteTirar(ids); });
 }
 async function gcConfirmCharge(){ // trava de duplo toque em core/travas.js
+  if(gcFlow.fiadoSo) return gcConfirmFiadoSo();
   if(gcFlow.closeComanda) return gcConfirmCloseComanda();
   const method = gcFlow.payMethod;
   if(!gcPayMethods().includes(method)){ toast('Escolha a forma de pagamento.'); return; }
