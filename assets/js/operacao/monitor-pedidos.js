@@ -12,11 +12,16 @@ function renderMonitorPedidos(){
   const el = document.getElementById('view-monitor-pedidos');
   if(!el.classList.contains('active')){ if(monitorPedidos){ monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; } return; }
   const cfg = state.settings.monitorPedidos||{};
-  const numero = cfg.layout==='numero', tvAtual = el.querySelector('.pn-tv');
-  if(tvAtual && tvAtual.classList.contains('pn-numero')!==numero){ if(monitorPedidos) monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; }
+  // 16/12 (dono): visual por TV, com padrão do estabelecimento (operacao/monitor-temas.js).
+  const visual = monitorVisualAtual(), numero = visual==='numero', tvAtual = el.querySelector('.pn-tv');
+  if(tvAtual && (tvAtual.dataset.visual||'colunas')!==visual){ if(monitorPedidos) monitorPedidos.parar(); monitorPedidos = null; el.innerHTML = ''; }
+  if(MONITOR_TEMAS[visual] && (!monitorPedidos || !el.querySelector('.pn-tv'))){
+    el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os nomes mudam de coluna pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="monitorVideoTestar()">▶ Testar</button> <button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()"><span class="b-ic" aria-hidden="true">${ICN.gear}</span> Configurar</button></div></div>`+monitorTemaHtml(visual);
+    monitorPedidos = criarMonitorTema(el.querySelector('.pn-tv'), visual);
+  }
   if(numero && (!monitorPedidos || !el.querySelector('.pn-tv'))){
     el.innerHTML = `<div class="pn-topo"><p class="sub">Para uma TV virada para o cliente. Os números mudam pelos botões do Monitor de Cozinha.</p><div><button class="op-btn" onclick="monitorVideoTestar()">▶ Testar</button> <button class="op-btn" onclick="telaCheiaMonitorPedidos()">⛶ Tela cheia</button> <button class="op-btn" onclick="openMonitorPedidosConfig()">Configurar</button></div></div>
-      <div class="pn-tv pn-numero"><div class="pnn-cena"></div><div class="pn-fechada" hidden></div></div>`;
+      <div class="pn-tv pn-numero" data-visual="numero"><div class="pnn-cena"></div><div class="pn-fechada" hidden></div></div>`;
     monitorPedidos = criarMonitorNumero(el.querySelector('.pn-tv'));
   }
   if(!monitorPedidos || !el.querySelector('.pn-tv')){
@@ -35,6 +40,7 @@ function renderMonitorPedidos(){
     monitorPedidos = criarMonitorPedidos(el.querySelector('.pn-tv'));
   }
   monitorPedidos.fundo(cfg.fundo||'brasa', cfg.fundoFoto||'');
+  if(monitorPedidos.recarregarFaixa) monitorPedidos.recarregarFaixa(); // recados novos salvos em Configurar
   el.querySelector('.pn-tv').classList.toggle('pn-calmo', monitorPedidosCalmo());
   const d = monitorPedidosLista();
   monitorPedidos.sync(d);
@@ -798,7 +804,9 @@ function telaCheiaMonitorPedidos(){const el=document.querySelector('#view-monito
 function openMonitorPedidosConfig(){
   const c=state.settings.monitorPedidos||{}, f=c.fundo||'brasa'; monitorFotoNova=null;
   openModal('Configurar Monitor de Pedidos',`<div class="consumer-form-frame"><div class="field"><label>Tempo que o nome fica em Pronto (min)</label><input id="monitorMinutes" type="number" min="1" value="${Number(c.minutes)||10}"></div>
-    <div class="field"><label for="monitorLayout">Visual da TV</label><select id="monitorLayout"><option value="colunas" ${c.layout==='numero'?'':'selected'}>Colunas (Na fila, Em preparo, Pronto)</option><option value="numero" ${c.layout==='numero'?'selected':''}>Número grande (o pronto ocupa a TV)</option></select></div>
+    <div class="field"><label for="monitorLayout">Visual padrão das TVs</label><select id="monitorLayout">${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${(monitorVisualValido(c.layout)?c.layout:'colunas')===v?'selected':''}>${h(t)}</option>`).join('')}</select></div>
+    <div class="field"><label for="monitorVisualTv">Visual nesta TV</label><select id="monitorVisualTv"><option value="">Usar o padrão</option>${MONITOR_VISUAIS.map(([v,t])=>`<option value="${v}" ${monitorVisualDaTv()===v?'selected':''}>${h(t)}</option>`).join('')}</select><p class="sub">Vale só para este aparelho. Cada TV pode ter o seu.</p></div>
+    <div class="field"><label for="monitorRecados">Recados da faixa de baixo</label><textarea id="monitorRecados" rows="3" maxlength="400" placeholder="Um recado por linha (até 5)">${h(c.recados||'')}</textarea><p class="sub">Só nos visuais Lanchonete, Placar, Neon e Piscina. A faixa também mostra a propaganda do Commandah.</p></div>
     <div class="field"><label>Fundo</label><select id="monitorFundo"><option value="brasa" ${f==='brasa'?'selected':''}>Brasa</option><option value="piscina" ${f==='piscina'?'selected':''}>Piscina</option><option value="foto" ${f==='foto'?'selected':''}>Minha foto</option></select></div>
     <div class="field"><label>Foto do fundo</label><input id="monitorFoto" type="file" accept="image/*" onchange="escolherFotoMonitor(this)"><p class="sub" id="monitorFotoMsg">${c.fundoFoto?'Já existe uma foto salva. Escolha outra para trocar.':'Nenhuma foto salva.'}</p></div>
     <div class="field"><label for="monitorAnimacao">Animação do pedido pronto</label><select id="monitorAnimacao"><option value="completa" ${c.animacao==='calma'||c.animacao==='leve'?'':'selected'}>Completa (explosão, raios e confete)</option><option value="leve" ${c.animacao==='leve'?'selected':''}>Leve (o nome entra inteiro, pouco confete)</option><option value="calma" ${c.animacao==='calma'?'selected':''}>Calma (o nome aparece e some devagar)</option></select><p class="sub">Aparelho configurado para reduzir movimento usa sempre a calma. Leve: para aparelho muito fraco.</p></div>
@@ -828,7 +836,8 @@ function saveMonitorPedidosConfig(){
   if(!requirePerm('config-sistema'))return;
   const antes=state.settings.monitorPedidos||{}, fundo=document.getElementById('monitorFundo').value, foto=monitorFotoNova||antes.fundoFoto||'';
   if(fundo==='foto'&&!foto){ toast('Escolha a foto do fundo ou outro fundo.'); return; }
-  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,layout:document.getElementById('monitorLayout').value==='numero'?'numero':'colunas'};
+  state.settings.monitorPedidos={...antes,minutes:Math.max(1,parseInt(document.getElementById('monitorMinutes').value,10)||10),sound:document.getElementById('monitorSound').checked,animacao:['calma','leve'].includes(document.getElementById('monitorAnimacao').value)?document.getElementById('monitorAnimacao').value:'completa',fundo,fundoFoto:foto,layout:monitorVisualValido(document.getElementById('monitorLayout').value)?document.getElementById('monitorLayout').value:'colunas',recados:String(document.getElementById('monitorRecados').value||'').slice(0,400)};
+  try{ const vt=document.getElementById('monitorVisualTv').value; if(monitorVisualValido(vt)) localStorage.setItem(MONITOR_VISUAL_CHAVE, vt); else localStorage.removeItem(MONITOR_VISUAL_CHAVE); }catch(e){} // 16/12: visual por TV
   try{ const ap=document.getElementById('monitorAparelho').value; if(ap==='auto') localStorage.removeItem(MONITOR_APARELHO_CHAVE); else localStorage.setItem(MONITOR_APARELHO_CHAVE, ap); }catch(e){} // 16/12: por aparelho
   monitorFotoNova=null; save('settings');closeModal();renderAll();toast('Monitor configurado.');
 }
