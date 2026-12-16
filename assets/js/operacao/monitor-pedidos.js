@@ -207,39 +207,38 @@ async function monitorVideoTestar(){
    20 s, sai e o monitor segue. Se o arquivo guardado no aparelho falhar, tenta uma vez tocar direto da nuvem (link
    assinado de 1 h, o navegador vai baixando aos poucos). */
 const MONITOR_VIDEO_ESPERA = 20000;
-/* 16/12/2026 (dono escolheu o modelo C, "Plantão", maquete https://claude.ai/artifact/UejApnza8hRX9r1p1GjTQJ):
-   durante a propaganda, o monitor vira uma faixa translúcida de ponta a ponta embaixo do vídeo, com os prontos
-   passando. A camada aparece cheia (parece o monitor) e encolhe até a faixa; ficou pronto durante o vídeo: a faixa
-   sobe até pouco mais da metade e anuncia "Pode retirar · <nome>" por 3,5 s; no fim, sobe até cobrir tudo e o monitor
-   volta. Só altura e transparência mudam (leve para Smart TV); a lista rola por transform. Confere os prontos a cada 2 s. */
+/* 16/12/2026 (dono escolheu o modelo C da lateral, maquete https://claude.ai/artifact/UejApnza8hRX9r1p1GjTQJ;
+   trocou a faixa de baixo do #663, que ficava por cima do vídeo): durante a propaganda, o monitor vira uma COLUNA na
+   direita e o vídeo fica à esquerda, inteiro, sem nada por cima. Em cima da coluna, o quadro amarelo "Pode retirar"
+   com o último pronto; embaixo, os outros prontos (até 5). Ficou pronto durante o vídeo: o quadro troca e dá um salto.
+   A coluna entra cheia (parece o monitor) e encolhe; no fim, cresce até cobrir a TV e o monitor volta. Só largura,
+   opacidade e transform (leve para Smart TV). Confere os prontos a cada 2 s. */
 function monitorVideoFaixa(box){
-  const f = document.createElement('div'); f.className = 'pnv-faixa pnv-cheia';
-  f.innerHTML = '<div class="pnv-anuncio"><span>Pode retirar</span><b></b></div><div class="pnv-linha"><span class="pnv-rotulo"><i aria-hidden="true"></i>Prontos</span><div class="pnv-rolo"><div class="pnv-lista"></div></div></div>';
+  box.classList.add('pnv-com-coluna');
+  const f = document.createElement('div'); f.className = 'pnv-coluna pnv-cheia';
+  f.innerHTML = '<div class="pnv-conteudo"><div class="pnv-quadro"><span>Pode retirar</span><b></b></div><div class="pnv-titulo">Também prontos</div><div class="pnv-outros"></div></div>';
   box.appendChild(f);
-  let vistos = null, fila = [], anunciando = false, chave = '', fechando = false, relogio = null;
-  const lista = f.querySelector('.pnv-lista'), nome = f.querySelector('.pnv-anuncio b');
+  let chave = '', topoId = null, fechando = false, relogio = null;
+  const quadro = f.querySelector('.pnv-quadro'), nome = quadro.querySelector('b'), outros = f.querySelector('.pnv-outros'), titulo = f.querySelector('.pnv-titulo');
   const prontos = ()=>{ try{ return (monitorPedidosLista().lista||[]).filter(o=>o.st==='pronto'); }catch(e){ return []; } };
-  const desenhar = l=>{
-    const k = l.map(o=>o.id+'\u0001'+o.nome).join('|'); if(k===chave) return; chave = k;
-    if(!l.length){ lista.className = 'pnv-lista pnv-parado'; lista.innerHTML = '<span class="pnv-item pnv-vazio">Seu nome aparece aqui quando o pedido ficar pronto</span>'; return; }
-    const itens = l.map(o=>`<span class="pnv-item">${h(o.nome)}</span>`).join('');
-    lista.className = 'pnv-lista'; lista.innerHTML = itens + itens; // duas vezes: a volta emenda sem pulo
-    lista.style.animationDuration = Math.max(12, l.length*4)+'s';
-  };
-  const anunciar = ()=>{
-    if(anunciando || fechando || !fila.length) return;
-    anunciando = true; nome.textContent = fila.shift().nome; f.classList.add('pnv-alta');
-    setTimeout(()=>{ f.classList.remove('pnv-alta'); setTimeout(()=>{ anunciando = false; anunciar(); }, 900); }, 3500);
-  };
   const conferir = ()=>{
-    const l = prontos(); desenhar(l);
-    if(vistos) l.forEach(o=>{ if(!vistos.has(o.id)) fila.push(o); });
-    vistos = new Set(l.map(o=>o.id)); anunciar();
+    const l = prontos(), k = l.map(o=>o.id+'\u0001'+o.nome).join('|'); if(k===chave) return; chave = k;
+    const topo = l[0];
+    if(!topo){ quadro.classList.add('pnv-vazio'); nome.textContent = 'Seu nome aparece aqui'; }
+    else {
+      quadro.classList.remove('pnv-vazio'); nome.textContent = monitorNumeroRotulo(topo.nome).grande;
+      quadro.classList.toggle('pnv-longo', nome.textContent.length > 6);
+      if(topoId!==null && topo.id!==topoId && !fechando){ quadro.classList.remove('pnv-salta'); void quadro.offsetWidth; quadro.classList.add('pnv-salta'); }
+    }
+    topoId = topo ? topo.id : '';
+    const resto = l.slice(1, 6);
+    titulo.style.visibility = resto.length ? '' : 'hidden';
+    outros.innerHTML = resto.map(o=>`<span class="pnv-item">${h(o.nome)}</span>`).join('');
   };
   conferir(); relogio = setInterval(conferir, 2000);
   return {
     abrir(){ requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('pnv-cheia'))); },
-    fechar(){ fechando = true; clearInterval(relogio); f.classList.remove('pnv-alta'); f.classList.add('pnv-cheia'); return new Promise(r=>setTimeout(r, 850)); },
+    fechar(){ fechando = true; clearInterval(relogio); f.classList.add('pnv-cheia'); return new Promise(r=>setTimeout(r, 900)); },
     parar(){ fechando = true; clearInterval(relogio); }
   };
 }
@@ -262,7 +261,7 @@ async function monitorVideoTocar(tv, a, teste){
     monitorVideoTocando = false; monitorVideoUltimo[a.id] = Date.now();
     if(motivo){ console.warn('[monitor] vídeo:', motivo); if(teste) toast('O vídeo não tocou neste aparelho ('+motivo+').'); }
   };
-  // Fim do vídeo (modelo C): a faixa sobe até cobrir a TV, a camada some devagar e o monitor volta.
+  // Fim do vídeo: a coluna cresce até cobrir a TV, a camada some devagar e o monitor volta.
   const encerrar = async ()=>{ if(acabou) return; clearTimeout(trava); try{ if(faixa) await faixa.fechar(); if(box){ box.classList.add('pn-video-saindo'); await new Promise(r=>setTimeout(r, 450)); } }catch(e){} fim(); };
   const tentar = (src)=>new Promise(ok=>{
     box = document.createElement('div'); box.className = 'pn-video pn-video-carregando';
