@@ -97,6 +97,7 @@ function gcCard(id){
 function gcMesaAbrir(){
   const n = (document.getElementById('gcMesaNum')||{}).value||'';
   if(!n.trim()){ toast('Digite o número da mesa.'); return; }
+  if(!state.cashSession || state.cashSession.status!=='open'){ closeModal(); toast(gcMsgCaixaFechado()); return; } // 16/12 (dono): sem caixa aberto, garçom não abre mesa
   const nome = 'Mesa '+n.trim();
   // Comanda aberta antes do card pode ter só o número ("12") ou "Mesa 12": as duas contam como a mesma mesa.
   const iguais = [nome.toLowerCase(), n.trim().toLowerCase()];
@@ -798,6 +799,7 @@ function gcFichasHtml(){
   return `<div class="np-section gc-fichas"><span class="np-label" id="gcFichasRot">Como imprimir as fichas</span><div class="seg-toggle" role="radiogroup" aria-labelledby="gcFichasRot">${b('junto','Tudo junto',!u)}${b('unidade','Uma por item',u)}</div></div>`;
 }
 async function gcConfirmOrder(){
+  gcFlow.saleId = await mesaUnificar(gcFlow.saleId); // 16/12: mesma mesa aberta em dois aparelhos (vendas/mesas.js)
   const s = state.sales.find(x=>x.id===gcFlow.saleId); if(!s) return;
   if(!comandaAcceptsOrders(s)) return;
   if(!gcCart.length){ toast('Adicione ao menos um produto.'); return; }
