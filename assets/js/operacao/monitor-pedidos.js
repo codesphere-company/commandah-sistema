@@ -115,6 +115,7 @@ async function monitorPromosAtualizar(primeira){
   }catch(e){ if(primeira || !monitorPromosFonte) throw e; }
   let slides = [], slide = 5000, cheia = 15000;
   monitorVideos = cfg ? (cfg.anuncios||[]).filter(a=>a && a.tipo==='video' && a.arquivo) : [];
+  if(typeof monitorPubAtualizar==='function'){ try{ await monitorPubAtualizar(cfg); }catch(e){ console.warn('[monitor] publicidade', e); } } // 16/12 noite: publicidade paga (monitor-publicidade.js)
   monitorVideoPreparar();
   if(cfg){
     slide = Math.min(120, Math.max(2, Number(cfg.segundos)||5))*1000;

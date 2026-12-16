@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-monitor-publicidade', data:'16/12/2026', itens:[
+    { titulo:'Venda espaços de publicidade no Monitor de Pedidos', texto:'Novo em Configurar: Publicidade paga. São 5 espaços para anunciantes de fora (rodapé, coluna lateral, intervalo, chamado patrocinado e patrocinador do monitor), com cotas, tempo e preço por mês, e o cadastro de cada anunciante com logo, frase, QR e período do contrato. Sem anunciante no ar, a TV continua igual.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
   { id:'2026-12-16-monitor-anuncio-ali', data:'16/12/2026', itens:[
     { titulo:'Edite os anúncios da TV no próprio Configurar do Monitor', texto:'Em Anúncios na TV, Editar e Novo anúncio abrem o editor ali mesmo, embaixo do anúncio, sem ir para Marketing. Os Últimos que saíram ficam só o tempo que você escolher e depois somem. A tela cheia automática agora vale só para a TV do cliente.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
