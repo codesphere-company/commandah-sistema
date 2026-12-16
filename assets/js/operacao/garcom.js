@@ -52,14 +52,14 @@ function gcRenderHome(){
   screen.innerHTML = barra + `
     <div class="gc-body">
       <button class="gc-voltar-cards" onclick="gcVoltarCards()">${ICN.chevLeft} Comanda</button>
-      <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio, ou avulso'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
+      <input id="gcSearch" type="search" placeholder="${isBar?'Número da mesa ou nome do cliente':'Nome ou cota do sócio'}" oninput="gcRenderHomeSearch(this.value)" enterkeyhint="search" autocomplete="off">
       <div id="gcHomeResults"></div>
       <div class="gc-section-label">Em andamento</div>
       <div class="gc-row-list" id="gcOpenTiles"></div>
     </div>
     <div class="gc-footer">${isBar
       ? `<button class="gc-btn-review" onclick="gcOpenBarComanda()">+ Abrir comanda</button>`
-      : `<button class="gc-btn-back" onclick="gcOpenAvulso()">Cliente avulso</button><button class="gc-btn-review" onclick="gcStartComanda()">+ Abrir comanda</button>`}</div>`;
+      : `<button class="gc-btn-review" onclick="gcStartComanda()">+ Abrir comanda</button>`}</div>`; // 16/12 (dono): sem "Cliente avulso" (venda à vista é a Ficha)
   gcRenderOpenTiles();
   if(prevQ){ const q=document.getElementById('gcSearch'); q.value=prevQ; gcRenderHomeSearch(prevQ); }
   if(searchFocused) document.getElementById('gcSearch').focus();
@@ -73,7 +73,7 @@ function gcCardsLigados(){
 function gcCardsHtml(){
   const c = gcCardsLigados();
   const card = (id, letra, nome, desc, prim) => `<button class="gc-card${prim?' gc-card-prim':''}" onclick="gcCard(${jsArg(id)})"><span class="gc-card-ic" aria-hidden="true">${letra}</span><span class="gc-card-tx"><b>${nome}</b><small>${desc}</small></span></button>`;
-  const lista = [c.ficha && card('ficha','#','Ficha','Venda à vista com número. Cobra na hora.',1), c.mesa && card('mesa','M','Mesa','Abre ou continua a comanda da mesa.'), c.cota && card('cota','C','Comanda', (state.settings.operationMode||'clube')==='bar' ? 'Comanda pelo nome do cliente.' : 'Comanda do sócio (cota) ou cliente avulso.')].filter(Boolean);
+  const lista = [c.ficha && card('ficha','#','Ficha','Venda à vista com número. Cobra na hora.',1), c.mesa && card('mesa','M','Mesa','Abre ou continua a comanda da mesa.'), c.cota && card('cota','C','Comanda', (state.settings.operationMode||'clube')==='bar' ? 'Comanda pelo nome do cliente.' : 'Comanda do sócio (nome ou cota).')].filter(Boolean);
   return lista.length ? `<div class="gc-section-label">O que vai lançar?</div><div class="gc-cards">${lista.join('')}</div>` : '';
 }
 function gcCard(id){
