@@ -77,7 +77,7 @@ const mesaAbrir = singleFlight('mesaAbrir', async function(nome){
     const f = document.querySelector('#modalRoot .consumer-form-frame'); if(f) f.insertAdjacentHTML('afterbegin', mesaAvisoHtml());
     return;
   }
-  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
+  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, abertaPeloMapa:true, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
   state.sales.push(s); save('sales'); logAction('Mesa aberta: '+nome);
   mesaSelecionada = nome; mesaComandaSel = s.id; renderAll(); openNovoPedidoModal(s.id);
 });
@@ -91,14 +91,18 @@ async function mesaConferirServidor(){
 }
 function mesaComandasSemCota(nome){ return mesaComandas(nome).filter(s=>!s.memberId && gcEhMesa(s)); }
 function mesaMaisAntiga(a, b){ const d = new Date(a.openedAt||0)-new Date(b.openedAt||0); return d || String(a.id).localeCompare(String(b.id)); }
+// Só junta a comanda aberta pelo toque no mapa (abertaPeloMapa), ainda vazia e aberta até 2 min depois da outra:
+// conta separada aberta de propósito pelo botão de Comandas nunca é juntada (revisão do #667).
+function mesaDuplicadaVazia(s){ return !!(s && s.abertaPeloMapa && s.status==='open' && !s.canceled && !s.memberId && gcEhMesa(s) && !(s.items||[]).some(i=>!i.canceled)); }
 async function mesaUnificar(saleId){
-  const s = state.sales.find(x=>x.id===saleId);
-  if(!s || s.memberId || !gcEhMesa(s) || (s.items||[]).some(i=>!i.canceled)) return saleId;
+  if(!mesaDuplicadaVazia(state.sales.find(x=>x.id===saleId))) return saleId;
   await mesaConferirServidor();
+  const s = state.sales.find(x=>x.id===saleId); // relida: outro aparelho pode ter lançado ou fechado nela
+  if(!mesaDuplicadaVazia(s)) return saleId;
   const nome = s.local || s.customerName;
-  const outras = mesaComandasSemCota(nome).filter(x=>x.id!==saleId).sort(mesaMaisAntiga);
-  const alvo = outras.find(x=>mesaMaisAntiga(x, s)<0);
-  if(!alvo || !state.sales.some(x=>x.id===saleId)) return saleId;
+  const alvo = mesaComandasSemCota(nome).filter(x=>x.id!==saleId && mesaMaisAntiga(x, s)<0
+    && new Date(s.openedAt||0)-new Date(x.openedAt||0) <= 2*60000).sort(mesaMaisAntiga)[0];
+  if(!alvo) return saleId;
   const i = state.sales.findIndex(x=>x.id===saleId); if(i>-1) state.sales.splice(i,1); save('sales');
   logAction('Mesa '+mesaRotulo(nome)+': aberta em dois aparelhos, pedido juntado na comanda #'+(alvo.orderNumber||''));
   toast('Mesa '+mesaRotulo(nome)+' já estava aberta em outro aparelho: o pedido foi para ela.');
@@ -148,7 +152,7 @@ const gcMesaAbrirNome = singleFlight('gcMesaAbrirNome', async function(nome){
   await mesaConferirServidor();
   const ja = mesaComandas(nome); if(ja.length) return gcOpenComanda(ja[0].id);
   if(mesaEhClube()){ gcModoHome = 'comanda'; mesaParaAbrir = { nome, em:Date.now() }; gcRenderHome(); const q = document.getElementById('gcSearch'); if(q) q.focus(); return; }
-  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
+  const s = { id:uid(), type:'comanda', tableNumber:null, orderNumber:await nextOrderNumber(), memberId:null, dependentId:null, dependentName:'', customerName:nome, local:nome, abertaPeloMapa:true, items:[], total:0, status:'open', payments:[], openedAt:new Date().toISOString(), operatorName:currentUser.name };
   state.sales.push(s); save('sales');
   gcOpenFlow(s.id);
 });
