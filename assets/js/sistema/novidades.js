@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-17-colaboradores-ficha', data:'17/12/2026', perms:['usuarios'], itens:[
+    { titulo:'Colaboradores com ficha completa', texto:'A tela de Colaboradores agora tem a lista à esquerda, com filtros por perfil, e a ficha de quem você tocar à direita: em que impressora imprime, qual maquininha usa, de onde saem os pedidos, PIN, último acesso e o que pode fazer. Editar, Desativar e Excluir ficam na ficha.',
+      onde:'Configurações › Colaboradores' }
+  ]},
   { id:'2026-12-17-tv-acabou-de-sair', data:'17/12/2026', itens:[
     { titulo:'Na TV, o pedido que acabou de sair fica em destaque', texto:'No Monitor de Pedidos, o último pedido pronto sobe para o topo da coluna Pronto, num cartão verde grande escrito "Acabou de sair", até sair o próximo. Vale em todos os visuais da TV.',
       onde:'Apps › Telas e monitores › Monitor de Pedidos' }

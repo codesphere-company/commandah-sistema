@@ -1,13 +1,112 @@
 /* ============ USUÁRIOS ============ */
+// 17/12/2026 (dono escolheu o visual D, artifact SiotAN1HVp947kiaHeAsgj, prancha "D com ficha completa"): lista à
+// esquerda com filtros por perfil e, à direita, a ficha de quem está escolhido: onde trabalha (origem, impressora,
+// maquininha), acesso, o que pode fazer, contato e os últimos acessos. Antes era a tabela do molde de listas.
+let colabSel = null, colabFiltro = 'todos', colabBusca = '', colabAcessosLidos = false;
+const COLAB_FILTROS = [['todos','Todos'],['admin','Admin'],['caixa','Caixa'],['garcom','Garçom'],['cozinha','Cozinha'],['inativos','Inativos']];
+function colabNoFiltro(u, f){ return f==='todos' ? true : f==='inativos' ? u.active===false : u.active!==false && u.role===f; }
+function colabIniciais(nome){ return String(nome||'?').trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase() || '?'; }
+function colabSemAcento(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function colabVisiveis(){
+  const q = colabSemAcento(colabBusca).trim();
+  // Ativos primeiro (por perfil: admin, caixa, garçom, cozinha) e os inativos no fim, como na maquete.
+  const ordem = { admin:0, caixa:1, garcom:2, cozinha:3 };
+  return state.users.filter(u=>colabNoFiltro(u, colabFiltro) && (!q || colabSemAcento([u.name,u.username,u.email,u.phone,roleLabel(u.role)].filter(Boolean).join(' ')).includes(q)))
+    .sort((a,b)=>((a.active===false)-(b.active===false)) || ((ordem[a.role]??9)-(ordem[b.role]??9)) || String(a.name).localeCompare(String(b.name),'pt-BR'));
+}
+function colabItemHtml(u){
+  const ativo = u.active!==false, sel = colabSel===u.id;
+  const extra = `${userHasOwnPermissions(u)?' <span class="tag tag-amber">Permissões próprias</span>':''}${u.role==='admin'&&pinLengthFor(u)!==6?' <span class="tag tag-amber">Trocar PIN</span>':''}`;
+  return `<button type="button" class="colab-item${sel?' on':''}${ativo?'':' inativo'}" data-colab="${h(u.id)}" aria-pressed="${sel}" onclick="colabEscolher(${jsArg(u.id)})">
+    <span class="colab-ini" aria-hidden="true">${h(colabIniciais(u.name))}</span>
+    <span class="colab-item-tx"><b>${h(u.name)}</b><small>${h(roleLabel(u.role))} · @${h(u.username)}${extra}</small></span>
+    <span class="colab-ponto${ativo?' ativo':''}" role="img" aria-label="${ativo?'Ativo':'Inativo'}"></span></button>`;
+}
+// O que a ficha mostra de cada campo do cadastro, em palavras (sem ids nem códigos).
+function colabOrigemNome(u){ const o = (state.origens||[]).find(x=>x.chave===u.origem); return o ? o.nome : (u.origem ? u.origem : 'Caixa'); }
+function colabImpressora(u){
+  if(u.semImpressao) return 'Não imprime';
+  if(u.fichasNaMaquininha && u.maquininhaId) return 'Na maquininha';
+  if(u.origem==='app') return 'Nas impressoras das estações';
+  return u.caixaPrinterOsName ? u.caixaPrinterOsName : 'Impressora padrão do caixa';
+}
+function colabMaquininha(u){ const m = (state.maquininhas||[]).find(x=>x && x.id===u.maquininhaId); return m ? m.nome : 'Escolhe na hora'; }
+function colabPodeFazer(u){
+  if(u.role==='admin') return { sim:['Tudo (administrador)'], nao:[] };
+  const tem = new Set(userPermissions(u)), sim = [], nao = [];
+  PERMISSION_GROUPS.forEach(g=>g[1].forEach(([rotulo, chave])=>{ (tem.has(chave) ? sim : nao).push(rotulo); }));
+  if(u.recebeFiado===true) sim.unshift('Receber fiado para desbloquear');
+  return { sim, nao };
+}
+function colabAcessos(u){ return accessLogEntries().filter(x=>(x.user||x.userName)===u.name).slice(0,5); }
+function colabFichaHtml(u){
+  if(!u) return `<div class="colab-ficha colab-ficha-vazia"><p>Escolha um colaborador na lista para ver a ficha.</p></div>`;
+  const ativo = u.active!==false, pin = pinLengthFor(u), pode = colabPodeFazer(u), opera = u.role==='caixa' || u.operaCaixa===true;
+  const linha = (r, v)=>`<dt>${h(r)}</dt><dd>${v}</dd>`;
+  const chips = (l, cls, max)=>l.slice(0,max).map(t=>`<span class="colab-chip ${cls}">${h(t)}</span>`).join('') + (l.length>max?`<span class="colab-chip">+ ${l.length-max}</span>`:'');
+  const acessos = colabAcessos(u);
+  return `<div class="colab-ficha" aria-live="polite">
+    <header class="colab-ficha-topo"><span class="colab-ini grande" aria-hidden="true">${h(colabIniciais(u.name))}</span>
+      <div class="colab-ficha-nome"><h3>${h(u.name)}</h3><p><span class="tag tag-blue">${h(roleLabel(u.role))}</span><span class="colab-sit"><span class="colab-ponto${ativo?' ativo':''}" aria-hidden="true"></span>${ativo?'Ativo':'Inativo'}</span><span>@${h(u.username)}</span></p></div>
+      <div class="colab-ficha-acoes"><button type="button" class="op-btn primary" onclick="editUser(${jsArg(u.id)})">Editar</button><button type="button" class="op-btn" onclick="colabAlternarAtivo(${jsArg(u.id)})">${ativo?'Desativar':'Reativar'}</button><button type="button" class="op-btn colab-excluir" onclick="deleteUser(${jsArg(u.id)})">Excluir</button></div></header>
+    <div class="colab-blocos">
+      <section class="colab-bloco"><h4>Onde trabalha</h4><dl>${linha('Pedidos saem como', h(colabOrigemNome(u)))}${linha('Imprime em', h(colabImpressora(u)))}${linha('Maquininha', h(colabMaquininha(u)))}${linha('Fichas na maquininha', u.fichasNaMaquininha?'Sim, as fichas saem nela':'Não')}${linha('Opera caixa', opera?'Sim':'Não')}</dl></section>
+      <section class="colab-bloco"><h4>Acesso</h4><dl>${linha('PIN', `${pin} dígitos${u.role==='admin'&&pin!==6?' · <b class="colab-alerta">troque para 6</b>':''}`)}${linha('Login', u.migratedAuth?'Verificado pelo servidor':'Ainda no PIN local (salve o cadastro)')}${linha('Permissões', userHasOwnPermissions(u)?'Próprias deste colaborador':'As do perfil '+h(roleLabel(u.role)))}${linha('TV que entra sozinha', telaFixaDe(u)==='monitor-pedidos'?'Monitor de Pedidos':telaFixaDe(u)==='cozinha'?'Monitor de Cozinha':'Não')}${linha('Último acesso', acessos[0]?h(reportDateTime(acessos[0].at||acessos[0].createdAt)):(colabAcessosLidos?'Sem registro':'Carregando...'))}</dl></section>
+      <section class="colab-bloco"><h4>Pode fazer</h4><div class="colab-chips">${chips(pode.sim,'sim',10)}${chips(pode.nao.length>6?[]:pode.nao.map(t=>'Não: '+t),'nao',6)}</div></section>
+      <section class="colab-bloco"><h4>Contato e avisos</h4><dl>${linha('Telefone', u.phone?h(u.phone):'—')}${linha('E-mail', u.email?h(u.email):'—')}${linha('Avisos no WhatsApp', u.semAvisoWhatsapp?'Não recebe':'Recebe')}</dl></section>
+    </div>
+    <section class="colab-bloco"><h4>Últimos acessos</h4>${acessos.length?`<ul class="colab-acessos">${acessos.map(a=>`<li><span>${h(reportDateTime(a.at||a.createdAt))}</span><span>${h(a.action||a.message||a.text||'')}</span></li>`).join('')}</ul>`:`<p class="sub">${colabAcessosLidos?'Nenhum acesso registrado.':'Carregando...'}</p>`}</section>
+  </div>`;
+}
 function renderUsuarios(){
   const el = document.getElementById('view-usuarios');
-  // 07/12 (lote 2, visual A): molde das listas (core/crud.js); E-mail e Telefone saíram da tabela (continuam na busca e no cadastro).
-  const rows = state.users.map(u=>`<tr data-search="${h([u.name,u.username,u.email,u.phone,roleLabel(u.role)].filter(Boolean).join(' '))}">${listaCel('Nome', `<b>${h(u.name)}</b>`)}${listaCel('Usuário', h(u.username))}${listaCel('Perfil', `<span class="tag tag-blue">${h(roleLabel(u.role))}</span>${userHasOwnPermissions(u)?' <span class="tag tag-amber" title="Este colaborador tem permissões próprias">Permissões próprias</span>':''}${u.role==='admin'&&pinLengthFor(u)!==6?' <span class="tag tag-amber" title="Redefina o PIN deste administrador para 6 dígitos">PIN de 4 dígitos</span>':''}`)}${listaCel('Situação', `${u.active===false?'<span class="tag tag-gray">Inativo</span>':'<span class="tag tag-green">Ativo</span>'}${u.migratedAuth?' <span class="tag tag-green" title="Login verificado pelo servidor" aria-label="Login verificado pelo servidor">'+ICN.shield+'</span>':' <span class="tag tag-gray" title="Ainda no PIN local: salve o cadastro para migrar">local</span>'}`)}${listaAcoes(false, `editUser(${jsArg(u.id)})`, `deleteUser(${jsArg(u.id)})`)}</tr>`).join('');
+  if(colabSel && !state.users.some(u=>u.id===colabSel)) colabSel = null;
+  const lista = colabVisiveis();
+  if(!colabSel || !lista.some(u=>u.id===colabSel)) colabSel = (lista[0]||{}).id || null;
+  const sel = state.users.find(u=>u.id===colabSel);
   const opcoes = `<div class="pdv-menu-wrap"><button class="op-btn" onclick="toggleUserOptions()"><span class="b-ic" aria-hidden="true">${ICN.dots}</span> Opções <span class="b-ic b-ic-fim" aria-hidden="true">${ICN.chevronDown}</span></button>${userOptionsOpen?`<div class="pdv-menu lista-menu"><button onclick="window.print()"><span class="b-ic" aria-hidden="true">${ICN.printer}</span> Imprimir</button><button onclick="exportUsersCsv()"><span class="b-ic" aria-hidden="true">${ICN.download}</span> Exportar colaboradores</button><button onclick="openPermissionMatrix()"><span class="b-ic" aria-hidden="true">${ICN.grid}</span> Perfis e permissões</button><button onclick="openAccessLog()"><span class="b-ic" aria-hidden="true">${ICN.history}</span> Histórico de acesso</button>${supabaseClient?`<button onclick="migrateAllStaffAuth()"><span class="b-ic" aria-hidden="true">${ICN.lock}</span> Migrar acesso seguro (todos)</button>`:''}</div>`:''}</div>`;
-  el.innerHTML = listaPadraoHtml({ titulo:'Colaboradores', buscaId:'userSearch', linhasId:'userRows', opcoes, novo:listaNovo('openUserModal()'),
-    cab:['Nome','Usuário','Perfil','Situação'], linhas:rows, total:state.users.length, rotuloTotal:listaPlural(state.users.length,'colaborador','colaboradores') });
-  listaBusca('userSearch','userRows');
+  const conta = f=>state.users.filter(u=>colabNoFiltro(u,f)).length;
+  const filtros = COLAB_FILTROS.filter(([f])=>f==='todos'||conta(f)).map(([f,r])=>`<button type="button" class="colab-filtro${colabFiltro===f?' on':''}" aria-pressed="${colabFiltro===f}" onclick="colabFiltrar(${jsArg(f)})">${h(r)} ${conta(f)}</button>`).join('');
+  const ativos = state.users.filter(u=>u.active!==false).length;
+  el.innerHTML = `<div class="workspace-gray"><section class="op-window colab-tela"><header class="op-titlebar"><span>Colaboradores</span><span class="op-controls"><button type="button" onclick="closeOperationalWindow()" aria-label="Fechar" title="Fechar">${ICN.x}</button></span></header>
+    <div class="colab-corpo">
+      <div class="colab-lado">
+        <div class="colab-topo"><div class="op-search"><input id="userSearch" placeholder="Pesquisar nome, usuário ou perfil" aria-label="Pesquisar colaborador" value="${h(colabBusca)}" oninput="colabPesquisar(this.value)"></div>${opcoes}${listaNovo('openUserModal()')}</div>
+        <div class="colab-filtros">${filtros}</div>
+        <div class="colab-lista" id="userRows">${lista.map(colabItemHtml).join('') || '<p class="empty">Ninguém encontrado.</p>'}</div>
+        <footer class="colab-rodape"><b>${state.users.length}</b> ${h(listaPlural(state.users.length,'colaborador','colaboradores'))} · ${ativos} ativos</footer>
+      </div>
+      <div id="colabFicha">${colabFichaHtml(sel)}</div>
+    </div></section></div>`;
+  if(sel && !colabAcessosLidos) colabLerAcessos();
 }
+function colabEscolher(id){ colabSel = id; renderUsuarios(); const f = document.getElementById('colabFicha'); if(f && window.matchMedia && matchMedia('(max-width: 900px)').matches) f.scrollIntoView({ block:'start' }); }
+function colabFiltrar(f){ colabFiltro = f; colabSel = null; renderUsuarios(); }
+// A busca só refaz a lista (não a tela inteira), para o campo não perder o foco enquanto digita.
+function colabPesquisar(q){
+  colabBusca = q; const lista = colabVisiveis(), box = document.getElementById('userRows'); if(!box) return;
+  box.innerHTML = lista.map(colabItemHtml).join('') || '<p class="empty">Ninguém encontrado.</p>';
+}
+// Últimos acessos vêm do Histórico de Acesso (audit_log): lê uma vez ao abrir a tela.
+const colabLerAcessos = singleFlight('colabLerAcessos', async ()=>{
+  try{ await loadAuditLog(); }catch(e){}
+  colabAcessosLidos = true;
+  const f = document.getElementById('colabFicha'), u = state.users.find(x=>x.id===colabSel);
+  if(f && u) f.innerHTML = colabFichaHtml(u);
+});
+// Desativar/Reativar direto da ficha, com as mesmas travas do Salvar do cadastro.
+const colabAlternarAtivo = singleFlight('colabAlternarAtivo', async id=>{
+  const u = state.users.find(x=>x.id===id); if(!u) return;
+  const ativar = u.active===false;
+  if(!ativar){
+    if(currentUser && u.id===currentUser.id){ toast('Você não pode desativar o colaborador atualmente conectado.'); return; }
+    if(u.role==='admin' && !state.users.some(x=>x.id!==u.id&&x.role==='admin'&&x.active!==false)){ toast('Mantenha ao menos um administrador ativo.'); return; }
+    if(!await confirmarAcao(`Desativar ${u.name}? Não entra mais com o PIN até ser reativado.`)) return;
+  }
+  if(u.migratedAuth && supabaseClient && !await staffSetActive(id, ativar)){ toast('Não foi possível mudar o acesso agora. Tente de novo.','erro'); return; }
+  u.active = ativar; logAction(`${u.name} ${ativar?'reativado':'desativado'}`);
+  save('users'); renderUsuarios(); toast(ativar?'Colaborador reativado.':'Colaborador desativado.');
+});
 function toggleUserOptions(){userOptionsOpen=!userOptionsOpen;renderUsuarios();}
 function exportUsersCsv(){userOptionsOpen=false;downloadCsvFile('colaboradores.csv',[['Nome','Usuario','Email','Telefone','Perfil','Situacao'],...state.users.map(u=>[u.name,u.username,u.email||'',u.phone||'',roleLabel(u.role),u.active===false?'Inativo':'Ativo'])]);renderUsuarios();}
 // Telas e ações que cada permissão libera, por grupo (matriz dos perfis e lista própria do colaborador).

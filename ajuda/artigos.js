@@ -1220,12 +1220,12 @@ window.AJUDA_ARTIGOS = [
   passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
 
 /* ---------- 23 EQUIPE ---------- */
-{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'09/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
+{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'17/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
   perfis:['Administrador'],
   intro:'Cada pessoa da equipe tem o próprio cadastro, perfil e PIN.',
   onde:'[[Configurações › Equipe e acesso › Colaboradores]]',
   passos:['Toque em <b>Novo</b>. A janela tem tudo numa página só, em 4 partes.','<b>1 · Quem é</b>: nome (sai em “Lançado por” na ficha), e-mail e telefone.','<b>2 · Como entra</b>: usuário, PIN e perfil.','<b>3 · No trabalho</b>: TV que entra sozinha (perfil Cozinha), maquininha, origem dos pedidos e impressora.','<b>4 · Ligar e desligar</b>: caixa, impressão, avisos do WhatsApp e se a pessoa está ativa.','Toque em <b>Salvar</b>. Se o servidor recusar o PIN, a janela diz o motivo.'],
-  dicas:['Para mudar ou tirar alguém, use <b>Editar</b> ou <b>Excluir</b> na linha da pessoa. E-mail e telefone não aparecem na lista, mas a busca acha por eles.','Estações, Origens de Pedido, Locais e Quem Levou funcionam do mesmo jeito: busca e Novo no alto, Editar e Excluir na linha.'],
+  dicas:['Toque num nome da lista para abrir a <b>ficha</b> ao lado: onde trabalha (de onde saem os pedidos, em que impressora imprime e qual maquininha usa), acesso (PIN, login, último acesso), o que pode fazer, contato e os últimos acessos.','Na ficha ficam <b>Editar</b>, <b>Desativar</b> (não entra mais com o PIN, até reativar) e <b>Excluir</b>.','Os botões acima da lista filtram por perfil (Admin, Caixa, Garçom, Cozinha) e mostram os <b>Inativos</b>. A busca acha também por e-mail e telefone.'],
   ver:['perfis'] },
 
 { id:'perfis', cat:'equipe', titulo:'Quais são os perfis de acesso?',
