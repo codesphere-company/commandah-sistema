@@ -82,23 +82,81 @@ window.addEventListener('resize', ()=>{ if(currentUser) updateShellGap(); });
 // t-rec (03/12): Financeiro › Cobranças só aparece com ao menos um recebimento cadastrado (soComRecebimentos).
 // 08/12/2026 (implantação): o item Implantação só aparece enquanto a implantação do estabelecimento novo não termina.
 function itemEscondido(it){ return HIDDEN_MODULES.has(it.label) || !!it.foraDoMenu || (!!it.soImplantacao && !(typeof implantacaoPendente==='function' && implantacaoPendente())) || (!!it.escondeSemPerm && !ribbonItemAction(it, userPermissions(currentUser)).enabled) || (!!it.soComRecebimentos && !(typeof recebimentosTemConector==='function' && recebimentosTemConector())) || (!!it.soModoCaixa && !((typeof modoCaixaPorOperador==='function' && modoCaixaPorOperador()) && ribbonItemAction(it, userPermissions(currentUser)).enabled)); }
+/* Menu lateral recolhível (16/12/2026, dono: "Modelo D com o recolhido da B"): menu na cor da marca, recolhido só com
+   ícone e nome curto embaixo; com o mouse em cima ele abre por cima da tela (sem empurrar o conteúdo) e "Deixar aberto"
+   fixa como antes. Ícones redesenhados (traço 24x24), por tela (view/ação) da área Principal e por área. Sem ícone
+   aqui, fica o do cadastro (it.icon). */
+const SB_SVG = d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SIDEBAR_ICN = {
+  caixa:'<rect x="3" y="10" width="18" height="10" rx="2"/><path d="M6 10V5h8v5"/><path d="M8 7.5h4"/><path d="M3 15h18"/><path d="M10 17.5h4"/>',
+  cofre:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V10M15.5 12H14M6 20v1.5M18 20v1.5"/>',
+  mesas:'<path d="M3 9h18"/><path d="M5 9l-1 11M19 9l1 11M8 9v5h8V9"/><path d="M8 4h8"/>',
+  comandas:'<path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 11.5h6M9 15h3"/>',
+  balcao:'<path d="M4 7a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z"/><path d="M10 9.5h4M10 12h4M10 14.5h2"/>',
+  delivery:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7"/><path d="M15 7h3l2.5 6v4"/><path d="M4 13h9V9H6"/>',
+  cozinha:'<path d="M7 14a4 4 0 0 1-.6-7.9 5 5 0 0 1 11.2 0A4 4 0 0 1 17 14"/><path d="M7 14h10v6H7z"/><path d="M10 17h4"/>',
+  abrirProdutosEmFalta:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/><path d="M4 4l16 16" stroke-width="2.2"/>',
+  associados:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 20a6.5 6.5 0 0 0-3-5.5"/>',
+  whatsapp:'<path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .9a4 4 0 0 1-2.2-2.2l.9-1-1-2z"/>',
+  produtos:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  marketing:'<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  financeiro:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3.5V7"/><path d="M16 12.5h4v3h-4z"/>',
+  relatorios:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  apps:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  config:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.7l2.6 1.5M17.2 15.8l2.6 1.5M4.2 17.3l2.6-1.5M17.2 8.2l2.6-1.5"/><circle cx="12" cy="12" r="7"/>',
+  cozinha_tab:'<path d="M7 14a4 4 0 0 1-.6-7.9 5 5 0 0 1 11.2 0A4 4 0 0 1 17 14"/><path d="M7 14h10v6H7z"/><path d="M10 17h4"/>'
+};
+// Nome curto embaixo do ícone no menu recolhido (o nome inteiro aparece com o menu aberto).
+const SIDEBAR_CURTO = {'Produtos em falta':'Em falta', 'Configurações':'Ajustes', 'Implantação':'Implantar', 'Monitor de Cozinha':'Cozinha'};
+function sbIcone(chave, padrao){ return SIDEBAR_ICN[chave] ? SB_SVG(SIDEBAR_ICN[chave]) : (padrao||''); }
+function sbNomes(nome){ return `<span class="sb-nome">${nome}</span><span class="sb-curto" aria-hidden="true">${SIDEBAR_CURTO[nome]||nome}</span>`; }
+// Aberto fixo (true) ou recolhido (padrão), guardado em cada computador.
+function sbFixoAberto(){ try{ return localStorage.getItem('cantina2:menuAberto')==='1'; }catch(e){ return false; } }
+function sbAplicarEstado(){
+  const fixo = sbFixoAberto(), side = document.querySelector('.sidebar');
+  document.body.classList.toggle('sb-recolhido', !fixo);
+  if(side) side.classList.remove('sb-solto');
+  const bt = document.getElementById('sbFixar');
+  if(bt){ bt.setAttribute('aria-pressed', fixo?'true':'false'); bt.title = fixo?'Recolher o menu':'Deixar o menu aberto'; const t = bt.querySelector('.sb-nome'); if(t) t.textContent = fixo?'Recolher menu':'Deixar aberto'; }
+}
+function sbAlternarFixo(){
+  try{ localStorage.setItem('cantina2:menuAberto', sbFixoAberto()?'0':'1'); }catch(e){ /* sem armazenamento: vale só agora */ }
+  sbAplicarEstado(); updateShellGap();
+}
+// Recolhido: com o mouse parado em cima (150 ms) ou o foco do teclado dentro, abre por cima; sai, recolhe. Só com mouse.
+let sbIniciado = false;
+function sbIniciar(){
+  if(sbIniciado) return; const side = document.querySelector('.sidebar'); if(!side) return; sbIniciado = true;
+  let t = null;
+  const abrir = ()=>{ if(document.body.classList.contains('sb-recolhido')) side.classList.add('sb-solto'); };
+  const fechar = ()=>{ clearTimeout(t); side.classList.remove('sb-solto'); };
+  const comMouse = ()=>!window.matchMedia || matchMedia('(hover:hover) and (pointer:fine)').matches;
+  side.addEventListener('mouseenter', ()=>{ if(!comMouse()) return; clearTimeout(t); t = setTimeout(abrir, 150); });
+  side.addEventListener('mouseleave', fechar);
+  side.addEventListener('focusin', abrir);
+  side.addEventListener('focusout', e=>{ if(!side.contains(e.relatedTarget)) fechar(); });
+  // Escolher uma tela recolhe o menu solto (o clique não tira o mouse de cima).
+  side.addEventListener('click', e=>{ if(e.target.closest('.sb-link')) fechar(); });
+  sbAplicarEstado();
+}
 const SIDEBAR_LABELS = {caixa:'Caixa', mesas:'Mesas', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
 // Visual A (22/10): o menu lateral mostra direto as telas da primeira área ("Principal": caixa,
 // comandas, balcão...) e, abaixo, as outras áreas; clicar numa área abre a faixa de atalhos dela.
 function renderRibbonTabs(){
   const el = document.getElementById('ribbonTabs');
+  sbIniciar();
   const allowed = userPermissions(currentUser);
   const [home, ...areas] = visibleTabs;
   const homeItems = home ? home.groups.flatMap(g=>g.items).filter(it=>!itemEscondido(it)) : [];
   const links = homeItems.map(it=>{
     const a = ribbonItemAction(it, allowed);
     const active = activeRibbonTab===home.id && it.view && it.view===activeView;
-    return `<button class="sb-link ${a.enabled?'':'disabled'} ${a.emConstrucao?'em-construcao':''} ${active?'active':''}" title="${a.reason}" onclick="activeRibbonTab=${jsArg(home.id)};${a.onclick}"><span class="ic">${it.icon||''}</span>${SIDEBAR_LABELS[it.view]||it.label}${it.view==='whatsapp' && typeof waNaoLidasTotal!=='undefined' && waNaoLidasTotal>0 ? `<span class="sb-badge" aria-label="${waNaoLidasTotal} não lidas">${waNaoLidasTotal>99?'99+':waNaoLidasTotal}</span>` : ''}${a.emConstrucao?`<span class="selo-obra">${a.selo||seloEmBreve(it.label)}</span>`:''}</button>`;
+    return `<button class="sb-link ${a.enabled?'':'disabled'} ${a.emConstrucao?'em-construcao':''} ${active?'active':''}" title="${a.reason}" onclick="activeRibbonTab=${jsArg(home.id)};${a.onclick}"><span class="ic">${sbIcone(it.view||it.action, it.icon)}</span>${sbNomes(SIDEBAR_LABELS[it.view]||it.label)}${it.view==='whatsapp' && typeof waNaoLidasTotal!=='undefined' && waNaoLidasTotal>0 ? `<span class="sb-badge" aria-label="${waNaoLidasTotal} não lidas">${waNaoLidasTotal>99?'99+':waNaoLidasTotal}</span>` : ''}${a.emConstrucao?`<span class="selo-obra">${a.selo||seloEmBreve(it.label)}</span>`:''}</button>`;
   }).join('');
   const areaLinks = areas.map(t=>{
     const first = t.groups[0] && t.groups[0].items[0];
     const temNotas = typeof notasAvisoQtd!=='undefined' && notasAvisoQtd>0 && t.groups.some(g=>g.items.some(it=>it.view==='notascompra' && !itemEscondido(it))); // t-notas (27/11): selo das notas pendentes
-    return `<button class="sb-link ${t.id===activeRibbonTab?'active':''}" data-tab="${t.id}"><span class="ic">${(first&&first.icon)||''}</span>${t.label}${temNotas?`<span class="sb-badge" aria-label="${notasAvisoQtd} notas de compra pendentes">${notasAvisoQtd>99?'99+':notasAvisoQtd}</span>`:''}</button>`;
+    return `<button class="sb-link ${t.id===activeRibbonTab?'active':''}" data-tab="${t.id}"><span class="ic">${sbIcone(t.id, first&&first.icon)}</span>${sbNomes(t.label)}${temNotas?`<span class="sb-badge" aria-label="${notasAvisoQtd} notas de compra pendentes">${notasAvisoQtd>99?'99+':notasAvisoQtd}</span>`:''}</button>`;
   }).join('');
   el.innerHTML = links + (areaLinks ? `<div class="sb-sep">Gestão</div>${areaLinks}` : '');
   // UX-0412-3: no celular o menu é uma faixa que rola para o lado; a tela aberta fica sempre à vista.
