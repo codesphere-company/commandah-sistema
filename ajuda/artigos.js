@@ -38,7 +38,7 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
-{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'15/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'16/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
   perfis:['Todos'],
   intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
   secoes:[
@@ -51,6 +51,11 @@ window.AJUDA_ARTIGOS = [
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
+{ id:'menu-recolhido', cat:'primeiros-passos', atualizado:'16/12/2026', titulo:'Como recolher ou deixar aberto o menu da esquerda?',
+  perfis:['Todos'],
+  intro:'No computador, o menu da esquerda fica recolhido: cada tela mostra o ícone com o nome curto embaixo (por exemplo, "Em falta" e "Ajustes"). Assim sobra mais espaço para a tela.',
+  passos:['Pare o mouse em cima do menu: ele abre por cima da tela, com os nomes inteiros, sem empurrar o que está aberto.','Tire o mouse: o menu recolhe de novo.','Quer o menu sempre aberto? Toque no alfinete no pé do menu (<b>Deixar aberto</b>). Para voltar, toque em <b>Recolher menu</b>.'],
+  dicas:['A escolha fica guardada em cada computador.','O Modo escuro também fica no pé do menu (ícone da lua).','No celular o menu continua sendo a faixa do topo.'] },
 
 { id:'entrar-com-pin', cat:'primeiros-passos', atualizado:'09/12/2026', popular:true, titulo:'Como entrar no Commandah com o PIN?',
   perfis:['Todos'],

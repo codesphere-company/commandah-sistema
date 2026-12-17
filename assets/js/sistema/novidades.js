@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-16-menu-recolhido', data:'16/12/2026', itens:[
+    { titulo:'Menu da esquerda novo, recolhido e com ícones novos', texto:'O menu ganhou a cor da marca e ícones novos. Ele fica recolhido, com o ícone e o nome curto de cada tela, e abre por cima ao passar o mouse. Prefere o menu sempre aberto? Toque no alfinete "Deixar aberto", no pé do menu.',
+      onde:'Menu da esquerda' }
+  ]},
   { id:'2026-12-16-cardapio-impressora-estacao', data:'16/12/2026', itens:[
     { titulo:'Cardápio digital: local obrigatório e ficha na impressora da estação', texto:'O pedido feito pelo cardápio digital imprime na impressora da estação (churrasqueira, bar, cozinha), como no app do garçom, mesmo quando quem pega o pedido é o computador de um caixa. E o cliente agora escolhe, obrigatoriamente, onde está (mesa, quiosque ou retirar no balcão).',
       onde:'Cardápio digital', perms:['caixa'] }

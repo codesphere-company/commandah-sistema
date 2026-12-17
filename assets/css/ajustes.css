@@ -3371,3 +3371,63 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 /* 16/12 (dono): nome demais no Pronto não cobre os "Últimos que saíram": a lista encolhe e corta, os últimos ficam embaixo. */
 .pnt-pron .pnt-lista{flex:0 1 auto;overflow:hidden;padding-bottom:1.2cqh}
 .pnt-pron .pnt-ult{flex:none}
+
+/* ===== MENU LATERAL D + RECOLHIDO B (16/12/2026, escolha do dono) =====
+   Menu na cor da marca (uva) com o item aberto em lima. Recolhido (padrão, 84 px): ícone com o nome curto embaixo.
+   Com o mouse em cima (.sb-solto) abre por cima da tela: largura 228 px com margem negativa, o conteúdo não anda.
+   "Deixar aberto" (body sem .sb-recolhido) volta à coluna fixa de antes. No celular continua a faixa do topo. */
+.ribbon-tabs .sb-curto{display:none}
+.sb-fixar{display:none}
+.wb-dark-ic{display:none}
+@media(min-width:761px){
+  .sidebar{position:relative;z-index:30;background:var(--c-mark-tinta,#24123A);border-right:0;color:#E9DDF5;--sb-txt:#E9DDF5;--sb-fraco:#B9A6CF;--sb-linha:#3C2457}
+  .sidebar .wb-wordmark{display:none}
+  .sidebar .wb-wordmark-dk{display:block}
+  .sidebar .winbar{color:#fff}
+  .ribbon-tabs .sb-sep{color:var(--sb-fraco)}
+  .ribbon-tabs .sb-link{color:var(--sb-txt);position:relative}
+  .ribbon-tabs .sb-link:hover{background:rgba(255,255,255,.08);color:#fff}
+  .ribbon-tabs .sb-link.active{background:var(--c-mark-lima,#A3D139);color:#24123A}
+  .ribbon-tabs .sb-link:focus-visible,.sb-fixar:focus-visible,.wb-dark:focus-within{outline:2px solid var(--c-mark-lima,#A3D139);outline-offset:2px}
+  .sidebar .wb-user,.sidebar .wb-sino{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:var(--sb-txt)}
+  .sidebar .wb-user:hover,.sidebar .wb-sino:hover{border-color:var(--c-mark-lima,#A3D139);color:#fff}
+  .sidebar .wb-av{background:var(--c-mark-lima,#A3D139);color:#24123A}
+  .sidebar .wb-quem-txt small,.sidebar .wb-quem-ic{color:var(--sb-fraco)}
+  .sidebar .wb-sino-n{border-color:var(--c-mark-tinta,#24123A)}
+  .sidebar .wb-right{border-top-color:var(--sb-linha);gap:4px}
+  .sidebar .wb-dark{color:var(--sb-txt);padding:0 4px}
+  .sidebar .wb-dark input{accent-color:var(--c-mark-lima,#A3D139)}
+  .sidebar .ribbon-tabs{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+  .sb-fixar{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 8px;border:0;border-radius:var(--r-md);background:none;color:var(--sb-txt);font-size:var(--fs-sm);font-weight:600;cursor:pointer;text-align:left}
+  .sb-fixar:hover{background:rgba(255,255,255,.08);color:#fff}
+  .sb-fixar svg{width:18px;height:18px;flex:none}
+  .sb-fixar[aria-pressed="true"] svg{color:var(--c-mark-lima,#A3D139)}
+
+  /* Recolhido, parado: ícone com nome curto embaixo (B) */
+  body.sb-recolhido .sidebar:not(.sb-solto){flex-basis:84px;width:84px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .winbar{justify-content:center;padding:14px 0 10px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-title{display:none}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-quem{justify-content:center;padding:0 0 8px;gap:4px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-user,body.sb-recolhido .sidebar:not(.sb-solto) .wb-sino{flex:none;width:36px;min-height:36px;height:36px;padding:0;justify-content:center}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-av{width:24px;height:24px;font-size:11px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-sino svg{width:18px;height:18px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-quem-txt,body.sb-recolhido .sidebar:not(.sb-solto) .wb-quem-ic{display:none}
+  body.sb-recolhido .sidebar:not(.sb-solto) .ribbon-tabs{padding:4px 6px 10px;gap:2px;scrollbar-width:none}
+  body.sb-recolhido .sidebar:not(.sb-solto) .ribbon-tabs::-webkit-scrollbar{display:none}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-sep{font-size:0;padding:0;height:1px;background:var(--sb-linha);margin:6px 8px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-link{flex-direction:column;justify-content:center;gap:3px;min-height:44px;padding:4px 2px;border-radius:12px;font-size:10.5px;font-weight:600;line-height:1.15;text-align:center}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-link.active{font-weight:800}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-nome,body.sb-recolhido .sidebar:not(.sb-solto) .selo-obra{display:none}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-curto{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-badge{position:absolute;top:2px;right:10px;min-width:18px;height:18px;font-size:11px;line-height:18px;padding:0 4px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-right{flex-direction:row;justify-content:center;padding:8px 0 10px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-dark{justify-content:center;width:36px;min-height:40px;padding:0;border-radius:var(--r-md);cursor:pointer}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-dark input{position:absolute;opacity:0;width:1px;height:1px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-dark-ic{display:block;width:20px;height:20px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-dark:has(input:checked) .wb-dark-ic{color:var(--c-mark-lima,#A3D139)}
+  body.sb-recolhido .sidebar:not(.sb-solto) .wb-dark:hover,body.sb-recolhido .sidebar:not(.sb-solto) .sb-fixar:hover{background:rgba(255,255,255,.08)}
+  body.sb-recolhido .sidebar:not(.sb-solto) .sb-fixar{width:36px;justify-content:center;padding:0}
+
+  /* Mouse em cima (D): abre por cima, sem empurrar a tela */
+  body.sb-recolhido .sidebar.sb-solto{flex-basis:228px;width:228px;margin-right:-144px;box-shadow:12px 0 30px rgba(0,0,0,.28)}
+}
