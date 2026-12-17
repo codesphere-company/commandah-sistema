@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-17-tv-acabou-de-sair', data:'17/12/2026', itens:[
+    { titulo:'Na TV, o pedido que acabou de sair fica em destaque', texto:'No Monitor de Pedidos, o último pedido pronto sobe para o topo da coluna Pronto, num cartão verde grande escrito "Acabou de sair", até sair o próximo. Vale em todos os visuais da TV.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos' }
+  ]},
   { id:'2026-12-17-login-cadastro-atual', data:'17/12/2026', itens:[
     { titulo:'Maquininha ligada ao colaborador vale na hora', texto:'Ligou ou trocou a maquininha de um garçom ou caixa em Colaboradores? Na próxima cobrança ela já vem marcada, sem precisar sair e entrar nem fechar o aplicativo.',
       onde:'Entrada com PIN', perms:['usuarios'] }

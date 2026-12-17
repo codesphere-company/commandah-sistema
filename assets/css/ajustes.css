@@ -3449,3 +3449,14 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
   .sidebar .sb-badge{background:var(--c-mark-lima,#A3D139);color:#24123A}
   .sidebar .sb-link.active .sb-badge{background:#24123A;color:var(--c-mark-lima,#A3D139)}
 }
+
+/* 17/12/2026 (dono, maquete A "pedido que saiu em destaque"): o último pronto fica no topo do Pronto em cartão
+   verde-lima grande com "Acabou de sair", até sair o próximo. Vale no visual padrão e em todos os temas (E-L). */
+.pn-pron .pn-lista .pn-card:first-child{height:auto;min-height:15cqh;flex-direction:column;align-items:flex-start;justify-content:center;gap:.4cqh;background:#C6F135;color:#1A2500;font-size:calc(3.6cqw*var(--k,1));box-shadow:0 .9cqh 0 #5F8A10}
+.pn-pron .pn-lista .pn-card:first-child::before{content:'Acabou de sair';font-size:1.25cqw;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pn-tv.pn-tema .pnt-pron .pnt-topo{background:#C6F135 !important;color:#1A2500 !important;text-shadow:none !important;box-shadow:0 .9cqh 0 #5F8A10 !important;border:0 !important;border-radius:1.6cqh;padding:1.2cqh 2cqw !important;transform:none !important;flex-wrap:wrap;font-size:8.6cqh}
+.pn-tv.pn-tema .pnt-pron .pnt-topo::before{content:'Acabou de sair';flex-basis:100%;display:block;font-size:2.4cqh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-family:Inter,system-ui,sans-serif}
+.pn-tv.pn-tema .pnt-pron .pnt-topo *{color:inherit !important;text-shadow:none !important}
+/* Placar: as plaquinhas das letras são escuras; letra fica clara e o "Agora" escuro. */
+.pn-tv.pn-tema.pnt-placar .pnt-pron .pnt-topo .pnt-flap{color:#fff !important}
+.pn-tv.pn-tema.pnt-placar .pnt-pron .pnt-topo .pnt-lado{color:#1A2500 !important;font-weight:800;opacity:1 !important}
