@@ -187,6 +187,8 @@ function openPaymentModal(mode, comandaId){
   // t-maq (30/11): escolha da maquininha (e das parcelas no crédito) logo abaixo das formas, só quando há
   // maquininha ativa para o tipo. Com uma só, já vem marcada. Não é lembrada de um pagamento para o outro.
   let maqEscolha = null; // { id, parcelas }
+  // 17/12 (dono): maquininha ligada a quem está no caixa em outro aparelho vale na hora (core/login.js).
+  atualizarUsuarioAtual().then(mudou=>{ if(mudou && document.getElementById('payMaqBox')) limparMaquininha(); }).catch(()=>{});
   function limparMaquininha(){
     const padrao = maquininhaPadraoAqui(currentMethod().method); // 04/12: uma só ou a ligada a este caixa
     maqEscolha = padrao ? { id:padrao.id, parcelas:(opcoesDeParcelas(padrao)[0])||1 } : null;

@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-17-login-cadastro-atual', data:'17/12/2026', itens:[
+    { titulo:'Maquininha ligada ao colaborador vale na hora', texto:'Ligou ou trocou a maquininha de um garçom ou caixa em Colaboradores? Na próxima cobrança ela já vem marcada, sem precisar sair e entrar nem fechar o aplicativo.',
+      onde:'Entrada com PIN', perms:['usuarios'] }
+  ]},
   { id:'2026-12-16-menu-recolhido', data:'16/12/2026', itens:[
     { titulo:'Menu da esquerda novo, recolhido e com ícones novos', texto:'O menu ganhou a cor da marca e ícones novos. Ele fica recolhido, com o ícone e o nome curto de cada tela, e abre por cima ao passar o mouse. Prefere o menu sempre aberto? Toque no alfinete "Deixar aberto", no pé do menu.',
       onde:'Menu da esquerda' }

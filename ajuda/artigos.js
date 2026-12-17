@@ -484,10 +484,10 @@ window.AJUDA_ARTIGOS = [
   ],
   ver:['receber-parcial'] },
 
-{ id:'receber-parcial', cat:'pagamento', atualizado:'08/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
+{ id:'receber-parcial', cat:'pagamento', atualizado:'17/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
   perfis:['Caixa'],
   intro:'Alguém vai embora antes e paga a parte dele: use <b>Receber parcial</b>. O valor sai do total da comanda.',
-  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
+  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada; se ela for ligada ou trocada em Colaboradores, vale na próxima cobrança, sem sair e entrar. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
 
 { id:'cpf-na-nota', cat:'pagamento', titulo:'Como colocar CPF ou CNPJ na nota fiscal?',
   perfis:['Caixa'],
