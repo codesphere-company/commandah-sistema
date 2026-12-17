@@ -3460,3 +3460,56 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
 /* Placar: as plaquinhas das letras são escuras; letra fica clara e o "Agora" escuro. */
 .pn-tv.pn-tema.pnt-placar .pnt-pron .pnt-topo .pnt-flap{color:#fff !important}
 .pn-tv.pn-tema.pnt-placar .pnt-pron .pnt-topo .pnt-lado{color:#1A2500 !important;font-weight:800;opacity:1 !important}
+/* 17/12/2026 (dono, visual D de Colaboradores, artifact SiotAN1HVp947kiaHeAsgj): lista à esquerda com filtros por
+   perfil e a ficha completa à direita (onde trabalha, acesso, pode fazer, contato, últimos acessos). */
+.colab-tela{display:flex;flex-direction:column;min-height:0}
+.colab-corpo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:16px;overflow:auto}
+.colab-lado{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:14px}
+.colab-topo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.colab-topo .op-search{flex:1 1 100%;min-width:0}
+.colab-topo .pdv-menu-wrap{flex:1}.colab-topo .pdv-menu-wrap>.op-btn{width:100%;justify-content:center}
+.colab-filtros{display:flex;gap:6px;flex-wrap:wrap}
+.colab-filtro{min-height:36px;border-radius:999px;border:1px solid var(--c-border-control);background:transparent;color:var(--c-text);padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.colab-filtro.on{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-text-inverse);font-weight:700}
+.colab-lista{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.colab-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--c-text);font:inherit;text-align:left;cursor:pointer}
+.colab-item:hover{background:var(--c-neutral-soft)}
+.colab-item.on{background:var(--c-primary-soft);border-color:var(--c-primary)}
+.colab-item.inativo{opacity:.6}
+.colab-item:focus-visible,.colab-filtro:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+.colab-ini{flex:none;width:36px;height:36px;border-radius:50%;background:var(--c-primary-soft);color:var(--c-text);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.colab-ini.grande{width:60px;height:60px;font-size:20px}
+.colab-item-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.colab-item-tx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colab-item-tx small{font-size:12px;color:var(--c-text-2)}
+.colab-ponto{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c-border-strong)}
+.colab-ponto.ativo{background:var(--c-success)}
+.colab-rodape{font-size:13px;opacity:.85}
+.colab-ficha{display:flex;flex-direction:column;gap:14px;min-width:0;background:var(--c-surface);border:1px solid var(--c-border);border-radius:14px;padding:18px}
+.colab-ficha-vazia{align-items:center;justify-content:center;min-height:240px;opacity:.8}
+.colab-ficha-topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.colab-ficha-nome{flex:1 1 240px;min-width:0}
+.colab-ficha-nome h3{margin:0;font-size:20px;overflow-wrap:anywhere}
+.colab-ficha-nome p{margin:4px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.colab-sit{display:inline-flex;align-items:center;gap:6px}
+.colab-ficha-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.colab-ficha-acoes .op-btn{min-height:var(--hit,44px)}
+.colab-excluir{color:var(--c-danger)}
+.colab-blocos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.colab-bloco{border:1px solid var(--c-border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.colab-bloco h4{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-brand)}
+.colab-bloco dl{margin:0;display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:8px 12px;font-size:14px}
+.colab-bloco dt{opacity:.75}
+.colab-bloco dd{margin:0;overflow-wrap:anywhere}
+.colab-alerta{color:var(--c-warning)}
+.colab-chips{display:flex;flex-wrap:wrap;gap:6px}
+.colab-chip{font-size:13px;padding:5px 9px;border-radius:8px;background:var(--c-neutral-soft)}
+.colab-chip.sim{background:color-mix(in srgb,var(--c-success) 18%,transparent)}
+.colab-chip.nao{opacity:.75}
+.colab-acessos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.colab-acessos li{display:grid;grid-template-columns:150px 1fr;gap:12px}
+@media (max-width:900px){
+  .colab-corpo{grid-template-columns:1fr;overflow:auto}
+  .colab-lista{max-height:50vh}
+  .colab-blocos{grid-template-columns:1fr}
+}
