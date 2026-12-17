@@ -569,6 +569,8 @@ function gcGoCharge(){
   gcRenderCharge();
 }
 function gcRenderCharge(){
+  // 17/12 (dono): maquininha ligada ao garçom em outro aparelho vale na hora (core/login.js atualizarUsuarioAtual).
+  atualizarUsuarioAtual().then(mudou=>{ if(mudou && gcFlow.payMethod && document.getElementById('gcMaqBox')){ gcLimparMaquininha(); gcRenderMaqBox(); } }).catch(()=>{});
   const total = gcChargeTotal();
   const methods = methodConfig().filter(m=>gcPayMethods().includes(m.method));
   const s = gcFlow.closeComanda ? state.sales.find(x=>x.id===gcFlow.saleId) : null;

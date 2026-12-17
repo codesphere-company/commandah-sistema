@@ -175,6 +175,19 @@ async function cadastroAtualDoLogin(u){
     return novo;
   }catch(e){ return u; }
 }
+// 17/12 (dono: "a vinculação da máquina ao usuário seja na hora"): ao abrir a tela de cobrar (app do garçom e
+// caixa), relê o cadastro de quem está logado. Maquininha ligada (ou trocada) em outro aparelho vale na mesma hora,
+// sem sair e entrar. Devolve true quando a maquininha mudou. Lê no máximo a cada 5 s; sem rede, segue como está.
+let _usuarioAtualLidoEm = 0;
+async function atualizarUsuarioAtual(){
+  if(!currentUser || !isCloudMode() || Date.now()-_usuarioAtualLidoEm < 5000) return false;
+  _usuarioAtualLidoEm = Date.now();
+  const antes = currentUser, maqAntes = antes.maquininhaId || null;
+  const novo = await cadastroAtualDoLogin(antes);
+  if(!novo || novo===antes || currentUser!==antes) return false; // trocou de pessoa no meio: não mexe
+  currentUser = novo;
+  return (novo.maquininhaId || null) !== maqAntes;
+}
 async function cadastroTrocadoNoLogin(){
   let lista = null;
   try{ const r = await storageApi.get(STORE.users); lista = r ? JSON.parse(r.value) : null; }catch(e){ lista = null; }
