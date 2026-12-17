@@ -1161,10 +1161,11 @@ window.AJUDA_ARTIGOS = [
   passos:['Ligue o cardápio.','Imprima o QR de cada mesa.','Produto pausado ou sem estoque some do cardápio.'],
   atencao:['“Desligar o cardápio” fica no fim, em vermelho, e pede confirmação.'] },
 
-{ id:'cardapio-pedir', cat:'cardapio', titulo:'Como o sócio pede pelo cardápio e marca na cota?',
+{ id:'cardapio-pedir', cat:'cardapio', atualizado:'16/12/2026', titulo:'Como o sócio pede pelo cardápio e marca na cota?',
   perfis:['Cliente'],
   intro:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código de 6 números no WhatsApp) ou visitante, escolhe os produtos e envia. O pedido vai para a cozinha como o do garçom.',
-  atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
+  passos:['Na tela de pagamento, escolha em <b>Onde você está?</b> o seu local (mesa, quiosque, piscina...) ou <b>Retirar no balcão</b>. É obrigatório; aberto pelo QR, a mesa já vem escolhida.','Toque em <b>Enviar pedido</b>. As fichas saem nas impressoras das estações (churrasqueira, bar, cozinha), como no app do garçom.'],
+  atencao:['O pedido é lançado por um computador de caixa ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
 
 /* ---------- 21b DELIVERY ---------- */
 { id:'delivery-fila', cat:'delivery', titulo:'Como funciona a fila do Delivery?',
