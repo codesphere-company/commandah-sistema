@@ -758,6 +758,20 @@ window.AJUDA_ARTIGOS = [
   dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','As notas pendentes ficam em grupos pelo que falta fazer: Conferir, Contabilidade, Pagar e Dar entrada no estoque. O botão de cada nota leva à próxima etapa.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
   ver:['nota-pela-chave','compra-sem-nota'] },
 
+{ id:'ver-nota-pdf', cat:'notas-compra', atualizado:'17/12/2026', titulo:'Como ver a nota inteira e baixar em PDF?',
+  perfis:['Administrador','Contador'],
+  intro:'Toda nota de compra que chegou com o XML (pela busca automática, pela chave ou importada) abre no formato do DANFE, com fornecedor, itens, impostos e duplicatas. Dela sai o PDF e o XML.',
+  onde:'[[Produtos › Estoque e Compras › Notas de compra]] (abra a nota) e [[app.commandah.com.br/?escritorio › Compras]] (escritório)',
+  passos:[
+    'Abra a nota e toque em <b>Ver nota</b>. No painel do escritório, o botão fica na linha da compra.',
+    'Confira a nota inteira na folha que abre.',
+    'Toque em <b>Baixar PDF</b> e, na janela que abrir, escolha <b>Salvar como PDF</b>.',
+    'Precisa do arquivo da nota? Toque em <b>Baixar XML</b>.',
+    'Toque em <b>‹ Voltar</b> (ou Esc) para fechar.'
+  ],
+  dicas:['Vale também para as notas antigas: a folha é montada na hora a partir do XML guardado.','Compra sem nota (recibo) não tem a folha: use <b>Ver recibo</b>.'],
+  ver:['notas-compra','nota-pela-chave'] },
+
 { id:'nota-pela-chave', cat:'notas-compra', titulo:'Como lançar uma nota que não chegou sozinha?',
   perfis:['Administrador'],
   intro:'Use <b>Lançar pela chave</b> e digite ou bipe os 44 números da chave de acesso do papel da nota. O sistema busca a nota completa, com os itens.',
@@ -1327,11 +1341,11 @@ window.AJUDA_ARTIGOS = [
   perfis:['Dono','Contador'],
   intro:'No painel do escritório, a barra de filtros no topo vale para todas as abas. O escritório só edita se o dono ligar a chave. Vendas e caixa continuam sempre só leitura.',
   onde:'[[Tela do PIN › Escritório de contabilidade]] (dono) e [[app.commandah.com.br/?escritorio]] (escritório)',
-  passos:['Filtros: escolha o <b>Período</b> (Hoje, Ontem, 7 dias, Mês ou De/Até, no máximo 62 dias), a <b>Forma</b> de pagamento e, para caixas e saídas do caixa, o <b>Caixa</b>.','No <b>Dia a dia</b>, veja <b>Entrou</b> (vendas e fiado recebido) e <b>Saiu</b> (contas pagas e saídas do caixa) por forma de pagamento. Conta paga sem forma aparece como <b>Sem forma</b>. Com um Caixa escolhido, Entrou e Saiu continuam somando todos os caixas; o valor de cada caixa fica em <b>Caixa fechado</b>.','Dono, para liberar a edição: em <b>Escritório de contabilidade</b>, ligue <b>Escritório pode editar</b> no escritório desejado. Ela começa desligada.','Com a chave ligada, o painel mostra o selo <b>Pode editar</b> (senão, <b>Só consulta</b>). O escritório edita contas a pagar: <b>Editar</b>, <b>Nova conta a pagar</b> e <b>Excluir</b> (só das lançadas à mão). Na aba Pagamentos, dá baixa em <b>Contas a pagar em aberto</b>.','Também com a chave ligada: na Conferência, marca os recebimentos como <b>A conferir</b>, <b>Confirmado</b> ou <b>Não recebido</b>; nas Compras, edita fornecedor, emissão e observação.','Para ver o que o escritório mudou, toque em <b>Ver o que o escritório mudou</b>: mostra os últimos 90 dias, com o valor antigo e o novo.'],
-  dicas:['A observação do escritório aparece para o estabelecimento na nota de compra.','Desligou a chave? O painel avisa "O dono desligou a edição para o seu escritório." e volta a só consultar.'],
+  passos:['Filtros: escolha o <b>Período</b> (Hoje, Ontem, 7 dias, Mês ou De/Até, de qualquer tamanho; acima de 12 meses avisa que pode demorar), a <b>Forma</b> de pagamento e, para caixas e saídas do caixa, o <b>Caixa</b>.','No <b>Dia a dia</b>, veja <b>Entrou</b> (vendas e fiado recebido) e <b>Saiu</b> (contas pagas e saídas do caixa) por forma de pagamento. Conta paga sem forma aparece como <b>Sem forma</b>. Com um Caixa escolhido, Entrou e Saiu continuam somando todos os caixas; o valor de cada caixa fica em <b>Caixa fechado</b>.','Dono, para liberar a edição: em <b>Escritório de contabilidade</b>, ligue <b>Escritório pode editar</b> no escritório desejado. Ela começa desligada.','Com a chave ligada, o painel mostra o selo <b>Pode editar</b> (senão, <b>Só consulta</b>). O escritório edita contas a pagar: <b>Editar</b>, <b>Nova conta a pagar</b> e <b>Excluir</b> (só das lançadas à mão). Na aba Pagamentos, dá baixa em <b>Contas a pagar em aberto</b>.','Também com a chave ligada: na Conferência, marca os recebimentos como <b>A conferir</b>, <b>Confirmado</b> ou <b>Não recebido</b>; nas Compras, edita fornecedor, emissão e observação.','Para ver o que o escritório mudou, toque em <b>Ver o que o escritório mudou</b>: mostra os últimos 90 dias, com o valor antigo e o novo.'],
+  dicas:['Com a chave ligada, as <b>Contas a pagar em aberto</b> seguem o período pelo <b>vencimento</b> (e a Forma, se escolhida). Conta <b>vencida</b> e conta sem vencimento aparecem sempre; a vencida vem marcada em vermelho.','A observação do escritório aparece para o estabelecimento na nota de compra.','Desligou a chave? O painel avisa "O dono desligou a edição para o seu escritório." e volta a só consultar.'],
   atencao:['Não recebido exige observação.','Depois que a compra foi tratada (entrada no estoque, conferida ou paga), o fornecedor não troca mais.','O escritório nunca muda vendas, caixa, estoque, sócios, fiado nem contas a receber.'],
-  atualizado:'14/12/2026',
-  ver:['escritorio-acesso','escritorio-xml'] },
+  atualizado:'17/12/2026',
+  ver:['escritorio-acesso','escritorio-xml','ver-nota-pdf'] },
 
 { id:'escritorio-xml', cat:'escritorio', titulo:'Como o escritório baixa os XML das notas?',
   perfis:['Contador'],
