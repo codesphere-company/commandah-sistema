@@ -9,6 +9,10 @@ const NOVIDADES = [
     { titulo:'Maquininha ligada ao colaborador vale na hora', texto:'Ligou ou trocou a maquininha de um garçom ou caixa em Colaboradores? Na próxima cobrança ela já vem marcada, sem precisar sair e entrar nem fechar o aplicativo.',
       onde:'Entrada com PIN', perms:['usuarios'] }
   ]},
+  { id:'2026-12-17-ver-nota-pdf', data:'17/12/2026', itens:[
+    { titulo:'Ver a nota de compra inteira e baixar em PDF', texto:'Na nota de compra, o botão Ver nota abre a nota no formato do DANFE (fornecedor, itens, impostos e duplicatas), com Baixar PDF e Baixar XML. O escritório de contabilidade tem o mesmo botão na aba Compras.',
+      onde:'Produtos › Estoque e Compras › Notas de compra', perms:['insumos','contas'] }
+  ]},
   { id:'2026-12-16-menu-recolhido', data:'16/12/2026', itens:[
     { titulo:'Menu da esquerda novo, recolhido e com ícones novos', texto:'O menu ganhou a cor da marca e ícones novos. Ele fica recolhido, com o ícone e o nome curto de cada tela, e abre por cima ao passar o mouse. Prefere o menu sempre aberto? Toque no alfinete "Deixar aberto", no pé do menu.',
       onde:'Menu da esquerda' }
