@@ -3,7 +3,7 @@
 > Leia este arquivo no início de qualquer conversa nova sobre o projeto. Ele é curto de propósito: só o estado de agora e o que falta.
 > O texto completo de cada sessão até 25/11/2026 está em [`historico/handoff-ate-2026-11-25.md`](historico/handoff-ate-2026-11-25.md); de 11/10 para trás, em [`historico/handoff-ate-2026-10-11.md`](historico/handoff-ate-2026-10-11.md). Procure lá pela data ("21/11, noite") ou pelo número do PR.
 
-Última atualização: **2026-12-16 (noite)** — mapa de mesas fases 1 e 2 (#666–#669), relatório Estoque do Período (#665), coluna de prontos ao lado do vídeo (#662–#664) e quatro visuais novos do Monitor de Pedidos (#670, #671) publicados, v=20261216u (ver "16/12/2026 noite — continuar daqui").
+Última atualização: **2026-12-17 (noite)** — ver nota em PDF + filtro livre do escritório (#681), destaque "Acabou de sair" na TV (#682), Colaboradores com ficha (#683), maquininha do colaborador vale na hora (#684) e clube demo escondido do escritório (#680).
 
 ## O que é
 
@@ -167,6 +167,18 @@ Comanda/PDV de bares e lanchonetes. Primeiro cliente: a lanchonete do **Clube Ol
    4. Ligar a loja de teste ao estabelecimento que o dono escolher (de teste, não o clube): `insert into delivery_lojas(tenant_id, plataforma, merchant_id, ligado, ambiente, conectado_em) values ('<tenant>','ifood','<merchantId da loja de teste>', true, 'teste', now());` (merchantId no Portal do Desenvolvedor › loja de teste).
    5. Merge; conferir `?v=` no ar.
    6. Gerar pedido de teste no portal do iFood; ver chegar na fila em até 30 s; aceitar, pronto; cancelar outro pelo portal. Se o polling der 404/403, trocar `CAMINHO_POLLING`/`CAMINHO_ACK` em `ifood.ts` para `/order/v1.0/orders:polling` e `/order/v1.0/orders:acknowledgment` (corpo `{"acknowledgedEventIds":[...]}`).
+
+**17/12/2026 noite — continuar daqui:**
+- **Tudo publicado no dia com o "pode publicar / pode atualizar agora tudo" do dono** (em operação, exceção ao horário das 07:00). Última versão **v=20261217e**; Ajuda `artigos.js?v=20261217g`. Sem migration além da #680.
+  - **#680 Escritório:** clube demo (`clube-demo-mdqz`) escondido da lista da equipe (`escritorio_tenants`, migration `20270114000000` aplicada pelo dono). O dono entra no painel do escritório (`?escritorio`) com `contato@commandah.com.br`.
+  - **#681 Ver nota (DANFE) + filtro livre:** `assets/js/fiscal/danfe.js` monta a folha a partir do XML salvo (Ver nota, Baixar XML, Baixar PDF por `window.print`, `@page danfe` A4 só na nota). No sistema (Notas de compra › nota) e no painel do escritório (RPC `escritorio_compra_arquivo`). Filtro do escritório sem o limite de 62 dias: lê em lotes de 3 meses, aviso acima de 12 meses, piso `2020-01-01`, leitura antiga para ao trocar de período. Contas em aberto pelo vencimento; **vencidas aparecem sempre, marcadas "Vencida"** (decisão do dono). Minors adiados: toast atrás da camada, NFC-e chamada de NF-e no título, nota sem `tpNF` mostra "Saída", `role=alert` repetido, Ver nota não confere troca de tela.
+  - **#682 TV:** último pronto no topo da coluna Pronto em cartão verde-lima "Acabou de sair" (maquete A), no visual padrão e nos 8 temas (CSS em `ajustes.css`). **Falta ver na TV.**
+  - **#683 Colaboradores (visual D):** lista com filtros por perfil + ficha (onde trabalha: origem, impressora, maquininha, fichas na maquininha, opera caixa; acesso; pode fazer; contato; últimos acessos do audit_log). Desativar/Reativar na ficha com as travas do Salvar. `cadastros/usuarios.js`. **Falta o dono conferir.**
+  - **#684 Maquininha vale na hora:** caso Roberta (garçom, "Vendedor 3 - Rede" ligada às 18:35; cobranças 18:34 e 18:44 gravadas sem `maquininhaId`). Causa: `cantina2:users` só era lido ao abrir o aparelho. Agora `cadastroAtualDoLogin()` relê no login por PIN e `atualizarUsuarioAtual()` relê ao abrir a cobrança (garçom `gcRenderCharge` e caixa `openPaymentModal`, no máximo a cada 5 s). **Falta a Roberta cobrar e conferir.**
+- **Em aberto (perguntas ao dono):** (1) **baixa sem maquininha** — o admin não consegue dar baixa sem escolher maquininha: é a regra de 04/12 (`maquininhaPadraoAqui`: caixa do aparelho com uma maquininha = obrigatória; `pagamento.js:413`). Falta saber a tela e o que ele quer (admin pular? opção "outra maquininha/sem"). (2) Código do autenticador pedido várias vezes na conta do clube (18:21–18:41; 18:41 = liberação de divergência do caixa) — **dono disse que parou**.
+- **Próximos:** **Caminho de números** (dono escolheu o visual C, selo "Falta" em verde-lima; artifact `2cgPPXZtHWfZDhBuM3hu74`): o 99+ de Produtos = notas de compra pendentes; número em cada nível até a nota; contar só tarefas do clube (sem `contabilidade_em`). Falta spec curto → plano → construir (`core/avisos.js notasAvisoQtd`, `navegacao.js:159`). **Replicar menus no escritório** (Produtos, Financeiro, Relatórios, Caixas): pedido do dono, espera o porquê.
+- **Bancada:** testes novos t250–t255 em `../auditoria-2026-11-03/e2e`. t129 (1 caso), t163, t231 e t230 falham igual no main (testes antigos). Bancada no ar: `BENCH_PG_PORT=54391 BENCH_PG_DATA=db/data-vn`, `FAKE_PORT=54491 FAKE_STAFF_AUTH=1`.
+- **Atenção:** o `route.continue()` do Playwright pula o desvio da bancada e vai ao Supabase real; usar `route.fallback()`.
 
 **16/12/2026 noite — continuar daqui:**
 - **Tudo publicado no dia com o "pode publicar" do dono** (exceção ao horário das 07:00). Última versão **v=20261216u**; Ajuda `artigos.js?v=20261216n`.
