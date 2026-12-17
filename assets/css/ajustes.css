@@ -3431,3 +3431,21 @@ tr.ab-inativo td:not(.lista-acoes){color:var(--c-text-3)}
   /* Mouse em cima (D): abre por cima, sem empurrar a tela */
   body.sb-recolhido .sidebar.sb-solto{flex-basis:228px;width:228px;margin-right:-144px;box-shadow:12px 0 30px rgba(0,0,0,.28)}
 }
+
+/* Menu lateral, ajustes de 16/12/2026 (dono, depois de publicado):
+   - aberto fixo ficava com 264 px: o bloco "Trocar ou bloquear" (texto sem quebra) esticava o menu pelo tamanho mínimo
+     automático do item flex. Com min-width:0 o menu fica nos 228 px e o texto encurta com reticências.
+   - o logo do estabelecimento (até 120 px) passava para fora do menu recolhido (84 px): recolhido, cabe em 64 x 40 px.
+   - o nome do estabelecimento (sem logo) ficava escuro no fundo uva.
+   - os números em cima dos itens (WhatsApp, notas) usavam o verde de "sucesso": agora no lima da marca. */
+@media(min-width:761px){
+  .sidebar{min-width:0}
+  .sidebar .wb-title.has-club .wb-club{color:#fff}
+  /* logo do estabelecimento num fundo branco: qualquer logo (escuro ou colorido) fica legível no uva */
+  .sidebar .winbar.has-club-logo .wb-logo{background:#fff!important;border-radius:10px;padding:4px 8px;box-sizing:border-box;height:46px;max-width:136px}
+  .sidebar .winbar.has-club-logo .wb-logo img{max-width:120px;max-height:38px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .winbar.has-club-logo .wb-logo{max-width:68px;height:auto;padding:3px 4px}
+  body.sb-recolhido .sidebar:not(.sb-solto) .winbar.has-club-logo .wb-logo img{max-width:60px;max-height:36px;height:auto}
+  .sidebar .sb-badge{background:var(--c-mark-lima,#A3D139);color:#24123A}
+  .sidebar .sb-link.active .sb-badge{background:#24123A;color:var(--c-mark-lima,#A3D139)}
+}
