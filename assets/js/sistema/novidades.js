@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-17-login-cadastro-atual', data:'17/12/2026', itens:[
+    { titulo:'Mudança no colaborador vale ao entrar de novo', texto:'Ao entrar com o PIN, o Commandah agora busca o cadastro mais novo da pessoa. Ligou uma maquininha ao garçom? Basta ele sair e entrar de novo, sem fechar o aplicativo.',
+      onde:'Entrada com PIN', perms:['usuarios'] }
+  ]},
   { id:'2026-12-16-menu-recolhido', data:'16/12/2026', itens:[
     { titulo:'Menu da esquerda novo, recolhido e com ícones novos', texto:'O menu ganhou a cor da marca e ícones novos. Ele fica recolhido, com o ícone e o nome curto de cada tela, e abre por cima ao passar o mouse. Prefere o menu sempre aberto? Toque no alfinete "Deixar aberto", no pé do menu.',
       onde:'Menu da esquerda' }
