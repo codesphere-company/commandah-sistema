@@ -96,6 +96,23 @@ async function trocarCodigo(code: string): Promise<{ token: string | null; usado
   }
 }
 
+// 18/12/2026 (dono): o token do Cadastro Incorporado vence em 60 dias (modelo da Meta). Com META_SYSTEM_TOKEN (token "Nunca expira"
+// do usuário do sistema do Commandah) e META_SYSTEM_USER_ID, a conta do cliente é atribuída a esse usuário e o token guardado passa a
+// ser o permanente. Sem os dois secrets, ou se a Meta recusar a atribuição, fica o token do cliente (vence em 60 dias; aparece no log).
+async function tokenPermanente(tokenCliente: string, waba: string): Promise<string> {
+  const sys = Deno.env.get("META_SYSTEM_TOKEN") || "", user = Deno.env.get("META_SYSTEM_USER_ID") || "";
+  if (!sys || !/^[0-9]{5,32}$/.test(user)) { console.error("[whatsapp] conectar: sem META_SYSTEM_TOKEN/META_SYSTEM_USER_ID: token de 60 dias"); return tokenCliente; }
+  try {
+    const q = new URLSearchParams({ user, tasks: '["MANAGE"]' });
+    const r = await fetch(`${graphUrl()}/${encodeURIComponent(waba)}/assigned_users?${q}`, { method: "POST", headers: { Authorization: `Bearer ${sys}` }, signal: AbortSignal.timeout(10000) });
+    const b = obj(await r.json().catch(() => ({})));
+    if (r.ok && b.success !== false) return sys;
+    console.error("[whatsapp] conectar: assigned_users: Graph", r.status, "code", Number(obj(b.error).code) || "?", "(fica o token de 60 dias)");
+  } catch (e) {
+    console.error("[whatsapp] conectar: assigned_users:", (e as Error).name, "(fica o token de 60 dias)");
+  }
+  return tokenCliente;
+}
 async function numeroDaConta(token: string, waba: string): Promise<string | null> {
   try {
     const r = await fetch(`${graphUrl()}/${encodeURIComponent(waba)}/phone_numbers?fields=id`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
@@ -154,7 +171,7 @@ export async function metaConectar(tenant: string, quem: string, b: Record<strin
     const reconexao = !!linha?.meta_desconectado_em;
     const mesmaConta = !!linha && linha.meta_jeito === "conectar" && linha.meta_waba_id === waba && (!phone || linha.meta_phone_id === phone);
     const troca = await trocarCodigo(code!);
-    const token = troca.token;
+    const token = troca.token && waba ? await tokenPermanente(troca.token, waba) : troca.token;
     if (!token && troca.usado && mesmaConta && !reconexao) {
       cred = await credenciais(tenant);
       if (cred && !phone) phone = linha!.meta_phone_id;

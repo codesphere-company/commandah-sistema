@@ -62,7 +62,7 @@ Os 10 modelos continuam sendo criados em cada WABA (tabela e nomes em `scripts/w
 1. Em Configurações da empresa, concluir o cadastro como **Tech Provider** (aceitar os termos e, se pedido, a revisão adicional).
 2. Conferir o aviso de pagamento: a Meta cobra as mensagens pagas no cartão do **estabelecimento**, cadastrado na conta Meta dele. Sem cartão só saem respostas na janela de 24 h.
 
-## Passo 9. Os 4 secrets (só com "sim"; o dono roda com `!`)
+## Passo 9. Os 6 secrets (só com "sim"; o dono roda com `!`)
 
 Secrets do projeto, nomes exatos:
 
@@ -71,9 +71,13 @@ Secrets do projeto, nomes exatos:
 ! npx supabase secrets set META_APP_SECRET=<segredo do app> --project-ref <projeto>
 ! npx supabase secrets set META_VERIFY_TOKEN=<verify token do passo 5> --project-ref <projeto>
 ! npx supabase secrets set META_CONFIG_ID=<config_id do passo 3> --project-ref <projeto>
+! npx supabase secrets set META_SYSTEM_USER_ID=<id do usuário do sistema commandah-servidor> --project-ref <projeto>
+! npx supabase secrets set META_SYSTEM_TOKEN=<token "Nunca expira" do commandah-servidor> --project-ref <projeto>
 ```
 
 Conferir sem ler valor: `npx supabase secrets list --project-ref <projeto>` (só os nomes). O token de cada estabelecimento vai para o Vault (`whatsapp_meta_token:<tenant>`) sozinho, quando ele conecta.
+
+18/12/2026: o modelo de Cadastro Incorporado da Meta dá token de 60 dias. Com `META_SYSTEM_TOKEN` e `META_SYSTEM_USER_ID`, a conexão atribui a conta do cliente ao usuário do sistema `commandah-servidor` (`POST /<waba>/assigned_users`, MANAGE) e guarda o token permanente no Vault. Sem eles, guarda o de 60 dias (o log avisa).
 
 ## Passo 10. Ordem de publicação (cada item com "sim")
 
