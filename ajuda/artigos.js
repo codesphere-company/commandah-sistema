@@ -805,7 +805,15 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Clientes › Clientes › Novo]]',
   passos:['Toque em <b>Novo</b>.','Preencha a <b>Cota</b> e o <b>Nome</b>.','Preencha o celular com DDD (usado pelo WhatsApp e pelo cardápio digital).','Salve.'],
   dicas:['A lista mostra os clientes em grupos pela última visita: últimos 7 dias, últimos 30 dias, sumidos há mais de 30 dias e nunca compraram. No grupo dos sumidos, <b>Chamar todos no WhatsApp</b> deixa a mensagem pronta para cada um.','Para achar pela cota, digite só o número: 18 não traz 180. Com 4 números ou mais, a busca também procura no telefone e no CPF.','A ordem (última visita, nome, cota ou quem mais gastou no mês) e a etiqueta ficam ao lado da pesquisa. A aba <b>Arquivados</b> tem o botão Restaurar.'],
-  ver:['conta-colaborador','excluir-cliente'] },
+  ver:['conta-colaborador','excluir-cliente','cota-vendida'] },
+
+{ id:'cota-vendida', cat:'clientes', atualizado:'18/12/2026', titulo:'O sócio vendeu a cota: como cadastrar o novo sócio?',
+  perfis:['Caixa','Administrador'],
+  intro:'O novo sócio é um cadastro novo na mesma cota, começando sem consumo e sem fiado. O sócio antigo é arquivado: o histórico dele fica guardado.',
+  onde:'[[Clientes › Clientes › Novo cliente]]',
+  passos:['Toque em <b>Novo cliente</b> e preencha a <b>Cota</b> antiga e o <b>Nome</b> do novo sócio.','Toque em <b>Salvar e Voltar</b>. O sistema avisa que a cota já é do sócio antigo.','Toque em <b>Cota vendida: arquivar</b>. O antigo vai para a aba <b>Arquivados</b> e o novo é salvo.'],
+  dicas:['Se o sócio antigo tiver fiado em aberto, o botão fica bloqueado: receba o fiado antes.','<b>Salvar mesmo assim</b> deixa os dois ativos na mesma cota. <b>Voltar</b> não salva (serve para corrigir um número digitado errado).','O sócio arquivado não aparece no garçom, no caixa nem no cardápio. Para trazer de volta, use Restaurar na aba Arquivados.'],
+  ver:['cadastrar-cliente','excluir-cliente'] },
 
 { id:'conta-colaborador', cat:'clientes', atualizado:'05/12/2026', titulo:'Como funciona a conta do funcionário?',
   perfis:['Administrador','Caixa'],

@@ -79,8 +79,11 @@ function montarSocios(rows, deps, entries){
    (banco sem a migration) não guarda nada e a próxima abertura lê tudo, como antes. */
 function maiorUpdatedAt(linhas){ let max = null; (linhas||[]).forEach(r=>{ if(r && r.updated_at && (!max || r.updated_at > max)) max = r.updated_at; }); return max; }
 const CURSOR_VAZIO = '1970-01-01T00:00:00Z'; // nenhum lançamento visível (garçom sem caixa): busca desde o início
+// 18/12/2026 (dono, cota 3133): versão de cada sócio lido do servidor, para a atualização da lista a cada 30 s.
+let sociosCursor = null, sociosVersao = new Map();
 function guardarCopiaDosSocios(rows, entries, baseEm){
   const cursorM = maiorUpdatedAt(rows), cursorE = maiorUpdatedAt(entries) || (entries.length ? null : CURSOR_VAZIO);
+  sociosCursor = cursorM; sociosVersao = new Map((rows||[]).map(r=>[r.id, r.updated_at]));
   if(!cursorM || !cursorE) return; // lançamento sem updated_at = banco sem a migration
   CopiaLocal.gravar('socios', { cursorM, cursorE, membros: rows, lancamentos: entries, baseEm: baseEm || Date.now() });
 }
@@ -146,6 +149,25 @@ const MembersStore = {
     const cur = state.members.find(x=>x.id===id);
     if(cur){ Object.assign(cur, fresh); return cur; }
     state.members.push(fresh); return fresh;
+  },
+  /* 18/12/2026 (dono, cota 3133): sócio excluído, criado ou editado em outro aparelho só aparecia ao reabrir.
+     A cada 30 s: busca só quem mudou desde a última leitura (members_list p_desde, 15 s de folga) e confere o total
+     (members_total); total diferente = alguém foi excluído de vez: relê a lista (com a cópia local, como na abertura).
+     Devolve true se a lista mudou. Sem cursor (banco sem updated_at) ou sem permissão (cozinha): não faz nada. */
+  async refreshList(){
+    if(!isCloudMode() || !sociosCursor) return false;
+    const desde = new Date(new Date(sociosCursor).getTime() - 15000).toISOString();
+    const [rows, total] = await Promise.all([
+      fetchAllRows(()=>supabaseClient.rpc('members_list', { p_desde: desde }).order('id')),
+      Promise.resolve(supabaseClient.rpc('members_total')).then(r=>{ if(r.error) throw r.error; return Number(r.data); })
+    ]);
+    const novos = (rows||[]).filter(r=>sociosVersao.get(r.id)!==r.updated_at);
+    const contaCerta = state.members.length + novos.filter(r=>!state.members.some(m=>m.id===r.id)).length === total;
+    if(novos.length > 30 || !contaCerta){ state.members = await this.load(); return true; }
+    if(!novos.length) return false;
+    for(const r of novos){ await this.refreshOne(r.id); sociosVersao.set(r.id, r.updated_at); }
+    const c = maiorUpdatedAt(novos); if(c && c > sociosCursor) sociosCursor = c;
+    return true;
   },
   // A cada 30 s: acerta a dívida e a liberação dos sócios que mudaram em outro aparelho.
   async refreshDebts(){

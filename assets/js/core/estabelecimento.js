@@ -222,7 +222,10 @@ function startApp(){
     const comandasView = document.getElementById('view-comandas');
     if(comandasView && comandasView.classList.contains('active')) renderComandas();
     // OP-14: fiado lançado em outro aparelho bloqueia o sócio aqui também.
-    MembersStore.refreshDebts().then(changed=>{ if(changed && !document.querySelector('#modalRoot .modal')) renderAll(); }).catch(()=>{});
+    // 18/12/2026 (dono): antes do fiado, a lista (excluído/criado/editado em outro aparelho aparece em até 30 s).
+    (currentUser ? MembersStore.refreshList().catch(()=>false) : Promise.resolve(false))
+      .then(lista=>MembersStore.refreshDebts().then(changed=>{ if((lista || changed) && !document.querySelector('#modalRoot .modal')) renderAll(); }))
+      .catch(()=>{});
     // BD-03: caixa aberto/fechado/lançado em outro aparelho aparece aqui também.
     // Caixa por operador (13/11): ligado, o polling próprio (iniciarPollingCaixa) cuida do refresh.
     if(!modoCaixaPorOperador()) refreshCashState().then(changed=>{ if(changed && !document.querySelector('#modalRoot .modal')) renderAll(); else if(changed) renderScoreboard(); });

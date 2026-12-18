@@ -5,6 +5,12 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-18-cota-vendida', data:'18/12/2026', itens:[
+    { titulo:'Cota vendida e cota repetida', texto:'Ao salvar um cliente com uma cota que já é de outro, o sistema avisa. Se a cota foi vendida, toque em "Cota vendida: arquivar": o sócio antigo vai para Arquivados (com o histórico guardado) e o novo começa sem consumo. O Salvar também não cria mais o cliente duas vezes com toque duplo.',
+      onde:'Clientes › Novo cliente' },
+    { titulo:'Lista de clientes sempre atualizada', texto:'Cliente criado, editado, arquivado ou excluído em outro aparelho aparece em até 30 segundos, sem precisar recarregar.',
+      onde:'Clientes' }
+  ]},
   { id:'2026-12-18-reabrir-no-pin', data:'18/12/2026', itens:[
     { titulo:'Aparelho abre direto no PIN', texto:'Depois que alguém toca em Sair, o computador ou celular já configurado abre de novo na tela do PIN, sem pedir o e-mail, a senha nem o código do autenticador do dono. O e-mail do dono só é pedido para configurar um aparelho novo ou depois de "Sair deste aparelho".',
       onde:'Tela do PIN' }
