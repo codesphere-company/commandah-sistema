@@ -356,10 +356,53 @@ function openMemberModal(id){
     if(!name){ toast('Informe o nome do associado.'); return; }
     const data = { name, code:document.getElementById('mCode').value.trim(), phone:document.getElementById('mPhone').value.trim(),email:document.getElementById('mEmail').value.trim(),gender:document.getElementById('mGender').value,document:document.getElementById('mDocument').value.trim(),registry:document.getElementById('mRegistry').value.trim(),birthDate:document.getElementById('mBirth').value,zip:document.getElementById('mZip').value.trim(),address:document.getElementById('mAddress').value.trim(),addressNumber:document.getElementById('mNumber').value.trim(),addressComplement:document.getElementById('mComplement').value.trim(),district:document.getElementById('mDistrict').value.trim(),city:document.getElementById('mCity').value.trim(),uf:document.getElementById('mUf').value.trim().toUpperCase(),reference:document.getElementById('mReference').value.trim(),ibge:document.getElementById('mIbge').value.trim(),tags:document.getElementById('mTags').value.split(',').map(x=>x.trim()).filter(Boolean),notes:document.getElementById('mNotes').value.trim(),marketingOptIn:!!document.getElementById('mMarketing')?.checked };
     if(podeTipo) data.kind = document.getElementById('mKind').value==='colaborador' ? 'colaborador' : 'socio';
-    const saved = m ? await MembersStore.update(m.id, data) : await MembersStore.create(data);
-    closeModal(); renderAll(); toast('Associado salvo.');
-    return saved;
+    // 18/12/2026 (dono, cota 4023): toque duplo no Salvar criava o sócio duas vezes. O botão trava enquanto grava.
+    const btn = document.getElementById('mSaveBtn');
+    if(btn.dataset.salvando==='1') return;
+    btn.dataset.salvando = '1'; btn.disabled = true;
+    try{
+      if(!await resolverCotaRepetida(data.code, m && m.id, m ? m.code : '')) return;
+      const saved = m ? await MembersStore.update(m.id, data) : await MembersStore.create(data);
+      closeModal(); renderAll(); toast('Associado salvo.');
+      return saved;
+    }catch(e){ toast('Não foi possível salvar o cliente agora. Confira a internet e tente de novo.', 'erro'); }
+    finally{ btn.dataset.salvando = ''; btn.disabled = false; }
   };
+}
+/* 18/12/2026 (dono): cota que já é de outro cliente ativo. Pergunta antes de gravar:
+   "Cota vendida" arquiva o antigo (histórico guardado; com fiado em aberto não deixa, igual ao Arquivar),
+   "Salvar mesmo assim" deixa os dois, "Voltar" não grava. Só confere quando a cota é nova ou mudou. true = pode gravar. */
+function cotaRepetidaDe(code, idAtual){
+  const c = String(code||'').trim();
+  return c ? (state.members||[]).find(x=>x && x.id!==idAtual && !x.archived && String(x.code||'').trim()===c) || null : null;
+}
+async function resolverCotaRepetida(code, idAtual, codeAntes){
+  if(String(code||'').trim()===String(codeAntes||'').trim()) return true;
+  const outro = cotaRepetidaDe(code, idAtual);
+  if(!outro) return true;
+  const deve = Number(outro.debt)||0, comFiado = deve > TOLERANCIA_CENTAVO;
+  const r = await new Promise(resolve=>{
+    const old = document.getElementById('confirmRoot'); if(old) old.remove();
+    const root = document.createElement('div');
+    root.id = 'confirmRoot'; root.className = 'confirm-backdrop';
+    root.innerHTML = `<div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="cotaTit" aria-describedby="cotaMsg"><h3 id="cotaTit">A cota ${h(String(code).trim())} já é de ${h(outro.name)}</h3>`
+      + `<p id="cotaMsg" class="sub">${comFiado ? `${h(outro.name)} tem fiado em aberto de <b>${h(fmt(deve))}</b>. Para a cota vendida, receba o fiado antes de arquivar.` : 'Se a cota foi vendida, o cliente antigo é arquivado: o histórico dele fica guardado em Arquivados.'}</p>`
+      + `<div class="confirm-actions cota-acoes"><button type="button" class="btn" data-a="voltar">Voltar</button><button type="button" class="btn" data-a="salvar">Salvar mesmo assim</button><button type="button" class="btn btn-primary" data-a="vendida" ${comFiado?'disabled':''}>Cota vendida: arquivar ${h(String(outro.name).split(' ')[0])}</button></div></div>`;
+    const done = v=>{ document.removeEventListener('keydown', onKey, true); root.remove(); resolve(v); };
+    const onKey = e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done('voltar'); } };
+    root.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-a]'); if(b && !b.disabled) done(b.dataset.a); else if(e.target===root) done('voltar'); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(root);
+    root.querySelector('[data-a="voltar"]').focus();
+  });
+  if(r==='voltar') return false;
+  if(r==='vendida'){
+    try{ await MembersStore.archive(outro.id, currentUser ? currentUser.name : ''); }
+    catch(e){ toast('Não foi possível arquivar '+outro.name+' agora. Nada foi salvo; tente de novo.', 'erro'); return false; }
+    if(selectedMemberId===outro.id) selectedMemberId = null;
+    logAction('Cota '+String(code).trim()+' vendida: '+outro.name+' arquivado');
+  }
+  return true;
 }
 const openMemberModalBase=openMemberModal;
 openMemberModal=function(id){openMemberModalBase(id);const member=id?state.members.find(x=>x.id===id):null;window.memberDependentsDraft=Array.isArray(member&&member.dependents)?member.dependents.map(d=>({...d})):[];const tabs=document.querySelector('#modalRoot .record-tabs'),actions=document.querySelector('#modalRoot .record-actions'),body=actions&&actions.parentElement;if(!tabs||!actions||!body)return;tabs.insertAdjacentHTML('beforeend','<button data-tab="dependentes" onclick="setProductModalTab(\'dependentes\');renderMemberDependents()">Dependentes</button>');actions.insertAdjacentHTML('beforebegin','<section class="record-pane" data-pane="dependentes"><div class="op-toolbar cli-dep-barra"><div><b>Dependentes vinculados à cota</b><p class="sub">Controle individualmente quem pode fazer pedidos.</p></div><span class="op-toolbar-spacer"></span><button type="button" class="op-btn primary" onclick="addMemberDependentRow()"><span class="b-ic" aria-hidden="true">'+ICN.plus+'</span> Novo Dependente</button></div><div class="finance-grid cli-dep"><table><thead><tr><th>Nome</th><th>Parentesco</th><th>Documento/Identificação</th><th>Pode pedir</th><th>Excluir</th></tr></thead><tbody id="memberDependentRows"></tbody></table></div></section>');const saveButton=document.getElementById('mSaveBtn'),originalSave=saveButton.onclick;saveButton.onclick=async ()=>{syncMemberDependentsDraft();const saved=await originalSave();if(saved){const dependents=window.memberDependentsDraft.map(d=>({...d,name:String(d.name||'').trim()})).filter(d=>d.name);try{await MembersStore.saveDependents(saved.id,dependents);}catch(e){toast('O cadastro foi salvo, mas os dependentes não. Confira a internet e salve de novo.','erro');}}};renderMemberDependents();};
