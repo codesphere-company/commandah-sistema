@@ -3,6 +3,9 @@
 // se houver; senão, o de sempre.
 function temaEscuro(){ return document.documentElement.getAttribute('data-theme')==='dark'; }
 function logoDoEstabelecimento(){ const s=state.settings||{}; return (temaEscuro()&&s.brandLogoDark)||s.brandLogo||''; }
+// 18/12/2026 (dono): a tela do PIN ganha "Sair deste aparelho e entrar com o e-mail do dono" (changeTenantSetup, pede confirmação).
+// Antes só dava para sair por Configurações, depois de entrar com PIN de administrador; com a sessão do dono aparece também
+// o link da verificação em duas etapas.
 function renderLogin(){
   const overlay = document.getElementById('loginOverlay');
   const isDefaultOnly = state.users.length<=2 && state.users.some(u=>u.username==='admin'&&u.pin==='1234');
@@ -18,6 +21,7 @@ function renderLogin(){
     ${semColaboradoresNaNuvem() ? primeiroAcessoHtml() : `<p class="sub">${isDefaultOnly? 'Primeiro acesso — toque em Administrador e troque o PIN padrão em Configurações' : 'Selecione seu usuário para entrar'}</p>
     ${loginEscolhaHtml()}`}
     ${donoProtecaoLinkHtml()}
+    ${semColaboradoresNaNuvem() ? '' : `<p class="login-privacy"><button type="button" class="link-btn" onclick="changeTenantSetup()">Sair deste aparelho e entrar com o e-mail do dono</button></p>`}
     ${typeof escritorioDonoLinkHtml==='function' ? escritorioDonoLinkHtml() : ''}
     <p class="login-privacy"><button type="button" class="link-btn" onclick="openPrivacyNotice()">Aviso de privacidade</button></p>
   </div>`;

@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-18-sair-do-pin', data:'18/12/2026', itens:[
+    { titulo:'Sair da tela do PIN', texto:'A tela do PIN agora tem "Sair deste aparelho e entrar com o e-mail do dono", embaixo da lista. Serve para o dono entrar com e-mail e senha no aparelho, por exemplo para ligar ou trocar o aplicativo autenticador. As vendas continuam salvas.',
+      onde:'Tela do PIN' }
+  ]},
   { id:'2026-12-18-menu-sempre-pequeno', data:'18/12/2026', itens:[
     { titulo:'Menu recolhido fica sempre pequeno', texto:'Com o menu da esquerda recolhido, ele não abre mais ao passar o mouse: fica sempre pequeno, só com os ícones. Para ver os nomes inteiros, toque no alfinete "Deixar aberto", no pé do menu; "Recolher menu" volta ao pequeno.',
       onde:'Menu da esquerda' }
