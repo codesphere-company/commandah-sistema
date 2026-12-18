@@ -29,6 +29,7 @@ async function visaoDaSessao(){
 async function carregarDados(){
   // Venda sem internet (PR 2, 08/12): aberto sem internet, tudo vem da cópia local (core/sem-internet.js).
   if(semInternet.aberto) return carregarDadosSemInternet((semInternetAparelho()||{}).visaoCopia);
+  if(aparelhoSemSessao) return carregarDadosDoAparelho(); // 18/12/2026: aberto no PIN sem sessão (core/login.js)
   const visaoP = visaoDaSessao();
   const scalarDefaults = { cashSession:null, settings:{clubName:'', pixKey:'', receiptFooter:'Obrigado pela preferência!'}, orderCounter:0 };
   /* readFailed[key] = a leitura ESTOUROU (rede/erro do servidor). Diferente de

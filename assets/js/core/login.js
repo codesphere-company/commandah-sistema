@@ -1,4 +1,54 @@
 /* ============ LOGIN ============ */
+/* 18/12/2026 (dono, opção A): o aparelho já configurado reabre direto na tela do PIN, sem e-mail, senha nem código do
+   autenticador. Antes: o Sair do colaborador encerra a sessão (por segurança) e, ao reabrir o Commandah sem sessão, o
+   aparelho caía na entrada do dono; com a verificação em duas etapas ligada, pedia o código toda vez que abria.
+   Agora a tela do PIN guarda no aparelho só a lista que ela mesma mostra (nome, papel, tamanho do PIN; nunca PIN nem
+   hash) e o nome/logo do estabelecimento. Sem sessão, com essa lista e o estabelecimento deste aparelho (TENANT_KEY),
+   o boot abre a tela do PIN; o PIN entra pela staff-auth como sempre e os dados vêm depois, com a sessão do colaborador.
+   Validade de 30 dias desde a última vez que a lista foi vista com internet. "Sair deste aparelho" apaga a lista. */
+const APARELHO_PIN_VALIDADE_MS = 30*24*3600*1000;
+let aparelhoSemSessao = false; // aberto no PIN sem sessão: nada foi lido do servidor ainda
+function aparelhoPinKey(t){ return 'commandah:aparelho-pin:' + t; }
+function aparelhoLembrarLista(){
+  if(aparelhoSemSessao || !isCloudMode() || !storageApi || !storageApi.tenantId || (falhasDeLeitura||[]).length) return;
+  if(getTenantId()!==String(storageApi.tenantId)) return; // "Sair deste aparelho" já tirou o estabelecimento: não grava de novo
+  const users = (state.users||[]).filter(u=>u && u.active!==false && u.migratedAuth)
+    .map(u=>({ id:u.id, name:u.name, username:u.username, role:u.role, origem:u.origem, pinLength:u.pinLength, operaCaixa:u.operaCaixa, migratedAuth:true, active:true }));
+  if(!users.length) return;
+  const s = state.settings||{}, logo = v=>typeof v==='string' && v.length<400000 ? v : '';
+  const dado = { users, clubName:s.clubName||'', brandLogo:logo(s.brandLogo), brandLogoDark:logo(s.brandLogoDark), em:Date.now() };
+  try{ localStorage.setItem(aparelhoPinKey(storageApi.tenantId), JSON.stringify(dado)); }
+  catch(e){ try{ dado.brandLogo = dado.brandLogoDark = ''; localStorage.setItem(aparelhoPinKey(storageApi.tenantId), JSON.stringify(dado)); }catch(e2){} }
+}
+function aparelhoLista(t){
+  try{ const d = JSON.parse(localStorage.getItem(aparelhoPinKey(t))||'null');
+    const idade = d ? Date.now()-(d.em||0) : -1;
+    return d && Array.isArray(d.users) && d.users.length && idade>=0 && idade<APARELHO_PIN_VALIDADE_MS ? d : null; }catch(e){ return null; }
+}
+function aparelhoEsquecerLista(){ try{ const t = getTenantId(); if(t) localStorage.removeItem(aparelhoPinKey(t)); }catch(e){} }
+// boot.js: sem sessão (e sem erro de rede). true = abriu na tela do PIN.
+function abrirNoPin(){
+  const t = getTenantId(), d = t && aparelhoLista(t);
+  if(!d || !supabaseClient) return false;
+  sessionIsOwner = false;
+  storageApi = buildSupabaseStorageApi(supabaseClient, t);
+  aparelhoSemSessao = true;
+  startApp();
+  return true;
+}
+// carregarDados() com aparelhoSemSessao: só a lista do PIN e o nome/logo; o resto vem no login do colaborador.
+function carregarDadosDoAparelho(){
+  const d = aparelhoLista(storageApi.tenantId) || { users:[] };
+  const scalarDefaults = { cashSession:null, settings:{clubName:'', pixKey:'', receiptFooter:'Obrigado pela preferência!'}, orderCounter:0 };
+  Object.keys(STORE).forEach(k=>{ state[k] = k in scalarDefaults ? JSON.parse(JSON.stringify(scalarDefaults[k])) : []; });
+  state.users = d.users;
+  state.settings.clubName = d.clubName||''; state.settings.brandLogo = d.brandLogo||''; state.settings.brandLogoDark = d.brandLogoDark||'';
+  state.plano = null; state.planoInfo = null;
+  dadosCarregadosComo = null; // o login por PIN relê tudo com a sessão do colaborador
+  falhasDeLeitura = [];
+  try{ applyBranding(); }catch(e){}
+  return falhasDeLeitura;
+}
 // Logo do estabelecimento conforme o tema (31/10): no modo escuro usa o logotipo para fundo escuro,
 // se houver; senão, o de sempre.
 function temaEscuro(){ return document.documentElement.getAttribute('data-theme')==='dark'; }
@@ -28,6 +78,7 @@ function renderLogin(){
   overlay.classList.remove('hide');
   document.getElementById('app').classList.remove('show');
   ligarBuscaDoLogin();
+  aparelhoLembrarLista(); // 18/12/2026: reabrir no PIN sem sessão
 }
 /* Auditoria 11/11: estabelecimento novo na nuvem não ganha mais Administrador com PIN 1234.
    Sem colaborador ativo, a sessão do dono cria o Administrador aqui, já com PIN próprio de
@@ -226,6 +277,7 @@ async function attemptPinLogin(){
         return;
       }
       await supabaseClient.auth.setSession(data.session);
+      aparelhoSemSessao = false; // 18/12/2026: aberto no PIN sem sessão: agora relê tudo com a sessão do colaborador
       // Venda sem internet (PR 2): o sistema tinha aberto sem internet: relê tudo do servidor (fila por cima).
       const veioSemInternet = semInternet.aberto; semInternet.aberto = false; semInternet.provisorio = null;
       // Auditoria 11/11: PIN óbvio (1234, 0000, sequência) → troca obrigatória logo ao entrar.
