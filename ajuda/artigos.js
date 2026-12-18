@@ -1275,7 +1275,9 @@ window.AJUDA_ARTIGOS = [
 { id:'conta-do-dono-2fa', cat:'equipe', titulo:'Como proteger a conta do dono com verificação em duas etapas?',
   perfis:['Dono'],
   intro:'O dono protege a conta com um código de 6 números de um aplicativo no celular (Google Authenticator ou parecido). Quem souber só a senha não entra como dono.',
-  onde:'[[Tela do PIN › Proteger a conta do dono]]' },
+  onde:'[[Tela do PIN › Proteger a conta do dono]]', atualizado:'18/12/2026',
+  passos:['Na tela do PIN, com a conta do dono, toque em <b>Proteger a conta do dono</b>. Não aparece? Toque em <b>Sair deste aparelho e entrar com o e-mail do dono</b> e entre com e-mail e senha.','Leia o QR com o aplicativo autenticador e digite o código de 6 números.','Para pôr em <b>outro celular</b>: toque em <b>Verificação em duas etapas ligada · Gerenciar</b> › <b>+ Adicionar outro celular</b>, digite o código de um celular que já está ligado e leia o QR novo com o outro celular. Os dois passam a valer.','Trocou ou perdeu um celular? Em Gerenciar, toque em <b>Tirar</b> ao lado dele (precisa do código de outro celular ligado).'],
+  dicas:['O QR só aparece na hora de ligar ou adicionar: guarde a chave em texto no cofre de senhas, se quiser.','Perdeu todos os celulares? A equipe do Commandah desliga a verificação para você entrar só com a senha.'] },
 
 /* ---------- 24 CONFIGURAÇÕES ---------- */
 { id:'central-configuracoes', cat:'configuracoes', titulo:'Como encontrar uma configuração?',

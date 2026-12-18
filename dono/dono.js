@@ -167,7 +167,9 @@
     telaForm('Código do autenticador', 'Digite o código de 6 números do aplicativo autenticador.',
       campo('cdCodigo','Código','text','inputmode="numeric" autocomplete="one-time-code" maxlength="6" required'),
       'Confirmar', async msg=>{
-        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId:fatorId, code:val('cdCodigo').trim() });
+        // 18/12/2026: a conta pode ter mais de um celular ligado; o código vale se bater com qualquer um.
+        let error = null;
+        for(const id of [].concat(fatorId)){ ({ error } = await sb.auth.mfa.challengeAndVerify({ factorId:id, code:val('cdCodigo').trim() })); if(!error) break; }
         if(error){ msg.textContent = 'Código incorreto. Confira o aplicativo e tente de novo.'; return; }
         seguir();
       }, '', '<p class="sub" style="text-align:center;margin:12px 0 0"><button type="button" class="link" id="btSairCod">Sair</button></p>');
@@ -242,8 +244,8 @@
     const aal2 = nivel.currentLevel === 'aal2';
     if(!aal2 && nivel.nextLevel === 'aal2'){
       const { data:lista } = await sb.auth.mfa.listFactors();
-      const f = ((lista && lista.totp)||[]).find(x=>x.status==='verified');
-      if(f) return telaCodigo(f.id);
+      const fs = ((lista && lista.totp)||[]).filter(x=>x.status==='verified').map(x=>x.id);
+      if(fs.length) return telaCodigo(fs);
     }
     // t234 (14/12/2026, dono): senha nova do "Esqueci a senha", gravada só agora (depois do código do autenticador, se a conta tiver).
     if(senhaPendente){
