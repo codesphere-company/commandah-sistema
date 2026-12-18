@@ -90,7 +90,7 @@ O Claude roda os itens técnicos; você só diz "sim" em cada um (os secrets do 
    select meta_phone_id, count(*) from whatsapp_instancias where meta_phone_id is not null group by 1 having count(*) > 1;
    ```
    As duas têm de voltar vazias.
-3. Migrations do WhatsApp, nesta ordem, cada uma com `migration repair`: `20270103040000_whatsapp_meta`, `20270103050000_whatsapp_custo_cron`, `20270103060000_cobranca_avisos_admin`, `20270103070000_whatsapp_meta_correcoes` e depois `20270108000000_whatsapp_conectar`. As `dono_*` (`20270103000000` e `20270103010000`) já estão na main e seguem o fluxo delas; se ainda não aplicadas em produção, aplicar antes, pela ordem do nome. A versão (número antes do nome) tem de ser única: conferir com `ls supabase/migrations` antes do push.
+3. Migrations do WhatsApp, nesta ordem, cada uma com `migration repair`: `20270103040000_whatsapp_meta`, `20270103050000_whatsapp_custo_cron`, `20270103060000_cobranca_avisos_admin`, `20270103070000_whatsapp_meta_correcoes` e depois `20270108010000_whatsapp_conectar`. As `dono_*` (`20270103000000` e `20270103010000`) já estão na main e seguem o fluxo delas; se ainda não aplicadas em produção, aplicar antes, pela ordem do nome. A versão (número antes do nome) tem de ser única: conferir com `ls supabase/migrations` antes do push.
 4. Secrets (passo 9).
 5. Deploy das funções `whatsapp` **e** `cardapio` (a `cardapio` importa `../whatsapp/meta.ts`).
 6. Webhook (passo 5): agora a Meta consegue verificar a URL.
