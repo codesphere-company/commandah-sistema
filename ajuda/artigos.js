@@ -26,6 +26,7 @@ window.AJUDA_ASSUNTOS = [
   { id:'relatorios', nome:'Relatórios', desc:'Vendas, caixas, recebimentos e DRE' },
   { id:'whatsapp', nome:'WhatsApp', desc:'Conversas, conta e cobrança do fiado' },
   { id:'cardapio', nome:'Cardápio digital (QR)', desc:'Cardápio na mesa e pedido pelo celular' },
+  { id:'delivery', nome:'Delivery', desc:'Pedidos do iFood, 99Food e Keeta numa fila só' },
   { id:'marketing', nome:'Marketing', desc:'Cupons de desconto' },
   { id:'equipe', nome:'Equipe e acesso', desc:'Colaboradores, perfis, PIN e segurança' },
   { id:'configuracoes', nome:'Configurações', desc:'Central de configurações e ajustes gerais' },
@@ -37,19 +38,24 @@ window.AJUDA_ASSUNTOS = [
 window.AJUDA_ARTIGOS = [
 
 /* ---------- 01 PRIMEIROS PASSOS ---------- */
-{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'08/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
+{ id:'mapa-do-menu', cat:'primeiros-passos', atualizado:'16/12/2026', popular:true, titulo:'Onde fica cada tela? (mapa do menu)',
   perfis:['Todos'],
   intro:'Em 05/12/2026 o menu foi reorganizado para cada assunto ficar num lugar só. Nenhuma função mudou, só o caminho.',
   secoes:[
-    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar. Os ajustes do caixa (caixa por operador, nomes, troco e impressora de cada caixa) ficam em <b>Configurações › Configurações do Sistema › Caixa</b> (administrador).','Pedidos: Mesas/Comandas, Caixa/PDV, Monitor de Cozinha.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
+    { h:'Principal (menu da esquerda)', lista:['Caixa: Abrir/Fechar. Os ajustes do caixa (caixa por operador, nomes, troco e impressora de cada caixa) ficam em <b>Configurações › Configurações do Sistema › Caixa</b> (administrador).','Pedidos: Mesas, Comandas, Caixa/PDV, Monitor de Cozinha.','Clientes e WhatsApp (o WhatsApp se configura pelo botão <b>Configurar WhatsApp</b> dentro da própria tela).'] },
     { h:'Produtos', lista:['Produtos: cadastro, Alterar em Lote e <b>Produtos em falta</b>.','Organização de Produtos: grupos de opções, observações, categorias, grades.','<b>Estoque e Compras</b>: estoque, insumos, Notas de compra (o XML da nota entra pelo botão <b>Importar XML</b>) e Fornecedores.'] },
-    { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, TEF (maquininhas e integração), Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
+    { h:'Financeiro', lista:['<b>Recebimentos</b>: Formas de Pagamento, Pix Online, Cobranças, Conferência de pagamentos.','Contas a Pagar / Receber.','Organização de Contas: categorias e contas bancárias.','Fiado: Conta Corrente.','<b>Fiscal</b>: NFC-e, Cupons Fiscais, Exportar para o Contador.'] },
     { h:'Marketing', lista:['<b>Promoções e cupons</b>: um item só, com as abas Promoções, Fidelidade e Cupons.'] },
     { h:'Relatórios', lista:['Vendas (com Meu Negócio e Resumo do Dia), Caixa, Fiado, Financeiro, Estoque e Auditoria (com Logs).'] },
-    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e outros parceiros (em breve).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
+    { h:'Apps', lista:['Atendimento online: Fila, Agendados, Cardápio Digital.','<b>Delivery</b>: pedidos do iFood, 99Food e Keeta numa fila só (a conexão está chegando; hoje a tela mostra um exemplo).','<b>Pagamentos</b>: TEF (maquininhas, taxas e integração).','Telas e monitores: Painel de Senhas, Monitor de Pedidos.','Ferramentas: Mobile (app do garçom), Balança, Connect, Mapas, Bina.'] },
     { h:'Configurações', lista:['Estabelecimento, Equipe e acesso, Áreas e impressão (com <b>Horário da Cozinha</b>), Dados e registros, Plano e ajuda.'] }
   ],
   dicas:['Em cada área há uma busca no topo: digite o nome da tela.'] },
+{ id:'menu-recolhido', cat:'primeiros-passos', atualizado:'18/12/2026', titulo:'Como recolher ou deixar aberto o menu da esquerda?',
+  perfis:['Todos'],
+  intro:'No computador, o menu da esquerda fica recolhido: cada tela mostra o ícone com o nome curto embaixo (por exemplo, "Em falta" e "Ajustes"). Assim sobra mais espaço para a tela.',
+  passos:['Recolhido, o menu fica sempre pequeno, mesmo com o mouse em cima.','Quer ver os nomes inteiros? Toque no alfinete no pé do menu (<b>Deixar aberto</b>): o menu fica aberto.','Para recolher de novo, toque em <b>Recolher menu</b>.'],
+  dicas:['A escolha fica guardada em cada computador.','O Modo escuro também fica no pé do menu (ícone da lua).','No celular o menu continua sendo a faixa do topo.'] },
 
 { id:'entrar-com-pin', cat:'primeiros-passos', atualizado:'09/12/2026', popular:true, titulo:'Como entrar no Commandah com o PIN?',
   perfis:['Todos'],
@@ -324,7 +330,7 @@ window.AJUDA_ARTIGOS = [
 { id:'abrir-comanda', cat:'comandas', popular:true, titulo:'Como abrir uma comanda?',
   perfis:['Caixa','Garçom','Administrador'],
   intro:'A comanda junta tudo o que um cliente consome até pagar. No clube, a comanda é do sócio (pela cota).',
-  onde:'[[Pedidos › Mesas/Comandas]]',
+  onde:'[[Pedidos › Comandas]]',
   passos:['Toque em <b>+ Abrir comanda</b>.','Busque o cliente pelo nome ou pela cota (só números = cota exata).','Confirme. A comanda aparece na lista de comandas em andamento.'],
   dicas:['Cliente avulso (sem cota) não abre comanda: escolha os itens e o local e o sistema vai direto para o pagamento.','Se a pessoa já tem comanda aberta (aberta em qualquer aparelho, inclusive pelo garçom), o sistema abre a dela em vez de criar outra.'],
   atencao:['Se aparecer <b>Consumo bloqueado</b>, o cliente tem fiado pendente. Receba o pagamento ou chame o administrador.'],
@@ -390,11 +396,27 @@ window.AJUDA_ARTIGOS = [
   atencao:['Para o Pix ir junto, preencha a chave, o nome e a cidade em [[Configurações › Sistema › Ajustes do Cupom]].','Recurso do plano Pro, com o WhatsApp conectado.'],
   ver:['whatsapp-conectar'] },
 
+{ id:'mapa-de-mesas', cat:'comandas', popular:true, atualizado:'16/12/2026', titulo:'Como usar o mapa de mesas?',
+  perfis:['Caixa','Garçom','Administrador'],
+  intro:'As mesas cadastradas aparecem desenhadas na tela, cada uma com o número e as cadeiras. A cor mostra a situação: <b>branca</b> é livre, <b>roxa</b> é ocupada (com o valor gasto) e <b>amarela</b> é quando a conta já foi impressa ou enviada pelo WhatsApp.',
+  onde:'[[Pedidos › Mesas]]',
+  passos:['Cadastre as mesas em [[Cadastros › Locais/Áreas]] com <b>Adicionar vários</b> (ex.: Mesa 1 a Mesa 20). Elas já aparecem no mapa.','Abra <b>Mesas</b> no menu da esquerda (fica separada de Comandas, como a Ficha).','Toque numa mesa livre para abrir a mesa e lançar o pedido. No clube, abre a busca do sócio (nome ou cota): a comanda é dele e fica nessa mesa.','Toque numa mesa ocupada para ver os itens e usar <b>Novo pedido</b>, <b>Imprimir conta</b> ou <b>Fechar conta</b>.','As comandas de mesa não aparecem na lista de Comandas: ficam só aqui.','Se mais de uma comanda estiver na mesma mesa, escolha qual pelo botão com o nome; o valor da mesa soma todas.','No app do garçom, toque no card <b>Mesa</b>: as mesas aparecem desenhadas. Livre abre a mesa (no clube, a busca do sócio); ocupada continua o pedido.'],
+  dicas:['No clube, a conta é sempre do sócio: a comanda dele aparece em Comandas e também na mesa onde ele está (o local de entrega). Mudar o local de entrega muda a mesa.','Mesa marcada como inativa em Locais/Áreas some do mapa.','A mesa pode ter nome em vez de número (ex.: Mesa VIP, Mesa Varanda): basta começar com “Mesa”.','No celular ou tablet em pé, tocar na mesa ocupada abre a comanda inteira.','Se a mesma mesa for aberta em dois aparelhos ao mesmo tempo, o primeiro pedido junta tudo na comanda aberta primeiro.','O garçom só abre mesa com o caixa aberto.'],
+  ver:['garcom-cards-ficha','comandas-funcionarios'] },
+
+{ id:'arrumar-salao', cat:'comandas', atualizado:'16/12/2026', titulo:'Como arrumar o salão (posição das mesas)?',
+  perfis:['Administrador'],
+  intro:'O administrador pode deixar o mapa de mesas igual ao lugar de verdade: arrastar cada mesa, escolher o formato, quantas cadeiras e em que área ela fica (Salão, Varanda, Piscina...). Fica igual em todos os aparelhos, no caixa e no celular do garçom.',
+  onde:'[[Pedidos › Mesas › Arrumar salão]]',
+  passos:['Abra <b>Mesas</b> e toque em <b>Arrumar salão</b>.','Arraste cada mesa para o lugar dela.','Toque numa mesa para escolher <b>Formato</b> (quadrada, redonda ou comprida), <b>Cadeiras</b> (2, 4, 6 ou 8) e a <b>Área</b>. <b>Girar</b> deixa a mesa comprida em pé ou deitada.','Para criar uma área nova, toque em <b>+ Área</b> e dê o nome. Depois troque a área das mesas que ficam nela.','Mesa que não está montada hoje: <b>Tirar do salão</b>. Ela aparece embaixo, em “Fora do salão”; toque para pôr de volta.','Toque em <b>Salvar salão</b>. <b>Cancelar</b> volta como estava.'],
+  dicas:['Enquanto ninguém arrumou o salão, as mesas aparecem em grade, por número.','Com mais de uma área, o caixa e o garçom veem uma aba para cada área.','Mesa nova cadastrada em Locais/Áreas entra no Salão; depois é só arrumar.'],
+  ver:['mapa-de-mesas'] },
+
 { id:'comandas-funcionarios', cat:'comandas', atualizado:'05/12/2026', titulo:'Onde ficam as comandas dos funcionários?',
   perfis:['Caixa','Administrador'],
   intro:'As comandas de clientes do tipo Funcionário ficam separadas, na aba <b>Funcionários</b> da lista de comandas. Assim a lista do dia mostra só os clientes.',
-  onde:'[[Pedidos › Mesas/Comandas › Funcionários]]',
-  passos:['Abra Mesas/Comandas.','Toque na aba <b>Funcionários</b> (aparece quando há comanda de funcionário aberta).','Toque na comanda para lançar ou receber.'],
+  onde:'[[Pedidos › Comandas › Funcionários]]',
+  passos:['Abra Comandas.','Toque na aba <b>Funcionários</b> (aparece quando há comanda de funcionário aberta).','Toque na comanda para lançar ou receber.'],
   ver:['conta-colaborador'] },
 
 { id:'cliente-avulso-comanda', cat:'comandas', titulo:'Como atender um cliente avulso (sem cota)?',
@@ -462,10 +484,10 @@ window.AJUDA_ARTIGOS = [
   ],
   ver:['receber-parcial'] },
 
-{ id:'receber-parcial', cat:'pagamento', atualizado:'08/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
+{ id:'receber-parcial', cat:'pagamento', atualizado:'17/12/2026', titulo:'Como receber uma parte da conta (pagamento parcial)?',
   perfis:['Caixa'],
   intro:'Alguém vai embora antes e paga a parte dele: use <b>Receber parcial</b>. O valor sai do total da comanda.',
-  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
+  dicas:['Em débito, crédito ou Pix, escolha a <b>Maquininha</b>. A do colaborador ou a do caixa deste computador já vem marcada; se ela for ligada ou trocada em Colaboradores, vale na próxima cobrança, sem sair e entrar. Com a maquininha integrada, o valor vai direto para ela e o parcial só entra na comanda depois de aprovado.','O “Falta” da comanda considera o crédito do sócio e a taxa de serviço, e a comanda impressa mostra os dois.'] },
 
 { id:'cpf-na-nota', cat:'pagamento', titulo:'Como colocar CPF ou CNPJ na nota fiscal?',
   perfis:['Caixa'],
@@ -505,6 +527,14 @@ window.AJUDA_ARTIGOS = [
   atencao:['Comanda com cadeado: o caixa travou a comanda. Fale com o caixa.','Cliente com consumo bloqueado: não insista. Ele paga o fiado antes (veja “Pagar o fiado pelo app do garçom”).','Erro ao enviar = o pedido <b>não</b> foi. Confira a comanda antes de mandar de novo.'],
   ver:['garcom-cobrar','garcom-fiado'] },
 
+{ id:'garcom-cards-ficha', cat:'garcom', atualizado:'16/12/2026', titulo:'Como usar só Ficha, Mesa ou Comanda no app do garçom?',
+  perfis:['Administrador','Garçom'],
+  intro:'Ao abrir o app do garçom aparecem só os cards <b>Ficha</b>, <b>Mesa</b> e <b>Comanda</b>. Toque em um: <b>Ficha</b> vai direto para os produtos, <b>Mesa</b> mostra só as mesas abertas e <b>Comanda</b> mostra só as comandas. Para trocar, toque em <b>‹</b> no topo. O administrador escolhe quais cards aparecem. Num evento só à vista, deixe só a Ficha.',
+  onde:'[[Configurações › Configurações do Sistema › App do garçom]]',
+  passos:['Entre como administrador e abra [[Configurações › Configurações do Sistema]].','Toque em <b>App do garçom</b>.','Ligue ou desligue Ficha, Mesa e Comanda e toque em <b>Salvar</b>.','No celular, o garçom vê só os cards ligados.'],
+  secoes:[{ h:'Venda por ficha', numerada:true, lista:['O garçom toca em <b>Ficha</b>, escolhe os produtos e cobra na hora.','A venda ganha um número (ex.: Ficha 128).','O número sai no papel do cliente e aparece no Monitor de Pedidos quando fica pronto.','A cozinha e o bar recebem só o produto da estação deles, com o número da ficha.'] }],
+  dicas:['Só o administrador vê a opção <b>App do garçom</b>. O garçom não consegue mudar os cards.','Deixe ao menos um card ligado.','O papel do cliente sai na impressora do <b>Comprovante do caixa</b> do garçom. Sem essa impressora, saem só as fichas de sempre.','No clube, a Comanda busca pelo nome ou cota do sócio. No bar, pelo nome do cliente. Venda à vista de quem não tem comanda é pela Ficha.'],
+  ver:['garcom-lancar-pedido','monitor-pedidos'] },
 { id:'garcom-lancado-por-garcom', cat:'garcom', atualizado:'11/12/2026', titulo:'Como ver o que cada garçom lançou na comanda?',
   perfis:['Garçom'],
   intro:'No app do garçom, a parte <b>Já lançado</b> da comanda mostra os itens separados por garçom: uma linha para cada um, com o total e a hora do último item.',
@@ -554,13 +584,13 @@ window.AJUDA_ARTIGOS = [
   dicas:['Vários pedidos da mesma comanda ou da mesma mesa ganham <b>1/2</b>, <b>2/2</b>… antes do nome, na ordem em que chegaram, para montar tudo junto.','No Modo TV, sem pedido na tela, a TV passa as imagens das promoções: com a cozinha aberta, a faixa diz <b>Cozinha aberta · Peça pelo garçom ou no caixa</b>; fechada, <b>Cozinha fechada</b> e quando abre. Chegou pedido, as imagens saem na hora. Os anúncios são cadastrados em [[Marketing › Promoções e cupons › Na TV]].','A cor do cartão mostra o tempo do pedido: <b>azul</b> é novo (até 5 min), <b>verde</b> a partir de 5 min, <b>laranja</b> a partir de 10 e <b>vermelho</b> a partir de 20. A cor muda sozinha.','Tocou errado? A barra <b>Desfazer</b> aparece embaixo por 2 minutos e devolve o pedido para onde estava.','Item riscado com “Cancelado”: o cliente desistiu. Não prepare.'],
   ver:['monitor-pedidos','anuncios-tv'] },
 
-{ id:'monitor-pedidos', cat:'cozinha', atualizado:'13/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
+{ id:'monitor-pedidos', cat:'cozinha', atualizado:'17/12/2026', titulo:'Como ligar o Monitor de Pedidos na TV do cliente?',
   perfis:['Administrador'],
   intro:'O Monitor de Pedidos mostra numa TV três colunas com o nome do cliente: Na fila, Em preparo e Pronto, e os últimos chamados embaixo. Quando a cozinha toca em Iniciar preparo ou Pronto, o nome muda de coluna com animação.',
   onde:'[[Apps › Telas e monitores › Monitor de Pedidos]]',
-  passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o fundo (pode ser uma foto) e a animação do pedido pronto.','Deixe em tela cheia.'],
-  secoes:[{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> ou <b>Monitor de Pedidos (TV do cliente)</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto na tela escolhida.','Quando o sistema atualiza, a TV recarrega e volta sozinha para essa tela, sem pedir o PIN.'] }],
-  dicas:['A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A animação <b>Leve</b> é para aparelho muito fraco: o nome entra inteiro, com pouco confete e fundo parado.','O Monitor pede para a tela da TV ficar acesa e passa um vídeo invisível, sem som, para a TV não entrar em descanso. Se a TV bloquear o vídeo, aperte qualquer botão do controle uma vez. Se a TV ainda desligar sozinha, desligue o desligamento automático nas configurações de energia da própria TV.','No navegador da TV, digite o endereço completo, com <b>https://</b> no começo. Sem ele, o PIN não é aceito.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as mesmas promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha. Quando chega pedido, as promoções saem; quando um pedido fica pronto, o nome aparece com a animação e fica uns segundos na tela antes de a propaganda voltar. Os anúncios são cadastrados em [[Marketing › Promoções e cupons › Na TV]].','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
+  passos:['Abra o Monitor de Pedidos no computador ligado à TV.','Em <b>Configurar</b>, escolha o <b>Visual padrão das TVs</b>: <b>Colunas</b> (Na fila, Em preparo, Pronto, com fundo de brasa, piscina ou foto), <b>Número grande</b> (o último pronto ocupa a TV), <b>Lanchonete</b> (vermelho e mostarda), <b>Placar</b> (letras que viram, como painel de aeroporto), <b>Neon</b> (letreiro de bar), <b>Brasa</b>, <b>Quadro de giz</b>, <b>Fliperama</b>, <b>Letreiro de cinema</b> ou <b>Piscina do clube</b> (nomes boiando na água).','Para uma TV ficar com outro visual, abra o Monitor nela e escolha em <b>Configurar › Visual nesta TV</b>. Cada TV pode ter o seu.','Escolha o fundo e a animação do pedido pronto (valem para o visual Colunas).','Deixe em tela cheia.'],
+  secoes:[{ h:'Tela Configurar: tudo numa página', numerada:true, lista:['Toque em <b>Configurar</b>. No topo, toque no visual que as TVs vão usar. Em <b>Visual nesta TV</b>, escolha um diferente só para este aparelho, se quiser.','Em <b>O que aparece na TV</b>, escolha a <b>animação</b> de quando o pedido fica pronto e toque em <b>Testar animação</b> para ver na prévia.','Em <b>Máximo de nomes em Pronto</b>, escolha quantos nomes cabem no Pronto (o padrão é 4). Passou disso, os mais antigos vão para os <b>Últimos que saíram</b>.','Ligue <b>Últimos que saíram</b> para mostrar, embaixo do Pronto, os nomes que já foram chamados. Escolha quantos aparecem (até 4) e por quanto tempo ficam ali depois de sair do Pronto (depois somem).','Escreva os <b>recados do rodapé</b>, um por linha.','Em <b>Anúncios na TV</b>, ligue ou desligue cada anúncio e escolha quanto tempo cada um fica. Toque em <b>Editar</b> ou <b>Novo anúncio</b>: o editor abre ali mesmo, embaixo do anúncio. Toque em <b>Salvar anúncio</b> para gravar.','A prévia <b>Como fica</b>, à direita, mostra o último visual em que você tocou e muda na hora. Toque em <b>Salvar</b> no fim.'] },{ h:'Publicidade paga (anunciantes de fora)', numerada:true, lista:['Em <b>Configurar</b>, desça até <b>Publicidade paga</b>. Enquanto não houver anunciante no ar, a TV não mostra nenhum espaço de anúncio.','Na tabela de espaços, ligue os que você quer vender: <b>Rodapé</b> (logo e frase na faixa de baixo), <b>Coluna lateral</b> (logo, oferta e QR à direita), <b>Intervalo</b> (quase a tela toda por alguns segundos, de tempos em tempos), <b>Chamado patrocinado</b> ("oferecido por" junto do nome que ficou pronto) e <b>Patrocinador do monitor</b> (uma marca fixa no alto).','Para cada espaço, escolha quantas <b>cotas</b> vender, quantos <b>segundos</b> cada anunciante fica e o <b>preço por mês</b>. Toque em <b>Salvar espaços</b>.','Toque em <b>Novo anunciante</b>: escreva o nome, o ramo, a frase, o valor por mês, o link do QR (opcional) e escolha o logo. Marque o período do contrato, os dias e o horário, e toque em <b>Salvar anunciante</b>.','Fora do período, o anunciante sai da TV sozinho. Quando o nome fica pronto, um intervalo que esteja passando sai na hora.'] },{ h:'TV que volta sozinha depois de atualizar', numerada:true, lista:['Em [[Configurações › Colaboradores]], crie um colaborador só para a TV (ex.: Monitor TV), com o perfil <b>Cozinha</b> e um PIN.','Em <b>TV que entra sozinha</b>, escolha <b>Monitor de Cozinha (preparos)</b> ou <b>Monitor de Pedidos (TV do cliente)</b> e salve.','Na TV, entre uma vez com esse PIN. Ela abre direto na tela escolhida.','Quando o sistema atualiza, a TV recarrega e volta sozinha para essa tela, sem pedir o PIN.'] }],
+  dicas:['O último pedido que ficou pronto aparece no topo do Pronto, num cartão verde grande escrito <b>Acabou de sair</b>, até sair o próximo. Vale em todos os visuais.','Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. Com a animação <b>Calma</b>, ele só aparece.','Na TV do cliente (colaborador com <b>TV que entra sozinha</b> no Monitor de Pedidos), o Monitor entra em tela cheia sozinho. Se o navegador não deixar (depois de recarregar, por exemplo), toque na tela ou aperte OK no controle uma vez. No computador nada muda.','No visual <b>Número grande</b>, a venda por ficha mostra só o número (ex.: 128).','Nos visuais <b>Lanchonete</b>, <b>Placar</b>, <b>Neon</b> e <b>Piscina do clube</b>, Preparando fica à esquerda e os prontos à direita, com o último pronto em destaque. A faixa de baixo passa os seus recados (em <b>Configurar › Recados da faixa de baixo</b>, um por linha, até 5) e a propaganda do Commandah. O vídeo de propaganda continua passando, com a coluna de prontos nas cores do visual.','Para passar um vídeo de propaganda em tela cheia, cadastre um anúncio do tipo <b>Vídeo</b> em [[Marketing › Promoções e cupons › Na TV]]. Para ver na hora, toque em <b>▶ Testar</b> no topo do Monitor.','Enquanto o vídeo passa, ele fica à esquerda e os pedidos prontos aparecem numa coluna à direita, sem cobrir o vídeo: em cima, em amarelo, <b>Pode retirar</b> com o último pronto; embaixo, os outros prontos. Se um pedido ficar pronto durante o vídeo, o quadro amarelo troca para ele. Quando o vídeo acaba, a coluna cresce e o Monitor volta ao normal.','A animação <b>Calma</b> faz o nome aparecer e sumir devagar, sem clarão.','A animação <b>Leve</b> é para aparelho muito fraco: o nome entra inteiro, com pouco confete e fundo parado.','Em <b>Configurar › Este aparelho</b>, a Smart TV é reconhecida sozinha e usa o modo TV: fundo parado e confete mais leve, para não travar. A festa do pronto continua igual. Se a TV ainda travar, escolha <b>TV ou aparelho fraco</b>; num computador, <b>Computador</b>. Vale só para o aparelho onde você escolheu.','O vídeo de propaganda é baixado uma vez para a TV assim que o Monitor abre e depois toca do próprio aparelho, sem gastar internet a cada vez. Logo depois de trocar o vídeo, a primeira vez pode demorar um pouco.','O Monitor pede para a tela da TV ficar acesa e passa um vídeo invisível, sem som, para a TV não entrar em descanso. Se a TV bloquear o vídeo, aperte qualquer botão do controle uma vez. Se a TV ainda desligar sozinha, desligue o desligamento automático nas configurações de energia da própria TV.','No navegador da TV, digite o endereço completo, com <b>https://</b> no começo. Sem ele, o PIN não é aceito.','A TV mostra só os pedidos da estação Cozinha. Fora do horário da cozinha, mostra o logo e quando ela abre; com promoções cadastradas, passa as promoções (uma a cada 5 segundos) com a faixa “Cozinha fechada” embaixo, que de tempos em tempos ocupa a tela toda. Com a cozinha aberta e nenhum pedido esperando ou em preparo, passa as mesmas promoções com a faixa “Cozinha aberta”, igual ao Monitor de Cozinha. Quando chega pedido, as promoções saem; quando um pedido fica pronto, o nome aparece com a animação e fica uns segundos na tela antes de a propaganda voltar. Os anúncios são cadastrados em [[Marketing › Promoções e cupons › Na TV]].','Esse colaborador só vê o Monitor. Tocar em <b>Sair</b> na TV faz pedir o PIN de novo.'],
   ver:['horario-cozinha','anuncios-tv'] },
 
 /* ---------- 09 IMPRESSÃO ---------- */
@@ -728,6 +758,20 @@ window.AJUDA_ARTIGOS = [
   dicas:['Com a <b>Busca automática</b> ligada, as notas chegam a cada 2 horas. “Buscar agora” busca na hora.','As notas pendentes ficam em grupos pelo que falta fazer: Conferir, Contabilidade, Pagar e Dar entrada no estoque. O botão de cada nota leva à próxima etapa.','Na próxima nota do mesmo fornecedor, forma e conta já vêm escolhidas.'],
   ver:['nota-pela-chave','compra-sem-nota'] },
 
+{ id:'ver-nota-pdf', cat:'notas-compra', atualizado:'17/12/2026', titulo:'Como ver a nota inteira e baixar em PDF?',
+  perfis:['Administrador','Contador'],
+  intro:'Toda nota de compra que chegou com o XML (pela busca automática, pela chave ou importada) abre no formato do DANFE, com fornecedor, itens, impostos e duplicatas. Dela sai o PDF e o XML.',
+  onde:'[[Produtos › Estoque e Compras › Notas de compra]] (abra a nota) e [[app.commandah.com.br/?escritorio › Compras]] (escritório)',
+  passos:[
+    'Abra a nota e toque em <b>Ver nota</b>. No painel do escritório, o botão fica na linha da compra.',
+    'Confira a nota inteira na folha que abre.',
+    'Toque em <b>Baixar PDF</b> e, na janela que abrir, escolha <b>Salvar como PDF</b>.',
+    'Precisa do arquivo da nota? Toque em <b>Baixar XML</b>.',
+    'Toque em <b>‹ Voltar</b> (ou Esc) para fechar.'
+  ],
+  dicas:['Vale também para as notas antigas: a folha é montada na hora a partir do XML guardado.','Compra sem nota (recibo) não tem a folha: use <b>Ver recibo</b>.'],
+  ver:['notas-compra','nota-pela-chave'] },
+
 { id:'nota-pela-chave', cat:'notas-compra', titulo:'Como lançar uma nota que não chegou sozinha?',
   perfis:['Administrador'],
   intro:'Use <b>Lançar pela chave</b> e digite ou bipe os 44 números da chave de acesso do papel da nota. O sistema busca a nota completa, com os itens.',
@@ -801,13 +845,19 @@ window.AJUDA_ARTIGOS = [
   dicas:['Cada fiado tem <b>Ver comanda</b> (só consulta) e <b>Imprimir comanda</b>.','Tocar no cliente abre a janela com o saldo, o histórico, o estorno e Lançar fiado.','As abas Com crédito, Colaboradores, Todos e Arquivados mostram os outros clientes; quem está zerado aparece em Todos, no grupo Em dia.'],
   ver:['credito-fiado','cobrar-por-pix','pagar-fiado-levar-mais'] },
 
-{ id:'bloqueio-fiado', cat:'fiado', titulo:'Por que o cliente está com consumo bloqueado?',
+{ id:'bloqueio-fiado', cat:'fiado', atualizado:'16/12/2026', titulo:'Por que o cliente está com consumo bloqueado?',
   perfis:['Todos'],
   intro:'O cliente com fiado pendente fica bloqueado para novos pedidos na comanda, na Ficha, no app do garçom e no cardápio digital.',
   secoes:[{ h:'Como liberar', lista:[
     'Receber o fiado (Conta Corrente, Pagar do cliente bloqueado ou app do garçom).',
     'Ou o administrador libera o cliente. A liberação vale só para a dívida daquele momento: um fiado novo lançado depois bloqueia de novo.'
-  ]}],
+  ]},{ h:'Deixar um garçom receber o fiado para desbloquear', numerada:true, lista:[
+    'Em [[Configurações › Colaboradores]], abra o garçom.',
+    'Em <b>Ligar e desligar</b>, ligue <b>Pode receber fiado para desbloquear</b> (só aparece para o perfil Garçom) e toque em <b>Salvar</b>.',
+    'No app do garçom, quando o titular estiver bloqueado, aparece <b>Pagar para desbloquear</b> embaixo de "Quem está pedindo".',
+    'O garçom escolhe a forma de pagamento e cobra na maquininha, como num pedido. Aprovado, o fiado é baixado, o valor entra no caixa e a cota volta a aceitar pedidos.',
+    'Garçom sem a marcação não vê o botão. O caixa precisa estar aberto.'
+]}],
   ver:['conta-corrente','garcom-fiado'] },
 
 { id:'pagar-fiado-levar-mais', cat:'fiado', titulo:'Como receber o fiado e vender mais na mesma passada?',
@@ -825,9 +875,9 @@ window.AJUDA_ARTIGOS = [
   ],
   dicas:['Pagamento maior que a dívida também vira crédito, com confirmação.'] },
 
-{ id:'cobrar-por-pix', cat:'fiado', atualizado:'07/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
+{ id:'cobrar-por-pix', cat:'fiado', atualizado:'15/12/2026', titulo:'Como cobrar o fiado por link de Pix?',
   perfis:['Caixa','Administrador'],
-  intro:'Com o Mercado Pago cadastrado em [[Financeiro › Recebimentos › TEF]] (Quem recebe), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
+  intro:'Com o Mercado Pago cadastrado em [[Apps › TEF]] (Quem recebe), a Conta Corrente ganha <b>Cobrar por Pix</b> e <b>Cobrar todos</b>, sem mais nenhuma escolha: gera um link de 3 dias com o saldo do cliente e manda pelo WhatsApp. Quando o cliente paga, a baixa entra sozinha e ele desbloqueia.',
   onde:'[[Financeiro › Conta Corrente (Fiado) › Cobrar por Pix]]',
   passos:['Selecione o cliente e toque em Cobrar por Pix › Gerar link.','A janela mostra o link e o Pix copia e cola do Mercado Pago. Dá para copiar qualquer um dos dois.','Toque em Mandar pelo WhatsApp: vai a comanda (consumo, conta anterior e total) com o QR do Pix do Mercado Pago, e o copia e cola numa mensagem logo depois.'],
   dicas:['Com o Mercado Pago ativo, toda cobrança do fiado pelo WhatsApp (Cobrar por Pix, Mandar cobrança, a que sai sozinha ao fechar no fiado e o Cobrar todos) leva o Pix do Mercado Pago. Cada cobrança tem o seu código: quando o cliente paga, a baixa entra no fiado sozinha.','A chave Pix fixa de Ajustes do Cupom só vai na cobrança quando não há Mercado Pago. Pago por ela, a baixa continua sendo à mão.','No Cobrar todos a comanda vai em texto (sem imagem), com o copia e cola no fim da mensagem.'],
@@ -854,10 +904,10 @@ window.AJUDA_ARTIGOS = [
   atualizado:'11/12/2026',
   dicas:['Cobrança para conferir (paga na maquininha sem venda, valor diferente, paga duas vezes) aparece no <b>sino</b> embaixo da logo, com o botão <b>Abrir Cobranças</b>. O aviso não vai mais para o WhatsApp.'] },
 /* ---------- 15 MAQUININHAS E TEF ---------- */
-{ id:'cadastrar-maquininha', cat:'maquininhas', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
+{ id:'cadastrar-maquininha', cat:'maquininhas', atualizado:'15/12/2026', popular:true, titulo:'Como cadastrar uma maquininha com as taxas?',
   perfis:['Administrador'],
   intro:'Cadastre cada maquininha de cartão (qualquer marca) com a taxa e o prazo do contrato: débito, crédito à vista, parcelado de 2x a 12x, Pix e vale. A taxa fica gravada em cada venda.',
-  onde:'[[Financeiro › Recebimentos › TEF]], bloco Maquininhas',
+  onde:'[[Apps › TEF]], bloco Maquininhas',
   passos:[
     'Toque em <b>Nova maquininha</b>.',
     'Em cada forma, marque se faz, a taxa (%) e os dias para o dinheiro cair.',
@@ -876,10 +926,10 @@ window.AJUDA_ARTIGOS = [
     { h:'Com um colaborador', p:'Em [[Configurações › Equipe e acesso › Colaboradores]], escolha em <b>Maquininha deste colaborador</b> a que fica com ele.' }
   ] },
 
-{ id:'tef-ativar', cat:'maquininhas', titulo:'Como ativar a maquininha integrada (TEF)?',
+{ id:'tef-ativar', cat:'maquininhas', atualizado:'15/12/2026', titulo:'Como ativar a maquininha integrada (TEF)?',
   perfis:['Administrador'],
-  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Financeiro › Recebimentos › TEF.',
-  onde:'[[Financeiro › Recebimentos › TEF]]',
+  intro:'Com a maquininha integrada, o caixa e o garçom mandam o valor direto para a maquininha, sem digitar. O fornecedor da integração é cadastrado em Apps › TEF.',
+  onde:'[[Apps › TEF]]',
   passos:[
     'Cadastre o fornecedor da integração em <b>Quem recebe (TEF)</b>, com <b>Novo fornecedor</b>.',
     'Em <b>Maquininhas</b>, toque em <b>Editar</b> na linha da maquininha e, no bloco <b>TEF</b>, em <b>Ativar pela maquininha</b>.',
@@ -889,9 +939,9 @@ window.AJUDA_ARTIGOS = [
   dicas:['No mesmo bloco ficam <b>Trocar código</b> e <b>Desligar</b>.'],
   ver:['tef-caixa'] },
 
-{ id:'tef-caixa', cat:'maquininhas', titulo:'Como o caixa cobra pela maquininha integrada?',
+{ id:'tef-caixa', cat:'maquininhas', atualizado:'15/12/2026', titulo:'Como o caixa cobra pela maquininha integrada?',
   perfis:['Caixa'],
-  intro:'Com a opção <b>Cobrar na maquininha pelo caixa</b> ligada em <b>Financeiro › Recebimentos › TEF › Ajustes</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
+  intro:'Com a opção <b>Cobrar na maquininha pelo caixa</b> ligada em <b>Apps › TEF › Ajustes</b>, ao escolher a forma e tocar em Adicionar ou Confirmar, o valor vai sozinho para a maquininha.',
   passos:['Escolha a forma (débito, crédito, Pix ou vale), a maquininha e as parcelas.','Toque em Confirmar. A tela mostra “Aguardando na maquininha”.','A parte só entra quando a maquininha aprovar, com bandeira e NSU. Recusou: aparece o motivo.'],
   dicas:['Se a maquininha não responder, dá para lançar sem integração, como antes.','Na Stone, depois de aprovado, ela pergunta se imprime a segunda via.'] },
 
@@ -912,10 +962,10 @@ window.AJUDA_ARTIGOS = [
   intro:'A chave Pix, o nome e a cidade preenchidos em Ajustes do Cupom saem na conta do WhatsApp (QR e copia e cola) e na comanda.',
   onde:'[[Configurações › Sistema › Ajustes do Cupom]]' },
 
-{ id:'mercado-pago', cat:'pix', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
+{ id:'mercado-pago', cat:'pix', atualizado:'15/12/2026', titulo:'Como ligar o Mercado Pago para receber o fiado por Pix?',
   perfis:['Administrador','Dono'],
   intro:'Com o Mercado Pago ligado, o “Cobrar por Pix” manda pelo WhatsApp o link com o Pix do saldo. Quando o cliente paga, a baixa entra no fiado sozinha.',
-  onde:'[[Financeiro › Recebimentos › TEF]]',
+  onde:'[[Apps › TEF]]',
   passos:['Na conta do Mercado Pago do estabelecimento, gere o Access Token de produção.','Cole o token no Commandah em <b>Recebimentos</b> e salve.','Teste com uma cobrança pequena.'],
   atencao:['O token é como uma senha: cole só no Commandah e não mande por mensagem.'],
   ver:['cobrar-por-pix'] },
@@ -952,12 +1002,12 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Financeiro › Contas a Pagar]]',
   passos:['Filtre por Em aberto, Pagas ou Tudo, pesquisa e categoria.','Na conta, toque em <b>Pagar</b> (já abre com “pago” marcado).','Informe a forma e a conta usada e confirme.'] },
 
-{ id:'contas-receber', cat:'financeiro', titulo:'Como usar as Contas a Receber?',
+{ id:'contas-receber', cat:'financeiro', atualizado:'15/12/2026', titulo:'Como usar as Contas a Receber?',
   perfis:['Administrador'],
   intro:'Mostra quando o dinheiro das vendas cai na conta. Cada venda fechada entra sozinha, junta por forma, maquininha e dia: o dia em que cai é o dia da venda mais o prazo da maquininha. No alto aparecem o que cai hoje, nos próximos 7 dias, o que já caiu no mês e as taxas do mês.',
   onde:'[[Financeiro › Contas a Receber]]',
   passos:['Filtre por Para cair, Já caiu ou Tudo, pesquisa, forma e maquininha.','Toque em <b>Conferir</b> para ver os pedidos do crédito, com bruto, taxa e líquido. O administrador abre dali a Conferência de pagamentos já filtrada.','Para outras entradas (aluguel, patrocínio), use <b>Lançar receita</b>. Quando o dinheiro cair, toque em <b>Recebi</b>.'],
-  dicas:['A taxa e o prazo vêm de Financeiro › Recebimentos › TEF (Maquininhas) e Formas de Pagamento, gravados na hora da venda.','Fiado não entra aqui: o que o cliente deve fica na Conta Corrente.'] },
+  dicas:['A taxa e o prazo vêm de Apps › TEF (Maquininhas) e Formas de Pagamento, gravados na hora da venda.','Fiado não entra aqui: o que o cliente deve fica na Conta Corrente.'] },
 
 { id:'categorias-conta', cat:'financeiro', titulo:'Como organizar as categorias de conta?',
   perfis:['Administrador'],
@@ -976,7 +1026,7 @@ window.AJUDA_ARTIGOS = [
   onde:'[[Produtos › Estoque e Compras › Fornecedores]]' },
 
 /* ---------- 19 RELATÓRIOS ---------- */
-{ id:'relatorios-lista', cat:'relatorios', atualizado:'06/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
+{ id:'relatorios-lista', cat:'relatorios', atualizado:'16/12/2026', popular:true, titulo:'Quais relatórios o Commandah tem?',
   perfis:['Administrador'],
   intro:'Os relatórios ficam numa página com grupos e busca. Todos têm o mesmo jeito: filtros na coluna da esquerda, os números do período no topo e a tabela embaixo.',
   onde:'[[Relatórios]]',
@@ -985,11 +1035,18 @@ window.AJUDA_ARTIGOS = [
     { h:'Caixa', lista:['Relatório dos Caixas','Histórico do Caixa'] },
     { h:'Fiado', lista:['Conta do Cliente'] },
     { h:'Financeiro', lista:['Recebimentos (Pedidos e Fiado)','Resumo Financeiro','DRE Simplificado'] },
-    { h:'Estoque', lista:['Entradas e Saídas','Posição por Data'] },
+    { h:'Estoque', lista:['Entradas e Saídas','Estoque do Período (saldo, entradas, saídas e Excel)'] },
     { h:'Auditoria', lista:['Movimentações por Usuário','Logs'] },
     { h:'Em outras áreas', p:'Meu Negócio e Resumo do Dia ficam em Vendas. Cupons Fiscais e Exportar para o Contador ficam em [[Financeiro › Fiscal]]; Meu Delivery em [[Apps › Delivery]].' }
   ],
   dicas:['As vendas contam pela data do pagamento: comanda aberta à noite e paga no dia seguinte conta no dia seguinte.'] },
+
+{ id:'relatorio-estoque', cat:'relatorios', atualizado:'16/12/2026', popular:true, titulo:'Como tirar o relatório de estoque?',
+  perfis:['Administrador'],
+  intro:'O Estoque do Período mostra, para cada produto e insumo, quanto tinha no começo, o que entrou, o que saiu e quanto ficou no fim. Serve para o saldo de hoje, para o saldo de um dia passado e para o movimento de um período.',
+  onde:'[[Relatórios › Estoque do Período]]',
+  passos:['Abra [[Relatórios › Estoque do Período]].','Escolha o período em De e Até, ou toque num atalho (Hoje, Mês, Mês ant.).','Para o saldo de hoje, deixe Até no dia de hoje. Para o saldo de um dia passado (ex.: fechamento do mês), coloque De e Até nesse dia.','Se quiser, filtre por produto ou insumo (digite parte do nome), Tipo, Categoria ou Mostrar (só com movimento, só zerados, só abaixo do mínimo) e toque em Pesquisar.','Toque em Exportar Excel para baixar a planilha, por exemplo para mandar ao escritório. Imprimir sai igual à tela.'],
+  dicas:['Os valores em R$ usam o custo atual de cada item.','O saldo de dias passados é calculado pelas entradas e saídas registradas (compras, vendas, perdas, contagens). Se o estoque de um item foi mudado direto no cadastro, sem lançar entrada ou saída, o saldo antigo dele pode não bater.','Produto com estoque controlado aparece como Produto, com a categoria dele; o resto aparece como Insumo.','A lista de cada lançamento continua em [[Relatórios › Entradas e Saídas]].'] },
 
 { id:'relatorio-filtros', cat:'relatorios', atualizado:'06/12/2026', titulo:'Como filtrar um relatório pelo período?',
   perfis:['Administrador'],
@@ -1157,18 +1214,36 @@ window.AJUDA_ARTIGOS = [
   passos:['Ligue o cardápio.','Imprima o QR de cada mesa.','Produto pausado ou sem estoque some do cardápio.'],
   atencao:['“Desligar o cardápio” fica no fim, em vermelho, e pede confirmação.'] },
 
-{ id:'cardapio-pedir', cat:'cardapio', titulo:'Como o sócio pede pelo cardápio e marca na cota?',
+{ id:'cardapio-pedir', cat:'cardapio', atualizado:'16/12/2026', titulo:'Como o sócio pede pelo cardápio e marca na cota?',
   perfis:['Cliente'],
   intro:'Ao ler o QR, o cliente confirma a mesa, diz se é sócio (cota e código de 6 números no WhatsApp) ou visitante, escolhe os produtos e envia. O pedido vai para a cozinha como o do garçom.',
-  atencao:['O pedido é lançado pelo computador Caixa do app: ele precisa estar ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
+  passos:['Na tela de pagamento, escolha em <b>Onde você está?</b> o seu local (mesa, quiosque, piscina...) ou <b>Retirar no balcão</b>. É obrigatório; aberto pelo QR, a mesa já vem escolhida.','Toque em <b>Enviar pedido</b>. As fichas saem nas impressoras das estações (churrasqueira, bar, cozinha), como no app do garçom.'],
+  atencao:['O pedido é lançado por um computador de caixa ligado e logado.','Quem está bloqueado por fiado não consegue pedir.'] },
+
+/* ---------- 21b DELIVERY ---------- */
+{ id:'delivery-fila', cat:'delivery', titulo:'Como funciona a fila do Delivery?',
+  perfis:['Caixa','Administrador'],
+  intro:'Os pedidos do iFood, da 99Food e da Keeta caem numa fila só, separados pela etapa em que estão. Cada pedido mostra o tempo, o cliente, os itens, o aplicativo (na cor dele), o pagamento e o botão do próximo passo.',
+  onde:'[[Apps › Delivery]]',
+  passos:[
+    '<b>Aguardando aceite</b> fica no topo, com borda vermelha e a contagem até o prazo do aplicativo. Toque em <b>Aceitar e imprimir</b> ou em <b>Recusar</b>.',
+    '<b>Cliente pediu cancelamento</b>: escolha <b>Manter pedido</b> ou <b>Aceitar cancelamento</b> antes do prazo.',
+    '<b>Em preparo</b>: quando ficar pronto, toque em <b>Marcar pronto</b>. <b>Reimprimir</b> manda a ficha de novo.',
+    '<b>Pronto</b>: toque em <b>Entregue ao entregador</b> (entrega do aplicativo) ou <b>Saiu para entrega</b> (entrega da loja).',
+    '<b>Saiu para entrega</b>: toque em <b>Concluir</b> quando o cliente receber.',
+    '<b>Concluído, falta receber</b>: toque em <b>Receber</b> e feche como qualquer venda. Pedido pago no aplicativo: escolha a forma <b>Pago no iFood</b>.'
+  ],
+  dicas:['Os aplicativos cancelam sozinhos o pedido que não é aceito a tempo (8 minutos no iFood, 5 nos outros). A contagem de cada pedido mostra quanto falta.','Para <b>Recusar</b>, escolha o motivo na lista do aplicativo. O aplicativo avisa o cliente; recusar demais pode gerar penalidade.','Os pedidos novos aparecem sozinhos na fila em até 30 segundos.','Pedido aceito vira venda sozinho: os itens vão para a cozinha e as fichas saem na impressora, com o número da venda na fila. Precisa de um computador ou celular com o caixa aberto no sistema.','Item do aplicativo com o mesmo código do <b>Código personalizado / PDV</b> do produto baixa o estoque desse produto. Sem código igual, entra com o nome e o preço do aplicativo.','Se o aplicativo cancelar um pedido que ainda não foi recebido, a venda é cancelada e o estoque volta sozinho.','Item com o aviso <b>sem vínculo</b> não está ligado a um produto do sistema. O pedido chega mesmo assim.','Pedidos de delivery feitos à mão antes desta tela continuam no fim da fila, em <b>Pedidos manuais antigos</b>.'],
+  atencao:['O aceite automático só acontece se o Commandah estiver aberto em pelo menos um computador ou celular da loja. Com tudo fechado, o pedido espera alguém aceitar.','Se o aplicativo não responder, a fila avisa e o pedido fica como estava. Toque de novo em alguns segundos.','A nota fiscal (NFC-e) não sai sozinha para pedido de aplicativo por enquanto.','O iFood está ligado em teste. A 99Food e a Keeta chegam nas próximas atualizações; sem aplicativo ligado, a tela mostra pedidos de exemplo.'],
+  atualizado:'15/12/2026' },
 
 /* ---------- 22 MARKETING ---------- */
-{ id:'anuncios-tv', cat:'marketing', atualizado:'13/12/2026', titulo:'Como colocar anúncios e promoções na TV?',
+{ id:'anuncios-tv', cat:'marketing', atualizado:'15/12/2026', titulo:'Como colocar anúncios e promoções na TV?',
   perfis:['Administrador'],
   intro:'Os anúncios passam no Monitor de Pedidos e na TV da cozinha quando não há pedido na tela ou quando a cozinha está fechada. Cada anúncio pode ser um produto do cardápio (foto, nome e preço) ou uma arte pronta, feita no Canva ou no celular.',
   onde:'[[Marketing › Promoções e cupons › Na TV]]',
   passos:['Toque em <b>Novo</b>.','Escolha <b>Do produto</b> e o produto, ou <b>Arte pronta</b> e a imagem.','No produto, se quiser, digite o <b>preço da promoção</b> (o preço normal aparece riscado) e uma frase curta.','Marque os <b>dias</b> e o horário (das, às). Sem horário, passa o dia todo.','Confira em <b>Como fica na TV</b> e toque em <b>Salvar</b>.'],
-  dicas:['A TV troca sozinha em até 1 minuto depois de salvar.','A foto do anúncio de produto é a do cadastro do produto ([[Produtos › Editar]]). Sem foto, a TV mostra só o nome e o preço.','Para tirar um anúncio da TV sem apagar, desmarque <b>Ligado</b>.','Em <b>Cada anúncio fica</b>, escolha quantos segundos cada um fica na tela.','Use arte deitada (formato de TV, 16:9) para ocupar a tela toda.','Horário que passa da meia-noite vale (ex.: das 18:00 às 02:00).'],
+  dicas:['<b>Vídeo</b>: em <b>Novo</b>, escolha <b>Vídeo</b>, envie o arquivo MP4 (até 150 MB) e escolha de quanto em quanto tempo ele entra (ex.: a cada 10 min). Ele toca em tela cheia no Monitor de Pedidos e some no fim. Com <b>Esperar se tiver número sendo chamado</b>, ele espera o número pronto sair da tela.','Vídeo grande demora para enviar. Deixe a tela aberta até aparecer <b>Anúncio salvo</b>. A TV baixa o vídeo uma vez só e guarda.','A TV troca sozinha em até 1 minuto depois de salvar.','A foto do anúncio de produto é a do cadastro do produto ([[Produtos › Editar]]). Sem foto, a TV mostra só o nome e o preço.','Para tirar um anúncio da TV sem apagar, desmarque <b>Ligado</b>.','Em <b>Cada anúncio fica</b>, escolha quantos segundos cada um fica na tela.','Use arte deitada (formato de TV, 16:9) para ocupar a tela toda.','Horário que passa da meia-noite vale (ex.: das 18:00 às 02:00).'],
   atencao:['Só o dono ou um administrador pode mudar os anúncios.'],
   ver:['monitor-pedidos','monitor-cozinha'] },
 
@@ -1179,12 +1254,12 @@ window.AJUDA_ARTIGOS = [
   passos:['Crie o cupom com o código e o desconto.','Se quiser, marque as categorias ou produtos com desconto (busque e use “Marcar todos da busca”).','No pagamento, aplique o cupom em Mais opções.'] },
 
 /* ---------- 23 EQUIPE ---------- */
-{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'09/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
+{ id:'cadastrar-colaborador', cat:'equipe', popular:true, atualizado:'17/12/2026', titulo:'Como cadastrar um colaborador e o PIN?',
   perfis:['Administrador'],
   intro:'Cada pessoa da equipe tem o próprio cadastro, perfil e PIN.',
   onde:'[[Configurações › Equipe e acesso › Colaboradores]]',
   passos:['Toque em <b>Novo</b>. A janela tem tudo numa página só, em 4 partes.','<b>1 · Quem é</b>: nome (sai em “Lançado por” na ficha), e-mail e telefone.','<b>2 · Como entra</b>: usuário, PIN e perfil.','<b>3 · No trabalho</b>: TV que entra sozinha (perfil Cozinha), maquininha, origem dos pedidos e impressora.','<b>4 · Ligar e desligar</b>: caixa, impressão, avisos do WhatsApp e se a pessoa está ativa.','Toque em <b>Salvar</b>. Se o servidor recusar o PIN, a janela diz o motivo.'],
-  dicas:['Para mudar ou tirar alguém, use <b>Editar</b> ou <b>Excluir</b> na linha da pessoa. E-mail e telefone não aparecem na lista, mas a busca acha por eles.','Estações, Origens de Pedido, Locais e Quem Levou funcionam do mesmo jeito: busca e Novo no alto, Editar e Excluir na linha.'],
+  dicas:['Toque num nome da lista para abrir a <b>ficha</b> ao lado: onde trabalha (de onde saem os pedidos, em que impressora imprime e qual maquininha usa), acesso (PIN, login, último acesso), o que pode fazer, contato e os últimos acessos.','Na ficha ficam <b>Editar</b>, <b>Desativar</b> (não entra mais com o PIN, até reativar) e <b>Excluir</b>.','Os botões acima da lista filtram por perfil (Admin, Caixa, Garçom, Cozinha) e mostram os <b>Inativos</b>. A busca acha também por e-mail e telefone.'],
   ver:['perfis'] },
 
 { id:'perfis', cat:'equipe', titulo:'Quais são os perfis de acesso?',
@@ -1300,11 +1375,11 @@ window.AJUDA_ARTIGOS = [
   perfis:['Dono','Contador'],
   intro:'No painel do escritório, a barra de filtros no topo vale para todas as abas. O escritório só edita se o dono ligar a chave. Vendas e caixa continuam sempre só leitura.',
   onde:'[[Tela do PIN › Escritório de contabilidade]] (dono) e [[app.commandah.com.br/?escritorio]] (escritório)',
-  passos:['Filtros: escolha o <b>Período</b> (Hoje, Ontem, 7 dias, Mês ou De/Até, no máximo 62 dias), a <b>Forma</b> de pagamento e, para caixas e saídas do caixa, o <b>Caixa</b>.','No <b>Dia a dia</b>, veja <b>Entrou</b> (vendas e fiado recebido) e <b>Saiu</b> (contas pagas e saídas do caixa) por forma de pagamento. Conta paga sem forma aparece como <b>Sem forma</b>. Com um Caixa escolhido, Entrou e Saiu continuam somando todos os caixas; o valor de cada caixa fica em <b>Caixa fechado</b>.','Dono, para liberar a edição: em <b>Escritório de contabilidade</b>, ligue <b>Escritório pode editar</b> no escritório desejado. Ela começa desligada.','Com a chave ligada, o painel mostra o selo <b>Pode editar</b> (senão, <b>Só consulta</b>). O escritório edita contas a pagar: <b>Editar</b>, <b>Nova conta a pagar</b> e <b>Excluir</b> (só das lançadas à mão). Na aba Pagamentos, dá baixa em <b>Contas a pagar em aberto</b>.','Também com a chave ligada: na Conferência, marca os recebimentos como <b>A conferir</b>, <b>Confirmado</b> ou <b>Não recebido</b>; nas Compras, edita fornecedor, emissão e observação.','Para ver o que o escritório mudou, toque em <b>Ver o que o escritório mudou</b>: mostra os últimos 90 dias, com o valor antigo e o novo.'],
-  dicas:['A observação do escritório aparece para o estabelecimento na nota de compra.','Desligou a chave? O painel avisa "O dono desligou a edição para o seu escritório." e volta a só consultar.'],
+  passos:['Filtros: escolha o <b>Período</b> (Hoje, Ontem, 7 dias, Mês ou De/Até, de qualquer tamanho; acima de 12 meses avisa que pode demorar), a <b>Forma</b> de pagamento e, para caixas e saídas do caixa, o <b>Caixa</b>.','No <b>Dia a dia</b>, veja <b>Entrou</b> (vendas e fiado recebido) e <b>Saiu</b> (contas pagas e saídas do caixa) por forma de pagamento. Conta paga sem forma aparece como <b>Sem forma</b>. Com um Caixa escolhido, Entrou e Saiu continuam somando todos os caixas; o valor de cada caixa fica em <b>Caixa fechado</b>.','Dono, para liberar a edição: em <b>Escritório de contabilidade</b>, ligue <b>Escritório pode editar</b> no escritório desejado. Ela começa desligada.','Com a chave ligada, o painel mostra o selo <b>Pode editar</b> (senão, <b>Só consulta</b>). O escritório edita contas a pagar: <b>Editar</b>, <b>Nova conta a pagar</b> e <b>Excluir</b> (só das lançadas à mão). Na aba Pagamentos, dá baixa em <b>Contas a pagar em aberto</b>.','Também com a chave ligada: na Conferência, marca os recebimentos como <b>A conferir</b>, <b>Confirmado</b> ou <b>Não recebido</b>; nas Compras, edita fornecedor, emissão e observação.','Para ver o que o escritório mudou, toque em <b>Ver o que o escritório mudou</b>: mostra os últimos 90 dias, com o valor antigo e o novo.'],
+  dicas:['Com a chave ligada, as <b>Contas a pagar em aberto</b> seguem o período pelo <b>vencimento</b> (e a Forma, se escolhida). Conta <b>vencida</b> e conta sem vencimento aparecem sempre; a vencida vem marcada em vermelho.','A observação do escritório aparece para o estabelecimento na nota de compra.','Desligou a chave? O painel avisa "O dono desligou a edição para o seu escritório." e volta a só consultar.'],
   atencao:['Não recebido exige observação.','Depois que a compra foi tratada (entrada no estoque, conferida ou paga), o fornecedor não troca mais.','O escritório nunca muda vendas, caixa, estoque, sócios, fiado nem contas a receber.'],
-  atualizado:'14/12/2026',
-  ver:['escritorio-acesso','escritorio-xml'] },
+  atualizado:'17/12/2026',
+  ver:['escritorio-acesso','escritorio-xml','ver-nota-pdf'] },
 
 { id:'escritorio-xml', cat:'escritorio', titulo:'Como o escritório baixa os XML das notas?',
   perfis:['Contador'],

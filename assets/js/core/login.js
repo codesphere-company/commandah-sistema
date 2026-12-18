@@ -161,6 +161,33 @@ function registrarFalhaDoLogin(error){
     supabaseClient.from('client_errors').insert({ message:('Login por PIN sem contato com o servidor: '+motivo).slice(0,2000), source:'login por PIN', ...clientErrorContext() }).then(()=>{}, ()=>{});
   }catch(e){}
 }
+// Cadastro mais novo de quem acabou de entrar (lista do servidor). Sem rede ou sem o colaborador na lista: fica o de antes.
+// A lista inteira entra no estado, para as outras telas também verem a mudança.
+async function cadastroAtualDoLogin(u){
+  try{
+    const r = await storageApi.get(STORE.users);
+    const lista = r ? JSON.parse(r.value) : null;
+    const novo = Array.isArray(lista) ? lista.find(x=>x && x.id===u.id) : null;
+    if(!novo) return u;
+    if(typeof u.operaCaixa==='boolean') novo.operaCaixa = u.operaCaixa; // a marcação do servidor (acima) manda
+    if(u.migratedAuth) delete novo.pin;
+    state.users = lista;
+    return novo;
+  }catch(e){ return u; }
+}
+// 17/12 (dono: "a vinculação da máquina ao usuário seja na hora"): ao abrir a tela de cobrar (app do garçom e
+// caixa), relê o cadastro de quem está logado. Maquininha ligada (ou trocada) em outro aparelho vale na mesma hora,
+// sem sair e entrar. Devolve true quando a maquininha mudou. Lê no máximo a cada 5 s; sem rede, segue como está.
+let _usuarioAtualLidoEm = 0;
+async function atualizarUsuarioAtual(){
+  if(!currentUser || !isCloudMode() || Date.now()-_usuarioAtualLidoEm < 5000) return false;
+  _usuarioAtualLidoEm = Date.now();
+  const antes = currentUser, maqAntes = antes.maquininhaId || null;
+  const novo = await cadastroAtualDoLogin(antes);
+  if(!novo || novo===antes || currentUser!==antes) return false; // trocou de pessoa no meio: não mexe
+  currentUser = novo;
+  return (novo.maquininhaId || null) !== maqAntes;
+}
 async function cadastroTrocadoNoLogin(){
   let lista = null;
   try{ const r = await storageApi.get(STORE.users); lista = r ? JSON.parse(r.value) : null; }catch(e){ lista = null; }
@@ -215,6 +242,10 @@ async function attemptPinLogin(){
         pinTargetUser.operaCaixa = data.opera_caixa;
         const naLista = state.users.find(u=>u.id===pinTargetUser.id); if(naLista) naLista.operaCaixa = data.opera_caixa;
       }
+      // 17/12 (dono, Roberta): o aparelho guardava a lista de colaboradores de quando abriu. Mudança feita depois no
+      // cadastro (ex.: maquininha ligada ao garçom) só valia fechando e abrindo o Commandah; sair e entrar com o PIN
+      // seguia com a cópia velha e a cobrança não ia para a maquininha. Agora o login relê o cadastro de quem entra.
+      pinTargetUser = await cadastroAtualDoLogin(pinTargetUser);
       semInternetLembrarPin(pinTargetUser, pin); // PR 2 (D2): pode entrar sem internet neste computador por 3 dias
       currentUser = pinTargetUser; afterLogin();
     }catch(e){

@@ -23,6 +23,8 @@ export type ProdutoPublico = {
 export type Grupo = { id: string; nome: string; min: number; max: number; incluidos: number; opcoes: { id: string; nome: string; preco: number }[] };
 export type CardapioPublico = {
   nome: string; mesa: string; logo: boolean; cor: string | null;
+  // 16/12 (dono): o cliente escolhe onde está, obrigatório, como no app do garçom (locais ativos, sem o balcão).
+  locais: { id: string; nome: string }[];
   cozinha: { aberta: boolean; texto: string };
   categorias: { nome: string; fotoId: string | null }[];
   produtos: ProdutoPublico[];
@@ -146,6 +148,8 @@ export function montarCardapio(settings: Obj, products: unknown, categorias: unk
   return {
     nome: str(settings.clubName, 120) || "Cardápio",
     mesa: mesa ? str(mesa.nome, 80) : "",
+    locais: arr(locais).filter((l) => !l.inativo && str(l.nome, 80) && str(l.nome, 80) !== "Retirar no balcão").slice(0, 300)
+      .map((l) => ({ id: String(l.id).slice(0, 80), nome: str(l.nome, 80) })),
     logo: typeof settings.brandLogo === "string" && /^data:image\//.test(settings.brandLogo),
     cor: corDaMarca(settings.brandAccent),
     cozinha: cozinhaAgora(settings, agora),

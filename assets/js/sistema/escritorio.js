@@ -258,11 +258,16 @@ const escNada = titulo => escTrilha(titulo) + `<p class="hub-vazio esc-nada">${e
 
 // ---------------------------------------------------------------------------------------------------------------
 // Barra de filtro (t-esc-editar, 14/12/2026, tarefa 3; maquete A "Filtro no topo, vale para todas as abas").
-// Período (Hoje, Ontem, 7 dias, Mês, De/Até com no máximo 62 dias), Forma e Caixa valem para todas as abas e ficam
+// Período (Hoje, Ontem, 7 dias, Mês, De/Até de qualquer tamanho — t-danfe 17/12/2026, antes 62 dias), Forma e Caixa valem para todas as abas e ficam
 // ao trocar de aba. Decisão do plano (desvio do spec 5.2): as RPCs continuam por mês; o período é montado aqui com
 // o cache por tenant|mês|aba (mês já lido não é lido de novo) e recortado no navegador. Forma = nome exato; Caixa
 // só filtra o que tem caixa (caixas do Dia a dia e saídas do caixa).
-const ESC_MAX_DIAS = 62;
+// t-danfe (17/12/2026, pedido do dono): sem limite de período; acima de 12 meses só avisa que pode demorar
+// e lê os meses em lotes de 3 (não dispara dezenas de leituras de uma vez).
+const ESC_AVISO_MESES = 12, ESC_LOTE_MESES = 3;
+// Revisão final t-danfe: piso do período. Sem ele, o ano digitado aos poucos no campo de data (0002, 0020, 0202...)
+// virava milhares de meses para ler. O sistema não tem dado antes de 2020.
+const ESC_DIA_MIN = '2020-01-01';
 const ESC_SEM_FORMA = 'Sem forma';
 const ESC_ATALHOS = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7dias', '7 dias'], ['mes', 'Mês']];
 const escDiaRe = /^\d{4}-\d{2}-\d{2}$/;
@@ -283,14 +288,14 @@ function escFiltroDoAtalho(atalho){
   const p = escPeriodoDoMes();
   return { atalho:'mes', de:p.de, ate:p.ate };
 }
-// Primeiro dia de cada mês do período ('aaaa-mm-01'). Com 62 dias são até 3 meses (4 só num período que pula fevereiro).
+// Primeiro dia de cada mês do período ('aaaa-mm-01'), sem limite de meses (t-danfe).
 const escFiltroInicial = () => ({ ...escFiltroDoAtalho('mes'), forma:'', caixa:'' });
 function escMesesDoPeriodo(de, ate){
   const out = [];
   if(!escDiaRe.test(de || '') || !escDiaRe.test(ate || '') || de > ate) return out;
   let [a, m] = de.split('-').map(Number);
   const fim = ate.slice(0, 7);
-  for(let i = 0; i < 24; i++){
+  for(;;){
     const k = a + '-' + String(m).padStart(2, '0');
     out.push(k + '-01');
     if(k >= fim) break;
@@ -331,15 +336,15 @@ function escBarraFiltroHtml(){
       <span class="esc-filtro-rot">Período</span>
       <div class="esc-chips" role="group" aria-label="Período">${chips}</div>
       <div class="esc-filtro-datas${f.atalho === 'periodo' ? ' esc-ativo' : ''}">
-        <input id="escFiltroDe" type="date" aria-label="De" value="${h(f.de)}" onchange="escFiltroMudar('de',this.value)">
+        <input id="escFiltroDe" type="date" aria-label="De" min="${ESC_DIA_MIN}" value="${h(f.de)}" onchange="escFiltroMudar('de',this.value)">
         <label for="escFiltroAte" class="esc-filtro-rot">até</label>
-        <input id="escFiltroAte" type="date" value="${h(f.ate)}" onchange="escFiltroMudar('ate',this.value)">
+        <input id="escFiltroAte" type="date" min="${ESC_DIA_MIN}" value="${h(f.ate)}" onchange="escFiltroMudar('ate',this.value)">
       </div>
       <div class="esc-filtro-campo"><label for="escFiltroForma" class="esc-filtro-rot">Forma</label>
         <select id="escFiltroForma" onchange="escFiltroMudar('forma',this.value)">${op('', 'Todas', !f.forma)}${o.formas.map(x => op(x, x, x === f.forma)).join('')}</select></div>
       <div class="esc-filtro-campo"><label for="escFiltroCaixa" class="esc-filtro-rot">Caixa</label>
         <select id="escFiltroCaixa" onchange="escFiltroMudar('caixa',this.value)">${op('', 'Todos', !f.caixa)}${o.caixas.map(x => op(x, escNomeCaixa(x), x === f.caixa)).join('')}</select></div>
-      <p id="escFiltroAviso" class="dono-erro esc-filtro-aviso" role="alert"></p>
+      <p id="escFiltroAviso" class="dono-erro esc-filtro-aviso" role="alert">${escMesesDoPeriodo(f.de, f.ate).length > ESC_AVISO_MESES ? 'Período longo, pode demorar.' : ''}</p>
     </section>`;
 }
 function escBarraAtualizar(){ const b = document.getElementById('escFiltro'); if(b) b.outerHTML = escBarraFiltroHtml(); }
@@ -353,8 +358,7 @@ function escFiltroMudar(campo, valor){
     const campoDe = document.getElementById('escFiltroDe'), campoAte = document.getElementById('escFiltroAte');
     const de = campo === 'de' ? String(valor || '') : ((campoDe && campoDe.value) || f.de);
     const ate = campo === 'ate' ? String(valor || '') : ((campoAte && campoAte.value) || f.ate);
-    if(!escDiaRe.test(de) || !escDiaRe.test(ate) || de > ate){ escFiltroAviso('Escolha um período válido.'); return; }
-    if((new Date(ate + 'T12:00:00Z') - new Date(de + 'T12:00:00Z')) / 864e5 + 1 > ESC_MAX_DIAS){ escFiltroAviso('Escolha no máximo 62 dias.'); return; }
+    if(!escDiaRe.test(de) || !escDiaRe.test(ate) || de > ate || de < ESC_DIA_MIN){ escFiltroAviso('Escolha um período válido.'); return; }
     Object.assign(f, { atalho:'periodo', de, ate });
   } else if(campo === 'forma' || campo === 'caixa') f[campo] = String(valor || '');
   else return;
@@ -464,8 +468,19 @@ async function escLerPeriodo(aba){
   }
   const so = aba === 'dia-so' ? 'dia' : aba, f = escEstado.filtro || escFiltroInicial(), tenant = escEstado.tenant;
   const meses = escMesesDoPeriodo(f.de, f.ate);
-  const partes = await Promise.all(meses.map(m => escLerMes(tenant, m, so)));
+  const n = escLeitura; // a leitura em curso: se trocar no meio, para antes do próximo lote
+  const partes = await escLerEmLotes(meses, m => escLerMes(tenant, m, so), ESC_LOTE_MESES, () => n !== escLeitura);
   return escJuntar(so, partes);
+}
+// t-danfe: lê em lotes de `lote` meses (cada lote em paralelo), devolvendo na mesma ordem de `meses`.
+// Revisão final: `parar()` verdadeiro (trocou aba, período ou cliente) interrompe antes do próximo lote.
+async function escLerEmLotes(meses, ler, lote = ESC_LOTE_MESES, parar = () => false){
+  const out = [];
+  for(let i = 0; i < meses.length; i += lote){
+    if(parar()) throw Object.assign(new Error('leitura trocada'), { escTrocada:true });
+    out.push(...await Promise.all(meses.slice(i, i + lote).map(ler)));
+  }
+  return out;
 }
 function escJuntar(aba, partes){
   if(partes.length === 1) return partes[0];
@@ -598,7 +613,7 @@ async function escAbrirAba(aba){
   }
   if(n !== escLeitura) return;
   const filtrados = escFiltrar(aba, dados);
-  if(aba === 'pagamentos') filtrados.abertas = abertas; // revisão t-esc-editar: em aberto não segue período nem forma
+  if(aba === 'pagamentos') filtrados.abertas = abertas; // t-danfe: escAbertasHtml recorta pelo vencimento e pela forma
   escPintar(el, aba, filtrados);
   // As opções de Forma e Caixa vêm do que já foi lido: redesenha a barra e devolve o foco ao mesmo controle.
   const ativo = document.activeElement, naBarra = !!(ativo && ativo.closest && ativo.closest('#escFiltro'));
@@ -781,7 +796,8 @@ function escPintarCompras(lista){
     const pags = (n.pagamentos || []).map(p => `<div class="esc-pag-compra">${h(escData(p.data))} · ${escTexto(p.forma)} · ${fmt(p.valor)}${ed && p.id ? ` <button type="button" class="btn btn-sm esc-btn-editar" data-esc-editar-conta="${h(p.id)}" aria-label="Editar pagamento da compra" onclick="escContaAbrir(${jsArg(String(p.id))})"><span class="b-ic" aria-hidden="true">${ICN.pencil}</span> Editar</button>` : ''}</div>`).join('') || '—';
     const arq = [
       n.temRecibo ? `<button type="button" class="btn btn-sm" data-recibo="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'recibo')">Ver recibo</button>` : '',
-      n.temXml ? `<button type="button" class="btn btn-sm" data-xml="${h(n.id)}" onclick="escVerArquivo(${jsArg(n.id)},'xml')">Ver XML</button>` : '',
+      // t-danfe (17/12/2026): "Ver nota" abre a folha DANFE (o XML baixa de dentro dela), no lugar do antigo "Ver XML".
+      n.temXml ? `<button type="button" class="btn btn-sm" data-ver-nota="${h(n.id)}" onclick="escVerNota(${jsArg(n.id)})">Ver nota</button>` : '',
     ].join('') || '—';
     const obs = n.obs ? `<small class="esc-nota">Escritório: ${h(n.obs)}</small>` : '';
     return `<tr>${escTd('Emissão', h(escData(n.emissao)))}${escTd('Fornecedor', escTexto(n.fornecedor) + obs)}${escTd('Origem', h(ESC_ORIGEM_COMPRA[n.origem] || n.origem || '—') + (n.conferida ? ' <span class="conf-situacao conf-s-confirmado">Conferida</span>' : ''))}${escTd('Valor', fmt(n.valor), 'num')}${escTd('Pagamento', pags)}${escTd('Arquivo', `<div class="esc-botoes">${arq}</div>`)}${ed ? escTd('Editar', escBotaoEditarCompra(n), 'esc-td-acao') : ''}</tr>`;
@@ -865,6 +881,23 @@ function escPintarConferencia(lista){
     + escTabela(['Quando', 'Origem', 'Forma', 'Quem', 'Valor', 'Taxa', 'Líquido', 'Previsto', 'Situação'], linhas);
 }
 
+// t-danfe (17/12/2026): lê o XML pela RPC que já existe (escritorio_compra_arquivo) e abre a folha DANFE.
+// Mesma trava e mesmas regras de escVerArquivo: trocou de cliente durante a espera = descarta a resposta.
+const escVerNota = singleFlight('escArquivo', async function(nota){
+  const tenant = escEstado.tenant;
+  let r;
+  try{ r = await supabaseClient.rpc('escritorio_compra_arquivo', { p_tenant:tenant, p_nota:nota }); }
+  catch(e){ r = { error:{ message:'' } }; }
+  if(escEstado.tenant !== tenant) return;
+  if(r.error){
+    if(escSemPermissao(r.error)){ await escritorioVoltarEntrada(); return; }
+    toast(ESC_SEM_REDE); return;
+  }
+  const xml = r.data && r.data.xml;
+  if(!xml){ toast('Arquivo não encontrado.'); return; }
+  danfeAbrir(String(xml));
+});
+
 // Recibo: só imagem (data:image/...) numa camada; XML: baixa como arquivo .xml (Blob, sem endereço novo).
 const escVerArquivo = singleFlight('escArquivo', async function(nota, tipo){
   // Revisão final: trocou de cliente durante a espera = descarta a resposta (não abre recibo de outro cliente).
@@ -928,7 +961,12 @@ async function escAbertasLer(tenant){
 function escAbertasHtml(dados){
   if(!dados || !escPodeEditar()) return '';
   const hoje = escHoje(), nome = (l, id) => ((l || []).find(x => String(x.id) === String(id)) || {}).nome || '';
-  const lista = (dados.contas || []).filter(c => !escVerdade(c.pago))
+  // t-danfe (17/12/2026): vencimento dentro do período e mesma forma do filtro; sem vencimento ou sem forma aparece sempre.
+  // 17/12 (dono): vencida e não paga aparece sempre (marcada Vencida), mesmo com vencimento antes do período.
+  const f = escEstado.filtro || escFiltroInicial(), hojeF = escHoje();
+  const noPeriodo = c => { const v = String(c.vencimento || '').slice(0, 10); return !escDiaRe.test(v) || (v >= f.de && v <= f.ate) || v < hojeF; };
+  const formaOk = c => !f.forma || !c.formaPagamento || escSemAcento(c.formaPagamento) === escSemAcento(f.forma);
+  const lista = (dados.contas || []).filter(c => !escVerdade(c.pago) && noPeriodo(c) && formaOk(c))
     .sort((a, b) => String(a.vencimento || '9999').localeCompare(String(b.vencimento || '9999')) || String(a.id).localeCompare(String(b.id)));
   const total = escSoma(lista, c => c.valor);
   const linhas = lista.map(c => {
@@ -937,7 +975,7 @@ function escAbertasHtml(dados){
   });
   return `<section class="esc-abertas" data-contas-abertas aria-label="Contas a pagar em aberto">
       <div class="esc-contas-topo"><h3 class="esc-sub-titulo">Contas a pagar em aberto <small>${fmt(total)}</small></h3>${escBotaoNova()}</div>
-      <p class="sub esc-abertas-ajuda">Todas as contas ainda não pagas, de qualquer data: o período e a forma do filtro não valem aqui. Para dar baixa, toque em Editar e marque Pago.</p>
+      <p class="sub esc-abertas-ajuda">Contas ainda não pagas com vencimento no período, mais as vencidas (as sem vencimento aparecem sempre). Para dar baixa, toque em Editar e marque Pago.</p>
       ${linhas.length ? escTabela(['Vencimento', 'Descrição', 'Fornecedor', 'Categoria', 'Valor', ['', false]], linhas) : '<p class="hub-vazio">Nenhuma conta a pagar em aberto.</p>'}
     </section>`;
 }

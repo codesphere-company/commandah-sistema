@@ -15,7 +15,7 @@
   var q = new URLSearchParams(location.search);
   var codigo = (q.get('c') || '').trim().toLowerCase(), mesa = (q.get('m') || '').slice(0, 80);
   var app = document.getElementById('app');
-  var dados = null, busca = '', carrinho = [], obs = '', balcao = false, levarJ = false, cotaDigitada = '', acompanhando = null;
+  var dados = null, busca = '', carrinho = [], obs = '', balcao = false, onde = '', levarJ = false, cotaDigitada = '', acompanhando = null;
   /* Cor da marca do estabelecimento (03/12). Calcula os tons como o sistema (74% da cor com preto no claro, 88% com
      branco no escuro) e corrige até o texto passar 4,5:1: branco sobre o botão no claro, a cor sobre o fundo no escuro. */
   function aplicarCor(cor){
@@ -67,7 +67,7 @@
   function produto(id){ return dados.produtos.find(function(p){ return p.id === id; }) || null; }
   function totalCarrinho(){ return Math.round(carrinho.reduce(function(a, i){ return a + i.preco * i.qtd; }, 0) * 100) / 100; }
   function qtdCarrinho(){ return carrinho.reduce(function(a, i){ return a + i.qtd; }, 0); }
-  function salvarCarrinho(){ guardar(CHAVE_CARRINHO, { itens:carrinho, obs:obs, balcao:balcao, levarJunto:levarJ }, true); }
+  function salvarCarrinho(){ guardar(CHAVE_CARRINHO, { itens:carrinho, obs:obs, balcao:balcao, onde:onde, levarJunto:levarJ }, true); }
   function temBebidaEComida(){
     var ps = carrinho.map(function(i){ return produto(i.produtoId); }).filter(Boolean);
     return ps.some(function(p){ return p.bebida; }) && ps.some(function(p){ return !p.bebida; });
@@ -496,11 +496,16 @@
     var resumo = el('div', { class:'resumo' }, carrinho.map(function(i){
       return el('div', { class:'r-linha' }, [el('span', { text: i.qtd + 'x ' + i.nome + (i.resumo ? ' (' + i.resumo + ')' : '') }), el('span', { text: num(i.preco * i.qtd) })]);
     }).concat([el('div', { class:'r-linha r-total' }, [el('span', { text:'Total' }), el('span', { text: brl(totalCarrinho()) })])]));
-    var temMesa = !!dados.mesa; if(!temMesa) balcao = true;
-    var entrega = el('div', { class:'opcoes', role:'radiogroup', 'aria-label':'Onde entregar' }, [
-      temMesa ? el('label', null, [el('input', { type:'radio', name:'entrega', checked: !balcao, onchange:function(){ balcao = false; salvarCarrinho(); } }), ' Levar na mesa (' + dados.mesa + ')']) : null,
-      el('label', null, [el('input', { type:'radio', name:'entrega', checked: balcao, onchange:function(){ balcao = true; salvarCarrinho(); } }), ' Retirar no balcão'])
-    ]);
+    // 16/12 (dono): onde o cliente está é obrigatório, como no app do garçom: "Retirar no balcão" ou um dos locais.
+    // Aberto pelo QR, a mesa do QR já vem escolhida; sem QR, o cliente precisa escolher.
+    var locais = Array.isArray(dados.locais) ? dados.locais : [];
+    if(!onde && dados.mesa && mesa) onde = mesa;
+    if(onde && onde !== 'balcao' && !locais.some(function(l){ return l.id === onde; })) onde = '';
+    var sel = el('select', { id:'ondeSel', required:'required', onchange:function(){ onde = this.value; salvarCarrinho(); msg.textContent = ''; } },
+      [el('option', { value:'', disabled:'disabled', text:'Escolha onde você está' }), el('option', { value:'balcao', text:'Retirar no balcão' })]
+        .concat(locais.map(function(l){ return el('option', { value:l.id, text:l.nome }); })));
+    sel.value = onde;
+    var entrega = el('div', { class:'campo-bloco' }, [el('label', { for:'ondeSel', class:'rot-onde', text:'Onde você está? *' }), sel]);
     var enviar = el('button', { class:'btn', type:'button', id:'enviarPedido', disabled: !s, onclick: mandar }, ['Enviar pedido']);
     var formas = [];
     if(s) formas.push(pagOpcao('Marcar na cota ' + (s.cota || ''), false, true));
@@ -508,8 +513,9 @@
     function mandar(){
       s = sessaoValida(); // relê: a sessão pode ter vencido ou mudado em outra aba desde que a tela abriu
       if(!s){ ir('quem', null, true); return; }
+      if(!onde){ msg.textContent = 'Escolha onde você está.'; sel.focus(); return; }
       enviar.disabled = true; msg.textContent = '';
-      post({ acao:'pedir', sessao:s.sessao, m:mesa, balcao:balcao, quem:s.quemId || null, obs:obs, levarJunto: levarJ && temBebidaEComida(),
+      post({ acao:'pedir', sessao:s.sessao, m:mesa, onde:onde, balcao:onde === 'balcao', quem:s.quemId || null, obs:obs, levarJunto: levarJ && temBebidaEComida(),
         itens: carrinho.map(function(i){ return { produtoId:i.produtoId, tamanhoId:i.tamanhoId, opcoes:i.opcoes || {}, qtd:i.qtd, copos:i.copos }; }) }).then(function(r){
         enviar.disabled = false;
         if(r.sessao === 'vencida'){ apagar(CHAVE_SESSAO); ir('quem', null, true); return; }
@@ -521,7 +527,7 @@
     }
     tela([topo('Pagamento', voltar, seloMesa()), el('div', { class:'carrinho' }, [
       resumo,
-      el('h3', { text:'Onde entregar' }), entrega,
+      entrega,
       el('h3', { text:'Como vai pagar' })
     ].concat(formas, [
       s ? null : el('p', { class:'breve', text: EM_BREVE_VISITANTE }),
@@ -584,7 +590,7 @@
 
   if(!/^[a-z0-9]{6,32}$/.test(codigo)){ indisponivel('Este QR não é de um cardápio. Peça ao garçom.'); return; }
   var guardado = lerGuardado(CHAVE_CARRINHO, true);
-  if(guardado && Array.isArray(guardado.itens)){ carrinho = guardado.itens; obs = guardado.obs || ''; balcao = !!guardado.balcao; levarJ = !!guardado.levarJunto; }
+  if(guardado && Array.isArray(guardado.itens)){ carrinho = guardado.itens; obs = guardado.obs || ''; balcao = !!guardado.balcao; onde = typeof guardado.onde === 'string' ? guardado.onde : ''; levarJ = !!guardado.levarJunto; }
   fetch(FUNCAO + '?c=' + encodeURIComponent(codigo) + (mesa ? '&m=' + encodeURIComponent(mesa) : ''))
     .then(function(r){ return r.json(); })
     .then(function(d){

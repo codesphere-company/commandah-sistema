@@ -108,6 +108,18 @@ async function ncnLerRecibo(chave){
     return true;
   } catch(e){ return false; }
 }
+// t-danfe (17/12/2026): "Ver nota" abre a folha DANFE montada do XML salvo; o XML só é lido no clique
+// (a lista não carrega o XML). Compra sem nota não tem o botão.
+const ncnVerNota = singleFlight('ncnVerNota', async function(chave){
+  const n = ncnNota(chave);
+  let r;
+  try{ r = await supabaseClient.from('notas_entrada').select('xml').eq('chave', chave).limit(1); }catch(e){ r = { error:e }; }
+  if(r.error){ toast(NC_FORA_DO_AR, 'error'); return; }
+  const xml = r.data && r.data[0] ? r.data[0].xml : null;
+  if(!xml){ toast('Esta nota não tem o XML salvo.', 'error'); return; }
+  const em = (n && n.dados && n.dados.emitente) || {};
+  danfeAbrir(xml, { titulo:'NF-e ' + ((n && n.numero) || '') + ' · ' + (em.fantasia || (n && n.emitente_nome) || em.nome || 'Fornecedor'), nomeArquivo:'NFe' + chave });
+});
 async function abrirNotaCompra(chave){
   if(!ncnNota(chave)){ toast('Nota não encontrada. Atualize a lista.'); return; }
   if(!await ncnLerDados(chave) || !await ncnLerRecibo(chave)){ toast(NC_FORA_DO_AR, 'error'); return; }
@@ -341,7 +353,7 @@ function notaCompraHtml(){
       ${nenhumaEtapa && (podeIns||podeContas) ? `<div class="ncn-acoes">${bt('ncnCorrigir','Corrigir compra',`abrirCompraSemNota(${J})`)}${bt('ncnExcluir','Excluir compra',`compraSemNotaExcluir(${J})`,'btn btn-danger')}</div>` : (ncSemNota(n) && !nenhumaEtapa ? '<p class="sub">Para corrigir depois do Confirmar, desfaça a entrada no estoque e exclua as contas desta compra.</p>' : '')}</section>` : '';
   return `<div class="hub-trilha">${voltar}<h2>${h(ncDocumento(n))}</h2></div>
     <div class="hub-corpo ncn" data-nota="${h(n.chave)}">
-      <div class="ncn-cab"><div><b class="ncn-forn">${h(forn)}</b><span class="sub">${n.emitente_cnpj?'CNPJ '+h(n.emitente_cnpj)+' · ':''}Emissão ${h(ncData(n.emissao))} · Valor <b class="mono">${n.valor==null?'—':fmt(n.valor)}</b></span></div><div class="ncn-etapas">${pills}</div></div>
+      <div class="ncn-cab"><div><b class="ncn-forn">${h(forn)}</b><span class="sub">${n.emitente_cnpj?'CNPJ '+h(n.emitente_cnpj)+' · ':''}Emissão ${h(ncData(n.emissao))} · Valor <b class="mono">${n.valor==null?'—':fmt(n.valor)}</b></span></div><div class="ncn-etapas">${pills}${ncSemNota(n)?'':`<button type="button" class="btn btn-sm" data-ver-nota onclick="ncnVerNota(${J})">${ICN.receipt} Ver nota</button>`}</div></div>
       ${aviso?`<p class="ncn-aviso">${h(aviso)}</p>`:''}${n.fora && isAdminUser() ? `<div class="ncn-acoes">${bt('ncnTratarSistema','Tratar no sistema',`notaCompraTratarNoSistema(${J})`)}<p class="sub">Traz só esta nota para conferir, dar entrada no estoque e lançar as contas. As outras continuam tratadas fora.</p></div>` : ''}${n.aviso?`<p class="ncn-aviso">${h(n.aviso)}</p>`:''}
       ${(()=>{
         const ligados = itens.filter(it=>ncnCompleta(A.escolhas[it.n])).length;

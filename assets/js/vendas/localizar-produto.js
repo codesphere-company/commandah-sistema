@@ -215,7 +215,8 @@ function renderComandas(){
     if(cur&&cur.status==='open'&&!cur.canceled){ if(!el.querySelector('.comanda-inline[data-sale="'+CSS.escape(cur.id)+'"]')) renderComandaDetail(cur.id); return; }
     comandaAbertaId=null;
   }
-  const abertasTodas=state.sales.filter(s=>s.status==='open'&&s.type==='comanda');
+  // 16/12 (dono): mesa separada da comanda, igual à ficha: as comandas de mesa ("Mesa 12" ou "12") ficam só na tela Mesas.
+  const abertasTodas=state.sales.filter(s=>s.status==='open'&&s.type==='comanda'&&!gcEhMesa(s));
   // 05/12 (dono): comandas dos funcionários (cliente do tipo Funcionário) numa aba separada: elas ficam sempre
   // abertas e atrapalhavam a lista do dia.
   const ehFunc=s=>!!(s.memberId&&memberIsColaborador(state.members.find(m=>m.id===s.memberId)));
@@ -252,7 +253,7 @@ function renderComandas(){
 };
 function comandaAccountChoices(){return state.members.filter(m=>!m.archived&&m.active!==false).map(m=>({key:m.id,memberId:m.id,dependentId:null,name:m.name,owner:m.name,quota:m.code||'',canOrder:true}));}
 function openNewComandaModal(){
-  window.selectedComandaAccount=null;
+  window.selectedComandaAccount=null; mesaPendenteLimpar(); // 16/12: abrir comanda pelo botão não leva mesa de um toque antigo no mapa
   if((state.settings.operationMode||'clube')==='bar'){
     openModal('Abrir Comanda', `<div class="consumer-form-frame"><div class="field"><label>Número da mesa ou nome do cliente</label><input id="ncCustomer" placeholder="Ex: Mesa 5, ou o nome do cliente"></div></div><div class="consumer-modal-actions"><button class="consumer-back" onclick="closeModal()">〈 Voltar</button><button class="consumer-save" onclick="saveNewNamedComanda()"><span class="b-ic" aria-hidden="true">${ICN.check}</span> Abrir Comanda</button></div>`,true);
     document.querySelector('#modalRoot .modal').classList.add('finance-record-modal','named-comanda-modal');
@@ -277,13 +278,13 @@ async function saveNewNamedComanda(){
   if(!choice){ closeModal(); openNovoPedidoModal(null, customerName); return; }
   if(choice&&choice.memberId){
     const member = state.members.find(x=>x.id===choice.memberId);
-    const existing=await comandaAbertaDoSocio(choice.memberId);if(existing){closeModal();renderAll();toast('Essa cota já tem uma comanda aberta — abrindo ela.');openComanda(existing.id,true);return;}
+    const existing=await comandaAbertaDoSocio(choice.memberId);if(existing){mesaPendenteAplicar(existing);closeModal();renderAll();toast('Essa cota já tem uma comanda aberta — abrindo ela.');openComanda(existing.id,true);return;}
     if(!await ensureMemberCanOpen(member, ()=>createComandaForAccount(choice,''))) return;
   }
   await createComandaForAccount(choice, customerName);
 }
 async function createComandaForAccount(choice, customerName){
-  if(choice&&choice.memberId){ const ja=await comandaAbertaDoSocio(choice.memberId); if(ja){ closeModal(); renderAll(); toast('Essa cota já tem uma comanda aberta — abrindo ela.'); openComanda(ja.id,true); return; } } // 05/12
-  const s={id:uid(),type:'comanda',tableNumber:null,orderNumber:await nextOrderNumber(),memberId:choice&&choice.memberId||null,dependentId:null,dependentName:'',customerName:choice?choice.name:customerName,items:[],total:0,status:'open',payments:[],openedAt:new Date().toISOString(),operatorName:currentUser.name};state.sales.push(s);save('sales');closeModal();renderAll();openNovoPedidoModal(s.id);
+  if(choice&&choice.memberId){ const ja=await comandaAbertaDoSocio(choice.memberId); if(ja){ mesaPendenteAplicar(ja); closeModal(); renderAll(); toast('Essa cota já tem uma comanda aberta — abrindo ela.'); openComanda(ja.id,true); return; } } // 05/12
+  const s={id:uid(),type:'comanda',tableNumber:null,orderNumber:await nextOrderNumber(),memberId:choice&&choice.memberId||null,dependentId:null,dependentName:'',customerName:choice?choice.name:customerName,items:[],total:0,status:'open',payments:[],openedAt:new Date().toISOString(),operatorName:currentUser.name};mesaPendenteAplicar(s);state.sales.push(s);save('sales');closeModal();renderAll();openNovoPedidoModal(s.id);
 }
 

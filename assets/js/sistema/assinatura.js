@@ -343,7 +343,7 @@ function assinaturaRecibo(id){
     body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#111827;max-width:640px;margin:32px auto;padding:0 20px}h1{font-size:22px;margin:0 0 4px}
     .sub{color:#525B6B;font-size:13px}table{width:100%;border-collapse:collapse;margin:20px 0}td{padding:10px 0;border-bottom:1px solid #E5E7EB;font-size:14px}td:last-child{text-align:right;font-weight:700}
     .total td{font-size:18px;border-bottom:0}button{margin-top:16px;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid #5B2A86;background:#5B2A86;color:#fff;font-weight:700}@media print{button{display:none}}
-  </style></head><body><h1>Recibo de pagamento</h1><p class="sub">Commandah · CNPJ 56.921.134/0001-08 · Maringá/PR</p>
+  </style></head><body><h1>Recibo de pagamento</h1><p class="sub">COMMANDAH TECNOLOGIA LTDA · CNPJ 56.921.134/0001-08 · Maringá/PR</p>
     <p>Recebemos de <b>${h(n.razao || (state.settings && state.settings.clubName) || 'cliente')}</b>${docFmt?' ('+h(docFmt)+')':''} o valor abaixo, referente à assinatura do sistema Commandah.</p>
     <table><tr><td>${m.tipo==='diferenca'?h(m.descricao||'Diferença de plano'):'Mensalidade com vencimento em '+assinaturaData(m.vence_em)}</td><td>${fmt(m.valor_centavos/100)}</td></tr>
     <tr><td>Forma de pagamento</td><td>${m.forma_paga==='cartao'?'Cartão':'Pix'}</td></tr><tr><td>Pago em</td><td>${h(pago)}</td></tr>

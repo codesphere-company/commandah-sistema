@@ -187,6 +187,8 @@ function openPaymentModal(mode, comandaId){
   // t-maq (30/11): escolha da maquininha (e das parcelas no crédito) logo abaixo das formas, só quando há
   // maquininha ativa para o tipo. Com uma só, já vem marcada. Não é lembrada de um pagamento para o outro.
   let maqEscolha = null; // { id, parcelas }
+  // 17/12 (dono): maquininha ligada a quem está no caixa em outro aparelho vale na hora (core/login.js).
+  atualizarUsuarioAtual().then(mudou=>{ if(mudou && document.getElementById('payMaqBox')) limparMaquininha(); }).catch(()=>{});
   function limparMaquininha(){
     const padrao = maquininhaPadraoAqui(currentMethod().method); // 04/12: uma só ou a ligada a este caixa
     maqEscolha = padrao ? { id:padrao.id, parcelas:(opcoesDeParcelas(padrao)[0])||1 } : null;
@@ -644,7 +646,7 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
     if(!state.cashSession || state.cashSession.status!=='open'){ renderScoreboard(); toast(caixaTravadoAqui()?textoCaixaTravado():'O caixa foi fechado em outro aparelho. Abra o caixa para receber este pagamento.','erro'); return false; } // caixa por operador (13/11): travado tem aviso próprio
   }
   const saleMember = memberId ? state.members.find(m=>m.id===memberId) : null;
-  const who = memberId ? (saleMember||{}).name : (currentSaleDraft.customerName||'Cliente avulso');
+  let who = memberId ? (saleMember||{}).name : (currentSaleDraft.customerName||'Cliente avulso');
   const cota = saleMember ? saleMember.code : '';
   const isExistingComanda = (mode==='comanda' && comandaId);
   const isExistingDelivery = (mode==='delivery' && comandaId);
@@ -665,6 +667,8 @@ async function finalizeSale(mode, comandaId, memberId, payments, total, creditAp
       try{ pendingClose.orderNumber = await nextOrderNumber(); }catch(e){ return false; }
     }
     orderNumber = pendingClose.orderNumber;
+    // 15/12 (dono): venda por Ficha no app do garçom leva o número do pedido como nome (cozinha, bar, TV e papel).
+    if(currentSaleDraft.ficha && orderNumber!=null){ who = 'Ficha '+orderNumber; currentSaleDraft.customerName = who; }
   }
   const cashDisplayId = state.cashSession ? (String(state.cashSession.displayId||state.cashSession.id||'').replace(/[^a-zA-Z0-9]/g,'').slice(-6)||'1') : null;
   const sale = {

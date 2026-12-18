@@ -5,6 +5,114 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-18-menu-sempre-pequeno', data:'18/12/2026', itens:[
+    { titulo:'Menu recolhido fica sempre pequeno', texto:'Com o menu da esquerda recolhido, ele não abre mais ao passar o mouse: fica sempre pequeno, só com os ícones. Para ver os nomes inteiros, toque no alfinete "Deixar aberto", no pé do menu; "Recolher menu" volta ao pequeno.',
+      onde:'Menu da esquerda' }
+  ]},
+  { id:'2026-12-17-colaboradores-ficha', data:'17/12/2026', perms:['usuarios'], itens:[
+    { titulo:'Colaboradores com ficha completa', texto:'A tela de Colaboradores agora tem a lista à esquerda, com filtros por perfil, e a ficha de quem você tocar à direita: em que impressora imprime, qual maquininha usa, de onde saem os pedidos, PIN, último acesso e o que pode fazer. Editar, Desativar e Excluir ficam na ficha.',
+      onde:'Configurações › Colaboradores' }
+  ]},
+  { id:'2026-12-17-tv-acabou-de-sair', data:'17/12/2026', itens:[
+    { titulo:'Na TV, o pedido que acabou de sair fica em destaque', texto:'No Monitor de Pedidos, o último pedido pronto sobe para o topo da coluna Pronto, num cartão verde grande escrito "Acabou de sair", até sair o próximo. Vale em todos os visuais da TV.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos' }
+  ]},
+  { id:'2026-12-17-login-cadastro-atual', data:'17/12/2026', itens:[
+    { titulo:'Maquininha ligada ao colaborador vale na hora', texto:'Ligou ou trocou a maquininha de um garçom ou caixa em Colaboradores? Na próxima cobrança ela já vem marcada, sem precisar sair e entrar nem fechar o aplicativo.',
+      onde:'Entrada com PIN', perms:['usuarios'] }
+  ]},
+  { id:'2026-12-17-ver-nota-pdf', data:'17/12/2026', itens:[
+    { titulo:'Ver a nota de compra inteira e baixar em PDF', texto:'Na nota de compra, o botão Ver nota abre a nota no formato do DANFE (fornecedor, itens, impostos e duplicatas), com Baixar PDF e Baixar XML. O escritório de contabilidade tem o mesmo botão na aba Compras.',
+      onde:'Produtos › Estoque e Compras › Notas de compra', perms:['insumos','contas'] }
+  ]},
+  { id:'2026-12-16-menu-recolhido', data:'16/12/2026', itens:[
+    { titulo:'Menu da esquerda novo, recolhido e com ícones novos', texto:'O menu ganhou a cor da marca e ícones novos. Ele fica recolhido, com o ícone e o nome curto de cada tela, e abre por cima ao passar o mouse. Prefere o menu sempre aberto? Toque no alfinete "Deixar aberto", no pé do menu.',
+      onde:'Menu da esquerda' }
+  ]},
+  { id:'2026-12-16-cardapio-impressora-estacao', data:'16/12/2026', itens:[
+    { titulo:'Cardápio digital: local obrigatório e ficha na impressora da estação', texto:'O pedido feito pelo cardápio digital imprime na impressora da estação (churrasqueira, bar, cozinha), como no app do garçom, mesmo quando quem pega o pedido é o computador de um caixa. E o cliente agora escolhe, obrigatoriamente, onde está (mesa, quiosque ou retirar no balcão).',
+      onde:'Cardápio digital', perms:['caixa'] }
+  ]},
+  { id:'2026-12-16-monitor-prontos-max', data:'16/12/2026', itens:[
+    { titulo:'Monitor de Pedidos: limite de nomes no Pronto', texto:'Com muitos pedidos prontos, os nomes passavam por cima dos Últimos que saíram. Agora o Pronto mostra no máximo 4 nomes (dá para mudar em Configurar) e os mais antigos passam para os Últimos que saíram, que mostram no máximo 4.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-garcom-recebe-fiado', data:'16/12/2026', itens:[
+    { titulo:'Garçom autorizado recebe o fiado e desbloqueia a cota', texto:'No cadastro do garçom há a opção Pode receber fiado para desbloquear. No app, o titular bloqueado por fiado mostra Pagar para desbloquear: o garçom marcado cobra na maquininha, o fiado é baixado e a cota volta a pedir. Ninguém começa marcado.',
+      onde:'Configurações › Colaboradores', perms:['usuarios'] }
+  ]},
+  { id:'2026-12-16-monitor-publicidade', data:'16/12/2026', itens:[
+    { titulo:'Venda espaços de publicidade no Monitor de Pedidos', texto:'Novo em Configurar: Publicidade paga. São 5 espaços para anunciantes de fora (rodapé, coluna lateral, intervalo, chamado patrocinado e patrocinador do monitor), com cotas, tempo e preço por mês, e o cadastro de cada anunciante com logo, frase, QR e período do contrato. Sem anunciante no ar, a TV continua igual.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-monitor-anuncio-ali', data:'16/12/2026', itens:[
+    { titulo:'Edite os anúncios da TV no próprio Configurar do Monitor', texto:'Em Anúncios na TV, Editar e Novo anúncio abrem o editor ali mesmo, embaixo do anúncio, sem ir para Marketing. Os Últimos que saíram ficam só o tempo que você escolher e depois somem. A tela cheia automática agora vale só para a TV do cliente.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-monitor-quatro-mais', data:'16/12/2026', itens:[
+    { titulo:'Mais 4 visuais no Monitor de Pedidos e nome que atravessa a tela', texto:'Chegaram Brasa, Quadro de giz, Fliperama e Letreiro de cinema. Quando o pedido fica pronto, o nome sai de Preparando, atravessa a tela e pousa no Pronto. Na TV do cliente, o Monitor volta para a tela cheia sozinho, e a prévia do Configurar muda ao tocar em cada visual.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-monitor-configurar', data:'16/12/2026', itens:[
+    { titulo:'Configurar do Monitor de Pedidos numa página só', texto:'Escolha o visual tocando na miniatura e veja a TV mudar na hora. Agora dá para trocar a animação de quando o pedido fica pronto, mostrar os últimos que saíram embaixo do Pronto e ligar ou desligar os anúncios da TV na mesma tela.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-monitor-visuais', data:'16/12/2026', itens:[
+    { titulo:'Quatro visuais novos no Monitor de Pedidos', texto:'Escolha entre Lanchonete, Placar, Neon e Piscina do clube, além dos visuais de antes. Cada TV pode ter o seu. Preparando fica à esquerda, os prontos à direita, e a faixa de baixo passa os seus recados. O vídeo de propaganda continua.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos › Configurar', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-arrumar-salao', data:'16/12/2026', itens:[
+    { titulo:'Arrume o salão arrastando as mesas', texto:'Em Mesas, o administrador toca em “Arrumar salão” e arrasta cada mesa para o lugar de verdade. Dá para escolher formato (quadrada, redonda ou comprida), cadeiras e área (Salão, Varanda, Piscina). O caixa e o garçom veem a planta, com uma aba por área.',
+      onde:'Pedidos › Mesas › Arrumar salão' }
+  ]},
+  { id:'2026-12-16-mesa-dois-aparelhos', data:'16/12/2026', itens:[
+    { titulo:'Mesa aberta em dois aparelhos vira uma só', texto:'Vale também para mesa com nome, como Mesa VIP. Se o caixa e o garçom abrirem a mesma mesa ao mesmo tempo, o primeiro pedido vai para a comanda aberta primeiro e a outra, vazia, sai. O garçom também só abre mesa com o caixa aberto.',
+      onde:'Pedidos › Mesas', perms:['comandas'] }
+  ]},
+  { id:'2026-12-16-mapa-mesas', data:'16/12/2026', itens:[
+    { titulo:'Mapa de mesas', texto:'As mesas cadastradas em Locais/Áreas aparecem desenhadas, com as cadeiras: branca é livre, roxa é ocupada (com o valor) e amarela é quando a conta já foi impressa ou enviada. Toque na livre para abrir a mesa (no clube, busca o sócio e a comanda dele fica na mesa); na ocupada, para ver os itens, lançar, imprimir ou fechar a conta. Mesas agora tem tela própria no menu, separada de Comandas (como a Ficha). No app do garçom, o card Mesa mostra o mesmo desenho.',
+      onde:'Pedidos › Mesas' }
+  ]},
+  { id:'2026-12-16-tv-coluna-direita', data:'16/12/2026', itens:[
+    { titulo:'Prontos numa coluna ao lado do vídeo', texto:'Durante o vídeo de propaganda, os prontos agora ficam numa coluna à direita, sem cobrir o vídeo: em cima, “Pode retirar” com o último pronto; embaixo, os outros. No fim do vídeo, a coluna cresce e o Monitor volta.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema','cupons'] }
+  ]},
+  { id:'2026-12-16-estoque-periodo', data:'16/12/2026', itens:[
+    { titulo:'Relatório Estoque do Período', texto:'Novo relatório de estoque: saldo no começo, entradas, saídas e saldo no fim de cada produto e insumo, com valor em R$. Serve para o saldo de hoje ou de um dia passado. Filtra por período, produto, tipo, categoria e zerados, e exporta para Excel.',
+      onde:'Relatórios › Estoque do Período', perms:['relatorios'] }
+  ]},
+  { id:'2026-12-16-tv-leve', data:'16/12/2026', itens:[
+    { titulo:'Monitor de Pedidos mais leve na Smart TV', texto:'O vídeo de propaganda agora fica guardado na TV e toca sem pesar a memória (antes a TV podia travar ou recarregar). A Smart TV é reconhecida sozinha e usa o modo TV: fundo parado e confete mais leve, com a mesma festa do pronto. Dá para escolher em Configurar › Este aparelho.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema'] }
+  ]},
+  { id:'2026-12-16-garcom-cards-primeiro', data:'16/12/2026', itens:[
+    { titulo:'App do garçom começa pelos cards', texto:'Ao abrir o app aparecem só Ficha, Mesa e Comanda. Ficha vai direto para os produtos; Mesa mostra só as mesas; Comanda mostra só as comandas. O ‹ no topo volta para os cards.',
+      onde:'App do garçom' }
+  ]},
+  { id:'2026-12-15-tef-apps', data:'15/12/2026', itens:[
+    { titulo:'TEF agora fica em Apps', texto:'A tela TEF (maquininhas, taxas e integração) saiu de Financeiro › Recebimentos e agora fica em Apps › TEF.',
+      onde:'Apps › TEF', perms:['pagamentos'] }
+  ]},
+  { id:'2026-12-15-tv-video-fichas', data:'15/12/2026', itens:[
+    { titulo:'Vídeo de propaganda na TV', texto:'Cadastre um anúncio do tipo Vídeo: ele toca em tela cheia no Monitor de Pedidos, no intervalo que você escolher (ex.: a cada 10 min).',
+      onde:'Marketing › Promoções e cupons › Na TV', perms:['cupons'] },
+    { titulo:'Monitor de Pedidos com número grande', texto:'Novo visual da TV do cliente: o último pronto ocupa a tela e embaixo aparece quem está preparando. Escolha em Configurar › Visual da TV.',
+      onde:'Apps › Telas e monitores › Monitor de Pedidos', perms:['config-sistema'] },
+    { titulo:'Cards Ficha, Mesa e Cota no app do garçom', texto:'O app do garçom abre com os cards Ficha, Mesa e Cota. O administrador escolhe quais aparecem, por exemplo só Ficha num evento à vista. A ficha leva o número no papel e na TV.',
+      onde:'Configurações › Configurações do Sistema › App do garçom' }
+  ]},
+  { id:'2026-12-15-delivery-venda', data:'15/12/2026', itens:[
+    { titulo:'Pedido do iFood vira venda sozinho', texto:'O pedido aceito do iFood vai direto para a cozinha, sai na impressora e vira uma venda de delivery. Quando o pedido termina, toque em Receber na fila (pago no app: forma Pago no iFood). Se o app cancelar, a venda é cancelada e o estoque volta.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
+  { id:'2026-12-15-delivery-ifood-teste', data:'15/12/2026', itens:[
+    { titulo:'Fila do Delivery ligada ao iFood (em teste)', texto:'Os botões da fila agora falam com o iFood: aceitar, recusar com o motivo, marcar pronto e saiu para entrega. Os pedidos novos aparecem sozinhos em até 30 segundos. O aceite automático só acontece com o Commandah aberto em algum aparelho da loja.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
+  { id:'2026-12-15-delivery-fila', data:'15/12/2026', itens:[
+    { titulo:'Nova tela do Delivery', texto:'O Delivery virou a fila dos pedidos do iFood, da 99Food e da Keeta: separados por etapa, com a contagem para aceitar, o aplicativo na cor dele e o botão do próximo passo. A conexão com os aplicativos está chegando; por enquanto a tela mostra pedidos de exemplo.',
+      onde:'Apps › Delivery', perms:['delivery'] }
+  ]},
   { id:'2026-12-15-whatsapp-conectar', data:'15/12/2026', itens:[
     { titulo:'Conectar o WhatsApp oficial com o Facebook', texto:'Agora dá para ligar o número do WhatsApp Business da casa à API oficial da Meta por um assistente de 4 passos, sem QR: você entra com o Facebook, confirma no celular e o número fica pronto, com o celular funcionando junto. A tela WhatsApp avisa quando o número desconecta e quando o celular passa 10 dias sem abrir o WhatsApp Business.',
       onde:'Clientes › WhatsApp › Configurar WhatsApp › Conectar WhatsApp oficial', perms:['whatsapp'] }
