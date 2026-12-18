@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-18-menu-sempre-pequeno', data:'18/12/2026', itens:[
+    { titulo:'Menu recolhido fica sempre pequeno', texto:'Com o menu da esquerda recolhido, ele não abre mais ao passar o mouse: fica sempre pequeno, só com os ícones. Para ver os nomes inteiros, toque no alfinete "Deixar aberto", no pé do menu; "Recolher menu" volta ao pequeno.',
+      onde:'Menu da esquerda' }
+  ]},
   { id:'2026-12-17-colaboradores-ficha', data:'17/12/2026', perms:['usuarios'], itens:[
     { titulo:'Colaboradores com ficha completa', texto:'A tela de Colaboradores agora tem a lista à esquerda, com filtros por perfil, e a ficha de quem você tocar à direita: em que impressora imprime, qual maquininha usa, de onde saem os pedidos, PIN, último acesso e o que pode fazer. Editar, Desativar e Excluir ficam na ficha.',
       onde:'Configurações › Colaboradores' }
