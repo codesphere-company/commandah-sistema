@@ -123,20 +123,10 @@ function sbAlternarFixo(){
   try{ localStorage.setItem('cantina2:menuAberto', sbFixoAberto()?'0':'1'); }catch(e){ /* sem armazenamento: vale só agora */ }
   sbAplicarEstado(); updateShellGap();
 }
-// Recolhido: com o mouse parado em cima (150 ms) ou o foco do teclado dentro, abre por cima; sai, recolhe. Só com mouse.
+// Recolhido fica sempre pequeno, mesmo com o mouse em cima (18/12/2026, dono). Só o botão "Deixar aberto" abre.
 let sbIniciado = false;
 function sbIniciar(){
   if(sbIniciado) return; const side = document.querySelector('.sidebar'); if(!side) return; sbIniciado = true;
-  let t = null;
-  const abrir = ()=>{ if(document.body.classList.contains('sb-recolhido')) side.classList.add('sb-solto'); };
-  const fechar = ()=>{ clearTimeout(t); side.classList.remove('sb-solto'); };
-  const comMouse = ()=>!window.matchMedia || matchMedia('(hover:hover) and (pointer:fine)').matches;
-  side.addEventListener('mouseenter', ()=>{ if(!comMouse()) return; clearTimeout(t); t = setTimeout(abrir, 150); });
-  side.addEventListener('mouseleave', fechar);
-  side.addEventListener('focusin', abrir);
-  side.addEventListener('focusout', e=>{ if(!side.contains(e.relatedTarget)) fechar(); });
-  // Escolher uma tela recolhe o menu solto (o clique não tira o mouse de cima).
-  side.addEventListener('click', e=>{ if(e.target.closest('.sb-link')) fechar(); });
   sbAplicarEstado();
 }
 const SIDEBAR_LABELS = {caixa:'Caixa', mesas:'Mesas', comandas:'Comandas', balcao:'Ficha', delivery:'Delivery', cozinha:'Cozinha', associados:'Clientes', whatsapp:'WhatsApp'};
