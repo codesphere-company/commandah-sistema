@@ -63,6 +63,8 @@ async function boot(){
   const { data: { session }, error: erroSessao } = await supabaseClient.auth.getSession();
   // Sessão vencida e sem rede para renovar: a sessão volta vazia com erro de rede. Não é "deslogado".
   if(!session && erroSessao && falhaDeRede(erroSessao) && abrirSemInternet()) return;
+  // 18/12/2026 (dono, opção A): aparelho já configurado reabre na tela do PIN, sem pedir o dono (core/login.js).
+  if(!session && !erroSessao && abrirNoPin()) return;
   if(session){
     // Auditoria 11/11, item 3: sessão só de senha de um dono com duas etapas ligada pede o código ao reabrir.
     if(await donoPrecisaCodigo() && !await pedirCodigoDoDono()){ renderTenantSetup(); return; }

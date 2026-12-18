@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-18-reabrir-no-pin', data:'18/12/2026', itens:[
+    { titulo:'Aparelho abre direto no PIN', texto:'Depois que alguém toca em Sair, o computador ou celular já configurado abre de novo na tela do PIN, sem pedir o e-mail, a senha nem o código do autenticador do dono. O e-mail do dono só é pedido para configurar um aparelho novo ou depois de "Sair deste aparelho".',
+      onde:'Tela do PIN' }
+  ]},
   { id:'2026-12-18-autenticador-outro-celular', data:'18/12/2026', itens:[
     { titulo:'Autenticador em mais de um celular', texto:'A verificação em duas etapas do dono agora mostra a lista dos celulares ligados. Em "+ Adicionar outro celular" você digita o código de um celular que já usa e lê o QR com o novo: os dois passam a valer. Cada celular tem "Tirar".',
       onde:'Tela do PIN › Verificação em duas etapas ligada · Gerenciar' }
