@@ -16,7 +16,7 @@ function renderTenantSetup(modo){
     <h1>Teste grátis no seu negócio</h1>
     <div class="field"><label for="tsBusinessName">Nome do estabelecimento</label><input id="tsBusinessName" placeholder="Ex: Lanchonete da Rosa" maxlength="80" autocomplete="organization"></div>
     <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
-    <div class="field"><label for="tsPassword">Senha (8 letras ou mais)</label><input id="tsPassword" type="password" autocomplete="new-password"></div>
+    <div class="field"><label for="tsPassword">Senha (8 letras ou mais)</label><div class="senha-olho"><input id="tsPassword" type="password" autocomplete="new-password">${tsOlhoBtn()}</div></div>
     <div class="field ts-convite"${tsComConvite?'':' hidden'}><label for="tsInvite">Código de convite</label><input id="tsInvite" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></div>
     <p id="tsError" class="sub ts-erro" role="alert" hidden></p>
     <div id="tsTurnstile" class="ts-turnstile"></div>
@@ -31,7 +31,7 @@ function renderTenantSetup(modo){
     <h1>Entrar</h1>
     <p class="ts-apoio">Acesso do dono do estabelecimento.</p>
     <div class="field"><label for="tsEmail">E-mail</label><input id="tsEmail" type="email" placeholder="seu@email.com" autocomplete="username"></div>
-    <div class="field"><label for="tsPassword">Senha</label><input id="tsPassword" type="password" autocomplete="current-password"></div>
+    <div class="field"><label for="tsPassword">Senha</label><div class="senha-olho"><input id="tsPassword" type="password" autocomplete="current-password">${tsOlhoBtn()}</div></div>
     <button type="button" class="ts-link esq-link" id="tsEsqueci" onclick="esqAbrir('estab')">Esqueci a senha</button>
     <p id="tsError" class="sub ts-erro" role="alert" hidden></p>
     <div id="tsTurnstile" class="ts-turnstile"></div>
@@ -42,7 +42,26 @@ function renderTenantSetup(modo){
     </div>
   </div>`;
   }
+  tsEnterEntra();
   tsTurnstileRemontar();
+}
+// 19/12/2026 (dono): olho para conferir a senha digitada e Enter no computador entra sem clicar no botão.
+function tsOlhoBtn(){ return '<button type="button" class="senha-olho-btn" aria-label="Mostrar senha" aria-pressed="false" onclick="tsAlternarOlho(this)">'+ICN.eye+'</button>'; }
+function tsAlternarOlho(btn){
+  const campo = btn.parentNode.querySelector('input'); if(!campo) return;
+  const mostrar = campo.type==='password';
+  campo.type = mostrar ? 'text' : 'password';
+  btn.innerHTML = mostrar ? ICN.eyeOff : ICN.eye;
+  btn.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha');
+  btn.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+  campo.focus();
+}
+function tsEnterEntra(){
+  const botao = document.getElementById('tsSignInBtn') || document.getElementById('tsSignUpBtn'); if(!botao) return;
+  ['tsBusinessName','tsEmail','tsPassword','tsInvite'].forEach(id=>{
+    const el = document.getElementById(id); if(!el) return;
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); if(!botao.disabled) botao.click(); } });
+  });
 }
 // t234 (14/12/2026, dono — Esqueci a senha): o cartão foi trocado (entrar, teste, esqueci a senha): tira o quadrinho antigo e monta no #tsTurnstile novo.
 function tsTurnstileRemontar(){
