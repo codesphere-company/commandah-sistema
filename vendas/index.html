@@ -3,8 +3,9 @@
 <head>
 <!-- 10/12/2026 (dono): commandah.com.br virou o site de vendas; o sistema fica em app.commandah.com.br.
      Aparelho que ainda usava o sistema neste endereço (tem dados do sistema guardados) vai para /sistema, que é o
-     index.html do sistema: ele faz a mudança dos dados para app.commandah.com.br e segue para lá. ?site mostra o site. -->
-<script>try{if(!/[?&]site(=|&|$)/.test(location.search)){for(var i=0;i<localStorage.length;i++){if(/^(cantina2:|commandah:)/.test(localStorage.key(i)||'')){location.replace('/sistema'+location.search+location.hash);break;}}}}catch(e){}</script>
+     index.html do sistema: ele faz a mudança dos dados para app.commandah.com.br e segue para lá. ?site mostra o site.
+     19/12/2026 (dono): aparelho que já mudou (marca commandah:mudouPara=app) fica no site ao digitar commandah.com.br. -->
+<script>try{if(!/[?&]site(=|&|$)/.test(location.search)&&localStorage.getItem('commandah:mudouPara')!=='app'){for(var i=0;i<localStorage.length;i++){if(/^(cantina2:|commandah:)/.test(localStorage.key(i)||'')){location.replace('/sistema'+location.search+location.hash);break;}}}}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="facebook-domain-verification" content="q2kj4155qhvf8w9k2flwql2cvhhuej" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
