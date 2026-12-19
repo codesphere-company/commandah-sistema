@@ -57,7 +57,7 @@ window.AJUDA_ARTIGOS = [
   passos:['Recolhido, o menu fica sempre pequeno, mesmo com o mouse em cima.','Quer ver os nomes inteiros? Toque no alfinete no pé do menu (<b>Deixar aberto</b>): o menu fica aberto.','Para recolher de novo, toque em <b>Recolher menu</b>.'],
   dicas:['A escolha fica guardada em cada computador.','O Modo escuro também fica no pé do menu (ícone da lua).','No celular o menu continua sendo a faixa do topo.'] },
 
-{ id:'entrar-com-pin', cat:'primeiros-passos', atualizado:'18/12/2026', popular:true, titulo:'Como entrar no Commandah com o PIN?',
+{ id:'entrar-com-pin', cat:'primeiros-passos', atualizado:'19/12/2026', popular:true, titulo:'Como entrar no Commandah com o PIN?',
   perfis:['Todos'],
   intro:'Cada pessoa da equipe entra com o <b>próprio PIN</b>. É pelo PIN que o sistema sabe quem lançou cada pedido, quem abriu o caixa e quem deu cada desconto.',
   onde:'Tela de entrada do sistema (app.commandah.com.br)',
@@ -67,7 +67,7 @@ window.AJUDA_ARTIGOS = [
     'Digite o seu PIN.',
     'Na próxima vez o aparelho lembra quem entrou por último e mostra <b>Continuar como…</b>: só falta o PIN.'
   ],
-  dicas:['Precisa entrar como dono neste aparelho (por exemplo, para ligar ou trocar o aplicativo autenticador)? Toque em <b>Sair deste aparelho e entrar com o e-mail do dono</b>, embaixo da lista. O aparelho volta para a tela de e-mail e senha; as vendas continuam salvas.','No celular, use “Adicionar à tela inicial” do navegador: o Commandah abre como um aplicativo.'],
+  dicas:['Na entrada com e-mail e senha do dono, toque no <b>olho</b> dentro do campo Senha para ver o que digitou. No computador, depois da senha é só teclar <b>Enter</b> para entrar.','Precisa entrar como dono neste aparelho (por exemplo, para ligar ou trocar o aplicativo autenticador)? Toque em <b>Sair deste aparelho e entrar com o e-mail do dono</b>, embaixo da lista. O aparelho volta para a tela de e-mail e senha; as vendas continuam salvas.','No celular, use “Adicionar à tela inicial” do navegador: o Commandah abre como um aplicativo.'],
   atencao:[
     'Nunca use o PIN de outra pessoa. Tudo o que for lançado fica no nome de quem entrou.',
     'Se aparecer que o PIN <b>não pôde ser conferido</b>, o problema é a internet, não o PIN. Confira a conexão e tente de novo.'

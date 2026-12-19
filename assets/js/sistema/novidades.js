@@ -5,6 +5,10 @@
 // Depois de mostrada, a novidade não volta para aquela pessoa naquele aparelho. Ajuda › Novidades reabre tudo.
 // A cada publicação, acrescentar uma entrada NO TOPO da lista (id único, data dd/mm/aaaa).
 const NOVIDADES = [
+  { id:'2026-12-19-senha-olho-enter', data:'19/12/2026', itens:[
+    { titulo:'Ver a senha e entrar com Enter', texto:'Na entrada com e-mail e senha, o olho dentro do campo Senha mostra o que você digitou. No computador, depois de digitar a senha, tecle Enter para entrar, sem precisar clicar.',
+      onde:'Entrada do sistema (app.commandah.com.br)' }
+  ]},
   { id:'2026-12-18-cota-vendida', data:'18/12/2026', itens:[
     { titulo:'Cota vendida e cota repetida', texto:'Ao salvar um cliente com uma cota que já é de outro, o sistema avisa. Se a cota foi vendida, toque em "Cota vendida: arquivar": o sócio antigo vai para Arquivados (com o histórico guardado) e o novo começa sem consumo. O Salvar também não cria mais o cliente duas vezes com toque duplo.',
       onde:'Clientes › Novo cliente' },
