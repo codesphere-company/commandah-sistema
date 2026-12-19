@@ -11,9 +11,9 @@
 - Estoque: baixa automática por ficha técnica, estoque mínimo, lista de reposição e entrada de nota de compra por XML.
 
 ## Planos (por mês)
-- Balcão — R$ 149: caixa e ficha, cozinha, produtos e estoque, relatórios, cardápio digital.
-- Salão — R$ 299: tudo do Balcão + mesas e comandas, app do garçom, financeiro com DRE, fiado, delivery, NFC-e.
-- Clube — R$ 499: tudo do Salão + cobrança automática do fiado por Pix e WhatsApp incluso.
+- Balcão (sob consulta): caixa e ficha, cozinha, produtos e estoque, relatórios, cardápio digital.
+- Salão (sob consulta): tudo do Balcão + mesas e comandas, app do garçom, financeiro com DRE, fiado, delivery, NFC-e.
+- Clube (sob consulta): tudo do Salão + cobrança automática do fiado por Pix e WhatsApp incluso.
 
 ## Links
 - Site: https://commandah.com.br/
