@@ -2431,7 +2431,7 @@ table.cardapio-pedidos td:nth-child(4),table.cardapio-pedidos th:nth-child(4){wh
 .senha-olho input{width:100%;padding-right:calc(var(--hit) + var(--sp-1))}
 .senha-olho-btn{position:absolute;top:0;right:0;bottom:0;width:var(--hit);display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--c-text-3);cursor:pointer}
 .senha-olho-btn:hover{color:var(--c-text)}
-.senha-olho-btn:focus-visible{outline:2px solid var(--c-focus);outline-offset:-2px}
+.senha-olho-btn:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
 .senha-olho-btn svg{width:20px;height:20px}
 .ts-selo{align-self:flex-start;display:inline-flex;align-items:center;min-height:26px;padding:0 var(--sp-3);border-radius:var(--r-pill);background:var(--c-primary-soft);color:var(--c-primary);font-size:var(--fs-xs);font-weight:700}
 .login-box > .ts-selo{margin-bottom:var(--sp-2)}
